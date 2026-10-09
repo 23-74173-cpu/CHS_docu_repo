@@ -13,7 +13,12 @@ class MemberLoginController extends PortalLoginController
 
     protected function loginView(): string
     {
-        return 'auth.member-login';
+        return 'auth.login';
+    }
+
+    protected function loginStoreRoute(): string
+    {
+        return 'member.login.store';
     }
 
     protected function dashboardRoute(): string

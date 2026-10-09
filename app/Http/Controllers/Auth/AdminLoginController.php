@@ -13,7 +13,12 @@ class AdminLoginController extends PortalLoginController
 
     protected function loginView(): string
     {
-        return 'auth.admin-login';
+        return 'auth.login';
+    }
+
+    protected function loginStoreRoute(): string
+    {
+        return 'admin.login.store';
     }
 
     protected function dashboardRoute(): string

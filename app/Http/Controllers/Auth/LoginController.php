@@ -36,7 +36,9 @@ class LoginController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors([
+            // Redirect explicitly: back() is unreliable here because the
+            // session (and its previous-URL) was just invalidated.
+            return redirect()->route('login')->withErrors([
                 'email' => 'This account cannot sign in here.',
             ])->onlyInput('email');
         }
