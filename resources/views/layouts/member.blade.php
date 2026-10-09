@@ -1,35 +1,36 @@
 @extends('layouts.base')
 
 @section('body')
-<div class="wrap" style="max-width:56rem">
-  <div class="topbar">
-    <a href="/" style="font-weight:600;text-decoration:none">CHS SC · UIM</a>
-    <nav aria-label="Member">
-      <a href="{{ route('member.dashboard') }}" class="{{ request()->routeIs('member.dashboard') ? 'active' : '' }}">Dashboard</a>
-      <a href="{{ route('member.profile') }}" class="{{ request()->routeIs('member.profile') ? 'active' : '' }}">Profile</a>
-      <form method="POST" action="{{ route('member.logout') }}" class="inline-form"
-        data-confirm
-        data-confirm-title="Log out?"
-        data-confirm-message="You will need to sign in again to continue."
-        data-confirm-action="Log out"
-        data-confirm-variant="default">
-        @csrf
-        <button type="submit" style="opacity:.8">Log out</button>
-      </form>
+<div class="layout">
+  <aside class="sidebar" aria-label="Member navigation">
+    <div class="brand">CHS SC · UIM</div>
+    <nav class="side-links" aria-label="Member sections">
+      <a href="{{ route('member.dashboard') }}" class="side-link {{ request()->routeIs('member.dashboard') ? 'active' : '' }}"><x-icon name="dashboard" />Dashboard</a>
+      @if(Route::has('member.documents'))
+        <a href="{{ route('member.documents') }}" class="side-link {{ request()->routeIs('member.documents*') ? 'active' : '' }}"><x-icon name="documents" />Documents</a>
+      @endif
+      <a href="{{ route('member.profile') }}" class="side-link {{ request()->routeIs('member.profile*') ? 'active' : '' }}"><x-icon name="profile" />Profile</a>
+      <a href="/" class="side-link" target="_blank" rel="noopener"><x-icon name="live" />View public site</a>
     </nav>
-  </div>
-  @if(session('status'))
-    <div class="alert alert-ok" role="status">{{ session('status') }}</div>
-  @endif
-  @if($errors->any())
-    <div class="alert alert-err" role="alert">
-      <ul class="errors">
-        @foreach($errors->all() as $error)
-          <li>{{ $error }}</li>
-        @endforeach
-      </ul>
+    <form method="POST" action="{{ route('member.logout') }}" style="margin-top:.5rem"
+      data-confirm
+      data-confirm-title="Log out?"
+      data-confirm-message="You will need to sign in again to continue."
+      data-confirm-action="Log out"
+      data-confirm-variant="default">
+      @csrf
+      <button class="btn btn-quiet side-link" type="submit" style="width:100%;justify-content:center"><x-icon name="logout" />Log out</button>
+    </form>
+    <div class="sidebar-foot">
+      <x-avatar :user="auth()->user()" size="sm" />
+      <div class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></div>
     </div>
-  @endif
-  @yield('content')
+  </aside>
+  <div class="main">
+    <div class="wrap">
+      <x-toast />
+      @yield('content')
+    </div>
+  </div>
 </div>
 @endsection

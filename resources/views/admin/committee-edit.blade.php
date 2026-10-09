@@ -3,12 +3,7 @@
 @section('title', 'Edit committee')
 
 @section('content')
-<div class="topbar">
-  <div>
-    <h1>Edit {{ $committee['abbr'] }}</h1>
-    <p class="muted">Identifier <code>{{ $committee['id'] }}</code> cannot be changed. Photos are managed in the image section below.</p>
-  </div>
-</div>
+<x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="Identifier {{ $committee['id'] }} cannot be changed. Photos are managed in the image section below." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
 
 <form method="POST" action="{{ route('admin.committees.update', $committee['id']) }}" id="committee-form"
   data-confirm

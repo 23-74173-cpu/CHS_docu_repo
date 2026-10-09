@@ -3,12 +3,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
-<div class="topbar">
-  <div>
-    <h1>Dashboard</h1>
-    <p class="muted">Edit in drafts, review with preview, publish when ready. The live site only changes on publish.</p>
-  </div>
-</div>
+<x-page-header title="Dashboard" subtitle="Edit in drafts, review with preview, publish when ready. The live site only changes on publish." />
 
 <div class="card">
   <div class="topbar">

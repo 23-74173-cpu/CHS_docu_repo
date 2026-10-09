@@ -3,34 +3,68 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\SiteContent;
 use App\Models\User;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class MemberAccountController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('manageMembers', User::class);
 
-        $members = User::where('role', User::ROLE_MEMBER)->orderBy('name')->paginate(20);
+        $members = User::where('role', User::ROLE_MEMBER)
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+                $query->where(fn ($w) => $w->where('name', 'like', $q)->orWhere('email', 'like', $q));
+            })
+            ->when($request->query('committee') === 'unassigned', fn ($query) => $query->whereNull('committee_key'))
+            ->when(
+                $request->filled('committee') && $request->query('committee') !== 'unassigned',
+                fn ($query) => $query->where('committee_key', $request->query('committee'))
+            )
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.members', ['members' => $members]);
+        $modalMember = new User();
+        $modalMode = 'create';
+        if ($request->filled('edit')) {
+            $found = User::where('role', User::ROLE_MEMBER)->findOrFail($request->query('edit'));
+            abort_if($found->isAdmin(), 403);
+            $modalMember = $found;
+            $modalMode = 'edit';
+        }
+
+        $committees = $this->committeeOptions();
+
+        return view('admin.members', [
+            'members' => $members,
+            'modalMember' => $modalMember,
+            'modalMode' => $modalMode,
+            'committees' => $committees,
+            'committeeAbbr' => $this->committeeAbbr(),
+        ]);
     }
 
-    public function create(): View
+    /**
+     * One modal form lives on the index. The old page route redirects there
+     * and auto-opens the modal (see ?modal= handling in uim-confirm.js).
+     */
+    public function create(): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
 
-        return view('admin.member-form', ['member' => new User(), 'committees' => $this->committeeOptions()]);
+        return redirect()->route('admin.members', ['modal' => 'memberModal']);
     }
 
-    public function store(\Illuminate\Http\Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
 
@@ -40,9 +74,10 @@ class MemberAccountController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
             'committee_key' => ['nullable', 'string', 'max:60'],
             'position' => ['nullable', 'string', 'max:120'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
@@ -51,18 +86,24 @@ class MemberAccountController extends Controller
             'position' => $data['position'] ?: null,
         ]);
 
+        if ($request->hasFile('photo')) {
+            $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
+            $user->photo_path = Storage::disk('public')->url($stored);
+            $user->save();
+        }
+
         return redirect()->route('admin.members')->with('status', 'Member account created.');
     }
 
-    public function edit(User $member): RedirectResponse|View
+    public function edit(User $member): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
 
-        return view('admin.member-form', ['member' => $member, 'committees' => $this->committeeOptions()]);
+        return redirect()->route('admin.members', ['modal' => 'memberModal', 'edit' => $member->id]);
     }
 
-    public function update(\Illuminate\Http\Request $request, User $member): RedirectResponse
+    public function update(Request $request, User $member): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
@@ -73,6 +114,8 @@ class MemberAccountController extends Controller
             'password' => ['nullable', 'string', 'confirmed', Password::min(8)],
             'committee_key' => ['nullable', 'string', 'max:60'],
             'position' => ['nullable', 'string', 'max:120'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
         ]);
 
         $member->name = $data['name'];
@@ -81,6 +124,14 @@ class MemberAccountController extends Controller
         $member->position = $data['position'] ?: null;
         if (! empty($data['password'])) {
             $member->password = Hash::make($data['password']);
+        }
+        if ($request->hasFile('photo')) {
+            $this->deleteProfilePhoto($member);
+            $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
+            $member->photo_path = Storage::disk('public')->url($stored);
+        } elseif ($request->boolean('remove_photo')) {
+            $this->deleteProfilePhoto($member);
+            $member->photo_path = null;
         }
         $member->save();
 
@@ -91,9 +142,17 @@ class MemberAccountController extends Controller
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
+        $this->deleteProfilePhoto($member);
         $member->delete();
 
         return redirect()->route('admin.members')->with('status', 'Member account removed.');
+    }
+
+    private function deleteProfilePhoto(User $member): void
+    {
+        if ($member->photo_path && str_starts_with($member->photo_path, '/storage/'.UimContent::IMAGE_DIR.'/')) {
+            Storage::disk('public')->delete(UimContent::IMAGE_DIR.'/'.basename($member->photo_path));
+        }
     }
 
     private function committeeOptions(): array
@@ -105,5 +164,16 @@ class MemberAccountController extends Controller
         }
 
         return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])->all();
+    }
+
+    private function committeeAbbr(): array
+    {
+        try {
+            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id'])])->all();
     }
 }

@@ -215,6 +215,7 @@
     });
   });
 
+  // Toasts: auto-dismiss after 6s + manual close (x-toast component).
   document.addEventListener('DOMContentLoaded', function () {
     confirmRoot = modalEl('uimConfirmModal');
     if (!confirmRoot) return;
@@ -228,6 +229,19 @@
       var want = new URLSearchParams(window.location.search).get('modal');
       if (want && modalEl(want)) openModal(want);
     } catch (err) { /* ignore */ }
+
+    // Toasts: auto-dismiss after 6s; manual close buttons.
+    Array.prototype.forEach.call(document.querySelectorAll('[data-toast]'), function (toast) {
+      var gone = false;
+      var dismiss = function () {
+        if (gone) return;
+        gone = true;
+        toast.remove();
+      };
+      window.setTimeout(dismiss, 6000);
+      var x = toast.querySelector('[data-toast-close]');
+      if (x) x.addEventListener('click', dismiss);
+    });
   });
 
   // Keyboard: Esc closes the top dialog; Tab is trapped inside it.
