@@ -313,6 +313,13 @@ class UimContent
     /** Delete a stored upload. Only paths inside the uim/ prefix qualify. */
     public static function deleteStoredFile(?string $path): void
     {
+        // Stored slots may hold either a root-relative path (/storage/uim/…)
+        // or an absolute URL (Storage::url() prefixes APP_URL). Normalize
+        // to a path before matching, so cleanup never silently skips.
+        $path = (string) $path;
+        if (str_contains($path, '://')) {
+            $path = parse_url($path, PHP_URL_PATH) ?? '';
+        }
         if (! $path || ! str_starts_with($path, '/storage/'.self::IMAGE_DIR.'/')) {
             return;
         }
