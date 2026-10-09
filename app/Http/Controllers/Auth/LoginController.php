@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+class LoginController extends Controller
+{
+    /**
+     * Single sign-in for members and administrators. The account role
+     * decides the destination; unknown roles are never let through.
+     */
+    public function show(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return redirect()->intended($this->dashboardUrl(Auth::user()));
+        }
+
+        return view('auth.login');
+    }
+
+    public function store(LoginRequest $request): RedirectResponse
+    {
+        $request->authenticate();
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        if (! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_MEMBER], true)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'This account cannot sign in here.',
+            ])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended($this->dashboardUrl($user));
+    }
+
+    private function dashboardUrl(User $user): string
+    {
+        return $user->isAdmin()
+            ? route('admin.dashboard')
+            : route('member.dashboard');
+    }
+}
