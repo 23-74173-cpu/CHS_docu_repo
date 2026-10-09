@@ -1,0 +1,324 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\SiteContent;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Draft/published store for the public landing page.
+ *
+ * Content keys mirror the frontend DATA shape (email-free; member emails
+ * are never stored here and never reach the public JSON payload).
+ * The live site reads `published` only; editors change `draft`.
+ */
+class UimContent
+{
+    public const KEY_COUNCIL = 'council';
+    public const KEY_LEADERS = 'leaders';
+    public const KEY_COMMITTEES = 'committees';
+    public const KEY_FOOTER = 'footer';
+    public const KEY_NAVIGATION = 'navigation';
+
+    public const IMAGE_DIR = 'uim';
+    public const MAX_IMAGE_KB = 4096;
+
+    public static function keys(): array
+    {
+        return [
+            self::KEY_COUNCIL => 'Council and hero',
+            self::KEY_LEADERS => 'Leadership',
+            self::KEY_COMMITTEES => 'Committees',
+            self::KEY_FOOTER => 'Footer',
+            self::KEY_NAVIGATION => 'Navigation',
+        ];
+    }
+
+    /** Seed-parity defaults (must match the Blade FALLBACK_DATA). */
+    public static function defaultFor(string $key): mixed
+    {
+        return match ($key) {
+            self::KEY_COUNCIL => [
+                'shortName' => 'CHS SC · UIM',
+                'welcome' => 'Welcome to the College of Health Sciences Student Council',
+                'title' => 'Unified Internal Mechanism',
+                'tagline' => 'Ne Quis Post Tergum',
+                'email' => 'conahssc.nasugbu@g.batstate-u.edu.ph',
+                'address' => 'BatStateU, Nasugbu',
+                'heroBackground' => '',
+            ],
+            self::KEY_LEADERS => [
+                ['role' => 'Adviser', 'name' => 'Adviser Name', 'photo' => '/assets/people/adviser.webp'],
+                ['role' => 'Higher Executive', 'name' => 'Higher Executive Name', 'photo' => '/assets/people/exec-1.webp'],
+                ['role' => 'Higher Executive', 'name' => 'Higher Executive Name', 'photo' => '/assets/people/exec-2.webp'],
+            ],
+            self::KEY_COMMITTEES => self::defaultCommittees(),
+            self::KEY_FOOTER => [
+                'note' => '© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.',
+            ],
+            self::KEY_NAVIGATION => [
+                ['label' => 'Committees', 'href' => '#committees'],
+                ['label' => 'Leadership', 'href' => '#leadership'],
+                ['label' => 'Contact', 'href' => '#contact'],
+            ],
+            default => null,
+        };
+    }
+
+    public static function defaultCommittees(): array
+    {
+        $row = fn ($name, $position, $rank) => ['name' => $name, 'position' => $position, 'rank' => $rank, 'photo' => ''];
+
+        $committees = [
+            [
+                'id' => 'cfim', 'abbr' => 'CFIM',
+                'name' => 'Committee on Financial Integrity and Management',
+                'logo' => '/assets/logos/cfim.svg',
+                'blurb' => 'Fund requests and financial support documents.',
+                'form' => 'funds',
+                'head' => ['name' => 'Executive Officer Name', 'position' => 'Executive Officer', 'photo' => '/assets/people/cfim-eo.webp'],
+                'members' => [
+                    $row('Deputy Name', 'Deputy Officer', 2),
+                    $row('Secretary Name', 'Secretary', 3),
+                    $row('Treasurer Name', 'Treasurer', 4),
+                    $row('Member One', 'Member', 5),
+                    $row('Member Two', 'Member', 5),
+                ],
+            ],
+            [
+                'id' => 'chear', 'abbr' => 'CHEAR',
+                'name' => 'Committee on Honing and Enhancing Artistry and Representation',
+                'logo' => '/assets/logos/chear.svg',
+                'blurb' => 'Assistance requests.',
+                'form' => 'assistance',
+                'head' => ['name' => 'Executive Officer Name', 'position' => 'Executive Officer', 'photo' => '/assets/people/chear-eo.webp'],
+                'members' => [
+                    $row('Deputy Name', 'Deputy Officer', 2),
+                    $row('Secretary Name', 'Secretary', 3),
+                    $row('Member One', 'Member', 5),
+                    $row('Member Two', 'Member', 5),
+                ],
+            ],
+            [
+                'id' => 'cads', 'abbr' => 'CADS',
+                'name' => 'Committee on Academic Documents and Support',
+                'logo' => '/assets/logos/cads.svg',
+                'blurb' => 'Document tracking.',
+                'form' => 'tracking',
+                'head' => ['name' => 'Executive Officer Name', 'position' => 'Executive Officer', 'photo' => '/assets/people/cads-eo.webp'],
+                'members' => [
+                    $row('Deputy Name', 'Deputy Officer', 2),
+                    $row('Secretary Name', 'Secretary', 3),
+                    $row('Archivist Name', 'Archivist', 4),
+                    $row('Member One', 'Member', 5),
+                ],
+            ],
+        ];
+
+        foreach (['Student Welfare', 'Community Extension', 'Public Relations', 'Sports and Wellness', 'Research and Innovation', 'Discipline and Order', 'Events and Logistics', 'Faith and Formation', 'Alumni Linkage'] as $i => $n) {
+            $committees[] = [
+                'id' => 'com-'.str_pad((string) ($i + 4), 2, '0', STR_PAD_LEFT),
+                'abbr' => 'COM-'.str_pad((string) ($i + 4), 2, '0', STR_PAD_LEFT),
+                'name' => 'Committee on '.$n,
+                'logo' => '',
+                'blurb' => '',
+                'form' => null,
+                'head' => ['name' => 'Executive Officer Name', 'position' => 'Executive Officer', 'photo' => ''],
+                'members' => [
+                    $row('Deputy Name', 'Deputy Officer', 2),
+                    $row('Secretary Name', 'Secretary', 3),
+                    $row('Treasurer Name', 'Treasurer', 4),
+                    $row('Member One', 'Member', 5),
+                    $row('Member Two', 'Member', 5),
+                ],
+            ];
+        }
+
+        return $committees;
+    }
+
+    public static function get(string $key): ?SiteContent
+    {
+        return SiteContent::where('key', $key)->first();
+    }
+
+    public static function draftOf(string $key): mixed
+    {
+        return self::get($key)?->draft ?? self::get($key)?->published ?? self::defaultFor($key);
+    }
+
+    public static function publishedOf(string $key): mixed
+    {
+        return self::get($key)?->published ?? self::defaultFor($key);
+    }
+
+    /**
+     * Public payload for the landing page. Email addresses are stripped
+     * defensively even though roster data is stored email-free.
+     */
+    public static function publishedPayload(): array
+    {
+        return [
+            'council' => self::publishedOf(self::KEY_COUNCIL),
+            'leaders' => self::publishedOf(self::KEY_LEADERS),
+            'committees' => self::stripEmails(self::publishedOf(self::KEY_COMMITTEES) ?? []),
+            'footer' => self::publishedOf(self::KEY_FOOTER),
+            'navigation' => self::publishedOf(self::KEY_NAVIGATION),
+        ];
+    }
+
+    public static function draftPayload(): array
+    {
+        return [
+            'council' => self::draftOf(self::KEY_COUNCIL),
+            'leaders' => self::draftOf(self::KEY_LEADERS),
+            'committees' => self::stripEmails(self::draftOf(self::KEY_COMMITTEES) ?? []),
+            'footer' => self::draftOf(self::KEY_FOOTER),
+            'navigation' => self::draftOf(self::KEY_NAVIGATION),
+        ];
+    }
+
+    public static function stripEmails(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            unset($value['email']);
+            foreach ($value as $k => $v) {
+                $value[$k] = self::stripEmails($v);
+            }
+        }
+
+        return $value;
+    }
+
+    public static function saveDraft(string $key, mixed $data, User $user): SiteContent
+    {
+        $row = SiteContent::firstOrNew(['key' => $key]);
+        $row->draft = $data;
+        $row->updated_by = $user->id;
+        $row->save();
+
+        return $row;
+    }
+
+    /**
+     * Copy every edited draft to published atomically.
+     *
+     * @return int number of keys published
+     */
+    public static function publishAll(User $user): int
+    {
+        return DB::transaction(function () use ($user) {
+            $count = 0;
+            foreach (SiteContent::whereNotNull('draft')->get() as $row) {
+                if ($row->draft !== $row->published) {
+                    $row->published = $row->draft;
+                    $row->published_by = $user->id;
+                    $row->published_at = now();
+                    $row->save();
+                    $count++;
+                }
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * Resolve an image slot to [contentKey, pathSegments].
+     * Slots: hero | leader:{i} | logo:{committeeId} | head:{committeeId} | member:{committeeId}:{i}
+     *
+     * @return array{0: string, 1: array<int|string>}|null
+     */
+    public static function resolveSlot(string $slot): ?array
+    {
+        if ($slot === 'hero') {
+            return [self::KEY_COUNCIL, ['heroBackground']];
+        }
+        if (preg_match('/^leader:(\d+)$/', $slot, $m)) {
+            return [self::KEY_LEADERS, [(int) $m[1], 'photo']];
+        }
+        if (preg_match('/^logo:([a-z0-9-]+)$/', $slot, $m)) {
+            return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'logo']];
+        }
+        if (preg_match('/^head:([a-z0-9-]+)$/', $slot, $m)) {
+            return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'head', 'photo']];
+        }
+        if (preg_match('/^member:([a-z0-9-]+):(\d+)$/', $slot, $m)) {
+            return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'members', (int) $m[2], 'photo']];
+        }
+
+        return null;
+    }
+
+    public static function readSlotPath(string $key, array $segments): string
+    {
+        $data = self::draftOf($key);
+        foreach ($segments as $seg) {
+            if (is_string($seg) && str_starts_with($seg, 'committee:')) {
+                $id = substr($seg, 10);
+                $data = collect($data)->firstWhere('id', $id);
+            } elseif (is_array($data) && array_key_exists($seg, $data)) {
+                $data = $data[$seg];
+            } else {
+                return '';
+            }
+            if ($data === null) {
+                return '';
+            }
+        }
+
+        return is_string($data) ? $data : '';
+    }
+
+    /**
+     * Write an image path (or clear it) into the draft. Returns old path.
+     */
+    public static function writeSlotPath(string $key, array $segments, ?string $path, User $user): string
+    {
+        $data = self::draftOf($key);
+        if (! is_array($data)) {
+            $data = self::defaultFor($key);
+        }
+        $old = '';
+        $ref = &$data;
+        $last = count($segments) - 1;
+        foreach ($segments as $i => $seg) {
+            if (is_string($seg) && str_starts_with($seg, 'committee:')) {
+                $id = substr($seg, 10);
+                $idx = collect($data)->search(fn ($c) => ($c['id'] ?? null) === $id);
+                if ($idx === false) {
+                    throw new \InvalidArgumentException('Unknown committee.');
+                }
+                $ref = &$ref[$idx];
+                continue;
+            }
+            if ($i === $last) {
+                $old = is_string($ref[$seg] ?? null) ? $ref[$seg] : '';
+                $ref[$seg] = $path ?? '';
+            } else {
+                if (! isset($ref[$seg]) || ! is_array($ref[$seg])) {
+                    throw new \InvalidArgumentException('Unknown slot.');
+                }
+                $ref = &$ref[$seg];
+            }
+        }
+        unset($ref);
+        self::saveDraft($key, $data, $user);
+
+        return $old;
+    }
+
+    /** Delete a stored upload. Only paths inside the uim/ prefix qualify. */
+    public static function deleteStoredFile(?string $path): void
+    {
+        if (! $path || ! str_starts_with($path, '/storage/'.self::IMAGE_DIR.'/')) {
+            return;
+        }
+        $relative = self::IMAGE_DIR.'/'.basename($path);
+        if (Storage::disk('public')->exists($relative)) {
+            Storage::disk('public')->delete($relative);
+        }
+    }
+}

@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\User;
+
+class UserPolicy
+{
+    /** Members may update their own profile; admins may manage anyone. */
+    public function update(User $user, User $model): bool
+    {
+        return $user->isAdmin() || $user->id === $model->id;
+    }
+
+    public function manageMembers(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+}
