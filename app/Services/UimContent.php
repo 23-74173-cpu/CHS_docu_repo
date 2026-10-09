@@ -17,12 +17,17 @@ use Illuminate\Support\Facades\Storage;
 class UimContent
 {
     public const KEY_COUNCIL = 'council';
+
     public const KEY_LEADERS = 'leaders';
+
     public const KEY_COMMITTEES = 'committees';
+
     public const KEY_FOOTER = 'footer';
+
     public const KEY_NAVIGATION = 'navigation';
 
     public const IMAGE_DIR = 'uim';
+
     public const MAX_IMAGE_KB = 4096;
 
     public static function keys(): array
@@ -310,6 +315,7 @@ class UimContent
                     throw new \InvalidArgumentException('Unknown committee.');
                 }
                 $ref = &$ref[$idx];
+
                 continue;
             }
             if ($i === $last) {

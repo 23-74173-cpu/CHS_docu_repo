@@ -28,7 +28,7 @@ class StoreDocumentRequest extends FormRequest
                 'required',
                 'file',
                 'max:'.config('documents.max_kb', 20480),
-                new AllowedDocument(),
+                new AllowedDocument,
             ],
         ];
     }

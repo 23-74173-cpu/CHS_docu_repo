@@ -33,7 +33,7 @@ class MemberAccountController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $modalMember = new User();
+        $modalMember = new User;
         $modalMode = 'create';
         if ($request->filled('edit')) {
             $found = User::where('role', User::ROLE_MEMBER)->findOrFail($request->query('edit'));
@@ -82,8 +82,8 @@ class MemberAccountController extends Controller
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => User::ROLE_MEMBER,
-            'committee_key' => $data['committee_key'] ?: null,
-            'position' => $data['position'] ?: null,
+            'committee_key' => $data['committee_key'] ?? null,
+            'position' => $data['position'] ?? null,
         ]);
 
         if ($request->hasFile('photo')) {
@@ -120,8 +120,8 @@ class MemberAccountController extends Controller
 
         $member->name = $data['name'];
         $member->email = $data['email'];
-        $member->committee_key = $data['committee_key'] ?: null;
-        $member->position = $data['position'] ?: null;
+        $member->committee_key = $data['committee_key'] ?? null;
+        $member->position = $data['position'] ?? null;
         if (! empty($data['password'])) {
             $member->password = Hash::make($data['password']);
         }
