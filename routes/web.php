@@ -1,0 +1,55 @@
+<?php
+
+use App\Http\Controllers\Admin\CommitteeController;
+use App\Http\Controllers\Admin\ContentController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ImageController;
+use App\Http\Controllers\Admin\MemberAccountController;
+use App\Http\Controllers\Admin\PublishController;
+use App\Http\Controllers\Auth\AdminLoginController;
+use App\Http\Controllers\Auth\MemberLoginController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
+use App\Http\Controllers\Member\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Committee member portal.
+Route::middleware('guest')->group(function () {
+    Route::get('/member/login', [MemberLoginController::class, 'show'])->name('member.login');
+    Route::post('/member/login', [MemberLoginController::class, 'store'])->name('member.login.store');
+});
+Route::post('/member/logout', [MemberLoginController::class, 'destroy'])->middleware('auth')->name('member.logout');
+
+Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->group(function () {
+    Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+});
+
+// Administrator portal.
+Route::middleware('guest')->group(function () {
+    Route::get('/admin/login', [AdminLoginController::class, 'show'])->name('admin.login');
+    Route::post('/admin/login', [AdminLoginController::class, 'store'])->name('admin.login.store');
+});
+Route::post('/admin/logout', [AdminLoginController::class, 'destroy'])->middleware('auth')->name('admin.logout');
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/content', [ContentController::class, 'edit'])->name('content');
+    Route::put('/content', [ContentController::class, 'update'])->name('content.update');
+    Route::get('/committees', [CommitteeController::class, 'index'])->name('committees');
+    Route::get('/committees/{id}', [CommitteeController::class, 'edit'])->name('committees.edit');
+    Route::put('/committees/{id}', [CommitteeController::class, 'update'])->name('committees.update');
+    Route::post('/images', [ImageController::class, 'store'])->name('images.store');
+    Route::delete('/images', [ImageController::class, 'destroy'])->name('images.destroy');
+    Route::get('/preview', [PublishController::class, 'preview'])->name('preview');
+    Route::post('/publish', [PublishController::class, 'publish'])->name('publish');
+    Route::get('/members', [MemberAccountController::class, 'index'])->name('members');
+    Route::get('/members/create', [MemberAccountController::class, 'create'])->name('members.create');
+    Route::post('/members', [MemberAccountController::class, 'store'])->name('members.store');
+    Route::get('/members/{member}/edit', [MemberAccountController::class, 'edit'])->name('members.edit');
+    Route::put('/members/{member}/edit', [MemberAccountController::class, 'update'])->name('members.update');
+    Route::delete('/members/{member}', [MemberAccountController::class, 'destroy'])->name('members.destroy');
+});

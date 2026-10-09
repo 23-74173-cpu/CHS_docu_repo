@@ -1,0 +1,831 @@
+{{-- CHS SC UIM — Live landing page (editorial concept).
+     Served at `/` via LandingController; admin draft preview via PublishController.
+     DATA CONTRACT: identical to uim.blade.php. Optional server `$uim` merged over FALLBACK_DATA.
+     Only published, public data must be passed as `$uim`. Never pass drafts, member emails
+     beyond `$showMemberEmails` policy, or private CMS fields. When `$uim` is absent,
+     the bundled FALLBACK_DATA below is used (same 12 committees as the original).
+     Forms: stubbed submit, same data-endpoint patterns as original:
+       funds/assistance/tracking → /committees/{id}/requests, contact → /contact. --}}
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CHS Student Council — Unified Internal Mechanism</title>
+<meta name="description" content="Unified Internal Mechanism: the CHS Student Council internal platform for committee coordination, information access, and requests (BatStateU Nasugbu)." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* TODO: confirm web-font license */
+@font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
+@font-face{font-family:"Mayonnaise";src:url("/assets/fonts/Mayonnaise.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
+:root{
+  --paper:#F7F3EB;
+  --paper-2:#EFE8D7;
+  --ink:#17211D;
+  --ink-soft:#4C5752;
+  --line:#D9D0BC;
+  --line-soft:#E4DCC9;
+  --pine:#1E4E3C;
+  --pine-hover:#163A2D;
+  --pine-deep:#121F1A;
+  --paper-on-dark:#F7F3EB;
+  --muted-on-dark:rgba(247,243,235,.68);
+  --hairline-dark:rgba(247,243,235,.16);
+  --lime:#B9C92A;
+  --lime-deep:#8FA01B;
+  --radius:4px;
+  --font-display:"Batica","Mayonnaise",Georgia,serif;
+  --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --measure:68ch;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
+.dark :focus-visible{outline-color:var(--lime)}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;top:-48px;left:1rem;z-index:200;background:var(--ink);color:var(--paper);padding:.6rem 1rem;font-size:.875rem;border-radius:var(--radius);transition:top .15s}
+.skip-link:focus{top:.75rem;color:var(--paper)}
+.preview-bar{background:var(--pine);color:var(--paper);font-size:.82rem;text-align:center;padding:.55rem 1rem}
+.preview-bar a{color:var(--paper);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.wrap{max-width:76rem;margin-inline:auto;padding-inline:1.25rem}
+@media(min-width:640px){.wrap{padding-inline:2rem}}
+/* Utility bar */
+.utility{border-bottom:1px solid var(--line);font-size:.78rem;color:var(--ink-soft)}
+.utility .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:.5rem}
+.utility a{overflow-wrap:anywhere;text-align:right}
+@media(max-width:640px){.utility{font-size:.72rem}.utility .wrap{gap:.75rem}.utility .u-left{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utility a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;flex:none}}
+.utility a:hover{color:var(--pine);text-decoration:underline}
+/* Header */
+.site-header{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line)}
+.site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.8rem}
+.brand{display:flex;align-items:center;gap:.75rem;min-width:0}
+.brand-mark{width:2.5rem;height:2.5rem;flex:none;background:var(--pine);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:.95rem;letter-spacing:.02em;border-radius:3px}
+.brand-text{line-height:1.25;min-width:0}
+.brand-text strong{display:block;font-size:.95rem;font-weight:600;letter-spacing:.01em}
+.brand-text span{display:block;font-size:.78rem;color:var(--ink-soft)}
+.nav-desktop{display:none;align-items:center;gap:1.5rem;font-size:.92rem}
+@media(min-width:1024px){.nav-desktop{display:flex}}
+.nav-desktop a{padding-block:.25rem;border-bottom:2px solid transparent}
+.nav-desktop a:hover{color:var(--pine);border-bottom-color:var(--lime)}
+.header-actions{display:flex;align-items:center;gap:.75rem}
+.login-btn{display:none;border:1px solid var(--ink);border-radius:3px;padding:.55rem 1rem;font-size:.875rem;font-weight:500}
+@media(min-width:640px){.login-btn{display:inline-flex}}
+.login-btn:hover{background:var(--ink);color:var(--paper)}
+.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:3px;background:var(--paper)}
+@media(min-width:1024px){.burger{display:none}}
+.burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
+.burger:hover{border-color:var(--pine)}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{display:none;border-bottom:1px solid var(--line);background:var(--paper)}
+.mobile-menu.open{display:block}
+.mobile-menu .wrap{padding-block:1rem 1.5rem;display:grid;gap:.25rem}
+.mobile-menu a.menu-link{font-family:var(--font-display);font-size:1.6rem;line-height:1.2;padding:.4rem 0;border-top:1px solid var(--line-soft)}
+.mobile-menu a.menu-link:first-child{border-top:0}
+.mobile-menu a.menu-link:hover{color:var(--pine)}
+.mobile-menu .menu-foot{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+/* Kicker: one of two uppercase styles */
+.kicker{display:flex;align-items:center;gap:.6rem;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.kicker::before{content:"";width:.55rem;height:.55rem;background:var(--lime-deep);flex:none}
+.dark .kicker{color:var(--muted-on-dark)}
+.dark .kicker::before{background:var(--lime)}
+/* Buttons: sharp institutional, no pills */
+.btn{display:inline-flex;align-items:center;gap:.6rem;border-radius:3px;padding:.85rem 1.4rem;font-size:.92rem;font-weight:500;line-height:1.2;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s}
+.btn svg{width:1.05rem;height:1.05rem;flex:none}
+.btn-primary{background:var(--pine);color:var(--paper)}
+.btn-primary:hover{background:var(--pine-hover)}
+.btn-secondary{border-color:var(--ink);color:var(--ink);background:transparent}
+.btn-secondary:hover{background:var(--ink);color:var(--paper)}
+.dark .btn-secondary{border-color:var(--paper-on-dark);color:var(--paper-on-dark)}
+.dark .btn-secondary:hover{background:var(--paper-on-dark);color:var(--pine-deep)}
+.btn-small{padding:.55rem .95rem;font-size:.85rem}
+/* Hero: asymmetric editorial grid */
+.hero{border-bottom:1px solid var(--line);padding-block:2.5rem 3rem}
+@media(min-width:900px){.hero{padding-block:3.5rem 4rem}}
+.hero-grid{display:grid;gap:2.5rem}
+@media(min-width:900px){.hero-grid{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:3.5rem;align-items:start}}
+.hero h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2.9rem,6.2vw,5.2rem);line-height:.98;letter-spacing:-.02em;margin-top:1.25rem;max-width:12ch;text-wrap:balance}
+.lede{font-size:1.12rem;line-height:1.65;color:var(--ink-soft);max-width:var(--measure);margin-top:1.25rem}
+.lede strong{color:var(--ink);font-weight:600}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
+.hero-meta{display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink-soft)}
+@media(max-width:640px){.hero-meta{gap:1rem 2rem}.hero-meta>div{min-width:38%}}
+.hero-meta strong{display:block;font-size:1.35rem;color:var(--ink);font-weight:600;line-height:1.1}
+.hero-figure{margin:0}
+.hero-photo{aspect-ratio:4/5;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative}
+@media(max-width:899px){.hero-photo{aspect-ratio:16/10}.hero-figure .hero-fallback{justify-content:center}.hero-fallback .mono{font-size:3rem}}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;background:var(--paper-2)}
+.hero-fallback .mono{font-family:var(--font-display);font-size:4.5rem;line-height:1;color:var(--pine);opacity:.9}
+.hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
+.hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
+/* Sections */
+.section{padding-block:3.5rem}
+@media(min-width:900px){.section{padding-block:4.5rem}}
+.section + .section{border-top:1px solid var(--line)}
+.section-head{display:grid;gap:1rem;margin-bottom:2rem}
+@media(min-width:900px){.section-head{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:3rem;align-items:start}}
+.section-head h2{font-family:var(--font-display);font-weight:500;font-size:clamp(1.9rem,3.4vw,2.8rem);line-height:1.05;letter-spacing:-.01em;margin-top:.9rem;text-wrap:balance}
+.section-head .standfirst{font-size:1.02rem;color:var(--ink-soft);max-width:var(--measure);margin-top:.9rem}
+/* About: prose + hairline rows, no cards */
+.about-grid{display:grid;gap:2rem}
+@media(min-width:900px){.about-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:3.5rem}}
+.about-prose p{color:var(--ink-soft);max-width:var(--measure)}
+.about-prose p + p{margin-top:1rem}
+.about-prose strong{color:var(--ink)}
+.purpose-list{list-style:none;border-top:1px solid var(--line);margin-top:1.5rem}
+.purpose-list li{display:grid;grid-template-columns:2.5rem 1fr;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.purpose-list .n{font-family:var(--font-display);font-size:1.1rem;color:var(--pine)}
+.purpose-list h3{font-size:1rem;font-weight:600}
+.purpose-list p{font-size:.92rem;color:var(--ink-soft);margin-top:.25rem}
+/* Directory: editorial index, not cards */
+.directory-tools{display:flex;flex-direction:column;gap:1rem;margin-bottom:.5rem}
+@media(min-width:640px){.directory-tools{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+.search-field{display:grid;gap:.4rem;max-width:22rem;width:100%}
+.search-field label{font-size:.82rem;font-weight:600}
+.search-field input{border:1px solid var(--line);border-radius:3px;background:#FFFDF7;padding:.7rem .9rem;font:inherit;font-size:.95rem;width:100%;color:var(--ink)}
+.search-field input::placeholder{color:#8A938E}
+.search-field input:hover{border-color:var(--pine)}
+.directory-count{font-size:.85rem;color:var(--ink-soft)}
+.committee-index{list-style:none;border-top:1px solid var(--ink);margin-top:1rem}
+.committee-index li{border-bottom:1px solid var(--line)}
+.dir-row{display:grid;grid-template-columns:2.5rem 1fr auto;gap:.75rem 1rem;align-items:baseline;padding:1.05rem .25rem;width:100%;text-align:left}
+@media(min-width:640px){.dir-row{grid-template-columns:3rem 7rem 1fr auto 2rem}}
+.dir-num{font-size:.85rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.dir-abbr{font-size:.8rem;font-weight:600;letter-spacing:.06em;color:var(--pine)}
+.dir-name{font-weight:500;line-height:1.45}
+.dir-name small{display:block;font-weight:400;font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
+.dir-meta{font-size:.8rem;color:var(--ink-soft);display:none}
+@media(min-width:640px){.dir-meta{display:block;text-align:right}}
+.dir-arrow{font-size:1.1rem;color:var(--ink-soft);transition:transform .18s,color .18s}
+.dir-row:hover{background:#FFFDF7}
+.dir-row:hover .dir-arrow{transform:translateX(4px);color:var(--pine)}
+.dir-row:hover .dir-name{text-decoration:underline;text-decoration-color:var(--lime-deep);text-underline-offset:4px}
+.no-results{display:none;padding:1.5rem .25rem;color:var(--ink-soft)}
+.no-results.show{display:block}
+/* Committee detail: compact editorial, one hairline container each */
+.committee-detail{border-top:2px solid var(--ink);padding-block:2.5rem;margin-top:2.5rem}
+.committee-detail:first-of-type{margin-top:3rem}
+.comm-top{display:grid;gap:1.5rem}
+@media(min-width:900px){.comm-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:3rem}}
+.comm-top h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.5rem,2.6vw,2.1rem);line-height:1.1;margin-top:.7rem;max-width:24ch}
+.comm-blurb{color:var(--ink-soft);margin-top:.75rem;max-width:var(--measure)}
+.comm-facts{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin-top:1rem;font-size:.83rem;color:var(--ink-soft)}
+.comm-facts strong{color:var(--ink);font-weight:600}
+.roster{border-top:1px solid var(--line);margin-top:1.5rem}
+.roster-row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--line-soft)}
+.roster-row .who strong{display:block;font-weight:500;font-size:.95rem}
+.roster-row .who span{font-size:.82rem;color:var(--ink-soft)}
+.roster-contact{flex:none;font-size:.85rem;color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.roster-contact:hover{color:var(--pine-hover)}
+.eo-block{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;align-items:start;background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:1rem}
+.eo-photo{width:5.5rem;height:7rem;object-fit:cover;border-radius:3px;background:var(--paper-2);border:1px solid var(--line)}
+.eo-initial{width:5.5rem;height:7rem;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.8rem;color:var(--pine)}
+.eo-block .nm{font-weight:600}
+.eo-block .ps{font-size:.83rem;color:var(--ink-soft)}
+.eo-block .btn{margin-top:.7rem}
+.request-strip{margin-top:1.5rem;padding:1.1rem 1.25rem;background:var(--paper-2);border-left:4px solid var(--pine);display:flex;flex-direction:column;gap:.8rem}
+@media(min-width:640px){.request-strip{flex-direction:row;align-items:center;justify-content:space-between}}
+.request-strip h4{font-size:.98rem;font-weight:600}
+.request-strip p{font-size:.85rem;color:var(--ink-soft);margin-top:.2rem}
+/* Leadership: the one meaningful dark section */
+.dark{background:var(--pine-deep);color:var(--paper-on-dark)}
+.dark .section-head .standfirst,.dark .leader-role,.dark .leader-note{color:var(--muted-on-dark)}
+.leader-grid{display:grid;gap:2.5rem;margin-top:2rem}
+@media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:3.5rem}}
+.adviser figure{margin:0}
+.adviser-photo{aspect-ratio:3/4;border-radius:var(--radius);overflow:hidden;background:#1B2F27;border:1px solid var(--hairline-dark)}
+.adviser-photo img{width:100%;height:100%;object-fit:cover}
+.adviser-initial{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:var(--radius);font-family:var(--font-display);font-size:3.5rem;color:var(--paper-on-dark)}
+.adviser figcaption{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--hairline-dark)}
+.adviser .nm{font-weight:600;font-size:1.05rem}
+.adviser .rl{font-size:.85rem;color:var(--muted-on-dark);margin-top:.15rem}
+.exec-list{list-style:none;border-top:1px solid var(--hairline-dark)}
+.exec-list li{display:grid;grid-template-columns:3.5rem 1fr;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--hairline-dark);align-items:center}
+.exec-thumb{width:3.5rem;height:4.4rem;object-fit:cover;border-radius:3px;background:#1B2F27;border:1px solid var(--hairline-dark)}
+.exec-initial{width:3.5rem;height:4.4rem;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);font-size:1.3rem}
+.exec-list .nm{font-weight:600}
+.exec-list .rl{font-size:.83rem;color:var(--muted-on-dark)}
+.leader-note{font-size:.88rem;margin-top:1.5rem;max-width:var(--measure)}
+/* Requests + contact */
+.howto{list-style:none;margin-top:1.5rem;border-top:1px solid var(--line)}
+.howto li{padding:1rem 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:2.5rem 1fr;gap:1rem}
+.howto .n{font-family:var(--font-display);color:var(--pine);font-size:1.1rem}
+.howto h3{font-size:.98rem;font-weight:600}
+.howto p{font-size:.9rem;color:var(--ink-soft);margin-top:.2rem}
+.request-rows{border-top:1px solid var(--line);margin-top:1.5rem}
+.request-row{display:flex;flex-direction:column;gap:.8rem;padding:1.25rem 0;border-bottom:1px solid var(--line)}
+@media(min-width:640px){.request-row{flex-direction:row;align-items:center;justify-content:space-between}}
+.request-row h3{font-size:1rem;font-weight:600}
+.request-row p{font-size:.87rem;color:var(--ink-soft);margin-top:.2rem;max-width:52ch}
+.request-row .actions{display:flex;gap:.6rem;flex:none;flex-wrap:wrap}
+.contact-band{margin-top:2rem;background:var(--pine);color:var(--paper);border-radius:var(--radius);padding:1.75rem;display:flex;flex-direction:column;gap:1rem}
+@media(min-width:768px){.contact-band{flex-direction:row;align-items:center;justify-content:space-between;padding:2rem 2.25rem}}
+.contact-band h3{font-family:var(--font-display);font-weight:500;font-size:1.6rem;line-height:1.15}
+.contact-band p{font-size:.9rem;opacity:.85;margin-top:.3rem}
+.btn-paper{background:var(--paper);color:var(--pine)}
+.btn-paper:hover{background:#fff}
+/* Footer */
+.site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
+.footer-grid{display:grid;gap:2rem}
+@media(min-width:768px){.footer-grid{grid-template-columns:1.4fr 1fr 1fr;gap:3rem}}
+.footer-brand{display:flex;gap:.75rem;align-items:flex-start}
+.footer-brand p{font-size:.85rem;color:var(--ink-soft);margin-top:.5rem;max-width:34ch}
+.site-footer h4{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem}
+.site-footer ul{list-style:none;display:grid;gap:.45rem}
+.site-footer a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+address{font-style:normal;color:var(--ink-soft);font-size:.88rem}
+address a{overflow-wrap:anywhere}
+.bottom-bar{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;color:var(--ink-soft)}
+@media(min-width:640px){.bottom-bar{flex-direction:row;justify-content:space-between;align-items:center}}
+.bottom-bar .admin-link{font-size:.8rem}
+/* Reveal: single quiet primitive */
+.reveal{opacity:0;transform:translateY(12px)}
+.reveal.is-visible{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+/* Overlays */
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.backdrop{position:absolute;inset:0;background:rgba(18,31,26,.66)}
+.panel{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;max-width:32rem;width:100%;padding:1.75rem;max-height:90svh;overflow:auto}
+@media(min-width:640px){.panel{padding:2.25rem}}
+.panel h3{font-family:var(--font-display);font-size:1.45rem;font-weight:500;margin:.6rem 0 1.1rem;line-height:1.2}
+.field{display:grid;gap:.35rem;margin-bottom:1rem}
+.field label{font-size:.82rem;font-weight:600}
+.field input,.field select,.field textarea{background:#FFFDF7;border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%}
+.field textarea{min-height:6rem;resize:vertical}
+.field input[readonly]{background:var(--paper-2);color:var(--ink-soft)}
+.close-x{position:absolute;top:.8rem;right:.8rem;width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:3px;font-size:1rem;line-height:1}
+.close-x:hover{border-color:var(--pine);color:var(--pine)}
+.form-note{font-size:.78rem;color:var(--ink-soft);margin-top:.75rem}
+.success{display:none;text-align:center;padding:1rem 0}
+.success.show{display:block}
+.success .check{width:3rem;height:3rem;border-radius:50%;background:var(--pine);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin:0 auto 1rem}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+@if(($preview ?? false))
+<div class="preview-bar" role="note">Draft preview — not yet published. <a href="{{ route('admin.content') }}">Back to editor</a></div>
+@endif
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="utility" role="note" aria-label="University note">
+  <div class="wrap">
+    <span class="u-left">College of Health Sciences · Batangas State University, Nasugbu</span>
+    <a id="utilityEmail" href="#">email</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="CHS Student Council UIM home">
+      <span class="brand-mark" aria-hidden="true">CHS</span>
+      <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
+    </a>
+    <nav class="nav-desktop" aria-label="Primary">
+      <a href="#top">Home</a>
+      <a href="#committees">Committees</a>
+      <a href="#leadership">Leadership</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="header-actions">
+      @if(Route::has('member.login'))
+        <a class="login-btn" href="{{ route('member.login') }}">Member Login</a>
+      @else
+        <a class="login-btn" href="{{ url('/member/login') }}">Member Login</a>
+      @endif
+      <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="wrap">
+      <a class="menu-link" href="#top">Home</a>
+      <a class="menu-link" href="#committees">Committees</a>
+      <a class="menu-link" href="#leadership">Leadership</a>
+      <a class="menu-link" href="#contact">Contact</a>
+      <div class="menu-foot">
+        @if(Route::has('member.login'))
+          <a class="btn btn-primary btn-small" href="{{ route('member.login') }}">Member Login</a>
+        @else
+          <a class="btn btn-primary btn-small" href="{{ url('/member/login') }}">Member Login</a>
+        @endif
+        <button class="btn btn-secondary btn-small" data-open-contact type="button">Contact us</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<div id="top"></div>
+
+<!-- Hero -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker" id="heroKicker">Student Council · Internal platform</p>
+      <h1 id="heroTitle">Unified Internal Mechanism</h1>
+      <p class="lede" id="heroLede"></p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#committees">Explore Committees <span aria-hidden="true">→</span></a>
+        <button class="btn btn-secondary" data-open-contact type="button">Contact the council</button>
+      </div>
+      <div class="hero-meta" aria-label="Council at a glance">
+        <div><strong id="metaCommittees">12</strong><span>Committees</span></div>
+        <div><strong id="metaLeaders">3</strong><span>Adviser and executives</span></div>
+        <div><strong>BatStateU</strong><span>Nasugbu campus</span></div>
+      </div>
+    </div>
+    <figure class="hero-figure">
+      <div class="hero-photo">
+        <img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" fetchpriority="high" onerror="this.remove()" />
+        <div class="hero-fallback" id="heroFallback" hidden>
+          <span class="mono" aria-hidden="true">UIM</span>
+          <p>Official council photography goes here. This panel holds the layout until an image is provided.</p>
+        </div>
+      </div>
+      <figcaption><span id="heroCaption">Ne Quis Post Tergum</span><span id="heroEmailCaption"></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- About -->
+<section class="section" id="about" aria-labelledby="aboutH">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><p class="kicker">About UIM</p><h2 id="aboutH">One place to find the right committee</h2></div>
+      <p class="standfirst">The Unified Internal Mechanism is the CHS Student Council internal document repository. It brings committee information together so students can find who does what and send the right request the first time.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-prose reveal">
+        <p id="aboutP1"></p>
+        <p id="aboutP2"></p>
+      </div>
+      <div class="reveal">
+        <ul class="purpose-list">
+          <li><span class="n" aria-hidden="true">a.</span><div><h3>Committee coordination</h3><p>Browse all committees, see each executive officer and roster, and open the committee responsible for your concern.</p></div></li>
+          <li><span class="n" aria-hidden="true">b.</span><div><h3>Information access</h3><p>Read what each committee handles before you write. Fund documents, assistance, and academic records each have a named owner.</p></div></li>
+          <li><span class="n" aria-hidden="true">c.</span><div><h3>Requests</h3><p>Send fund, assistance, or document-tracking requests through the matching form. Each form states who receives it.</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Directory -->
+<section class="section" id="committees" aria-labelledby="committeesH" style="background:#FFFDF7;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><p class="kicker">Committee directory</p><h2 id="committeesH">Browse the committees</h2></div>
+      <div>
+        <p class="standfirst">Twelve committees. Start typing to narrow the list, then open a committee for its roster and request form.</p>
+        <div class="directory-tools" style="margin-top:1.25rem">
+          <div class="search-field">
+            <label for="committeeSearch">Search committees</label>
+            <input id="committeeSearch" type="search" placeholder="Try financial, artistry, academic" autocomplete="off" aria-describedby="directoryCount" />
+          </div>
+          <p class="directory-count" id="directoryCount" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+    <ol class="committee-index reveal" id="committeeIndex"></ol>
+    <p class="no-results" id="noResults">No committees match that search. Clear the search to see all twelve.</p>
+    <div id="committeeDetails"></div>
+  </div>
+</section>
+
+<!-- Leadership (dark, meaningful contrast) -->
+<div class="dark">
+<section class="section" id="leadership" aria-labelledby="leadershipH" style="border-top:0">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><p class="kicker">Leadership</p><h2 id="leadershipH">Adviser and higher executives</h2></div>
+      <p class="standfirst">The people accountable for the council. Names, roles, and photos are managed through the CMS. Where a photo is not yet provided, initials hold the space.</p>
+    </div>
+    <div class="leader-grid">
+      <div class="adviser reveal" id="adviserBlock"></div>
+      <div class="reveal">
+        <ul class="exec-list" id="execList"></ul>
+        <p class="leader-note">For committee-level contacts, open the committee below. Member email addresses appear only when the council enables them. Otherwise use the Contact button on each roster row.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- Requests + contact -->
+<section class="section" id="contact" aria-labelledby="contactH">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><p class="kicker">Requests and contact</p><h2 id="contactH">Reach the correct committee</h2></div>
+      <div>
+        <p class="standfirst">Three request types are currently supported. Each one names its recipients so you know where your message goes. For anything else, write to the council directly.</p>
+        <ol class="howto">
+          <li><span class="n" aria-hidden="true">1</span><div><h3>Find your committee</h3><p>Use the directory search above, then read the committee blurb and roster.</p></div></li>
+          <li><span class="n" aria-hidden="true">2</span><div><h3>Open the matching request</h3><p>Funds, assistance, and document tracking each open a different form.</p></div></li>
+          <li><span class="n" aria-hidden="true">3</span><div><h3>Send and wait for reply</h3><p>Forms state their recipients. The council replies by email.</p></div></li>
+        </ol>
+      </div>
+    </div>
+    <div class="request-rows reveal" id="requestRows"></div>
+    <div class="contact-band reveal">
+      <div><h3>Not sure where to start?</h3><p id="contactBandMail"></p></div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+        <button class="btn btn-paper" data-open-contact type="button">Contact the council <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" aria-label="Footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true">CHS</span>
+          <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
+        </div>
+        <p>Internal document repository of the College of Health Sciences Student Council, Batangas State University, Nasugbu.</p>
+      </div>
+      <nav aria-label="Council"><h4>Council</h4><ul><li><a href="#top">Home</a></li><li><a href="#committees">Committees</a></li><li><a href="#leadership">Leadership</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+      <div>
+        <h4>Contact</h4>
+        <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
+        <ul style="margin-top:1rem">
+          <li>
+            @if(Route::has('member.login'))
+              <a href="{{ route('member.login') }}">Member Portal</a>
+            @else
+              <a href="{{ url('/member/login') }}">Member Portal</a>
+            @endif
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
+      <span class="admin-link">
+        @if(Route::has('admin.login'))
+          <a href="{{ route('admin.login') }}">Admin Login</a>
+        @else
+          <a href="{{ url('/admin/login') }}">Admin Login</a>
+        @endif
+      </span>
+    </div>
+  </div>
+</footer>
+
+<!-- Contact modal -->
+<div class="overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="panel">
+    <button class="close-x" data-close type="button" aria-label="Close">✕</button>
+    <div id="contactFormWrap">
+      <p class="kicker">Contact</p>
+      <h3 id="contactTitle">Contact the council</h3>
+      <form data-endpoint="/contact" data-form-type="contact" id="contactForm" novalidate>
+        <div class="field"><label for="cName">Full name</label><input id="cName" name="name" type="text" autocomplete="name" required /></div>
+        <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required /></div>
+        <div class="field"><label for="cTo">To</label><input id="cTo" name="to" type="text" readonly value="CHS Student Council" /></div>
+        <div class="field"><label for="cMsg">Message</label><textarea id="cMsg" name="message" required></textarea></div>
+        <button class="btn btn-primary" type="submit">Send message <span aria-hidden="true">→</span></button>
+      </form>
+    </div>
+    <div class="success" id="contactSuccess" role="status">
+      <div class="check" aria-hidden="true">✓</div>
+      <h3>Message sent</h3>
+      <p id="contactSuccessMsg">Thanks. The council will be in touch.</p>
+      <p style="margin-top:1rem"><button class="btn btn-secondary btn-small" data-close type="button">Done</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- Request modal -->
+<div class="overlay" id="requestModal" role="dialog" aria-modal="true" aria-labelledby="requestTitle" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="panel">
+    <button class="close-x" data-close type="button" aria-label="Close">✕</button>
+    <div id="requestFormWrap">
+      <p class="kicker">Request</p>
+      <h3 id="requestTitle">Request</h3>
+      <p class="form-note" id="requestNote"></p>
+      <form id="requestForm" data-endpoint="/committees/unknown/requests" data-form-type="funds" novalidate style="margin-top:1rem"></form>
+    </div>
+    <div class="success" id="requestSuccess" role="status">
+      <div class="check" aria-hidden="true">✓</div>
+      <h3>Request received</h3>
+      <p>Thanks. The committee will be in touch.</p>
+      <p style="margin-top:1rem"><button class="btn btn-secondary btn-small" data-close type="button">Done</button></p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* DATA CONTRACT: identical to uim.blade.php (server $uim merged over fallback). */
+const SHOW_MEMBER_EMAILS = @json(($showMemberEmails ?? false));
+const FALLBACK_DATA = {
+  council: {
+    shortName: "CHS SC \u00B7 UIM",
+    welcome: "Welcome to the College of Health Sciences Student Council",
+    title: "Unified Internal Mechanism",
+    tagline: "Ne Quis Post Tergum",
+    email: "conahssc.nasugbu@g.batstate-u.edu.ph"
+  },
+  leaders: [
+    { role: "Adviser", name: "Adviser Name", photo: "/assets/people/adviser.webp" },
+    { role: "Higher Executive", name: "Higher Executive Name", photo: "/assets/people/exec-1.webp" },
+    { role: "Higher Executive", name: "Higher Executive Name", photo: "/assets/people/exec-2.webp" }
+  ],
+  committees: [
+    { id: "cfim", abbr: "CFIM", name: "Committee on Financial Integrity and Management", logo: "/assets/logos/cfim.svg", blurb: "Fund requests and financial support documents.", form: "funds",
+      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/cfim-eo.webp", email: "eo.cfim@g.batstate-u.edu.ph" },
+      members: [
+        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.cfim@g.batstate-u.edu.ph" },
+        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.cfim@g.batstate-u.edu.ph" },
+        { name: "Treasurer Name", position: "Treasurer", rank: 4, photo: "", email: "treas.cfim@g.batstate-u.edu.ph" },
+        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.cfim@g.batstate-u.edu.ph" },
+        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2.cfim@g.batstate-u.edu.ph" }
+      ] },
+    { id: "chear", abbr: "CHEAR", name: "Committee on Honing and Enhancing Artistry and Representation", logo: "/assets/logos/chear.svg", blurb: "Assistance requests.", form: "assistance",
+      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/chear-eo.webp", email: "eo.chear@g.batstate-u.edu.ph" },
+      members: [
+        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.chear@g.batstate-u.edu.ph" },
+        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.chear@g.batstate-u.edu.ph" },
+        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.chear@g.batstate-u.edu.ph" },
+        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2.chear@g.batstate-u.edu.ph" }
+      ] },
+    { id: "cads", abbr: "CADS", name: "Committee on Academic Documents and Support", logo: "/assets/logos/cads.svg", blurb: "Document tracking.", form: "tracking",
+      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/cads-eo.webp", email: "eo.cads@g.batstate-u.edu.ph" },
+      members: [
+        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.cads@g.batstate-u.edu.ph" },
+        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.cads@g.batstate-u.edu.ph" },
+        { name: "Archivist Name", position: "Archivist", rank: 4, photo: "", email: "arch.cads@g.batstate-u.edu.ph" },
+        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.cads@g.batstate-u.edu.ph" }
+      ] },
+    ...["Student Welfare", "Community Extension", "Public Relations", "Sports and Wellness", "Research and Innovation", "Discipline and Order", "Events and Logistics", "Faith and Formation", "Alumni Linkage"].map((n, i) => ({
+      id: "com-" + String(i + 4).padStart(2, "0"), abbr: "COM-" + String(i + 4).padStart(2, "0"),
+      name: "Committee on " + n, logo: "", blurb: "", form: null,
+      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "", email: "eo.com" + (i + 4) + "@g.batstate-u.edu.ph" },
+      members: [
+        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "d@g.batstate-u.edu.ph" },
+        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "s@g.batstate-u.edu.ph" },
+        { name: "Treasurer Name", position: "Treasurer", rank: 4, photo: "", email: "t@g.batstate-u.edu.ph" },
+        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1@g.batstate-u.edu.ph" },
+        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2@g.batstate-u.edu.ph" }
+      ]
+    }))
+  ]
+};
+const SERVER_DATA = @json($uim ?? null);
+const DATA = SERVER_DATA ?? FALLBACK_DATA;
+
+const FORM_DEFS = {
+  funds: { title: "Request Funds or Submit Financial Supporting Documents", note: "Sent directly to all CFIM members.",
+    fields: [
+      { name: "name", label: "Full name", type: "text", required: true },
+      { name: "email", label: "Email", type: "email", required: true },
+      { name: "org", label: "Organization/Department", type: "text", required: true },
+      { name: "request_type", label: "Request type", type: "select", options: ["Fund request", "Supporting documents"], required: true },
+      { name: "amount", label: "Amount", type: "number" },
+      { name: "description", label: "Description", type: "textarea", required: true },
+      { name: "attachment", label: "Attachment", type: "file" }
+    ] },
+  assistance: { title: "Request for Assistance", note: "Sent directly to the CHEAR Head and all CHEAR members.",
+    fields: [
+      { name: "name", label: "Full name", type: "text", required: true },
+      { name: "email", label: "Email", type: "email", required: true },
+      { name: "org", label: "Organization/Department", type: "text", required: true },
+      { name: "assistance_type", label: "Type of assistance", type: "text", required: true },
+      { name: "event_date", label: "Event/date needed", type: "text", required: true },
+      { name: "details", label: "Details", type: "textarea", required: true }
+    ] },
+  tracking: { title: "Document Tracking", note: "Sent directly to all CADS members.",
+    fields: [
+      { name: "name", label: "Full name", type: "text", required: true },
+      { name: "email", label: "Email", type: "email", required: true },
+      { name: "doc_title", label: "Document title", type: "text", required: true },
+      { name: "tracking_no", label: "Document Tracking Number", type: "text", placeholder: "CADS-2026-0001", required: true },
+      { name: "notes", label: "Notes", type: "textarea" }
+    ] }
+};
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function initialOf(name){ return ((String(name||"").trim()[0]) || "?").toUpperCase(); }
+function photoOrInitial(person, cls){
+  if(person.photo){ return '<img class="'+cls+'" src="'+esc(person.photo)+'" alt="'+esc(person.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;'+cls+' eo-initial-fb&quot; aria-hidden=&quot;true&quot; style=&quot;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.6rem;color:var(--pine);min-height:4rem;&quot;>'+esc(initialOf(person.name))+'</span>\'" />'; }
+  return '<span class="'+cls+'" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.6rem;color:var(--pine)">'+esc(initialOf(person.name))+'</span>';
+}
+
+/* Hero + about (verified copy only) */
+(function(){
+  const c = DATA.council;
+  document.getElementById("heroLede").innerHTML = "<strong>"+esc(c.welcome)+".</strong> "+esc("The "+c.title+" is its internal document repository: one directory for committees, leadership, and requests.");
+  document.getElementById("heroCaption").textContent = c.tagline || "";
+  document.getElementById("metaCommittees").textContent = DATA.committees.length;
+  document.getElementById("metaLeaders").textContent = DATA.leaders.length;
+  const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
+  const foot = document.getElementById("footerEmail"); foot.textContent = c.email; foot.href = "mailto:"+c.email;
+  const cap = document.getElementById("heroEmailCaption"); if(cap) cap.textContent = c.email;
+  const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Write to "+c.email+" or open a request below.";
+  document.getElementById("aboutP1").textContent = c.welcome+" — the "+c.title+" keeps council work findable. Instead of asking around, students open the directory, read what each committee handles, and contact the right people.";
+  document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+"). Committee pages and request forms are managed through the CMS; this page only shows published information.";
+  const hi = document.getElementById("heroImg");
+  const fb = document.getElementById("heroFallback");
+  if(hi){ hi.addEventListener("error", function(){ fb.hidden = false; }, { once:true }); if(hi.complete && hi.naturalWidth === 0){ fb.hidden = false; } }
+})();
+
+/* Directory index + details (same 12 committees, anchor-linked) */
+const indexEl = document.getElementById("committeeIndex");
+const detailsEl = document.getElementById("committeeDetails");
+const countEl = document.getElementById("directoryCount");
+const searchEl = document.getElementById("committeeSearch");
+function formLabel(f){ return { funds: "Fund requests", assistance: "Assistance", tracking: "Doc. tracking" }[f] || "Info only"; }
+function renderDirectory(filter){
+  const q = (filter||"").trim().toLowerCase();
+  indexEl.innerHTML = "";
+  let shown = 0;
+  DATA.committees.forEach(function(c, i){
+    const hay = (c.abbr+" "+c.name+" "+(c.blurb||"")).toLowerCase();
+    const match = !q || hay.includes(q);
+    const num = String(i+1).padStart(2,"0");
+    const li = document.createElement("li");
+    li.dataset.cid = c.id;
+    if(!match) li.style.display = "none"; else shown++;
+    const memberCount = (c.members?c.members.length:0)+1;
+    li.innerHTML =
+      '<a class="dir-row" href="#committee-'+esc(c.id)+'" aria-label="'+esc(c.name)+'">'+
+      '<span class="dir-num">'+num+'</span>'+
+      '<span class="dir-abbr">'+esc(c.abbr)+'</span>'+
+      '<span class="dir-name">'+esc(c.name)+'<small>'+esc(c.blurb || formLabel(c.form)+" · "+memberCount+" members")+'</small></span>'+
+      '<span class="dir-meta">'+esc(formLabel(c.form))+'</span>'+
+      '<span class="dir-arrow" aria-hidden="true">→</span></a>';
+    indexEl.appendChild(li);
+  });
+  countEl.textContent = "Showing "+shown+" of "+DATA.committees.length+" committees";
+  document.getElementById("noResults").classList.toggle("show", shown===0);
+  Array.prototype.forEach.call(detailsEl.children, function(sec){
+    const c = DATA.committees.find(function(x){ return "committee-"+x.id === sec.id; });
+    if(!c) return;
+    const hay = (c.abbr+" "+c.name+" "+(c.blurb||"")).toLowerCase();
+    sec.style.display = (!q || hay.includes(q)) ? "" : "none";
+  });
+}
+function renderDetails(){
+  detailsEl.innerHTML = "";
+  DATA.committees.forEach(function(c, i){
+    const sec = document.createElement("article");
+    sec.className = "committee-detail reveal";
+    sec.id = "committee-"+c.id;
+    sec.setAttribute("aria-label", c.name);
+    const num = String(i+1).padStart(2,"0");
+    const sorted = (c.members||[]).slice().sort(function(a,b){ return a.rank-b.rank; });
+    let rows = sorted.map(function(m){
+      const contact = (SHOW_MEMBER_EMAILS && m.email)
+        ? '<a class="roster-contact" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
+        : '<button class="roster-contact" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
+      return '<div class="roster-row"><div class="who"><strong>'+esc(m.name)+'</strong><span>'+esc(m.position)+'</span></div>'+contact+'</div>';
+    }).join("");
+    const formBlock = (c.form && FORM_DEFS[c.form])
+      ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary btn-small" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Start request →</button></div></div>'
+      : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
+    sec.innerHTML =
+      '<p class="kicker">'+esc(c.abbr)+' · '+num+' / '+String(DATA.committees.length).padStart(2,"0")+'</p>'+
+      '<div class="comm-top"><div><h3>'+esc(c.name)+'</h3>'+
+      (c.blurb ? '<p class="comm-blurb">'+esc(c.blurb)+'</p>' : "")+
+      '<div class="comm-facts"><span><strong>'+(sorted.length+1)+'</strong> members</span><span>'+esc(formLabel(c.form))+'</span></div>'+
+      '<div class="roster" aria-label="Roster for '+esc(c.name)+'">'+rows+'</div></div>'+
+      '<div><div class="eo-block"><div>'+photoOrInitial(c.head, "eo-photo")+'</div><div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>'+
+      formBlock+'</div></div>';
+    detailsEl.appendChild(sec);
+  });
+}
+renderDetails();
+renderDirectory("");
+searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); });
+
+/* Leadership: adviser featured, execs as rows */
+(function(){
+  const adv = document.getElementById("adviserBlock");
+  const list = document.getElementById("execList");
+  const leaders = DATA.leaders || [];
+  const adviser = leaders.find(function(l){ return /adviser/i.test(l.role); }) || leaders[0];
+  const rest = leaders.filter(function(l){ return l !== adviser; });
+  function darkPhoto(p, cls, size){
+    if(p.photo) return '<img class="'+cls+'" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;'+cls+'&quot; aria-hidden=&quot;true&quot; style=&quot;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);color:var(--paper-on-dark);font-size:'+size+';&quot;>'+esc(initialOf(p.name))+'</span>\'" />';
+    return '<span class="'+cls+'" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);color:var(--paper-on-dark);font-size:'+size+'">'+esc(initialOf(p.name))+'</span>';
+  }
+  if(adviser){
+    adv.innerHTML = '<figure><div>'+darkPhoto(adviser,"adviser-photo","3.5rem")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
+  }
+  list.innerHTML = rest.map(function(p){
+    return '<li><div>'+darkPhoto(p,"exec-thumb","1.3rem")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
+  }).join("");
+})();
+
+/* Request rows (contact section): only supported forms, no invented features */
+(function(){
+  const host = document.getElementById("requestRows");
+  const owners = { funds: "CFIM", assistance: "CHEAR", tracking: "CADS" };
+  host.innerHTML = Object.keys(FORM_DEFS).map(function(key){
+    const d = FORM_DEFS[key];
+    const owner = DATA.committees.find(function(c){ return c.form === key; });
+    const ownerAbbr = owner ? owner.abbr : owners[key];
+    return '<div class="request-row"><div><h3>'+esc(d.title)+'</h3><p>'+esc(d.note)+' ('+esc(ownerAbbr)+')</p></div>'+
+      '<div class="actions"><button class="btn btn-primary btn-small" type="button" data-open-request="'+esc(key)+'" data-committee="'+esc(owner?owner.id:owners[key].toLowerCase())+'">Start request →</button></div></div>';
+  }).join("");
+})();
+
+/* Reveal: one quiet observer */
+(function(){
+  const els = document.querySelectorAll(".reveal");
+  if(reduced || !("IntersectionObserver" in window)){ els.forEach(function(e){ e.classList.add("is-visible"); }); return; }
+  const io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("is-visible"); io.unobserve(e.target); } });
+  }, { threshold: .12 });
+  els.forEach(function(e){ io.observe(e); });
+})();
+
+/* Menu + overlays */
+const burger = document.getElementById("burger");
+const mobileMenu = document.getElementById("mobileMenu");
+function closeMenu(){ mobileMenu.classList.remove("open"); burger.setAttribute("aria-expanded","false"); burger.setAttribute("aria-label","Open menu"); document.documentElement.style.overflow=""; }
+burger.addEventListener("click", function(){
+  const open = mobileMenu.classList.toggle("open");
+  burger.setAttribute("aria-expanded", open ? "true" : "false");
+  burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+});
+mobileMenu.addEventListener("click", function(e){ if(e.target.closest("a")) closeMenu(); });
+
+const contactModal = document.getElementById("contactModal");
+const requestModal = document.getElementById("requestModal");
+function openOverlay(el){ el.classList.add("open"); el.setAttribute("aria-hidden","false"); document.documentElement.style.overflow="hidden"; const f = el.querySelector("input:not([readonly]),textarea,select"); if(f) setTimeout(function(){ f.focus(); }, 80); }
+function closeOverlay(el){ el.classList.remove("open"); el.setAttribute("aria-hidden","true"); document.documentElement.style.overflow=""; }
+function openContact(to){
+  document.getElementById("contactFormWrap").style.display = "";
+  document.getElementById("contactSuccess").classList.remove("show");
+  document.getElementById("cTo").value = to || "CHS Student Council";
+  closeMenu(); openOverlay(contactModal);
+}
+const FIELD_TPL = {
+  text: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="text" '+(f.placeholder?'placeholder="'+esc(f.placeholder)+'" ':"")+(f.required?"required":"")+' /></div>'; },
+  email: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="email" '+(f.required?"required":"")+' /></div>'; },
+  number: function(f){ return '<div class="field" data-amount><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="number" min="0" step="0.01" /></div>'; },
+  textarea: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><textarea name="'+esc(f.name)+'" '+(f.required?"required":"")+'></textarea></div>'; },
+  select: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><select name="'+esc(f.name)+'" '+(f.required?"required":"") +'>'+f.options.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join("")+'</select></div>'; },
+  file: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="file" /></div>'; }
+};
+function openRequest(type, committeeId){
+  const def = FORM_DEFS[type]; if(!def) return;
+  closeMenu();
+  document.getElementById("requestFormWrap").style.display = "";
+  document.getElementById("requestSuccess").classList.remove("show");
+  document.getElementById("requestTitle").textContent = def.title;
+  document.getElementById("requestNote").textContent = def.note;
+  const form = document.getElementById("requestForm");
+  form.dataset.formType = type; form.dataset.endpoint = "/committees/"+committeeId+"/requests";
+  form.innerHTML = def.fields.map(function(f){ return FIELD_TPL[f.type](f); }).join("") +
+    '<button class="btn btn-primary" type="submit">Submit request →</button><p class="form-note">'+esc(def.note)+'</p>';
+  const sel = form.querySelector('select[name="request_type"]'), amt = form.querySelector("[data-amount]");
+  if(sel && amt){ const toggle = function(){ amt.style.display = sel.value === "Fund request" ? "" : "none"; }; sel.addEventListener("change", toggle); toggle(); }
+  openOverlay(requestModal);
+}
+document.addEventListener("click", function(e){
+  if(e.target.closest("[data-open-contact]")){ openContact(); return; }
+  const dc = e.target.closest("[data-contact]");
+  if(dc){ openContact(dc.dataset.to || "CHS Student Council"); return; }
+  const rq = e.target.closest("[data-open-request]");
+  if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee); return; }
+  if(e.target.closest("[data-close]")){ const ov = e.target.closest(".overlay"); if(ov) closeOverlay(ov); return; }
+});
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(); } });
+document.getElementById("contactForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const name = document.getElementById("cName").value.trim();
+  const first = (name.split(" ")[0] || "").trim() || "there";
+  document.getElementById("contactSuccessMsg").textContent = "Thanks, "+first+". The council will be in touch.";
+  document.getElementById("contactFormWrap").style.display = "none";
+  document.getElementById("contactSuccess").classList.add("show");
+});
+document.getElementById("requestForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  document.getElementById("requestFormWrap").style.display = "none";
+  document.getElementById("requestSuccess").classList.add("show");
+});
+</script>
+</body>
+</html>
