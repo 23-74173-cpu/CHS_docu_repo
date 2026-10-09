@@ -3,12 +3,7 @@
 @section('title', 'Committees')
 
 @section('content')
-<div class="topbar">
-  <div>
-    <h1>Committees</h1>
-    <p class="muted">Edit names, descriptions, officers, and members. Committee order and identifiers are fixed.</p>
-  </div>
-</div>
+<x-page-header title="Committees" subtitle="Edit names, descriptions, officers, and members. Committee order and identifiers are fixed." />
 
 <div class="card">
   <table>

@@ -4,12 +4,17 @@
 <div class="layout">
   <aside class="sidebar" aria-label="Admin navigation">
     <div class="brand">CHS SC · UIM admin</div>
-    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">Dashboard</a>
-    <a href="{{ route('admin.content') }}" class="{{ request()->routeIs('admin.content') ? 'active' : '' }}">Site content</a>
-    <a href="{{ route('admin.committees') }}" class="{{ request()->routeIs('admin.committees*') ? 'active' : '' }}">Committees</a>
-    <a href="{{ route('admin.members') }}" class="{{ request()->routeIs('admin.members*') ? 'active' : '' }}">Members</a>
-    <a href="{{ route('admin.preview') }}" target="_blank" rel="noopener">Preview draft</a>
-    <a href="/" target="_blank" rel="noopener">View live site</a>
+    <nav class="side-links" aria-label="Admin sections">
+      <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"><x-icon name="dashboard" />Dashboard</a>
+      <a href="{{ route('admin.content') }}" class="side-link {{ request()->routeIs('admin.content') ? 'active' : '' }}"><x-icon name="content" />Site content</a>
+      <a href="{{ route('admin.committees') }}" class="side-link {{ request()->routeIs('admin.committees*') ? 'active' : '' }}"><x-icon name="committees" />Committees</a>
+      <a href="{{ route('admin.members') }}" class="side-link {{ request()->routeIs('admin.members*') ? 'active' : '' }}"><x-icon name="members" />Members</a>
+      @if(Route::has('admin.documents'))
+        <a href="{{ route('admin.documents') }}" class="side-link {{ request()->routeIs('admin.documents*') ? 'active' : '' }}"><x-icon name="documents" />Documents</a>
+      @endif
+      <a href="{{ route('admin.preview') }}" class="side-link" target="_blank" rel="noopener"><x-icon name="preview" />Preview draft</a>
+      <a href="/" class="side-link" target="_blank" rel="noopener"><x-icon name="live" />View live site</a>
+    </nav>
     <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:.5rem"
       data-confirm
       data-confirm-title="Log out?"
@@ -17,23 +22,16 @@
       data-confirm-action="Log out"
       data-confirm-variant="default">
       @csrf
-      <button class="btn btn-quiet" type="submit" style="width:100%;justify-content:center">Log out ({{ auth()->user()->name }})</button>
+      <button class="btn btn-quiet side-link" type="submit" style="width:100%;justify-content:center"><x-icon name="logout" />Log out</button>
     </form>
+    <div class="sidebar-foot">
+      <x-avatar :user="auth()->user()" size="sm" />
+      <div class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></div>
+    </div>
   </aside>
   <div class="main">
     <div class="wrap">
-      @if(session('status'))
-        <div class="alert alert-ok" role="status">{{ session('status') }}</div>
-      @endif
-      @if($errors->any())
-        <div class="alert alert-err" role="alert">
-          <ul class="errors">
-            @foreach($errors->all() as $error)
-              <li>{{ $error }}</li>
-            @endforeach
-          </ul>
-        </div>
-      @endif
+      <x-toast />
       @yield('content')
     </div>
   </div>

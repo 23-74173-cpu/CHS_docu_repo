@@ -3,15 +3,11 @@
 @section('title', 'Site content')
 
 @section('content')
-<div class="topbar">
-  <div>
-    <h1>Site content</h1>
-    <p class="muted">Changes save as a draft. The live site updates only after Publish.</p>
-  </div>
-  <div class="actions" style="margin-top:0">
-    <a class="btn btn-quiet" href="{{ route('admin.preview') }}" target="_blank" rel="noopener">Preview draft</a>
-  </div>
-</div>
+<x-page-header title="Site content" subtitle="Changes save as a draft. The live site updates only after Publish.">
+  <x-slot:actions>
+    <a class="btn btn-quiet" href="{{ route('admin.preview') }}" target="_blank" rel="noopener"><x-icon name="preview" />Preview draft</a>
+  </x-slot:actions>
+</x-page-header>
 
 <form method="POST" action="{{ route('admin.content.update') }}"
   data-confirm
