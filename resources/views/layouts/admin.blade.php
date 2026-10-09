@@ -10,7 +10,12 @@
     <a href="{{ route('admin.members') }}" class="{{ request()->routeIs('admin.members*') ? 'active' : '' }}">Members</a>
     <a href="{{ route('admin.preview') }}" target="_blank" rel="noopener">Preview draft</a>
     <a href="/" target="_blank" rel="noopener">View live site</a>
-    <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:.5rem">
+    <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:.5rem"
+      data-confirm
+      data-confirm-title="Log out?"
+      data-confirm-message="You will need to sign in again to continue."
+      data-confirm-action="Log out"
+      data-confirm-variant="default">
       @csrf
       <button class="btn btn-quiet" type="submit" style="width:100%;justify-content:center">Log out ({{ auth()->user()->name }})</button>
     </form>

@@ -15,7 +15,12 @@
     <strong>Publishing</strong>
     <div class="actions" style="margin-top:0">
       <a class="btn btn-quiet" href="{{ route('admin.preview') }}" target="_blank" rel="noopener">Preview draft</a>
-      <form method="POST" action="{{ route('admin.publish') }}" class="inline-form" onsubmit="return confirm('Publish all draft changes to the live site?')">
+      <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
+        data-confirm
+        data-confirm-title="Publish to the live site?"
+        data-confirm-message="All draft changes become visible to everyone on the public site."
+        data-confirm-action="Publish"
+        data-confirm-variant="default">
         @csrf
         <button class="btn btn-primary" type="submit" {{ $changed === 0 ? 'disabled style=opacity:.5' : '' }}>Publish{{ $changed > 0 ? " ($changed)" : '' }}</button>
       </form>

@@ -6,7 +6,12 @@
 <h1>{{ $member->exists ? 'Edit member' : 'New member' }}</h1>
 <p class="muted">New accounts log in at the member portal. Passwords are stored hashed.</p>
 
-<form method="POST" action="{{ $member->exists ? route('admin.members.update', $member) : route('admin.members.store') }}">
+<form method="POST" action="{{ $member->exists ? route('admin.members.update', $member) : route('admin.members.store') }}"
+  data-confirm
+  data-confirm-title="{{ $member->exists ? 'Save member changes?' : 'Create member account?' }}"
+  data-confirm-message="{{ $member->exists ? 'The account is updated immediately.' : 'The new account can sign in at the member portal immediately.' }}"
+  data-confirm-action="{{ $member->exists ? 'Save changes' : 'Create member' }}"
+  data-confirm-variant="default">
   @csrf
   @if($member->exists)
     @method('PUT')
@@ -55,7 +60,12 @@
 </form>
 
 @if($member->exists)
-  <form method="POST" action="{{ route('admin.members.destroy', $member) }}" onsubmit="return confirm('Remove this member account?')" style="margin-top:1.25rem">
+  <form method="POST" action="{{ route('admin.members.destroy', $member) }}" style="margin-top:1.25rem"
+    data-confirm
+    data-confirm-title="Delete member?"
+    data-confirm-message="This removes {{ $member->name }}'s account. This cannot be undone."
+    data-confirm-action="Delete member"
+    data-confirm-variant="danger">
     @csrf
     @method('DELETE')
     <button class="btn btn-danger" type="submit">Remove account</button>
