@@ -36,6 +36,24 @@ class UimContent
         ];
     }
 
+    /** All known committee identifiers (CMS ids double as membership keys). */
+    public static function knownCommitteeIds(): array
+    {
+        try {
+            $committees = self::draftOf(self::KEY_COMMITTEES) ?? self::defaultCommittees();
+        } catch (\Throwable) {
+            $committees = self::defaultCommittees();
+        }
+
+        return collect($committees)->map(fn ($c) => $c['id'] ?? null)->filter()->values()->all();
+    }
+
+    /** Fail closed: unknown or null keys grant nothing. */
+    public static function isKnownCommitteeKey(?string $key): bool
+    {
+        return is_string($key) && $key !== '' && in_array($key, self::knownCommitteeIds(), true);
+    }
+
     /** Seed-parity defaults (must match the Blade FALLBACK_DATA). */
     public static function defaultFor(string $key): mixed
     {

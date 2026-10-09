@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\MemberAccountController;
 use App\Http\Controllers\Admin\PublishController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MemberLoginController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
+use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +40,14 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
     Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
     Route::delete('/profile/photo', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    Route::get('/documents', [MemberDocumentController::class, 'index'])->name('documents');
+    Route::post('/documents', [MemberDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
+    Route::get('/documents/{document}/download', [MemberDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
+    Route::put('/documents/{document}', [MemberDocumentController::class, 'update'])->name('documents.update');
+    Route::delete('/documents/{document}', [MemberDocumentController::class, 'destroy'])->name('documents.destroy');
+    Route::post('/documents/{document}/shares', [MemberDocumentController::class, 'share'])->name('documents.shares.store');
+    Route::delete('/documents/{document}/shares/{committee}', [MemberDocumentController::class, 'revoke'])->name('documents.shares.destroy');
 });
 
 // Administrator portal.
@@ -64,4 +74,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/members/{member}/edit', [MemberAccountController::class, 'edit'])->name('members.edit');
     Route::put('/members/{member}/edit', [MemberAccountController::class, 'update'])->name('members.update');
     Route::delete('/members/{member}', [MemberAccountController::class, 'destroy'])->name('members.destroy');
+    Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents');
+    Route::post('/documents', [AdminDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
+    Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
+    Route::put('/documents/{document}', [AdminDocumentController::class, 'update'])->name('documents.update');
+    Route::delete('/documents/{document}', [AdminDocumentController::class, 'destroy'])->name('documents.destroy');
+    Route::post('/documents/{document}/shares', [AdminDocumentController::class, 'share'])->name('documents.shares.store');
+    Route::delete('/documents/{document}/shares/{committee}', [AdminDocumentController::class, 'revoke'])->name('documents.shares.destroy');
 });

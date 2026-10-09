@@ -1,0 +1,53 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Document uploads
+    |--------------------------------------------------------------------------
+    |
+    | Files are stored on the dedicated private `documents` disk
+    | (storage/app/private/documents) and served only through a
+    | policy-checked controller. Never exposed via public URLs.
+    |
+    */
+
+    // Maximum upload size in kilobytes (validated in-app).
+    'max_kb' => (int) env('DOCUMENTS_MAX_KB', 20480),
+
+    // Allowed file extensions (lowercase, without dot).
+    'allowed_extensions' => [
+        'pdf',
+        'doc', 'docx',
+        'xls', 'xlsx',
+        'ppt', 'pptx',
+        'csv', 'txt',
+        'png', 'jpg', 'jpeg', 'webp',
+        'zip',
+    ],
+
+    // Extensions that are always rejected, even if added above.
+    'blocked_extensions' => [
+        'php', 'phtml', 'phar', 'exe', 'sh', 'bash', 'bat', 'cmd', 'com',
+        'msi', 'js', 'mjs', 'html', 'htm', 'svg', 'jar', 'py', 'rb', 'pl',
+    ],
+
+    // Expected real (server-detected) MIME types per extension.
+    'mime_map' => [
+        'pdf' => ['application/pdf'],
+        'doc' => ['application/msword'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        'xls' => ['application/vnd.ms-excel'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        'ppt' => ['application/vnd.ms-powerpoint'],
+        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+        'csv' => ['text/csv', 'text/plain', 'application/csv'],
+        'txt' => ['text/plain'],
+        'png' => ['image/png'],
+        'jpg' => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'webp' => ['image/webp'],
+        'zip' => ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'],
+    ],
+];
