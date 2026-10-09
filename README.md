@@ -1,5 +1,70 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## CHS SC · UIM — operator notes
+
+### Environment values
+
+```sh
+cp .env.example .env
+php artisan key:generate
+```
+
+| Key | Purpose | Default |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth client (see setup below) | empty (Google button errors politely) |
+| `GOOGLE_REDIRECT_URI` | Must match the URI registered in Google Cloud | `${APP_URL}/auth/google/callback` |
+| `GOOGLE_ALLOWED_DOMAINS` | Comma-separated login domains, enforced server-side | `g.batstate-u.edu.ph` |
+| `SITE_SHOW_LOGIN_LINK` | Show login links on the public landing page | `false` (`/login` still works directly) |
+
+Then run migrations (additive, reversible):
+
+```sh
+php artisan migrate --force
+```
+
+Committee documents live on the private `documents` disk
+(`storage/app/private/documents`, never under `public/`). Downloads are
+streamed through policy-checked controller routes only — never link to the
+files directly, and never call `url()`/`temporaryUrl()` for them.
+
+### Upload size limits (PHP)
+
+Document uploads allow up to 20 MB in-app (`config/documents.php`,
+`DOCUMENTS_MAX_KB`), but PHP enforces its own lower defaults first.
+For 20 MB uploads set in `php.ini` (and restart PHP-FPM / the server):
+
+```ini
+upload_max_filesize = 25M
+post_max_size = 30M
+```
+
+(`post_max_size` must exceed `upload_max_filesize`.) Files that exceed the
+PHP limits are rejected with a friendly message instead of a blank error.
+
+### Google OAuth client setup (manual, one time)
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → create
+   (or pick) a project → **APIs & Services → Credentials**.
+2. **Create Credentials → OAuth client ID → Web application**.
+3. Under **Authorized redirect URIs** add exactly:
+   `https://YOUR-DOMAIN/auth/google/callback`
+   (local dev: `http://localhost:8000/auth/google/callback`).
+4. Copy the client ID + secret into `.env` as above and set the domain list.
+5. First-time Google users become unassigned `member` accounts; an admin must
+   assign a committee before they can see any documents. Google sign-up can
+   never create admins. Linking is by verified email — no duplicates.
+
+### Tests
+
+```sh
+php artisan test            # full suite (PHPUnit)
+./vendor/bin/pint --test    # code style check
+```
+
+Note: one pre-existing test needs the PHP GD extension
+(`PublishingTest::test_image_upload_validates_type_and_slot`); it errors
+where GD is not installed. Everything else passes.
+
 <p align="center">
 <a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>

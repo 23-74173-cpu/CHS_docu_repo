@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Document;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class DocumentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function member(string $committee = 'cfim'): User
+    {
+        $user = new User;
+        $user->name = 'Dana '.$committee;
+        $user->email = 'dana.'.$committee.'@g.batstate-u.edu.ph';
+        $user->password = 'member-pass-1';
+        $user->role = User::ROLE_MEMBER;
+        $user->committee_key = $committee;
+        $user->save();
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = new User;
+        $user->name = 'Ari Admin';
+        $user->email = 'ari@g.batstate-u.edu.ph';
+        $user->password = 'admin-pass-1';
+        $user->role = User::ROLE_ADMIN;
+        $user->save();
+
+        return $user;
+    }
+
+    /** Real PDF magic bytes so server-side MIME detection passes. */
+    private function pdfUpload(string $name = 'report.pdf'): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'doctest').'.pdf';
+        file_put_contents($path, "%PDF-1.4\n%test\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n");
+
+        return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function uploadAs(User $user, string $committee, ?UploadedFile $file = null): Document
+    {
+        Storage::fake('documents');
+        $this->actingAs($user)->post('/member/documents', [
+            'title' => 'Budget Q3',
+            'description' => 'Quarterly figures',
+            'file' => $file ?? $this->pdfUpload(),
+        ])->assertRedirect();
+
+        return Document::where('committee_key', $committee)->firstOrFail();
+    }
+
+    public function test_member_can_download_own_committee_document(): void
+    {
+        $member = $this->member('cfim');
+        $doc = $this->uploadAs($member, 'cfim');
+
+        $this->actingAs($member)->get("/member/documents/{$doc->id}/download")
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_member_cannot_download_or_list_other_committee_document(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+
+        $outsider = $this->member('chear');
+
+        // Outside the rules the document must not even be known: 404.
+        $this->actingAs($outsider)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->actingAs($outsider)->get('/member/documents')->assertOk()->assertDontSee('Budget Q3');
+    }
+
+    public function test_member_cannot_upload_into_another_committee_by_tampering(): void
+    {
+        Storage::fake('documents');
+        $member = $this->member('cfim');
+
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Sneaky',
+            'file' => $this->pdfUpload(),
+            'committee_key' => 'chear', // ignored: key comes from assignment
+        ])->assertRedirect();
+
+        $doc = Document::firstOrFail();
+        $this->assertSame('cfim', $doc->committee_key);
+        $this->assertSame(0, Document::where('committee_key', 'chear')->count());
+    }
+
+    public function test_sharing_grants_access_and_revoking_removes_it(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+        $recipient = $this->member('chear');
+
+        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", [
+            'committees' => ['chear'],
+            'note' => 'For your review',
+        ])->assertRedirect();
+
+        $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertOk();
+        $this->actingAs($recipient)->get('/member/documents?tab=shared')->assertOk()->assertSee('Budget Q3');
+
+        $this->actingAs($owner)->delete("/member/documents/{$doc->id}/shares/chear")->assertRedirect();
+
+        $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+    }
+
+    public function test_recipients_cannot_reshare_edit_or_delete(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", ['committees' => ['chear']]);
+
+        $recipient = $this->member('chear');
+
+        $this->actingAs($recipient)->post("/member/documents/{$doc->id}/shares", ['committees' => ['cads']])->assertForbidden();
+        $this->actingAs($recipient)->put("/member/documents/{$doc->id}", ['title' => 'Hijacked'])->assertForbidden();
+        $this->actingAs($recipient)->delete("/member/documents/{$doc->id}")->assertForbidden();
+    }
+
+    public function test_member_with_no_committee_has_no_document_access(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+
+        $loner = new User;
+        $loner->name = 'Lonely Member';
+        $loner->email = 'lonely@g.batstate-u.edu.ph';
+        $loner->password = 'member-pass-1';
+        $loner->role = User::ROLE_MEMBER;
+        $loner->committee_key = null;
+        $loner->save();
+
+        $this->actingAs($loner)->get('/member/documents')->assertOk()->assertDontSee('Budget Q3');
+        $this->actingAs($loner)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->actingAs($loner)->post('/member/documents', [
+            'title' => 'Nope',
+            'file' => $this->pdfUpload(),
+        ])->assertForbidden();
+    }
+
+    public function test_admin_can_access_everything(): void
+    {
+        $member = $this->member('cfim');
+        $doc = $this->uploadAs($member, 'cfim');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/documents')->assertOk()->assertSee('Budget Q3');
+        $this->actingAs($admin)->get("/admin/documents/{$doc->id}/download")->assertOk();
+    }
+
+    public function test_member_cannot_reach_admin_documents(): void
+    {
+        $this->actingAs($this->member())->get('/admin/documents')->assertForbidden();
+    }
+
+    public function test_file_validation_rejects_bad_uploads(): void
+    {
+        Storage::fake('documents');
+        $member = $this->member('cfim');
+
+        // Executable extension rejected.
+        $exe = UploadedFile::fake()->create('evil.exe', 100, 'application/octet-stream');
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Evil', 'file' => $exe,
+        ])->assertSessionHasErrors('file');
+
+        // Content/extension mismatch rejected (text served as .pdf).
+        $txtPath = tempnam(sys_get_temp_dir(), 'doctest').'.pdf';
+        file_put_contents($txtPath, 'just some plain text, not a pdf at all');
+        $fakePdf = new UploadedFile($txtPath, 'fake.pdf', 'text/plain', null, true);
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Fake', 'file' => $fakePdf,
+        ])->assertSessionHasErrors('file');
+
+        // Oversize rejected.
+        $big = UploadedFile::fake()->create('big.pdf', 25000, 'application/pdf');
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Big', 'file' => $big,
+        ])->assertSessionHasErrors('file');
+
+        $this->assertSame(0, Document::count());
+    }
+
+    public function test_files_are_not_reachable_by_any_public_url(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('public');
+        $member = $this->member('cfim');
+        $doc = $this->uploadAs($member, 'cfim');
+
+        // Stored under a random UUID name on the private disk only.
+        Storage::disk('documents')->assertExists($doc->stored_path);
+        $this->assertStringNotContainsString('report', $doc->stored_path);
+        Storage::disk('public')->assertMissing($doc->stored_path);
+
+        // Guessing the storage path over HTTP resolves to nothing usable.
+        // The framework's local-disk serve route rejects unsigned requests
+        // (403 outside production, 404 in production); we never sign URLs.
+        $this->get('/storage/documents/'.basename($doc->stored_path))->assertClientError();
+        $this->get('/storage/'.ltrim($doc->stored_path, '/'))->assertClientError();
+
+        // Guests cannot download even with the exact id.
+        $this->post(route('member.logout'))->assertRedirect();
+        $this->assertGuest();
+        $this->get("/member/documents/{$doc->id}/download")->assertRedirect('/member/login');
+    }
+}

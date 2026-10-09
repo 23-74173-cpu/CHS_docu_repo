@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\UimContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,14 +52,14 @@ class Document extends Model
      * their own committee's documents plus shares. Unknown/null
      * committee keys match nothing (fail closed).
      */
-    public function scopeVisibleTo(Builder $query, \App\Models\User $user): Builder
+    public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if ($user->isAdmin()) {
             return $query;
         }
 
         $key = $user->committee_key;
-        if (! \App\Services\UimContent::isKnownCommitteeKey($key)) {
+        if (! UimContent::isKnownCommitteeKey($key)) {
             return $query->whereRaw('1 = 0');
         }
 

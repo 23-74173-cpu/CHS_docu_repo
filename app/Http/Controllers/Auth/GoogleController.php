@@ -81,7 +81,7 @@ class GoogleController extends Controller
             ]);
         }
 
-        Auth::login($user, true);
+        Auth::login($user->refresh(), true);
         request()->session()->regenerate();
 
         return redirect()->intended(
