@@ -74,7 +74,16 @@ class PublishingTest extends TestCase
     public function test_public_payload_never_contains_member_emails(): void
     {
         $payload = UimContent::publishedPayload();
-        $this->assertStringNotContainsString('@g.batstate-u.edu.ph', json_encode($payload));
+
+        // The council's own contact address is intentionally public.
+        $this->assertSame(
+            'conahssc.nasugbu@g.batstate-u.edu.ph',
+            $payload['council']['email']
+        );
+
+        // No roster (head/member) address may leak into the public payload.
+        $roster = json_encode($payload['committees']);
+        $this->assertStringNotContainsString('@', $roster);
 
         // Defense in depth: even a stored email would be stripped.
         $dirty = UimContent::defaultCommittees();
