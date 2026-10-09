@@ -13,7 +13,12 @@
   </div>
 </div>
 
-<form method="POST" action="{{ route('admin.content.update') }}">
+<form method="POST" action="{{ route('admin.content.update') }}"
+  data-confirm
+  data-confirm-title="Save site content?"
+  data-confirm-message="Changes stay in the draft. The live site updates only after Publish."
+  data-confirm-action="Save draft"
+  data-confirm-variant="default">
   @csrf
   @method('PUT')
 
@@ -107,7 +112,12 @@
     @else
       <p class="muted">No custom background. The default artwork is used.</p>
     @endif
-    <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem">
+      <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
+        data-confirm
+        data-confirm-title="Upload portrait?"
+        data-confirm-message="The portrait applies to the draft immediately."
+        data-confirm-action="Upload image"
+        data-confirm-variant="default">
       @csrf
       <input type="hidden" name="slot" value="hero" />
       <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
@@ -116,7 +126,12 @@
       </div>
     </form>
     @if(!empty($council['heroBackground']))
-      <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem">
+        <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
+          data-confirm
+          data-confirm-title="Remove portrait?"
+          data-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
+          data-confirm-action="Remove image"
+          data-confirm-variant="danger">
         @csrf
         @method('DELETE')
         <input type="hidden" name="slot" value="hero" />
@@ -132,7 +147,12 @@
       @else
         <p class="muted">No portrait. A neutral placeholder is shown.</p>
       @endif
-      <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem">
+    <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
+      data-confirm
+      data-confirm-title="Upload hero background?"
+      data-confirm-message="The image applies to the draft immediately."
+      data-confirm-action="Upload image"
+      data-confirm-variant="default">
         @csrf
         <input type="hidden" name="slot" value="leader:{{ $i }}" />
         <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
@@ -141,7 +161,12 @@
         </div>
       </form>
       @if(!empty($leader['photo']))
-        <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem">
+      <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
+        data-confirm
+        data-confirm-title="Remove hero background?"
+        data-confirm-message="The image is cleared from the draft immediately. The default artwork is used instead."
+        data-confirm-action="Remove image"
+        data-confirm-variant="danger">
           @csrf
           @method('DELETE')
           <input type="hidden" name="slot" value="leader:{{ $i }}" />

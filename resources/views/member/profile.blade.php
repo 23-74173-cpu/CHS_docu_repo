@@ -6,7 +6,12 @@
 <h1 style="margin-top:1.5rem">Profile</h1>
 <p class="muted">{{ $committeeName ?? 'No committee assigned' }}</p>
 
-<form method="POST" action="{{ route('member.profile.update') }}" enctype="multipart/form-data">
+<form method="POST" action="{{ route('member.profile.update') }}" enctype="multipart/form-data"
+  data-confirm
+  data-confirm-title="Save profile changes?"
+  data-confirm-message="Your name, email, photo, or password is updated immediately."
+  data-confirm-action="Save changes"
+  data-confirm-variant="default">
   @csrf
   @method('PUT')
   <div class="card">

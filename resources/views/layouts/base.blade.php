@@ -49,6 +49,28 @@ input[type=file]{font-size:.85rem;max-width:100%}
 .btn-quiet:hover{background:var(--ink);color:var(--paper)}
 .btn-danger{border-color:var(--danger);color:var(--danger);background:none}
 .btn-danger:hover{background:var(--danger);color:#fff}
+.btn-danger-solid{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger-solid:hover{background:#8F1D17;color:#fff}
+.btn[disabled]{opacity:.6;cursor:not-allowed}
+.btn.is-loading{position:relative}
+body.uim-locked{overflow:hidden}
+/* Shared modal system (x-modal / x-confirm-modal, see public/js/uim-confirm.js) */
+.uim-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:1rem}
+.uim-modal[hidden]{display:none}
+.uim-modal-backdrop{position:absolute;inset:0;background:rgba(18,31,26,.6);opacity:0;transition:opacity .18s ease}
+.uim-modal-panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;width:100%;max-width:32rem;max-height:90svh;overflow:auto;padding:1.5rem;opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
+.uim-modal-wide{max-width:44rem}
+.uim-modal-narrow{max-width:26rem}
+.uim-modal.is-open .uim-modal-backdrop{opacity:1}
+.uim-modal.is-open .uim-modal-panel{opacity:1;transform:none}
+.uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
+.uim-modal-x{flex:none;width:2.25rem;height:2.25rem;border:1px solid var(--line);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft)}
+.uim-modal-x:hover{border-color:var(--pine);color:var(--pine)}
+.uim-modal-body{margin-top:1rem}
+.uim-modal-foot{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
+.uim-modal-foot .btn{margin:0}
+.uim-confirm-message{color:var(--ink-soft);font-size:.92rem}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
 .alert{border-radius:4px;padding:.8rem 1rem;margin-top:1.25rem;font-size:.9rem}
 .alert-ok{background:#E6F0E9;border:1px solid var(--pine);color:var(--pine-hover)}
@@ -81,21 +103,27 @@ tr:first-child td{border-top:0}
 .member-row-form{display:grid;gap:.75rem;grid-template-columns:1fr;border-top:1px solid var(--line);padding:1rem 0}
 @media(min-width:768px){.member-row-form{grid-template-columns:2fr 2fr 1fr auto;align-items:end}}
 img{max-width:100%}
-/* Centered auth screens (login): card centered horizontally and vertically */
+/* Centered auth screen: one card holds all login content */
 .auth-page{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
-.auth-card{width:100%;max-width:26rem;text-align:center}
+.auth-card{width:100%;max-width:26rem;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.75rem 1.5rem;text-align:center}
+@media(min-width:640px){.auth-card{padding:2.25rem 2rem}}
 .auth-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:600}
 .auth-mark{width:2.25rem;height:2.25rem;flex:none;background:var(--pine);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:.85rem;border-radius:3px}
 .auth-card h1{margin-top:1rem}
 .auth-card .muted{margin-top:.35rem}
+.auth-card form{margin-top:1.25rem;text-align:left}
 .auth-card .actions{justify-content:center}
-.auth-foot{margin-top:1rem}
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+.uim-modal-backdrop,.uim-modal-panel{transition:none!important}
+.uim-modal-panel{transform:none!important}
 }
 </style>
 </head>
 <body>
 @yield('body')
+{{-- Mounted once here so admin, member, and auth views share one dialog. --}}
+<x-confirm-modal />
+<script src="{{ asset('js/uim-confirm.js') }}" defer></script>
 </body>
 </html>
