@@ -302,10 +302,12 @@ address a{overflow-wrap:anywhere}
       <a href="#contact">Contact</a>
     </nav>
     <div class="header-actions">
-      @if(Route::has('login'))
-        <a class="login-btn" href="{{ route('login') }}">Log in</a>
-      @else
-        <a class="login-btn" href="{{ url('/login') }}">Log in</a>
+      @if(config('site.show_login_link', false))
+        @if(Route::has('login'))
+          <a class="login-btn" href="{{ route('login') }}">Log in</a>
+        @else
+          <a class="login-btn" href="{{ url('/login') }}">Log in</a>
+        @endif
       @endif
       <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
     </div>
@@ -317,10 +319,12 @@ address a{overflow-wrap:anywhere}
       <a class="menu-link" href="#leadership">Leadership</a>
       <a class="menu-link" href="#contact">Contact</a>
       <div class="menu-foot">
-        @if(Route::has('login'))
-          <a class="btn btn-primary btn-small" href="{{ route('login') }}">Log in</a>
-        @else
-          <a class="btn btn-primary btn-small" href="{{ url('/login') }}">Log in</a>
+        @if(config('site.show_login_link', false))
+          @if(Route::has('login'))
+            <a class="btn btn-primary btn-small" href="{{ route('login') }}">Log in</a>
+          @else
+            <a class="btn btn-primary btn-small" href="{{ url('/login') }}">Log in</a>
+          @endif
         @endif
         <button class="btn btn-secondary btn-small" data-open-contact type="button">Contact us</button>
       </div>
@@ -465,6 +469,7 @@ address a{overflow-wrap:anywhere}
       <div>
         <h4>Contact</h4>
         <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
+        @if(config('site.show_login_link', false))
         <ul style="margin-top:1rem">
           <li>
             @if(Route::has('login'))
@@ -474,10 +479,12 @@ address a{overflow-wrap:anywhere}
             @endif
           </li>
         </ul>
+        @endif
       </div>
     </div>
     <div class="bottom-bar">
       <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
+      @if(config('site.show_login_link', false))
       <span class="admin-link">
         @if(Route::has('admin.login'))
           <a href="{{ route('admin.login') }}">Admin Login</a>
@@ -485,6 +492,7 @@ address a{overflow-wrap:anywhere}
           <a href="{{ url('/admin/login') }}">Admin Login</a>
         @endif
       </span>
+      @endif
     </div>
   </div>
 </footer>
