@@ -16,6 +16,8 @@ abstract class PortalLoginController extends Controller
 
     abstract protected function loginView(): string;
 
+    abstract protected function loginStoreRoute(): string;
+
     abstract protected function dashboardRoute(): string;
 
     abstract protected function loginRoute(): string;
@@ -26,7 +28,10 @@ abstract class PortalLoginController extends Controller
             return redirect()->intended(route($this->dashboardRoute()));
         }
 
-        return view($this->loginView());
+        return view($this->loginView(), [
+            'action' => route($this->loginStoreRoute()),
+            'portal' => $this->role(),
+        ]);
     }
 
     public function store(LoginRequest $request): RedirectResponse
@@ -41,7 +46,9 @@ abstract class PortalLoginController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors([
+            // Redirect explicitly: back() is unreliable here because the
+            // session (and its previous-URL) was just invalidated.
+            return redirect()->route($this->loginRoute())->withErrors([
                 'email' => 'This portal is for '.$this->role().' accounts. Please use the correct login page.',
             ])->onlyInput('email');
         }

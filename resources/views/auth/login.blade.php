@@ -1,13 +1,22 @@
 @extends('layouts.base')
 
-@section('title', 'Log in')
+@php
+  $portalHeading = ($portal ?? null) === 'admin'
+      ? 'Administrator login'
+      : ((($portal ?? null) === 'member') ? 'Committee member login' : 'Log in');
+  $portalSub = ($portal ?? null) === 'admin'
+      ? 'Manage landing-page content, committees, and member accounts.'
+      : ((($portal ?? null) === 'member') ? 'Sign in to your committee workspace.' : 'One login for committee members and administrators.');
+@endphp
+
+@section('title', $portalHeading)
 
 @section('body')
 <div class="auth-page">
   <div class="auth-card">
     <span class="auth-brand"><span class="auth-mark" aria-hidden="true">CHS</span> CHS SC · UIM</span>
-    <h1>Log in</h1>
-    <p class="muted">One login for committee members and administrators.</p>
+    <h1>{{ $portalHeading }}</h1>
+    <p class="muted">{{ $portalSub }}</p>
     @if($errors->any())
       <div class="alert alert-err" role="alert">
         <ul class="errors">
@@ -17,7 +26,7 @@
         </ul>
       </div>
     @endif
-    <form method="POST" action="{{ route('login.store') }}" class="card" style="text-align:left">
+    <form method="POST" action="{{ $action ?? route('login.store') }}">
       @csrf
       <div class="field">
         <label for="email">Email</label>

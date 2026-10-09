@@ -61,4 +61,31 @@ class UnifiedLoginTest extends TestCase
 
         $this->actingAs($member)->get('/login')->assertRedirect('/member/dashboard');
     }
+
+    public function test_wrong_portal_bounce_returns_to_that_portal(): void
+    {
+        $admin = new User();
+        $admin->name = 'Ari Admin';
+        $admin->email = 'ari@g.batstate-u.edu.ph';
+        $admin->password = 'admin-pass-1';
+        $admin->role = User::ROLE_ADMIN;
+        $admin->save();
+
+        // No Referer header and a destroyed session must still land back
+        // on the portal page (not /) with the role error visible.
+        $this->post('/member/login', [
+            'email' => 'ari@g.batstate-u.edu.ph',
+            'password' => 'admin-pass-1',
+        ])->assertRedirect('/member/login')->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->get('/member/login')->assertOk()->assertSee('Committee member login');
+    }
+
+    public function test_portal_pages_identify_themselves(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('One login for committee members and administrators.');
+        $this->get('/member/login')->assertOk()->assertSee('Committee member login');
+        $this->get('/admin/login')->assertOk()->assertSee('Administrator login');
+    }
 }
