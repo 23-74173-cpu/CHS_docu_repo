@@ -302,10 +302,10 @@ address a{overflow-wrap:anywhere}
       <a href="#contact">Contact</a>
     </nav>
     <div class="header-actions">
-      @if(Route::has('member.login'))
-        <a class="login-btn" href="{{ route('member.login') }}">Member Login</a>
+      @if(Route::has('login'))
+        <a class="login-btn" href="{{ route('login') }}">Log in</a>
       @else
-        <a class="login-btn" href="{{ url('/member/login') }}">Member Login</a>
+        <a class="login-btn" href="{{ url('/login') }}">Log in</a>
       @endif
       <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
     </div>
@@ -317,10 +317,10 @@ address a{overflow-wrap:anywhere}
       <a class="menu-link" href="#leadership">Leadership</a>
       <a class="menu-link" href="#contact">Contact</a>
       <div class="menu-foot">
-        @if(Route::has('member.login'))
-          <a class="btn btn-primary btn-small" href="{{ route('member.login') }}">Member Login</a>
+        @if(Route::has('login'))
+          <a class="btn btn-primary btn-small" href="{{ route('login') }}">Log in</a>
         @else
-          <a class="btn btn-primary btn-small" href="{{ url('/member/login') }}">Member Login</a>
+          <a class="btn btn-primary btn-small" href="{{ url('/login') }}">Log in</a>
         @endif
         <button class="btn btn-secondary btn-small" data-open-contact type="button">Contact us</button>
       </div>
@@ -467,10 +467,10 @@ address a{overflow-wrap:anywhere}
         <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
         <ul style="margin-top:1rem">
           <li>
-            @if(Route::has('member.login'))
-              <a href="{{ route('member.login') }}">Member Portal</a>
+            @if(Route::has('login'))
+              <a href="{{ route('login') }}">Member Portal</a>
             @else
-              <a href="{{ url('/member/login') }}">Member Portal</a>
+              <a href="{{ url('/login') }}">Member Portal</a>
             @endif
           </li>
         </ul>

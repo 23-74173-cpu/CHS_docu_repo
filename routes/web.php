@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\MemberAccountController;
 use App\Http\Controllers\Admin\PublishController;
 use App\Http\Controllers\Auth\AdminLoginController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MemberLoginController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
@@ -14,6 +15,14 @@ use App\Http\Controllers\Member\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Unified sign-in: members and administrators use one page and are
+// routed by account role. The portal-specific logins below remain as
+// fallbacks (and keep existing tests and bookmarks working).
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
 
 // Committee member portal.
 Route::middleware('guest')->group(function () {

@@ -32,7 +32,7 @@
         <a class="btn btn-quiet" href="/">Back to site</a>
       </div>
     </form>
-    <p class="muted auth-foot">Administrator? Use the <a href="{{ route('admin.login') }}">admin login</a>.</p>
+    <p class="muted auth-foot">Members and administrators can also use the <a href="{{ route('login') }}">unified login</a>.</p>
   </div>
 </div>
 @endsection
