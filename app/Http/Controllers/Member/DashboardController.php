@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Document;
 use App\Services\UimContent;
 use Illuminate\View\View;
 
@@ -24,10 +25,28 @@ class DashboardController extends Controller
             }
         }
 
+        $recentDocuments = [];
+        $sharedCount = 0;
+        try {
+            $recentDocuments = Document::visibleTo($user)
+                ->where('committee_key', $user->committee_key)
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get();
+            $sharedCount = Document::visibleTo($user)
+                ->where('committee_key', '!=', $user->committee_key)
+                ->whereHas('shares', fn ($s) => $s->where('committee_key', $user->committee_key))
+                ->count();
+        } catch (\Throwable) {
+            // Documents tables may not be migrated yet; dashboard still renders.
+        }
+
         return view('member.dashboard', [
             'member' => $user,
             'committee' => $committee,
             'fellows' => $fellows,
+            'recentDocuments' => $recentDocuments,
+            'sharedCount' => $sharedCount,
         ]);
     }
 }

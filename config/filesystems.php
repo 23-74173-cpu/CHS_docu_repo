@@ -47,6 +47,20 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Dedicated private disk for committee documents. No URL, no public
+        | serving (serve=false), private visibility. Downloads go only
+        | through the policy-checked document controllers.
+        */
+        'documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
