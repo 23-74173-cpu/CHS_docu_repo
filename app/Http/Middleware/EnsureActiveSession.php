@@ -29,9 +29,7 @@ class EnsureActiveSession
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $loginRoute = $user->isAdmin() ? 'admin.login' : 'member.login';
-
-        return redirect()->route($loginRoute)->withErrors([
+        return redirect()->route('login')->withErrors([
             'email' => 'You were signed out because your account was used to sign in on another device.',
         ]);
     }

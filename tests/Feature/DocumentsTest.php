@@ -216,7 +216,7 @@ class DocumentsTest extends TestCase
         // Guests cannot download even with the exact id.
         $this->post(route('member.logout'))->assertRedirect();
         $this->assertGuest();
-        $this->get("/member/documents/{$doc->id}/download")->assertRedirect('/member/login');
+        $this->get("/member/documents/{$doc->id}/download")->assertRedirect('/login');
     }
 
     public function test_admin_listing_shows_count_chips_and_honours_sort(): void

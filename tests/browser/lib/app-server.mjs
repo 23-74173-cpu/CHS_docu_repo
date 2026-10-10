@@ -48,7 +48,7 @@ export async function waitForServer(base, timeoutMs = 30000) {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${base}/member/login`);
+      const res = await fetch(`${base}/login`);
       if (res.ok) return;
     } catch {
       // not up yet

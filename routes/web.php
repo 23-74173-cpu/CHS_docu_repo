@@ -8,10 +8,8 @@ use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\MemberAccountController;
 use App\Http\Controllers\Admin\PublishController;
 use App\Http\Controllers\Admin\RequestController as AdminRequestController;
-use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\MemberLoginController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
@@ -22,13 +20,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
 
-// Unified sign-in: members and administrators use one page and are
-// routed by account role. The portal-specific logins below remain as
-// fallbacks (and keep existing tests and bookmarks working).
+// Single sign-in: members and administrators use one page and are routed
+// by account role. The retired portal login URLs below redirect here so old
+// bookmarks keep working.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
 });
+Route::match(['get', 'post'], '/member/login', fn () => redirect()->route('login', [], 302));
+Route::match(['get', 'post'], '/admin/login', fn () => redirect()->route('login', [], 302));
 
 // Google sign-in lives outside the guest group on purpose: already
 // logged-in users are sent to their dashboard inside the controller
@@ -37,11 +37,7 @@ Route::get('/auth/google/redirect', [GoogleController::class, 'redirect'])->midd
 Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 
 // Committee member portal.
-Route::middleware('guest')->group(function () {
-    Route::get('/member/login', [MemberLoginController::class, 'show'])->name('member.login');
-    Route::post('/member/login', [MemberLoginController::class, 'store'])->name('member.login.store');
-});
-Route::post('/member/logout', [MemberLoginController::class, 'destroy'])->middleware('auth')->name('member.logout');
+Route::post('/member/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('member.logout');
 
 // Bell dropdown actions for any signed-in user (members and admins).
 Route::middleware(['auth', 'active.session'])->prefix('notifications')->name('notifications.')->group(function () {
@@ -71,11 +67,7 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
 });
 
 // Administrator portal.
-Route::middleware('guest')->group(function () {
-    Route::get('/admin/login', [AdminLoginController::class, 'show'])->name('admin.login');
-    Route::post('/admin/login', [AdminLoginController::class, 'store'])->name('admin.login.store');
-});
-Route::post('/admin/logout', [AdminLoginController::class, 'destroy'])->middleware('auth')->name('admin.logout');
+Route::post('/admin/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('admin.logout');
 
 Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

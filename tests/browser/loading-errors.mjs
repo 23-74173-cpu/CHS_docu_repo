@@ -31,7 +31,7 @@ const chromium = await importPlaywright();
 const browser = await chromium.launch();
 
 async function login(page, email, password, dashboardPath) {
-  await page.goto(`${base}/member/login`);
+  await page.goto(`${base}/login`);
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
   await Promise.all([page.waitForURL(`**${dashboardPath}`), page.click('button[type="submit"]')]);

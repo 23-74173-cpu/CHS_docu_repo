@@ -165,7 +165,7 @@ class ErrorPagesTest extends TestCase
         $member = $this->member('cfim');
 
         $this->withSession(['url.intended' => '/member/documents'])
-            ->post('/member/login', ['email' => $member->email, 'password' => 'member-pass-1'])
+            ->post('/login', ['email' => $member->email, 'password' => 'member-pass-1'])
             ->assertRedirect('/member/documents');
     }
 
@@ -295,7 +295,7 @@ class ErrorPagesTest extends TestCase
         $this->actingAs($member)->get('/member/documents');
 
         \Illuminate\Support\Facades\Auth::logout();
-        $this->get('/member/login')
+        $this->get('/login')
             ->assertSee('Signed out on another device', false)
             ->assertSee('alert alert-notice', false);
     }

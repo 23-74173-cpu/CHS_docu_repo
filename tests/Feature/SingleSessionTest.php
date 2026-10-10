@@ -28,14 +28,14 @@ class SingleSessionTest extends TestCase
     {
         $user = $this->member();
 
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => $user->email,
             'password' => 'member-pass-1',
         ]);
         $firstSessionId = $user->refresh()->active_session_id;
         Auth::logout();
 
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => $user->email,
             'password' => 'member-pass-1',
         ])->assertRedirect('/member/dashboard');
@@ -46,14 +46,14 @@ class SingleSessionTest extends TestCase
         AccountSession::forget($user);
         $this->actingAs($user)
             ->get('/member/dashboard')
-            ->assertRedirect('/member/login')
+            ->assertRedirect('/login')
             ->assertSessionHasErrors('email');
     }
 
     public function test_google_login_replaces_the_existing_session(): void
     {
         $user = $this->member();
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => $user->email,
             'password' => 'member-pass-1',
         ]);
@@ -69,7 +69,7 @@ class SingleSessionTest extends TestCase
         AccountSession::forget($user);
         $this->actingAs($user)
             ->get('/member/dashboard')
-            ->assertRedirect('/member/login')
+            ->assertRedirect('/login')
             ->assertSessionHasErrors('email');
     }
 
@@ -93,7 +93,7 @@ class SingleSessionTest extends TestCase
     {
         $user = $this->member();
 
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => $user->email,
             'password' => 'member-pass-1',
             'remember' => '1',
@@ -102,7 +102,7 @@ class SingleSessionTest extends TestCase
         $this->assertNotNull($oldRememberToken);
         Auth::logout();
 
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => $user->email,
             'password' => 'member-pass-1',
             'remember' => '1',
