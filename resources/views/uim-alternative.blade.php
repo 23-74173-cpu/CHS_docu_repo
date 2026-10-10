@@ -53,6 +53,18 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
 .dark :focus-visible{outline-color:var(--lime)}
+/* Themed scrollbar: paper track, pine thumb (matches site palette) */
+html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--paper-2)}
+::-webkit-scrollbar-thumb{background:var(--pine);border:2px solid var(--paper-2);border-radius:62.5rem;min-height:2.5rem}
+::-webkit-scrollbar-thumb:hover{background:var(--pine-hover)}
+::-webkit-scrollbar-thumb:active{background:var(--pine-hover)}
+::-webkit-scrollbar-corner{background:var(--paper-2)}
+.panel{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper)}
+.panel::-webkit-scrollbar{width:8px;height:8px}
+.panel::-webkit-scrollbar-track{background:var(--paper)}
+.panel::-webkit-scrollbar-thumb{border-color:var(--paper)}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .skip-link{position:absolute;top:-48px;left:1rem;z-index:200;background:var(--ink);color:var(--paper);padding:.6rem 1rem;font-size:.875rem;border-radius:var(--radius);transition:top .15s}
 .skip-link:focus{top:.75rem;color:var(--paper)}
