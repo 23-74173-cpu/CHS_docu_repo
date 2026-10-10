@@ -1,9 +1,16 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\HttpResponseException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,4 +42,112 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Branded error pages (resources/views/errors/*). In debug mode the
+        // default Whoops/verbose pages stay untouched; in production every
+        // known status renders a plain-language page with a support reference
+        // ID, and JSON callers get the same message + ID as JSON.
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if (config('app.debug')) {
+                return null;
+            }
+
+            // Framework-owned flows keep their default responses: guest
+            // redirects, validation back-redirects, and thrown responses.
+            if ($e instanceof AuthenticationException
+                || $e instanceof ValidationException
+                || $e instanceof HttpResponseException) {
+                return null;
+            }
+
+            $code = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+
+            $titles = [
+                401 => ['Sign in required', 'You need to sign in to see this page.'],
+                403 => ['Not allowed here', "You don't have access to this page. If you think you should, ask an administrator."],
+                404 => ['Page not found', "We can't find that page or file. It may have been moved or deleted."],
+                419 => ['Your session expired', 'Your session expired while you were away. Sign in again to continue.'],
+                429 => ['Too many requests', "You've sent a lot of requests in a short time. Wait a moment, then try again."],
+                500 => ['Something went wrong', "Sorry — something broke on our side. We've logged the problem and will look into it."],
+                503 => ['Back soon', "We're doing brief maintenance. Nothing is lost — try again in a few minutes."],
+            ];
+            // Generic fallback that reveals nothing: unmapped 4xx borrow the
+            // "not found" page, unmapped 5xx the server-error page — while the
+            // TRUE status code is always preserved on the response.
+            $known = isset($titles[$code]);
+            $display = $known ? $code : ($code >= 500 ? 500 : 404);
+            [$title, $explanation] = $titles[$display];
+            $view = "errors.{$display}";
+
+            // Short reference shown on the page and logged server-side (5xx)
+            // so support can correlate reports. Logging must never break
+            // error rendering itself.
+            $ref = substr(str_replace('-', '', (string) Str::uuid()), 0, 12);
+            if ($code >= 500) {
+                try {
+                    Log::error("HTTP {$code}: ".$e->getMessage(), ['ref' => $ref, 'exception' => $e]);
+                } catch (\Throwable) {
+                    // Error rendering must survive a broken log channel.
+                }
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $explanation, 'ref' => $ref], $code);
+            }
+
+            // Role-aware primary action. Auth/session/cache may all be down;
+            // any failure degrades to the guest link. No database calls here.
+            try {
+                $role = auth()->user()?->role;
+            } catch (\Throwable) {
+                $role = null;
+            }
+            try {
+                [$homeUrl, $homeLabel] = match ($role) {
+                    'admin' => [route('admin.dashboard', [], false), 'Go to admin dashboard'],
+                    'member' => [route('member.dashboard', [], false), 'Go to member dashboard'],
+                    default => ['/', 'Back to home'],
+                };
+            } catch (\Throwable) {
+                [$homeUrl, $homeLabel] = ['/', 'Back to home'];
+            }
+
+            $retryAfter = $e instanceof ThrottleRequestsException
+                ? $e->getHeaders()['Retry-After'] ?? null
+                : null;
+
+            $intendedPreserved = false;
+            if ($code === 419 && $request->isMethod('get')) {
+                // One-click return: remember the safe relative path so the
+                // next sign-in lands back where the user was. GET only — a
+                // POST target could not be replayed after login anyway.
+                try {
+                    $request->session()->put('url.intended', '/'.ltrim($request->path(), '/'));
+                    $intendedPreserved = true;
+                } catch (\Throwable) {
+                    // Session may be down; plain sign-in still works.
+                }
+            }
+
+            return response()->view($view, [
+                'code' => $code,
+                'title' => $title,
+                'explanation' => $explanation,
+                'ref' => $ref,
+                'homeUrl' => $homeUrl,
+                'homeLabel' => $homeLabel,
+                'primaryUrl' => match ($code) {
+                    401, 419 => '/login',
+                    429, 503 => $request->isMethod('get') ? $request->fullUrl() : $homeUrl,
+                    default => $homeUrl,
+                },
+                'primaryLabel' => match ($code) {
+                    401, 419 => 'Sign in again',
+                    429, 503 => 'Try again',
+                    default => $homeLabel,
+                },
+                'retryAfter' => is_numeric($retryAfter) ? (int) $retryAfter : null,
+                'intendedPreserved' => $intendedPreserved,
+            ], $code);
+        });
     })->create();

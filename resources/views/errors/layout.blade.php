@@ -1,0 +1,64 @@
+{{--
+  Standalone error layout. Deliberately NOT extending layouts.base: error
+  pages must render even when the session/cache/database stores are down,
+  so this layout makes zero database calls, uses no view composers, fetches
+  no external assets, and reads auth only defensively (the handler resolves
+  role-aware links with try/catch and passes plain strings in).
+  Variables (all provided by the exception handler, never trusted input):
+    $code, $title, $explanation, $ref, $primaryUrl, $primaryLabel.
+  Optional section: 'extra' (page-specific actions such as retry countdowns).
+--}}
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ $title }} — CHS SC · UIM</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+:root{
+  --paper:#F7F3EB;--paper-2:#EFE8D7;--card:#FFFDF7;
+  --ink:#17211D;--ink-soft:#4C5752;
+  --line:#D9D0BC;
+  --pine:#1E4E3C;--pine-hover:#163A2D;
+  --danger:#B3261E;
+  --radius-md:12px;
+  --font-display:"Batica","Mayonnaise",Georgia,serif;
+  --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
+.err-wrap{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem;gap:0}
+.err-mark{width:3rem;height:3rem;background:var(--pine);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:1rem;border-radius:8px}
+.err-code{margin-top:1.25rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.err-wrap h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.01em;margin-top:.5rem;max-width:20ch;text-wrap:balance}
+.err-explain{margin-top:.9rem;color:var(--ink-soft);max-width:52ch}
+.err-ref{margin-top:1rem;font-size:.82rem;color:var(--ink-soft)}
+.err-ref code{font-family:ui-monospace,monospace;background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:.1rem .45rem}
+.err-actions{margin-top:1.75rem;display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+.err-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;min-height:2.75rem;font-size:.875rem;font-weight:500;text-decoration:none;border:1px solid var(--pine);color:var(--pine);background:none;cursor:pointer}
+.err-btn-primary{background:var(--pine);color:var(--paper)}
+.err-btn-primary:hover{background:var(--pine-hover)}
+.err-note{margin-top:1.25rem;font-size:.85rem;color:var(--ink-soft);max-width:52ch}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="err-wrap">
+  <div class="err-mark" aria-hidden="true">CHS</div>
+  <p class="err-code">Error {{ $code }}</p>
+  <h1>{{ $title }}</h1>
+  <p class="err-explain">{{ $explanation }}</p>
+  @if(!empty($ref))
+    <p class="err-ref">Reference: <code>{{ $ref }}</code> — quote this if you contact support.</p>
+  @endif
+  <div class="err-actions">
+    <a class="err-btn err-btn-primary" href="{{ $primaryUrl }}">{{ $primaryLabel }}</a>
+    @yield('extra')
+    <a class="err-btn" href="{{ $primaryUrl }}" onclick="history.back();return false;">Go back</a>
+  </div>
+</main>
+</body>
+</html>

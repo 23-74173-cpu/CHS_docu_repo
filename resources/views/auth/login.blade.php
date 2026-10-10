@@ -20,13 +20,20 @@
     <h1>{{ $portalHeading }}</h1>
     <p class="muted">{{ $portalSub }}</p>
     @if($errors->any())
-      <div class="alert alert-err" role="alert">
-        <ul class="errors">
-          @foreach($errors->all() as $error)
-            <li>{{ $error }}</li>
-          @endforeach
-        </ul>
-      </div>
+      @if(str_contains($errors->first('email') ?? '', 'another device'))
+        <div class="alert alert-notice" role="alert">
+          <x-icon name="info" />
+          <div><strong>Signed out on another device</strong><p>{{ $errors->first('email') }}</p></div>
+        </div>
+      @else
+        <div class="alert alert-err" role="alert">
+          <ul class="errors">
+            @foreach($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
     @endif
     <form method="POST" action="{{ $action ?? route('login.store') }}">
       @csrf
