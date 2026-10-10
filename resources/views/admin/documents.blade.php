@@ -91,21 +91,21 @@
         <tbody>
           @foreach($documents as $doc)
             <tr>
-              <td><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
-              <td>
-                <strong>{{ $doc->title }}</strong>
+               <td data-label="Type"><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
+               <td data-label="Title">
+                 <strong class="doc-title">{{ $doc->title }}</strong>
                 @if($doc->description)<div class="muted" style="font-size:.8rem">{{ \Illuminate\Support\Str::limit($doc->description, 80) }}</div>@endif
               </td>
-              <td><span class="badge">{{ $committees[$doc->committee_key] ?? $doc->committee_key }}</span></td>
-              <td>
+               <td data-label="Committee"><span class="badge">{{ $committees[$doc->committee_key] ?? $doc->committee_key }}</span></td>
+               <td data-label="Uploader">
                 <span style="display:inline-flex;gap:.5rem;align-items:center">
                   @if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif
                   <span class="muted">{{ $doc->uploaderName() }}</span>
                 </span>
               </td>
-              <td class="muted">{{ $doc->formatted_size }}</td>
-              <td class="muted">{{ $doc->created_at->diffForHumans() }}</td>
-              <td>
+               <td data-label="Size" class="muted">{{ $doc->formatted_size }}</td>
+               <td data-label="Date" class="muted">{{ $doc->created_at->diffForHumans() }}</td>
+               <td data-label="Actions">
                 <span class="row-actions">
                   <a class="btn btn-small btn-outline" title="Download {{ $doc->title }}" href="{{ route('admin.documents.download', $doc) }}">Download</a>
                   <button type="button" class="btn btn-small btn-quiet" title="View details" data-open-modal="docModal-{{ $doc->id }}">Details</button>
