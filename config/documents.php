@@ -16,6 +16,11 @@ return [
     // Maximum upload size in kilobytes (validated in-app).
     'max_kb' => (int) env('DOCUMENTS_MAX_KB', 20480),
 
+    // Default share lifetime in days for request approvals, offer accepts,
+    // and admin sends. Null/expired handling: shares with no expires_at
+    // never expire; expired shares grant no access.
+    'share_expiry_days' => (int) env('DOCUMENTS_SHARE_EXPIRY_DAYS', 7),
+
     // Allowed file extensions (lowercase, without dot).
     'allowed_extensions' => [
         'pdf',

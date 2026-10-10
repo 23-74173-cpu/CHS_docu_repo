@@ -23,12 +23,14 @@ class Document extends Model
         'mime_type',
         'size',
         'hash',
+        'restricted',
     ];
 
     protected function casts(): array
     {
         return [
             'size' => 'integer',
+            'restricted' => 'boolean',
         ];
     }
 

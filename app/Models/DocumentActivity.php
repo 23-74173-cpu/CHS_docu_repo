@@ -17,6 +17,18 @@ class DocumentActivity extends Model
 
     public const DELETED = 'deleted';
 
+    public const REQUESTED = 'requested';
+
+    public const APPROVED = 'approved';
+
+    public const DECLINED = 'declined';
+
+    public const CANCELLED = 'cancelled';
+
+    public const EXPIRED = 'expired';
+
+    public const EXPIRY_REMINDED = 'expiry_reminded';
+
     protected $fillable = [
         'document_id',
         'user_id',
