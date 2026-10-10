@@ -121,7 +121,7 @@ body.uim-locked{overflow:hidden}
 @media(min-width:640px){.topbar-main{padding:.5rem 2.5rem .5rem .5rem}}
 .icon-btn{width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);background:var(--card)}
 .icon-btn:hover{border-color:var(--pine);color:var(--pine)}
-.profile-chip{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;padding:.15rem .5rem .15rem .15rem;border:1px solid var(--line);border-radius:62.5rem;color:var(--ink)}
+.profile-chip{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;padding:.15rem .5rem .15rem .15rem;border:1px solid transparent;border-radius:62.5rem;color:var(--ink)}
 a.profile-chip:hover{border-color:var(--pine)}
 .profile-chip .who{line-height:1.25}
 .profile-chip .who strong{display:block;font-size:.82rem}
