@@ -1,17 +1,21 @@
-@props(['profileUrl' => null, 'dropdown' => false, 'logoutFormId' => null, 'notifications' => false])
+@props(['profileUrl' => null, 'liveSiteUrl' => null, 'logoutAction' => '#', 'notifications' => false])
 {{--
-  Account top bar: notification bell + profile.
+  Account top bar: notification bell + user chip.
   - The bell renders ONLY where it is wired to real data (notifications=true,
     currently the member area, fed by the shareAlerts view composer). It is
     deliberately hidden elsewhere: an unwired bell that always says
     "caught up" would be decoration, not information.
-  - With dropdown=true the profile chip becomes a keyboard-accessible menu.
-    Admins get a logout-only menu (no profile page exists for them).
-    Log out submits the sidebar form so the shared confirm modal guards it.
+  - The user chip is always a <button> opening a keyboard-accessible menu:
+    Profile (member only), View published site (admin only), and Sign out
+    (its own POST form with CSRF, guarded by the shared confirm modal).
+    The role line hides when it duplicates the name (case-insensitive).
 --}}
 @php($alerts = $shareAlerts ?? collect())
 @php($bellItems = $bellNotifications ?? collect())
 @php($bellCount = $bellUnreadCount ?? $bellItems->count())
+@php($chipUser = auth()->user())
+@php($chipRole = $chipUser->role ?? '')
+@php($showChipRole = strtolower(trim($chipUser->name ?? '')) !== strtolower(trim($chipRole)))
 <header class="topbar-main" aria-label="Account">
   <div class="topbar-left">
     <button type="button" class="icon-btn" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse sidebar">
@@ -54,30 +58,30 @@
     </div>
   </div>
   @endif
-  @if($dropdown && ($profileUrl || $logoutFormId))
-    <div class="notif-wrap">
-      <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
-        <x-avatar :user="auth()->user()" size="sm" />
-        <span class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></span>
-      </button>
-      <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
-        @if($profileUrl)
-          <a href="{{ $profileUrl }}" role="menuitem" class="menu-item"><x-icon name="profile" />Profile</a>
-        @endif
-        <button type="button" role="menuitem" class="menu-item" id="profileLogout"><x-icon name="logout" />Log out</button>
-      </div>
+  <div class="notif-wrap">
+    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu" aria-label="Account menu for {{ $chipUser->name }}">
+      <x-avatar :user="$chipUser" size="sm" />
+      <span class="who"><strong>{{ $chipUser->name }}</strong>@if($showChipRole)<span>{{ $chipRole }}</span>@endif</span>
+      <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
+      @if($profileUrl)
+        <a href="{{ $profileUrl }}" role="menuitem" class="menu-item"><x-icon name="profile" />Profile</a>
+      @endif
+      @if($liveSiteUrl)
+        <a href="{{ $liveSiteUrl }}" role="menuitem" class="menu-item" target="_blank" rel="noopener"><x-icon name="live" />View published site</a>
+      @endif
+      <form method="POST" action="{{ $logoutAction }}"
+        data-confirm
+        data-confirm-title="Sign out?"
+        data-confirm-message="You will need to sign in again to continue."
+        data-confirm-action="Sign out"
+        data-confirm-variant="default">
+        @csrf
+        <button type="submit" role="menuitem" class="menu-item" id="profileLogout"><x-icon name="logout" />Sign out</button>
+      </form>
     </div>
-  @elseif($profileUrl)
-    <a class="profile-chip" href="{{ $profileUrl }}" aria-label="View your profile">
-      <x-avatar :user="auth()->user()" size="sm" />
-      <span class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></span>
-    </a>
-  @else
-    <span class="profile-chip" aria-label="Signed in as {{ auth()->user()->name }}">
-      <x-avatar :user="auth()->user()" size="sm" />
-      <span class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></span>
-    </span>
-  @endif
+  </div>
   </div>
 </header>
 
@@ -101,6 +105,19 @@
       close();
       if (willOpen) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
     });
+    // Menu-button keyboard contract (WAI-ARIA): Esc closes even when focus
+    // is still on the button; ArrowDown/ArrowUp open the menu and land on
+    // the first/last item. Arrow navigation inside the panel is wired below.
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (!panel.hidden) { e.preventDefault(); close(true); }
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement === btn) {
+        e.preventDefault();
+        if (panel.hidden) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+        var list = items();
+        if (list.length) (e.key === 'ArrowDown' ? list[0] : list[list.length - 1]).focus();
+      }
+    });
     document.addEventListener('click', function (e) {
       if (!panel.hidden && !e.target.closest('#' + panelId) && !e.target.closest('#' + btnId)) close();
     });
@@ -116,12 +133,5 @@
   }
   wire('notifBtn', 'notifPanel');
   wire('profileBtn', 'profileMenu');
-  var out = document.getElementById('profileLogout');
-  @if($dropdown && $logoutFormId)
-  if (out) out.addEventListener('click', function () {
-    var form = document.getElementById(@json($logoutFormId));
-    if (form && typeof form.requestSubmit === 'function') form.requestSubmit();
-  });
-  @endif
 })();
 </script>
