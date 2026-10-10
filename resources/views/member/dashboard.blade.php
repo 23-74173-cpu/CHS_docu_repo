@@ -3,8 +3,10 @@
 @section('title', 'Member dashboard')
 
 @section('content')
+<div class="card page-head-card">
 <h1 class="dash-greet">{{ $greeting }}, {{ $firstName }}</h1>
 <p class="muted dash-sub">Here's what's happening in your committee.</p>
+</div>
 
 @if(!$assigned)
   <div class="notice-banner" role="status">
