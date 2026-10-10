@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\DocumentShare;
 use App\Services\UimContent;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,5 +38,19 @@ class AppServiceProvider extends ServiceProvider
             }
             $view->with('shareAlerts', $alerts);
         });
+
+        // Safety net: public email domains must never gate production sign-in.
+        // The default stays school-only; this only fires if someone adds a
+        // public domain via GOOGLE_ALLOWED_DOMAINS in production.
+        if (app()->environment('production')) {
+            $public = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com'];
+            $leaked = array_intersect(
+                array_map('strtolower', config('auth-google.allowed_domains', [])),
+                $public
+            );
+            if ($leaked !== []) {
+                Log::warning('Google sign-in allows public email domains in production: '.implode(', ', $leaked));
+            }
+        }
     }
 }

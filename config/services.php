@@ -31,7 +31,13 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        // Falls back to the app's own callback URL when the env key is
+        // empty. Env-only on purpose: route()/url() must not run here
+        // because config files load before routes (breaks config:cache).
+        'redirect' => env(
+            'GOOGLE_REDIRECT_URI',
+            rtrim(env('APP_URL', 'http://localhost'), '/').'/auth/google/callback'
+        ),
     ],
 
     'slack' => [
