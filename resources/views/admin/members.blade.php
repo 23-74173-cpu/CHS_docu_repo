@@ -79,11 +79,5 @@
 </div>
 </div>
 
-<script>
-document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
-  el.addEventListener('change', function () { el.form.requestSubmit(); });
-});
-</script>
-
 @include('admin.member-modal', ['modalMember' => $modalMember, 'committees' => $committees, 'modalMode' => $modalMode])
 @endsection

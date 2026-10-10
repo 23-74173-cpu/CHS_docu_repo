@@ -105,7 +105,7 @@
       <label for="hero-image">Hero background</label>
       <div class="image-editor" id="hero-image">
     @if(!empty($council['heroBackground']))
-        <img class="thumb thumb-wide" src="{{ $council['heroBackground'] }}" alt="Current hero background" loading="lazy" />
+        <x-ui.img :src="$council['heroBackground']" alt="Current hero background" :width="160" :height="88" class="thumb thumb-wide" />
     @else
       <p class="muted">No custom background. The default artwork is used.</p>
     @endif
@@ -142,7 +142,7 @@
       <label for="leader-image-{{ $i }}">Portrait: {{ $leader['name'] ?? ('Leader '.($i + 1)) }}</label>
       <div class="image-editor" id="leader-image-{{ $i }}">
       @if(!empty($leader['photo']))
-         <img class="thumb" src="{{ $leader['photo'] }}" alt="Current portrait" loading="lazy" />
+         <x-ui.img :src="$leader['photo']" alt="Current portrait" :width="80" :height="80" class="thumb" />
       @else
         <p class="muted">No portrait. A neutral placeholder is shown.</p>
       @endif

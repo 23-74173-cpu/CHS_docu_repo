@@ -62,6 +62,12 @@
   </div>
 
   <div class="card">
+  <x-ui.lazy-section label="Committee documents" minHeight="16rem">
+    <x-slot:skeleton>
+      <x-ui.skeleton variant="line" width="30%" />
+      <x-ui.skeleton variant="table-row" />
+      <x-ui.skeleton variant="table-row" />
+    </x-slot:skeleton>
     <p class="list-count" role="status" style="margin-top:0">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
     @if($documents->count())
       <div class="table-scroll">
@@ -146,6 +152,7 @@
         @endif
       </div>
     @endif
+  </x-ui.lazy-section>
   </div>
 </div>
 
@@ -172,10 +179,5 @@
     'maxMb' => (int) round(config('documents.max_kb') / 1024),
   ])
 
-  <script>
-  document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
-    el.addEventListener('change', function () { el.form.requestSubmit(); });
-  });
-  </script>
 @endif
 @endsection

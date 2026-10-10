@@ -104,34 +104,6 @@
   </div>
 </template>
 
-<script>
-(function () {
-  const rows = document.getElementById('member-rows');
-  const tpl = document.getElementById('member-template');
-  function reindex() {
-    rows.querySelectorAll('.member-row-form').forEach((row, i) => {
-      row.querySelector('[data-name], input[name$="[name]"]').setAttribute('name', `members[${i}][name]`);
-      row.querySelector('[data-position], input[name$="[position]"]').setAttribute('name', `members[${i}][position]`);
-      row.querySelector('[data-rank], input[name$="[rank]"]').setAttribute('name', `members[${i}][rank]`);
-    });
-  }
-  document.getElementById('add-member').addEventListener('click', () => {
-    const clone = tpl.content.cloneNode(true);
-    clone.querySelector('[data-name]').setAttribute('name', 'members[__i__][name]');
-    clone.querySelector('[data-position]').setAttribute('name', 'members[__i__][position]');
-    clone.querySelector('[data-rank]').setAttribute('name', 'members[__i__][rank]');
-    rows.appendChild(clone);
-    reindex();
-  });
-  rows.addEventListener('click', (e) => {
-    if (e.target.closest('[data-remove-row]')) {
-      e.target.closest('.member-row-form').remove();
-      reindex();
-    }
-  });
-})();
-</script>
-
 <div class="card">
   <h2 style="margin-top:0">Images for {{ $committee['abbr'] }}</h2>
   <p class="muted">JPG, PNG, or WebP up to 4 MB. Replace or remove an image without affecting the live site until Publish.</p>
@@ -149,7 +121,7 @@
        <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
        <div class="image-editor" id="committee-image-{{ $loop->index }}">
       @if(!empty($s['path']))
-         <img class="thumb" src="{{ $s['path'] }}" alt="Current image" loading="lazy" />
+         <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
       @else
         <p class="muted">No image. A neutral placeholder is shown.</p>
       @endif
