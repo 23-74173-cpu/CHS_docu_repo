@@ -59,4 +59,18 @@ class UimContentTest extends TestCase
         $this->assertNull(UimContent::resolveSlot('logo:CFIM!'));
         $this->assertNull(UimContent::resolveSlot('../../etc/passwd'));
     }
+
+    public function test_member_photo_slot_is_stable_when_roster_order_changes(): void
+    {
+        $member = ['name' => 'Alex Member', 'position' => 'Secretary', 'rank' => 3];
+
+        $this->assertSame(
+            UimContent::memberPhotoSlot('cfim', $member),
+            UimContent::memberPhotoSlot('cfim', $member),
+        );
+        $this->assertSame(
+            ['committees', ['committee:cfim', 'member-id:'.UimContent::memberPhotoId('cfim', $member), 'photo']],
+            UimContent::resolveSlot(UimContent::memberPhotoSlot('cfim', $member)),
+        );
+    }
 }
