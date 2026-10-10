@@ -108,4 +108,23 @@ class MemberAccountsTest extends TestCase
             ->assertRedirect('/admin/members?modal=memberModal&edit='.$member->id)
             ->assertSessionHasErrors(['name', 'email']);
     }
+
+    public function test_shell_has_bottom_logout_topbar_and_card_header(): void
+    {
+        $this->actingAs($this->admin());
+
+        $response = $this->get('/admin/members')->assertOk();
+        // Top bar with notifications + profile.
+        $response->assertSee('id="notifBtn"', false)
+            ->assertSee('Notifications', false)
+            ->assertSee('profile-chip', false);
+        // Section header rendered inside a card.
+        $response->assertSee('page-head-card', false);
+        // Logout form sits after the nav (bottom of the sidebar).
+        $content = $response->getContent();
+        $this->assertGreaterThan(
+            strpos($content, 'side-links'),
+            strpos($content, 'admin/logout')
+        );
+    }
 }
