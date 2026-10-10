@@ -14,7 +14,7 @@ use App\Services\UimContent;
  * - ANY member of the TARGET committee may decide; admins may override.
  * - The creator may only cancel while pending — never decide.
  */
-class RequestPolicy
+class DocumentRequestPolicy
 {
     /** Can the user see this request at all? */
     public function view(User $user, DocumentRequest $request): bool

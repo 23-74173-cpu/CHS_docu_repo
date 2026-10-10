@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Request\DecideAccessRequest;
+use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\User;
 use App\Services\DocumentRequests;
+use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,9 +32,29 @@ class RequestController extends Controller
         if ($request->filled('kind')) {
             $query->where('kind', $request->query('kind'));
         }
+        if ($request->filled('committee') && UimContent::isKnownCommitteeKey($request->query('committee'))) {
+            $query->where(function ($w) use ($request) {
+                $w->where('from_committee_key', $request->query('committee'))
+                    ->orWhere('to_committee_key', $request->query('committee'));
+            });
+        }
+        if ($request->filled('q')) {
+            $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+            $query->where(fn ($w) => $w->where('subject', 'like', $q)->orWhere('reference_no', 'like', $q));
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->query('date_from'));
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->query('date_to'));
+        }
 
         return view('admin.requests', [
             'requests' => $query->paginate(15)->withQueryString(),
+            'committees' => $this->committeeOptions(),
+            'docsByCommittee' => Document::where('restricted', false)
+                ->orderBy('title')->get(['id', 'title', 'committee_key'])
+                ->groupBy('committee_key'),
         ]);
     }
 
@@ -73,5 +95,16 @@ class RequestController extends Controller
         DocumentRequests::cancel($request->user(), $req);
 
         return back()->with('status', 'Cancelled.');
+    }
+
+    private function committeeOptions(): array
+    {
+        try {
+            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])->all();
     }
 }

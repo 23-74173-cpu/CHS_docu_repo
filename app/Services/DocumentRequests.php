@@ -91,7 +91,9 @@ class DocumentRequests
 
         foreach ($documents as $doc) {
             abort_unless($doc->committee_key === $owningKey, 403);
-            abort_if($doc->restricted && ! $decider->isAdmin(), 403, 'Restricted documents need an admin.');
+            // Restricted documents move only through Admin Send, never
+            // through request approval — not even as an admin override.
+            abort_if($doc->restricted, 403, 'Restricted documents can only be sent by an admin.');
         }
 
         return DB::transaction(function () use ($decider, $request, $documents, $note) {
@@ -135,7 +137,7 @@ class DocumentRequests
 
         $doc = Document::findOrFail($request->document_id);
         abort_unless($doc->committee_key === $request->from_committee_key, 409, 'The offered document moved.');
-        abort_if($doc->restricted && ! $decider->isAdmin(), 403, 'Restricted documents need an admin.');
+        abort_if($doc->restricted, 403, 'Restricted documents can only be sent by an admin.');
 
         return DB::transaction(function () use ($decider, $request, $doc, $note) {
             $request->update([
