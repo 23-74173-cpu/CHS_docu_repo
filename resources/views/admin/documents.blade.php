@@ -16,63 +16,64 @@
   if (request()->filled('uploader')) $chips[] = ['label' => ($uploaders->firstWhere('id', (int) request('uploader'))->name ?? 'Uploader'), 'url' => $baseQuery('uploader')];
   $hasFilters = $chips !== [];
 @endphp
-<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity." plain="true">
+<div class="stack">
+<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity.">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
 </x-page-header>
 
-<form method="GET" action="{{ route('admin.documents') }}" class="toolbar" role="search" aria-label="Search and filter documents">
-  <div class="field">
-    <label for="q">Search title or description</label>
-    <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
-  </div>
-  <div class="field field-fixed">
-    <label for="committee">Committee</label>
-    <select id="committee" name="committee" data-auto-submit>
-      <option value="">All committees</option>
-      @foreach($committees as $id => $label)
-        <option value="{{ $id }}" {{ request('committee') === $id ? 'selected' : '' }}>{{ $label }}</option>
-      @endforeach
-    </select>
-  </div>
-  <div class="field field-fixed">
-    <label for="type">Type</label>
-    <select id="type" name="type" data-auto-submit>
-      <option value="">All types</option>
-      @foreach($typeKinds as $kind => $label)
-        <option value="{{ $kind }}" {{ request('type') === $kind ? 'selected' : '' }}>{{ $label }}</option>
-      @endforeach
-    </select>
-  </div>
-  <div class="field field-fixed">
-    <label for="uploader">Uploader</label>
-    <select id="uploader" name="uploader" data-auto-submit>
-      <option value="">Anyone</option>
-      @foreach($uploaders as $u)
-        <option value="{{ $u->id }}" {{ (string) request('uploader') === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
-      @endforeach
-    </select>
-  </div>
-  <div class="field-fixed actions" style="margin-top:0">
-    @if($hasFilters)
-      <a class="btn btn-quiet" href="{{ route('admin.documents') }}">Reset</a>
-    @endif
-    <button class="btn btn-outline" type="submit"><x-icon name="search" />Filter</button>
-  </div>
-</form>
+<div class="card">
+  <span class="filters-label" id="adminDocFiltersLabel">Filters</span>
+  <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" role="search" aria-labelledby="adminDocFiltersLabel">
+    <div class="field span-2">
+      <label for="q">Search title or description</label>
+      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
+    </div>
+    <div class="field">
+      <label for="committee">Committee</label>
+      <select id="committee" name="committee" data-auto-submit>
+        <option value="">All committees</option>
+        @foreach($committees as $id => $label)
+          <option value="{{ $id }}" {{ request('committee') === $id ? 'selected' : '' }}>{{ $label }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div class="field">
+      <label for="type">Type</label>
+      <select id="type" name="type" data-auto-submit>
+        <option value="">All types</option>
+        @foreach($typeKinds as $kind => $label)
+          <option value="{{ $kind }}" {{ request('type') === $kind ? 'selected' : '' }}>{{ $label }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div class="field">
+      <label for="uploader">Uploader</label>
+      <select id="uploader" name="uploader" data-auto-submit>
+        <option value="">Anyone</option>
+        @foreach($uploaders as $u)
+          <option value="{{ $u->id }}" {{ (string) request('uploader') === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div class="filter-actions">
+      <a class="btn btn-ghost" href="{{ route('admin.documents') }}">Reset</a>
+      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
+    </div>
+  </form>
 
-@if($hasFilters)
-  <div class="chips" aria-label="Active filters">
-    @foreach($chips as $chip)
-      <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
-    @endforeach
-  </div>
-@endif
-
-<p class="list-count" role="status">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
+  @if($hasFilters)
+    <div class="chips" aria-label="Active filters">
+      @foreach($chips as $chip)
+        <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
+      @endforeach
+    </div>
+  @endif
+</div>
 
 <div class="card">
+  <p class="list-count" role="status" style="margin-top:0">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
   @if($documents->count())
     <div class="table-scroll">
       <table class="docs-table">
@@ -139,6 +140,7 @@
       @endif
     </div>
   @endif
+</div>
 </div>
 
 @foreach($documents as $doc)

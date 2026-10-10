@@ -14,7 +14,7 @@
   if (request()->filled('type')) $chips[] = ['label' => $typeKinds[request('type')] ?? request('type'), 'url' => $baseQuery('type')];
   $hasFilters = $chips !== [];
 @endphp
-<x-page-header title="Documents" subtitle="Files owned by your committee and files shared with you." plain="true">
+<x-page-header title="Documents" subtitle="Files owned by your committee and files shared with you.">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
@@ -23,45 +23,46 @@
 @if(!auth()->user()->committee_key)
   <div class="empty">Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you.</div>
 @else
-  <nav class="actions" aria-label="Document tabs" style="margin-top:1rem;margin-bottom:0">
+<div class="stack">
+  <nav class="actions" aria-label="Document tabs" style="margin-top:0;margin-bottom:0">
     <a class="btn {{ $tab === 'owned' ? 'btn-primary' : 'btn-quiet' }}" href="{{ route('member.documents', ['tab' => 'owned']) }}">My committee</a>
     <a class="btn {{ $tab === 'shared' ? 'btn-primary' : 'btn-quiet' }}" href="{{ route('member.documents', ['tab' => 'shared']) }}">Shared with us</a>
   </nav>
 
-  <form method="GET" action="{{ route('member.documents') }}" class="toolbar" role="search" aria-label="Search and filter documents">
-    <input type="hidden" name="tab" value="{{ $tab }}" />
-    <div class="field">
-      <label for="q">Search title or description</label>
-      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
-    </div>
-    <div class="field field-fixed">
-      <label for="type">Type</label>
-      <select id="type" name="type" data-auto-submit>
-        <option value="">All types</option>
-        @foreach($typeKinds as $kind => $label)
-          <option value="{{ $kind }}" {{ request('type') === $kind ? 'selected' : '' }}>{{ $label }}</option>
+  <div class="card">
+    <span class="filters-label" id="memberDocFiltersLabel">Filters</span>
+    <form method="GET" action="{{ route('member.documents') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberDocFiltersLabel">
+      <input type="hidden" name="tab" value="{{ $tab }}" />
+      <div class="field span-2">
+        <label for="q">Search title or description</label>
+        <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
+      </div>
+      <div class="field">
+        <label for="type">Type</label>
+        <select id="type" name="type" data-auto-submit>
+          <option value="">All types</option>
+          @foreach($typeKinds as $kind => $label)
+            <option value="{{ $kind }}" {{ request('type') === $kind ? 'selected' : '' }}>{{ $label }}</option>
+          @endforeach
+        </select>
+      </div>
+      <div class="filter-actions">
+        <a class="btn btn-ghost" href="{{ route('member.documents', ['tab' => $tab]) }}">Reset</a>
+        <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
+      </div>
+    </form>
+
+    @if($hasFilters)
+      <div class="chips" aria-label="Active filters">
+        @foreach($chips as $chip)
+          <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
         @endforeach
-      </select>
-    </div>
-    <div class="field-fixed actions" style="margin-top:0">
-      @if($hasFilters)
-        <a class="btn btn-quiet" href="{{ route('member.documents', ['tab' => $tab]) }}">Reset</a>
-      @endif
-      <button class="btn btn-outline" type="submit"><x-icon name="search" />Filter</button>
-    </div>
-  </form>
-
-  @if($hasFilters)
-    <div class="chips" aria-label="Active filters">
-      @foreach($chips as $chip)
-        <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
-      @endforeach
-    </div>
-  @endif
-
-  <p class="list-count" role="status">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
+      </div>
+    @endif
+  </div>
 
   <div class="card">
+    <p class="list-count" role="status" style="margin-top:0">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
     @if($documents->count())
       <div class="table-scroll">
         <table class="docs-table">
@@ -137,6 +138,7 @@
       </div>
     @endif
   </div>
+</div>
 
   @foreach($documents as $doc)
     @include('documents._detail-modal', [
