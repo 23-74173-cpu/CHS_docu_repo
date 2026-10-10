@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
 @font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
@@ -139,6 +140,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .hero-photo{aspect-ratio:4/5;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative}
 @media(max-width:899px){.hero-photo{aspect-ratio:16/10}.hero-figure .hero-fallback{justify-content:center}.hero-fallback .mono{font-size:3rem}}
 .hero-photo img{width:100%;height:100%;object-fit:cover}
+.hero-photo .ui-img{height:100%}
 .hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;background:var(--paper-2)}
 .hero-fallback .mono{font-family:var(--font-display);font-size:4.5rem;line-height:1;color:var(--pine);opacity:.9}
 .hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
@@ -369,11 +371,14 @@ address a{overflow-wrap:anywhere}
     </div>
     <figure class="hero-figure">
       <div class="hero-photo">
-        <img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" fetchpriority="high" decoding="async" onerror="this.remove()" />
-        <div class="hero-fallback" id="heroFallback" hidden>
-          <span class="mono" aria-hidden="true">UIM</span>
-          <p>Official council photography goes here. This panel holds the layout until an image is provided.</p>
-        </div>
+        <x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" :priority="true" :width="800" :height="1000">
+          <x-slot:fallback>
+            <div class="hero-fallback" id="heroFallback">
+              <span class="mono" aria-hidden="true">UIM</span>
+              <p>Official council photography goes here. This panel holds the layout until an image is provided.</p>
+            </div>
+          </x-slot:fallback>
+        </x-ui.img>
       </div>
       <figcaption><span id="heroCaption">Ne Quis Post Tergum</span><span id="heroEmailCaption"></span></figcaption>
     </figure>
@@ -406,6 +411,7 @@ address a{overflow-wrap:anywhere}
 <!-- Directory -->
 <section class="section" id="committees" aria-labelledby="committeesH" style="background:#FFFDF7;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
+  <x-ui.lazy-section label="Committee directory" minHeight="28rem">
     <div class="section-head reveal">
       <div><p class="kicker">Committee directory</p><h2 id="committeesH">Browse the committees</h2></div>
       <div>
@@ -422,6 +428,7 @@ address a{overflow-wrap:anywhere}
     <ol class="committee-index reveal" id="committeeIndex"></ol>
     <p class="no-results" id="noResults">No committees match that search. Clear the search to see all twelve.</p>
     <div id="committeeDetails"></div>
+  </x-ui.lazy-section>
   </div>
 </section>
 
@@ -429,6 +436,7 @@ address a{overflow-wrap:anywhere}
 <div class="dark">
 <section class="section" id="leadership" aria-labelledby="leadershipH" style="border-top:0">
   <div class="wrap">
+  <x-ui.lazy-section label="Leadership" minHeight="20rem">
     <div class="section-head reveal">
       <div><p class="kicker">Leadership</p><h2 id="leadershipH">Adviser and higher executives</h2></div>
       <p class="standfirst">The people accountable for the council. Names, roles, and photos are managed through the CMS. Where a photo is not yet provided, initials hold the space.</p>
@@ -440,6 +448,7 @@ address a{overflow-wrap:anywhere}
         <p class="leader-note">For committee-level contacts, open the committee below. Member email addresses appear only when the council enables them. Otherwise use the Contact button on each roster row.</p>
       </div>
     </div>
+  </x-ui.lazy-section>
   </div>
 </section>
 </div>
@@ -447,6 +456,7 @@ address a{overflow-wrap:anywhere}
 <!-- Requests + contact -->
 <section class="section" id="contact" aria-labelledby="contactH">
   <div class="wrap">
+  <x-ui.lazy-section label="Requests and contact" minHeight="18rem">
     <div class="section-head reveal">
       <div><p class="kicker">Requests and contact</p><h2 id="contactH">Reach the correct committee</h2></div>
       <div>
@@ -465,6 +475,7 @@ address a{overflow-wrap:anywhere}
         <button class="btn btn-paper" data-open-contact type="button">Contact the council <span aria-hidden="true">→</span></button>
       </div>
     </div>
+  </x-ui.lazy-section>
   </div>
 </section>
 
@@ -852,5 +863,6 @@ document.getElementById("requestForm").addEventListener("submit", function(e){
   document.getElementById("requestSuccess").classList.add("show");
 });
 </script>
+<script type="module" src="{{ asset('js/ui.js') }}"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
 @font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
@@ -358,5 +359,6 @@ img{max-width:100%}
 <x-confirm-modal />
 <script src="{{ asset('js/uim-confirm.js') }}" defer></script>
 <script src="{{ asset('js/sidebar.js') }}" defer></script>
+<script type="module" src="{{ asset('js/ui.js') }}"></script>
 </body>
 </html>

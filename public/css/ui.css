@@ -1,0 +1,42 @@
+/* UIM shared UI layer: lazy images, skeletons, lazy sections.
+   Design tokens (colors, type, radii) come from each layout's :root;
+   this file only adds behavior-scoped styles. Small and render-blocking
+   on purpose: it must apply before first paint (fade/skeleton states). */
+
+/* ---- x-ui.img ------------------------------------------------------ */
+.ui-img{position:relative;display:block;background:var(--paper-2);overflow:hidden}
+.ui-img .ui-img-el{display:block;opacity:0;transition:opacity .3s ease}
+.ui-img.is-loaded .ui-img-el{opacity:1}
+.ui-img-ratio{aspect-ratio:var(--ui-ratio,16/9)}
+.ui-img-ratio .ui-img-el{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ui-img-fallback{display:none;align-items:center;justify-content:center;gap:.5rem;background:var(--paper-2);color:var(--ink-soft);font-size:.8rem;min-height:3rem;padding:.75rem}
+.ui-img-fallback svg{width:1.25rem;height:1.25rem;flex:none}
+.ui-img.is-broken .ui-img-fallback{display:flex}
+.ui-img-ratio.is-broken .ui-img-fallback{position:absolute;inset:0;min-height:0;padding:0}
+
+/* ---- x-ui.skeleton -------------------------------------------------- */
+.ui-skel{position:relative;overflow:hidden;background:var(--line-soft);border-radius:4px}
+.ui-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:ui-shimmer 1.4s infinite}
+.ui-skel-line{height:.9rem;border-radius:62.5rem}
+.ui-skel-block{min-height:4rem}
+.ui-skel-avatar{width:2.75rem;height:2.75rem;border-radius:50%;flex:none}
+.ui-skel-card{min-height:8rem;border-radius:var(--radius-md)}
+.ui-skel-table-row{display:grid;gap:.6rem;padding:.7rem 0}
+@keyframes ui-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* ---- x-ui.lazy-section ---------------------------------------------- */
+.ui-lazy-skel{display:grid;gap:.75rem}
+.ui-lazy-body[hidden]{display:none}
+.ui-lazy-body{opacity:0;transition:opacity .25s ease}
+.ui-lazy.is-ready .ui-lazy-body{opacity:1}
+.ui-lazy-status{margin-top:.75rem}
+
+/* ---- shared helpers ---------------------------------------------------- */
+.ui-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- motion safety --------------------------------------------------- */
+@media(prefers-reduced-motion:reduce){
+  .ui-img .ui-img-el{transition:none}
+  .ui-skel::after{animation:none}
+  .ui-lazy-body{transition:none}
+}

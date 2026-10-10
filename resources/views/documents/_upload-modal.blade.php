@@ -35,7 +35,7 @@
     </div>
     <div class="field">
       <label for="up-file">File ({{ $acceptHint }}, up to {{ $maxMb }} MB)</label>
-      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a file or drag it here">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a file or drag it here" data-max-kb="{{ (int) $maxKb }}">
         <x-icon name="upload" />
         <span id="dropzoneText">Drag a file here or click to choose</span>
         <input id="up-file" type="file" name="file" accept="{{ $accept }}" required style="position:absolute;inset:0;opacity:0;cursor:pointer" />
@@ -55,48 +55,3 @@
 .dropzone input:focus-visible + *{outline:none}
 .dropzone:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 </style>
-
-<script>
-(function () {
-  var MAX_KB = {{ (int) $maxKb }};
-  var zone = document.getElementById('dropzone');
-  var input = document.getElementById('up-file');
-  var text = document.getElementById('dropzoneText');
-  var hint = document.getElementById('fileHint');
-  var submit = document.getElementById('uploadSubmit');
-  if (!zone || !input) return;
-  function describe() {
-    if (!input.files.length) {
-      text.textContent = 'Drag a file here or click to choose';
-      hint.textContent = '';
-      submit.disabled = false;
-      return;
-    }
-    var f = input.files[0];
-    var mb = (f.size / 1048576).toFixed(1);
-    text.textContent = f.name + ' (' + mb + ' MB)';
-    if (f.size > MAX_KB * 1024) {
-      hint.textContent = 'Too large: the limit is ' + Math.round(MAX_KB / 1024) + ' MB.';
-      hint.style.color = 'var(--danger)';
-      submit.disabled = true;
-    } else {
-      hint.textContent = 'Ready to upload.';
-      hint.style.color = '';
-      submit.disabled = false;
-    }
-  }
-  input.addEventListener('change', describe);
-  ['dragenter', 'dragover'].forEach(function (ev) {
-    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('dragover'); });
-  });
-  ['dragleave', 'drop'].forEach(function (ev) {
-    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('dragover'); });
-  });
-  zone.addEventListener('drop', function (e) {
-    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; describe(); }
-  });
-  zone.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
-  });
-})();
-</script>

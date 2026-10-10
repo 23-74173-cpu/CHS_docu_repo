@@ -82,6 +82,12 @@
 </div>
 
 <div class="card">
+<x-ui.lazy-section label="Requests" minHeight="16rem">
+  <x-slot:skeleton>
+    <x-ui.skeleton variant="line" width="30%" />
+    <x-ui.skeleton variant="table-row" />
+    <x-ui.skeleton variant="table-row" />
+  </x-slot:skeleton>
   <p class="list-count" role="status" style="margin-top:0">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
   @if($requests->count())
     <div class="table-scroll" style="margin-top:.75rem">
@@ -143,6 +149,7 @@
       @endif
     </div>
   @endif
+</x-ui.lazy-section>
 </div>
 </div>
 
@@ -199,9 +206,4 @@
   </form>
 </x-modal>
 
-<script>
-document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
-  el.addEventListener('change', function () { el.form.requestSubmit(); });
-});
-</script>
 @endsection

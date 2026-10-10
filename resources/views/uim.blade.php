@@ -31,6 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
 @font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
@@ -301,7 +302,7 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 <main id="top">
   <!-- Hero -->
   <section class="hero" id="hero" aria-label="Welcome to the College of Health Sciences Student Council – Unified Internal Mechanism">
-      <div class="hero-bg" aria-hidden="true"><img id="heroImg" src="/assets/hero/hero-council.webp" alt="" fetchpriority="high" decoding="async" onerror="this.remove()" /></div>
+      <div class="hero-bg" aria-hidden="true"><x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="" :priority="true" :width="1600" :height="900" /></div>
     <div class="hero-shade" aria-hidden="true"></div>
     <p class="eyebrow" id="welcomeLine"></p>
     <h1 id="heroTitle" aria-label="Welcome to the College of Health Sciences Student Council – Unified Internal Mechanism"></h1>
