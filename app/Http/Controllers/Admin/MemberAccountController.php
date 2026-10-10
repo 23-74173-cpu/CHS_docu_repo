@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\UimContent;
+use App\Services\AccountSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -142,6 +143,7 @@ class MemberAccountController extends Controller
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
+        AccountSession::revoke($member);
         $this->deleteProfilePhoto($member);
         $member->delete();
 

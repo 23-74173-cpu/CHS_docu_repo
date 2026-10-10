@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use App\Services\AccountSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -26,10 +27,7 @@ class LoginController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
-
-        /** @var User $user */
-        $user = Auth::user();
+        $user = $request->authenticate();
 
         if (! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_MEMBER], true)) {
             Auth::logout();
@@ -43,7 +41,7 @@ class LoginController extends Controller
             ])->onlyInput('email');
         }
 
-        $request->session()->regenerate();
+        AccountSession::establish($user, $request->boolean('remember'));
 
         return redirect()->intended($this->dashboardUrl($user));
     }

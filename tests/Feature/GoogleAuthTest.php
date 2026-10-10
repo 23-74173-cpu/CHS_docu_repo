@@ -179,7 +179,8 @@ class GoogleAuthTest extends TestCase
     {
         $this->mockGoogleCallback($this->socialUser('g-3', 'newbie@g.batstate-u.edu.ph'));
 
-        $this->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+        $response = $this->get('/auth/google/callback');
+        $response->assertRedirect('/member/dashboard');
         $this->assertAuthenticated();
 
         $user = User::where('email', 'newbie@g.batstate-u.edu.ph')->firstOrFail();
@@ -190,8 +191,11 @@ class GoogleAuthTest extends TestCase
         $this->assertSame('g-3', $user->google_id);
 
         // Waiting-for-assignment notice, and no document access.
-        $this->get('/member/dashboard')->assertOk()->assertSee('waiting for an administrator');
-        $this->get('/member/documents')->assertOk()->assertDontSee('Budget');
+        $cookie = $response->getCookie(config('session.cookie'))->getValue();
+        $this->withCookie(config('session.cookie'), $cookie)
+            ->get('/member/dashboard')->assertOk()->assertSee('waiting for an administrator');
+        $this->withCookie(config('session.cookie'), $cookie)
+            ->get('/member/documents')->assertOk()->assertDontSee('Budget');
     }
 
     public function test_existing_email_is_linked_instead_of_duplicated(): void

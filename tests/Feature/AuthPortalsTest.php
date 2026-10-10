@@ -44,7 +44,7 @@ class AuthPortalsTest extends TestCase
 
     public function test_member_login_reaches_member_dashboard(): void
     {
-        $this->member();
+        $user = $this->member();
 
         $response = $this->post('/member/login', [
             'email' => 'dana@g.batstate-u.edu.ph',
@@ -52,7 +52,8 @@ class AuthPortalsTest extends TestCase
         ]);
 
         $response->assertRedirect('/member/dashboard');
-        $this->get('/member/dashboard')->assertOk()->assertSee('Dana Member');
+        $this->withCookie(config('session.cookie'), $response->getCookie(config('session.cookie'))->getValue())
+            ->get('/member/dashboard')->assertOk()->assertSee('Dana Member');
     }
 
     public function test_admin_login_reaches_admin_dashboard(): void
@@ -65,7 +66,8 @@ class AuthPortalsTest extends TestCase
         ]);
 
         $response->assertRedirect('/admin/dashboard');
-        $this->get('/admin/dashboard')->assertOk();
+        $this->withCookie(config('session.cookie'), $response->getCookie(config('session.cookie'))->getValue())
+            ->get('/admin/dashboard')->assertOk();
     }
 
     public function test_invalid_credentials_stay_guest_with_errors(): void
