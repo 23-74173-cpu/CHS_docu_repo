@@ -67,6 +67,18 @@ img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:.25rem}
+/* Themed scrollbar: raised track, teal thumb, lime hover (matches site palette) */
+html{scrollbar-width:thin;scrollbar-color:var(--brand-2) var(--bg-raised)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--bg-raised)}
+::-webkit-scrollbar-thumb{background:var(--brand-2);border:2px solid var(--bg-raised);border-radius:62.5rem;min-height:2.5rem}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+::-webkit-scrollbar-thumb:active{background:var(--accent-2)}
+::-webkit-scrollbar-corner{background:var(--bg-raised)}
+.panel,.menu{scrollbar-width:thin;scrollbar-color:var(--brand-2) var(--surface)}
+.panel::-webkit-scrollbar,.menu::-webkit-scrollbar{width:8px;height:8px}
+.panel::-webkit-scrollbar-track,.menu::-webkit-scrollbar-track{background:var(--surface)}
+.panel::-webkit-scrollbar-thumb,.menu::-webkit-scrollbar-thumb{border-color:var(--surface)}
 main{width:100%;overflow-x:clip;padding:.5rem}
 @media(min-width:640px){main{padding:.75rem}}
 section,footer{border-radius:var(--radius-card-lg)}

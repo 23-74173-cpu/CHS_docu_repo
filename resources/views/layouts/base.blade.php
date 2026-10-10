@@ -30,6 +30,16 @@
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
+/* Themed scrollbar: paper track, pine thumb (matches site palette) */
+html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--paper-2)}
+::-webkit-scrollbar-thumb{background:var(--pine);border:2px solid var(--paper-2);border-radius:62.5rem;min-height:2.5rem}
+::-webkit-scrollbar-thumb:hover{background:var(--pine-hover)}
+::-webkit-scrollbar-thumb:active{background:var(--pine-hover)}
+::-webkit-scrollbar-corner{background:var(--paper-2)}
+.table-scroll,.uim-modal-panel,.sidebar,.notif-panel{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
+.table-scroll::-webkit-scrollbar,.uim-modal-panel::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:8px;height:8px}
 .wrap{max-width:72rem;margin:0 auto;padding:1.5rem}
 .wrap-wide{max-width:80rem}
 @media(min-width:640px){.wrap{padding:2.5rem}}
