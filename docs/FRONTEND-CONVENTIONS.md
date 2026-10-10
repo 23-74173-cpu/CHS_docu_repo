@@ -73,11 +73,14 @@ Variants: `line` | `block` | `avatar` | `card` | `table-row`. Decorative only
 
 ## 5. Fonts
 
-`font-display: swap` everywhere. Google Fonts (Onest) stays a render-blocking
-stylesheet; local display faces load with swap. Do **not** preload font files
-that are not shipped — `/assets/fonts/*` are currently absent (all requests
-404 and fall back to the serif/system stacks), so a preload would only waste
-a request. Revisit when real font files ship.
+`font-display: swap` everywhere. Google Fonts (Onest) loads **asynchronously**
+(`media="print"` + `onload` swap, with a `<noscript>` fallback stylesheet) so
+a slow fonts.googleapis.com can never hold first paint hostage — the system
+stack in `--font-body` paints immediately and Onest swaps in when ready. Keep
+third-party stylesheets off the render-blocking path by default. Do **not**
+preload font files that are not shipped — `/assets/fonts/*` are currently
+absent (all requests 404 and fall back to the serif/system stacks), so a
+preload would only waste a request. Revisit when real font files ship.
 
 ## 6. Loading states, progress, and connectivity
 

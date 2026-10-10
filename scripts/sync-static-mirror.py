@@ -48,6 +48,13 @@ REPLACEMENTS = [
     ("const SERVER_DATA = @json($uim ?? null);\nconst DATA = SERVER_DATA ?? FALLBACK_DATA;\n", ""),
     ("/* ============ DATA (server $uim merged over fallback) ============ */",
      "/* ============ DATA (replace with Laravel data in Blade) ============ */"),
+    # Static mirror has no asset() helper: link the built CSS directly.
+    ("""<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />""",
+     '<link rel="stylesheet" href="/css/ui.css" />'),
+    # Static mirror cannot render Blade components: expand the hero to the
+    # equivalent eager <img> (keeps id="heroImg" for the slider script).
+    ("""<x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="" :priority="true" :width="1600" :height="900" />""",
+     '<img id="heroImg" src="/assets/hero/hero-council.webp" alt="" loading="eager" decoding="async" fetchpriority="high" width="1600" height="900" onerror="this.remove()" />'),
 ]
 
 
