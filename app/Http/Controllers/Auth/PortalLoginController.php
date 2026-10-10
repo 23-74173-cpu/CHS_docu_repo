@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\User;
+use App\Services\AccountSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,10 +36,7 @@ abstract class PortalLoginController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
-
-        /** @var User $user */
-        $user = Auth::user();
+        $user = $request->authenticate();
 
         if ($user->role !== $this->role()) {
             Auth::logout();
@@ -53,14 +50,14 @@ abstract class PortalLoginController extends Controller
             ])->onlyInput('email');
         }
 
-        $request->session()->regenerate();
+        AccountSession::establish($user, $request->boolean('remember'));
 
         return redirect()->intended(route($this->dashboardRoute()));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::logout();
+        AccountSession::logout($request->user());
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

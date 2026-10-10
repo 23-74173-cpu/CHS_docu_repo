@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -114,8 +114,7 @@ class GoogleController extends Controller
             ]);
         }
 
-        Auth::login($user->refresh(), true);
-        request()->session()->regenerate();
+        AccountSession::establish($user->refresh(), true);
 
         return redirect()->intended($this->dashboardUrl($user));
     }

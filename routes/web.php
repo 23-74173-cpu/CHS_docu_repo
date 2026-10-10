@@ -44,12 +44,12 @@ Route::middleware('guest')->group(function () {
 Route::post('/member/logout', [MemberLoginController::class, 'destroy'])->middleware('auth')->name('member.logout');
 
 // Bell dropdown actions for any signed-in user (members and admins).
-Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+Route::middleware(['auth', 'active.session'])->prefix('notifications')->name('notifications.')->group(function () {
     Route::post('/{id}/read', [NotificationController::class, 'read'])->name('read');
     Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
 });
 
-Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->group(function () {
+Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->name('member.')->group(function () {
     Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -77,7 +77,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/admin/logout', [AdminLoginController::class, 'destroy'])->middleware('auth')->name('admin.logout');
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/content', [ContentController::class, 'edit'])->name('content');
     Route::put('/content', [ContentController::class, 'update'])->name('content.update');
