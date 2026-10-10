@@ -12,12 +12,16 @@ class DashboardController extends Controller
     public function index(): View
     {
         $rows = [];
+        try {
+            $contents = SiteContent::with(['updatedBy', 'publishedBy'])
+                ->whereIn('key', array_keys(UimContent::keys()))
+                ->get()
+                ->keyBy('key');
+        } catch (\Throwable) {
+            $contents = collect();
+        }
         foreach (UimContent::keys() as $key => $label) {
-            try {
-                $row = UimContent::get($key);
-            } catch (\Throwable) {
-                $row = null;
-            }
+            $row = $contents->get($key);
             $rows[] = [
                 'key' => $key,
                 'label' => $label,

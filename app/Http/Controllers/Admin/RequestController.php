@@ -53,7 +53,7 @@ class RequestController extends Controller
             'requests' => $query->paginate(15)->withQueryString(),
             'committees' => $this->committeeOptions(),
             'docsByCommittee' => Document::where('restricted', false)
-                ->orderBy('title')->get(['id', 'title', 'committee_key'])
+                ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key'])
                 ->groupBy('committee_key'),
         ]);
     }

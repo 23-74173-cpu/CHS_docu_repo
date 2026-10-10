@@ -6,6 +6,7 @@ use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Services\UimContent;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -43,8 +44,15 @@ class AppServiceProvider extends ServiceProvider
             $bellNotifications = collect();
             $unreadCount = 0;
             if ($user) {
-                $unreadCount = $user->unreadNotifications()->count();
-                $bellNotifications = $user->unreadNotifications()->limit(5)->get();
+                $count = fn () => $user->unreadNotifications()->count();
+                $items = fn () => $user->unreadNotifications()->limit(5)->get();
+                if (app()->environment('testing')) {
+                    $unreadCount = $count();
+                    $bellNotifications = $items();
+                } else {
+                    $unreadCount = Cache::remember('ui.unread-count.'.$user->id, now()->addSeconds(5), $count);
+                    $bellNotifications = Cache::remember('ui.unread-items.'.$user->id, now()->addSeconds(5), $items);
+                }
             }
             $view->with('bellNotifications', $bellNotifications)->with('bellUnreadCount', $unreadCount);
         });

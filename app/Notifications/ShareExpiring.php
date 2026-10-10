@@ -3,19 +3,27 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * A share the recipient's committee holds expires tomorrow. The title
  * is safe here: the share is still active, so access already exists.
  */
-class ShareExpiring extends Notification
+class ShareExpiring extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public function backoff(): array
+    {
+        return [5, 30, 120];
+    }
+
     public function __construct(
         public readonly string $documentTitle,
-    ) {}
+    ) {
+        $this->onQueue('notifications');
+    }
 
     public function via(object $notifiable): array
     {

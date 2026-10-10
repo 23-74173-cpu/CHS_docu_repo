@@ -33,17 +33,18 @@ class DashboardController extends Controller
         $sharedCount = 0;
         $myUploads = 0;
         try {
-            $recentDocuments = Document::visibleTo($user)
-                ->where('committee_key', $user->committee_key)
+            $ownedQuery = Document::visibleTo($user)
+                ->where('committee_key', $user->committee_key);
+            $ownedStats = (clone $ownedQuery)
+                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN uploaded_by = ? THEN 1 ELSE 0 END) as uploads', [$user->id])
+                ->first();
+            $ownedCount = (int) ($ownedStats?->total ?? 0);
+            $myUploads = (int) ($ownedStats?->uploads ?? 0);
+            $recentDocuments = (clone $ownedQuery)
+                ->with('uploader')
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->get();
-            $ownedCount = Document::visibleTo($user)
-                ->where('committee_key', $user->committee_key)
-                ->count();
-            $myUploads = Document::visibleTo($user)
-                ->where('uploaded_by', $user->id)
-                ->count();
             $sharedQuery = Document::visibleTo($user)
                 ->where('committee_key', '!=', $user->committee_key)
                 ->whereHas('shares', fn ($s) => $s->where('committee_key', $user->committee_key));

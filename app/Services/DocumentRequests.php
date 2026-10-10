@@ -267,13 +267,13 @@ class DocumentRequests
     /** Notify every member account of a committee (admins excluded). */
     public static function notifyCommittee(string $committeeKey, Notification $notification): void
     {
-        $members = User::where('role', User::ROLE_MEMBER)
+        User::where('role', User::ROLE_MEMBER)
             ->where('committee_key', $committeeKey)
-            ->get();
-
-        foreach ($members as $member) {
-            $member->notify(clone $notification);
-        }
+            ->chunkById(100, function ($members) use ($notification): void {
+                foreach ($members as $member) {
+                    $member->notify(clone $notification);
+                }
+            });
     }
 
     /** Notify the row's creator, if their account still exists. */

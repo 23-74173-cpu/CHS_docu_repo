@@ -70,7 +70,7 @@ class RequestController extends Controller
             'statuses' => $statuses,
             'committees' => $this->committeeOptions($key),
             'ownDocs' => Document::visibleTo($user)->where('committee_key', $key)
-                ->where('restricted', false)->orderBy('title')->get(['id', 'title']),
+                ->where('restricted', false)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
         ]);
     }
