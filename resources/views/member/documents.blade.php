@@ -80,9 +80,9 @@
             @foreach($documents as $doc)
               @php($myShare = $doc->shares->firstWhere('committee_key', auth()->user()->committee_key))
               <tr>
-                <td><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
-                <td>
-                  <strong>{{ $doc->title }}</strong>
+                 <td data-label="Type"><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
+                 <td data-label="Title">
+                   <strong class="doc-title">{{ $doc->title }}</strong>
                   @if($doc->description)<div class="muted" style="font-size:.8rem">{{ \Illuminate\Support\Str::limit($doc->description, 80) }}</div>@endif
               @if($tab === 'shared' && $myShare)
                 @php($srcLabels = ['admin' => 'Sent by administrator', 'committee_request' => 'Approved request', 'committee_offer' => 'Shared by committee'])
@@ -97,15 +97,15 @@
                 </div>
               @endif
                 </td>
-                <td>
+                 <td data-label="Uploader">
                   <span style="display:inline-flex;gap:.5rem;align-items:center">
                     @if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif
                     <span class="muted">{{ $doc->uploaderName() }}</span>
                   </span>
                 </td>
-                <td class="muted">{{ $doc->formatted_size }}</td>
-                <td class="muted">{{ $doc->created_at->diffForHumans() }}</td>
-                <td>
+                 <td data-label="Size" class="muted">{{ $doc->formatted_size }}</td>
+                 <td data-label="Date" class="muted">{{ $doc->created_at->diffForHumans() }}</td>
+                 <td data-label="Actions">
                   <span class="row-actions">
                     <a class="btn btn-small btn-outline" title="Download {{ $doc->title }}" href="{{ route('member.documents.download', $doc) }}">Download</a>
                     <button type="button" class="btn btn-small btn-quiet" title="View details" data-open-modal="docModal-{{ $doc->id }}">Details</button>

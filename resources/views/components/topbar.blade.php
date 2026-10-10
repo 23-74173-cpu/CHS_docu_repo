@@ -27,8 +27,8 @@
         <span class="notif-dot" aria-hidden="true">{{ $bellCount > 5 ? '5+' : $bellCount }}</span>
       @endif
     </button>
-    <div class="notif-panel" id="notifPanel" role="region" aria-label="Notifications" hidden>
-      <strong style="font-size:.9rem">Notifications</strong>
+    <div class="notif-panel" id="notifPanel" role="dialog" aria-modal="false" aria-labelledby="notifTitle" hidden>
+       <strong id="notifTitle" style="font-size:.9rem">Notifications</strong>
       @if($bellItems->count())
         <ul class="notif-list">
           @foreach($bellItems as $item)
@@ -37,9 +37,9 @@
                 <strong>{{ $item->data['title'] ?? 'Notification' }}</strong>
                 <span class="muted">{{ $item->data['body'] ?? '' }} · {{ $item->created_at->diffForHumans() }}</span>
               </a>
-              <form method="POST" action="{{ route('notifications.read', $item) }}">
+               <form method="POST" action="{{ route('notifications.read', $item) }}" class="notification-read-form">
                 @csrf
-                <button type="submit" class="muted" style="font-size:.75rem;text-decoration:underline">Mark as read</button>
+                 <button type="submit" class="btn btn-ghost btn-small">Mark as read</button>
               </form>
             </li>
           @endforeach
