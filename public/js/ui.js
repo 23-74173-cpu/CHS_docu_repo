@@ -65,8 +65,99 @@
     finish(section);
   }
 
+  /* ---- global top progress bar ------------------------------------------- */
+  var progressEl = null;
+  var progressTimer = null;
+  function progressShow() {
+    if (!progressEl) {
+      progressEl = document.createElement('div');
+      progressEl.className = 'ui-progress';
+      progressEl.setAttribute('aria-hidden', 'true');
+      var bar = document.createElement('div');
+      bar.className = 'ui-progress-bar';
+      progressEl.appendChild(bar);
+      document.body.appendChild(progressEl);
+    }
+    progressEl.hidden = false;
+    if (progressTimer) clearTimeout(progressTimer);
+    // Safety: never trap a stuck bar on the screen.
+    progressTimer = setTimeout(progressHide, 10000);
+  }
+  function progressHide() {
+    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
+    if (progressEl) progressEl.hidden = true;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
+    try {
+      var url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+    } catch (err) {
+      return;
+    }
+    progressShow();
+  });
+  window.addEventListener('pagehide', progressHide);
+
+  /* ---- shared form-submit loading state ------------------------------------
+     Capture phase (registered after uim-confirm.js, so the confirm modal's
+     hold runs first): held submits are skipped via defaultPrevented and get
+     marked on their confirmed re-fire; page-level interceptors such as the
+     XHR uploader run later at the form and inherit the marked state. */
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM' || e.defaultPrevented) return;
+    if (form.dataset.uiBusy) {
+      e.preventDefault();
+      return;
+    }
+    form.dataset.uiBusy = '1';
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.classList.add('is-loading');
+    });
+  }, true);
+
+  /* ---- offline / request-failed toast --------------------------------------- */
+  var netToast = null;
+  function netToastShow(message, retryFn) {
+    if (!netToast) {
+      netToast = document.createElement('div');
+      netToast.className = 'ui-net-toast';
+      netToast.setAttribute('role', 'status');
+      var text = document.createElement('span');
+      text.setAttribute('data-net-text', '');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Retry';
+      netToast.appendChild(text);
+      netToast.appendChild(btn);
+      document.body.appendChild(netToast);
+    }
+    netToast.querySelector('[data-net-text]').textContent = message;
+    netToast.hidden = false;
+    var retryBtn = netToast.querySelector('button');
+    retryBtn.onclick = function () {
+      netToast.hidden = true;
+      if (retryFn) retryFn();
+      else window.location.reload();
+    };
+  }
+  function netToastHide() {
+    if (netToast) netToast.hidden = true;
+  }
+  window.addEventListener('offline', function () {
+    netToastShow("You're offline. Changes won't save until you reconnect.");
+  });
+  window.addEventListener('online', netToastHide);
+
   function fetchSection(section, body, src) {
     statusOf(section, 'Loading section…');
+    progressShow();
     fetch(src, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -78,11 +169,19 @@
         paintImages(body);
         statusOf(section, '');
         finish(section);
+        progressHide();
         document.dispatchEvent(new CustomEvent('uim:section-loaded', { detail: { id: section.id } }));
       })
       .catch(function () {
+        progressHide();
         statusOf(section, 'Could not load this section.');
         showRetry(section, body, src);
+        netToastShow("Couldn't load part of this page. Check your connection and retry.", function () {
+          delete section.dataset.lazyDone;
+          var stale = section.querySelector('[data-lazy-retry]');
+          if (stale) stale.remove();
+          hydrate(section);
+        });
       });
   }
 
