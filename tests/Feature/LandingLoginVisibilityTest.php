@@ -15,12 +15,11 @@ class LandingLoginVisibilityTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertDontSee('Log in', false)
-            ->assertDontSee('Member Portal')
-            ->assertDontSee('Admin Login');
+            ->assertDontSee('Member Portal');
 
         $this->get('/login')->assertOk()->assertSee('Continue with Google');
-        $this->get('/member/login')->assertOk();
-        $this->get('/admin/login')->assertOk();
+        $this->get('/member/login')->assertRedirect('/login');
+        $this->get('/admin/login')->assertRedirect('/login');
     }
 
     public function test_login_layout_order_and_back_links(): void
@@ -44,6 +43,6 @@ class LandingLoginVisibilityTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('Log in', false)
             ->assertSee('Member Portal')
-            ->assertSee('Admin Login');
+            ->assertDontSee('Admin Login');
     }
 }

@@ -55,9 +55,9 @@ function page(path) {
 
 export default function () {
   if (__ITER === 0) {
-    const loginPage = http.get(`${baseUrl}/member/login`);
+    const loginPage = http.get(`${baseUrl}/login`);
     const token = csrfToken(loginPage.body);
-    const login = http.post(`${baseUrl}/member/login`, {
+    const login = http.post(`${baseUrl}/login`, {
       _token: token,
       email,
       password,

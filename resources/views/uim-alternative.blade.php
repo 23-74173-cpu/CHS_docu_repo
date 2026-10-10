@@ -514,10 +514,10 @@ address a{overflow-wrap:anywhere}
       <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
       @if(config('site.show_login_link', false))
       <span class="admin-link">
-        @if(Route::has('admin.login'))
-          <a href="{{ route('admin.login') }}">Admin Login</a>
+        @if(Route::has('login'))
+          <a href="{{ route('login') }}">Log in</a>
         @else
-          <a href="{{ url('/admin/login') }}">Admin Login</a>
+          <a href="{{ url('/login') }}">Log in</a>
         @endif
       </span>
       @endif

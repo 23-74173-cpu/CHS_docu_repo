@@ -24,11 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
              'active.session' => \App\Http\Middleware\EnsureActiveSession::class,
          ]);
         $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->is('admin/*')) {
-                return route('admin.login');
-            }
-            if ($request->is('member/*')) {
-                return route('member.login');
+            if ($request->is('admin/*') || $request->is('member/*')) {
+                return route('login');
             }
             return '/';
         });

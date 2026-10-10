@@ -36,17 +36,25 @@ class AuthPortalsTest extends TestCase
         return $user;
     }
 
-    public function test_guests_redirect_to_their_portal_login(): void
+    public function test_guests_redirect_to_the_single_login(): void
     {
-        $this->get('/member/dashboard')->assertRedirect('/member/login');
-        $this->get('/admin/dashboard')->assertRedirect('/admin/login');
+        $this->get('/member/dashboard')->assertRedirect('/login');
+        $this->get('/admin/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_retired_portal_logins_redirect_to_the_single_login(): void
+    {
+        $this->get('/member/login')->assertRedirect('/login');
+        $this->get('/admin/login')->assertRedirect('/login');
+        $this->post('/member/login', ['email' => 'x@y.test'])->assertRedirect('/login');
+        $this->post('/admin/login', ['email' => 'x@y.test'])->assertRedirect('/login');
     }
 
     public function test_member_login_reaches_member_dashboard(): void
     {
         $user = $this->member();
 
-        $response = $this->post('/member/login', [
+        $response = $this->post('/login', [
             'email' => 'dana@g.batstate-u.edu.ph',
             'password' => 'member-pass-1',
         ]);
@@ -60,7 +68,7 @@ class AuthPortalsTest extends TestCase
     {
         $this->admin();
 
-        $response = $this->post('/admin/login', [
+        $response = $this->post('/login', [
             'email' => 'ari@g.batstate-u.edu.ph',
             'password' => 'admin-pass-1',
         ]);
@@ -74,7 +82,7 @@ class AuthPortalsTest extends TestCase
     {
         $this->member();
 
-        $this->post('/member/login', [
+        $this->post('/login', [
             'email' => 'dana@g.batstate-u.edu.ph',
             'password' => 'wrong-password',
         ])->assertSessionHasErrors('email');
@@ -82,14 +90,13 @@ class AuthPortalsTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_member_cannot_use_admin_portal_and_vice_versa(): void
+    public function test_logout_from_either_portal_lands_on_the_single_login(): void
     {
-        $this->member();
-        $this->post('/admin/login', [
-            'email' => 'dana@g.batstate-u.edu.ph',
-            'password' => 'member-pass-1',
-        ])->assertSessionHasErrors('email');
-        $this->assertGuest();
+        $member = $this->member();
+        $admin = $this->admin();
+
+        $this->actingAs($member)->post(route('member.logout'))->assertRedirect('/login');
+        $this->actingAs($admin)->post(route('admin.logout'))->assertRedirect('/login');
     }
 
     public function test_cross_role_dashboard_access_is_forbidden(): void

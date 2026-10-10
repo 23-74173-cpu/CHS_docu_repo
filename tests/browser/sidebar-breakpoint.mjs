@@ -61,7 +61,7 @@ const browser = await chromium.launch();
 async function loginContext(width) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
-  await page.goto(`${base}/member/login`);
+  await page.goto(`${base}/login`);
   await page.fill('input[name="email"]', 'break.member@g.batstate-u.edu.ph');
   await page.fill('input[name="password"]', 'check-pass-1');
   await Promise.all([
@@ -132,7 +132,7 @@ for (const width of WIDTHS) {
     }
   });
   const page = await context.newPage();
-  await page.goto(`${base}/member/login`);
+  await page.goto(`${base}/login`);
   await page.fill('input[name="email"]', 'break.member@g.batstate-u.edu.ph');
   await page.fill('input[name="password"]', 'check-pass-1');
   await Promise.all([page.waitForURL('**/member/dashboard'), page.click('button[type="submit"]')]);

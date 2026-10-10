@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\AccountSession;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -44,6 +45,19 @@ class LoginController extends Controller
         AccountSession::establish($user, $request->boolean('remember'));
 
         return redirect()->intended($this->dashboardUrl($user));
+    }
+
+    /**
+     * One logout for both portals: every sign-out lands on /login, fixing
+     * the old quirk where each portal bounced to its own login page.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        AccountSession::logout($request->user());
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 
     private function dashboardUrl(User $user): string
