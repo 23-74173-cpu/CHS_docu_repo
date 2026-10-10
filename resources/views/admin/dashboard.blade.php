@@ -3,12 +3,18 @@
 @section('title', 'Dashboard')
 
 @section('content')
-<x-page-header title="Dashboard" subtitle="Edit in drafts, review with preview, publish when ready. The live site only changes on publish." />
+<x-page-header title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
+
+<div class="stat-grid" aria-label="Workspace totals">
+  <a class="stat-tile" href="{{ route('admin.documents') }}"><strong>{{ $documentCount }}</strong><span>Documents managed</span></a>
+  <a class="stat-tile" href="{{ route('admin.members') }}"><strong>{{ $memberCount }}</strong><span>Member accounts</span></a>
+  <a class="stat-tile" href="{{ route('admin.committees') }}"><strong>{{ $committeeCount }}</strong><span>Committees</span></a>
+</div>
 
 <div class="card">
-  <div class="topbar">
-    <strong>Publishing</strong>
-    <div class="actions" style="margin-top:0">
+  <div class="card-header">
+    <div><span class="section-kicker">Release desk</span><h2>Publishing</h2><p class="muted">Drafts stay private until you explicitly publish them.</p></div>
+    <div class="form-actions" style="margin-top:0">
       <a class="btn btn-quiet" href="{{ route('admin.preview') }}">Preview draft</a>
       <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
         data-confirm
@@ -21,7 +27,7 @@
       </form>
     </div>
   </div>
-  <table>
+  <div class="table-scroll"><table>
     <thead>
       <tr><th>Section</th><th>Status</th><th>Last edit</th><th>Last publish</th><th></th></tr>
     </thead>
@@ -50,12 +56,12 @@
         </tr>
       @endforeach
     </tbody>
-  </table>
+  </table></div>
 </div>
 
 <div class="card">
-  <strong>Manage</strong>
-  <div class="actions">
+  <div class="card-header"><div><span class="section-kicker">Shortcuts</span><h2>Manage</h2></div></div>
+  <div class="form-actions">
     <a class="btn btn-outline" href="{{ route('admin.content') }}">Site content</a>
     <a class="btn btn-outline" href="{{ route('admin.committees') }}">Committees</a>
     <a class="btn btn-outline" href="{{ route('admin.members') }}">Member accounts</a>

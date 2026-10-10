@@ -3,7 +3,7 @@
 @section('title', 'Site content')
 
 @section('content')
-<x-page-header title="Site content" subtitle="Changes save as a draft. The live site updates only after Publish.">
+<x-page-header title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready.">
   <x-slot:actions>
     <a class="btn btn-quiet" href="{{ route('admin.preview') }}"><x-icon name="preview" />Preview draft</a>
   </x-slot:actions>
@@ -98,54 +98,57 @@
   </div>
 </form>
 
-<div class="card">
-  <h2 style="margin-top:0">Images</h2>
-  <p class="muted">JPG, PNG, or WebP up to 4 MB. Uploads apply to the draft immediately. Use Remove to clear a slot.</p>
+  <div class="card">
+    <div class="card-header"><div><span class="section-kicker">Media library</span><h2>Images</h2></div><span class="badge badge-muted">Draft only</span></div>
+    <p class="muted">JPG, PNG, or WebP up to 4 MB. Replace or remove an image here; changes apply to the draft immediately.</p>
   <div class="field" style="margin-top:1rem">
-    <label>Hero background</label>
+      <label for="hero-image">Hero background</label>
+      <div class="image-editor" id="hero-image">
     @if(!empty($council['heroBackground']))
-      <img class="thumb thumb-wide" src="{{ $council['heroBackground'] }}" alt="Current hero background" />
+        <img class="thumb thumb-wide" src="{{ $council['heroBackground'] }}" alt="Current hero background" loading="lazy" />
     @else
       <p class="muted">No custom background. The default artwork is used.</p>
     @endif
       <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
         data-confirm
-        data-confirm-title="Upload portrait?"
-        data-confirm-message="The portrait applies to the draft immediately."
+         data-confirm-title="Replace hero image?"
+         data-confirm-message="The image applies to the draft immediately."
         data-confirm-action="Upload image"
         data-confirm-variant="default">
       @csrf
       <input type="hidden" name="slot" value="hero" />
       <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
       <div class="actions">
-        <button class="btn btn-outline" type="submit">Upload hero background</button>
+       <button class="btn btn-outline" type="submit">Replace image</button>
       </div>
     </form>
     @if(!empty($council['heroBackground']))
         <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
           data-confirm
-          data-confirm-title="Remove portrait?"
-          data-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
+           data-confirm-title="Remove hero image?"
+           data-confirm-message="The image is cleared from the draft immediately. A neutral placeholder is shown instead."
           data-confirm-action="Remove image"
           data-confirm-variant="danger">
         @csrf
         @method('DELETE')
         <input type="hidden" name="slot" value="hero" />
-        <button class="btn btn-danger" type="submit">Remove hero background</button>
+         <button class="btn btn-danger" type="submit">Remove image</button>
       </form>
     @endif
+      </div>
   </div>
   @foreach(($leaders ?? []) as $i => $leader)
     <div class="field" style="margin-top:1rem">
-      <label>Portrait: {{ $leader['name'] ?? ('Leader '.($i + 1)) }}</label>
+      <label for="leader-image-{{ $i }}">Portrait: {{ $leader['name'] ?? ('Leader '.($i + 1)) }}</label>
+      <div class="image-editor" id="leader-image-{{ $i }}">
       @if(!empty($leader['photo']))
-        <img class="thumb" src="{{ $leader['photo'] }}" alt="Current portrait" />
+         <img class="thumb" src="{{ $leader['photo'] }}" alt="Current portrait" loading="lazy" />
       @else
         <p class="muted">No portrait. A neutral placeholder is shown.</p>
       @endif
     <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
       data-confirm
-      data-confirm-title="Upload hero background?"
+       data-confirm-title="Replace portrait?"
       data-confirm-message="The image applies to the draft immediately."
       data-confirm-action="Upload image"
       data-confirm-variant="default">
@@ -153,22 +156,23 @@
         <input type="hidden" name="slot" value="leader:{{ $i }}" />
         <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
         <div class="actions">
-          <button class="btn btn-outline" type="submit">Upload portrait</button>
+         <button class="btn btn-outline" type="submit">Replace portrait</button>
         </div>
       </form>
       @if(!empty($leader['photo']))
       <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
         data-confirm
-        data-confirm-title="Remove hero background?"
+           data-confirm-title="Remove portrait?"
         data-confirm-message="The image is cleared from the draft immediately. The default artwork is used instead."
         data-confirm-action="Remove image"
         data-confirm-variant="danger">
           @csrf
           @method('DELETE')
           <input type="hidden" name="slot" value="leader:{{ $i }}" />
-          <button class="btn btn-danger" type="submit">Remove portrait</button>
+           <button class="btn btn-danger" type="submit">Remove portrait</button>
         </form>
-      @endif
+       @endif
+      </div>
     </div>
   @endforeach
 </div>

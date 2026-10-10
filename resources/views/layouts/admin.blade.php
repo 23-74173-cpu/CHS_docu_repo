@@ -23,6 +23,18 @@
   logout-form-id="adminLogoutForm"
   profile-dropdown
 >
+  @if(\App\Services\UimContent::hasUnpublishedChanges())
+    <div class="notice-warning" role="status">
+      <x-icon name="content" />
+      <div><strong>Unpublished changes are waiting.</strong><p>Your draft is private until you publish it. <a href="{{ route('admin.preview') }}">Review the preview</a> before publishing.</p></div>
+    </div>
+  @endif
+  @if(\App\Services\UimContent::hasPlaceholderContent())
+    <div class="notice-warning" role="alert">
+      <x-icon name="info" />
+      <div><strong>Placeholder content detected.</strong><p>Some leadership or committee names still look like placeholders. Review the draft before publishing it publicly.</p></div>
+    </div>
+  @endif
   @yield('content')
 </x-app-shell>
 @endsection

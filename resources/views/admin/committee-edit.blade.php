@@ -134,21 +134,22 @@
 
 <div class="card">
   <h2 style="margin-top:0">Images for {{ $committee['abbr'] }}</h2>
-  <p class="muted">JPG, PNG, or WebP up to 4 MB. Applies to the draft immediately.</p>
+  <p class="muted">JPG, PNG, or WebP up to 4 MB. Replace or remove an image without affecting the live site until Publish.</p>
   @php
     $slots = [
       ['slot' => 'logo:'.$committee['id'], 'label' => 'Committee logo', 'path' => $committee['logo'] ?? ''],
       ['slot' => 'head:'.$committee['id'], 'label' => 'Executive officer photo', 'path' => $committee['head']['photo'] ?? ''],
     ];
     foreach (($committee['members'] ?? []) as $i => $m) {
-      $slots[] = ['slot' => 'member:'.$committee['id'].':'.$i, 'label' => 'Photo: '.($m['name'] ?? ('Member '.($i + 1))), 'path' => $m['photo'] ?? ''];
+      $slots[] = ['slot' => \App\Services\UimContent::memberPhotoSlot($committee['id'], $m), 'label' => 'Photo: '.($m['name'] ?? ('Member '.($i + 1))), 'path' => $m['photo'] ?? ''];
     }
   @endphp
   @foreach($slots as $s)
     <div class="field" style="margin-top:1rem">
-      <label>{{ $s['label'] }}</label>
+       <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
+       <div class="image-editor" id="committee-image-{{ $loop->index }}">
       @if(!empty($s['path']))
-        <img class="thumb" src="{{ $s['path'] }}" alt="Current image" />
+         <img class="thumb" src="{{ $s['path'] }}" alt="Current image" loading="lazy" />
       @else
         <p class="muted">No image. A neutral placeholder is shown.</p>
       @endif
@@ -162,7 +163,7 @@
         <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
         <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
         <div class="actions">
-          <button class="btn btn-outline" type="submit">Upload</button>
+         <button class="btn btn-outline" type="submit">Replace image</button>
         </div>
       </form>
       @if(!empty($s['path']))
@@ -175,9 +176,10 @@
           @csrf
           @method('DELETE')
           <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
-          <button class="btn btn-danger" type="submit">Remove</button>
+           <button class="btn btn-danger" type="submit">Remove image</button>
         </form>
-      @endif
+       @endif
+       </div>
     </div>
   @endforeach
 </div>

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Document;
 use App\Models\SiteContent;
+use App\Models\User;
 use App\Services\UimContent;
 use Illuminate\View\View;
 
@@ -35,6 +37,12 @@ class DashboardController extends Controller
 
         $changed = count(array_filter($rows, fn ($r) => $r['status'] === 'changed'));
 
-        return view('admin.dashboard', ['rows' => $rows, 'changed' => $changed]);
+        return view('admin.dashboard', [
+            'rows' => $rows,
+            'changed' => $changed,
+            'documentCount' => Document::count(),
+            'memberCount' => User::where('role', User::ROLE_MEMBER)->count(),
+            'committeeCount' => count(UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? []),
+        ]);
     }
 }
