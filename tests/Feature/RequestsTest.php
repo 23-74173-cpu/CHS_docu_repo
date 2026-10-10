@@ -1,0 +1,361 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Document;
+use App\Models\DocumentRequest;
+use App\Models\User;
+use App\Notifications\ShareExpiring;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RequestsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function member(string $committee = 'cfim', string $suffix = ''): User
+    {
+        $user = new User;
+        $user->name = 'Dana '.$committee.$suffix;
+        $user->email = 'dana.'.$committee.$suffix.'@g.batstate-u.edu.ph';
+        $user->password = 'member-pass-1';
+        $user->role = User::ROLE_MEMBER;
+        $user->committee_key = $committee;
+        $user->save();
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = new User;
+        $user->name = 'Ari Admin';
+        $user->email = 'ari@g.batstate-u.edu.ph';
+        $user->password = 'admin-pass-1';
+        $user->role = User::ROLE_ADMIN;
+        $user->save();
+
+        return $user;
+    }
+
+    private function pdfUpload(string $name = 'report.pdf'): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'reqtest').'.pdf';
+        file_put_contents($path, "%PDF-1.4\n%test\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n");
+
+        return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function uploadAs(User $user, string $title): Document
+    {
+        $this->actingAs($user)->post('/member/documents', [
+            'title' => $title,
+            'file' => $this->pdfUpload(),
+        ])->assertRedirect();
+
+        return Document::where('title', $title)->firstOrFail();
+    }
+
+    private function fileRequest(User $from, string $to = 'chear'): DocumentRequest
+    {
+        $this->actingAs($from)->post('/member/requests', [
+            'to_committee_key' => $to,
+            'subject' => 'Need figures',
+            'purpose' => 'Quarterly review',
+        ])->assertRedirect();
+
+        return DocumentRequest::orderByDesc('id')->firstOrFail();
+    }
+
+    public function test_strangers_see_nothing_anywhere(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'Secret Budget');
+        $outsider = $this->member('chear');
+        $loner = $this->member('cfim', '-loner');
+        $loner->committee_key = null;
+        $loner->save();
+
+        foreach ([$outsider, $loner] as $user) {
+            $this->actingAs($user)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        }
+        $this->actingAs($outsider)->get('/member/documents?q=Secret')->assertOk()
+            ->assertDontSee('Secret Budget', false)
+            ->assertSee('0 documents', false);
+        $this->actingAs($loner)->get('/member/documents')->assertOk()
+            ->assertDontSee('Secret Budget', false);
+
+        // No-committee members see no requests either.
+        $this->actingAs($loner)->get('/member/requests')->assertOk()
+            ->assertDontSee('Need figures', false);
+        $this->actingAs($loner)->post('/member/requests', [
+            'to_committee_key' => 'cfim', 'subject' => 'x', 'purpose' => 'y',
+        ])->assertForbidden();
+    }
+
+    public function test_request_approve_grants_scoped_seven_day_access(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $doc = $this->uploadAs($approver, 'Shared Figures');
+
+        $req = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+            'response_note' => 'Here you go',
+        ])->assertRedirect();
+
+        $this->assertSame('approved', $req->fresh()->status);
+        $share = $doc->shares()->where('committee_key', 'cfim')->firstOrFail();
+        $this->assertSame('committee_request', $share->source);
+        $this->assertSame(
+            now()->addDays(7)->format('Y-m-d'),
+            $share->expires_at->format('Y-m-d')
+        );
+
+        // Requester gains access…
+        $this->actingAs($requester)->get("/member/documents/{$doc->id}/download")->assertOk();
+
+        // …and loses it after expiry.
+        $share->update(['expires_at' => now()->subHour()]);
+        $this->actingAs($requester)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+    }
+
+    public function test_approver_can_only_pick_own_committee_documents(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $mine = $this->uploadAs($approver, 'Mine Doc');
+        $theirs = $this->uploadAs($requester, 'Theirs Doc');
+
+        $req = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$mine->id, $theirs->id],
+        ])->assertForbidden();
+
+        $this->assertSame('pending', $req->fresh()->status);
+        $this->assertSame(0, $mine->shares()->count());
+    }
+
+    public function test_decline_and_cancel_create_no_share_with_neutral_outcome(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $this->uploadAs($approver, 'Withheld Doc');
+
+        $req = $this->fileRequest($requester, 'chear');
+        $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'decline',
+            'response_note' => 'Not this quarter',
+        ])->assertRedirect();
+
+        $this->assertSame('declined', $req->fresh()->status);
+        $this->assertSame(0, Document::firstOrFail()->shares()->count());
+
+        // Requester sees the neutral outcome and nothing else.
+        $response = $this->actingAs($requester)->get('/member/requests?tab=outgoing')->assertOk();
+        $response->assertSee('Declined', false)->assertSee('Not this quarter', false);
+        $response->assertDontSee('Withheld Doc', false);
+
+        // Cancel path.
+        $req2 = $this->fileRequest($requester, 'chear');
+        $this->actingAs($requester)->post("/member/requests/{$req2->id}/cancel")->assertRedirect();
+        $this->assertSame('cancelled', $req2->fresh()->status);
+    }
+
+    public function test_only_target_committee_or_admin_can_decide(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $stranger = $this->member('cads');
+        $doc = $this->uploadAs($approver, 'Gated Doc');
+
+        // Outsider committee: the row itself 404s.
+        $req = $this->fileRequest($requester, 'chear');
+        $this->actingAs($stranger)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'decline',
+        ])->assertNotFound();
+
+        // Requester cannot approve their own row.
+        $this->actingAs($requester)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertForbidden();
+
+        // Any member of the target committee can.
+        $teammate = $this->member('chear', '-two');
+        $this->actingAs($teammate)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertRedirect();
+        $this->assertSame('approved', $req->fresh()->status);
+
+        // Admin override on a fresh row.
+        $req2 = $this->fileRequest($requester, 'chear');
+        $this->actingAs($this->admin())->post("/admin/requests/{$req2->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertRedirect();
+        $this->assertSame('approved', $req2->fresh()->status);
+    }
+
+    public function test_own_committee_and_duplicate_requests_rejected(): void
+    {
+        $requester = $this->member('cfim');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'cfim',
+            'subject' => 'Self',
+            'purpose' => 'Nope',
+        ])->assertSessionHasErrors('to_committee_key');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'chear',
+            'subject' => 'Same Twice',
+            'purpose' => 'First',
+        ])->assertRedirect();
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'chear',
+            'subject' => 'Same Twice',
+            'purpose' => 'Second',
+        ])->assertSessionHasErrors('subject');
+
+        $this->assertSame(1, DocumentRequest::count());
+    }
+
+    public function test_offer_accept_shares_and_decline_does_not(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $target = $this->member('chear');
+        $doc = $this->uploadAs($owner, 'Offered Doc');
+
+        $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
+            'to_committee_key' => 'chear',
+            'note' => 'Useful for you',
+        ])->assertRedirect();
+        $offer = DocumentRequest::firstOrFail();
+        $this->assertSame('offer', $offer->kind);
+
+        $this->actingAs($target)->post("/member/requests/{$offer->id}/decide", [
+            'decision' => 'accept',
+        ])->assertRedirect();
+
+        $share = $doc->shares()->where('committee_key', 'chear')->firstOrFail();
+        $this->assertSame('committee_offer', $share->source);
+        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+
+        // Second offer, declined: no share.
+        $doc2 = $this->uploadAs($owner, 'Declined Offer Doc');
+        $this->actingAs($owner)->post("/member/documents/{$doc2->id}/offers", [
+            'to_committee_key' => 'chear',
+        ])->assertRedirect();
+        $offer2 = DocumentRequest::orderByDesc('id')->firstOrFail();
+        $this->actingAs($target)->post("/member/requests/{$offer2->id}/decide", [
+            'decision' => 'decline',
+        ])->assertRedirect();
+        $this->assertSame(0, $doc2->shares()->count());
+        $this->actingAs($target)->get("/member/documents/{$doc2->id}/download")->assertNotFound();
+    }
+
+    public function test_restricted_documents_need_admin_send(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $target = $this->member('chear');
+        $doc = $this->uploadAs($owner, 'Secret Doc');
+        $doc->update(['restricted' => true]);
+
+        // Members cannot offer restricted documents.
+        $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
+            'to_committee_key' => 'chear',
+        ])->assertForbidden();
+
+        // Members cannot approve restricted documents either.
+        $req = $this->fileRequest($target, 'cfim');
+        $teammate = $this->member('cfim', '-two');
+        $this->actingAs($teammate)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertForbidden();
+
+        // Admin Send works and grants access.
+        $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", [
+            'committees' => ['chear'],
+        ])->assertRedirect();
+        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+
+        // The old direct member share route is gone.
+        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", [
+            'committees' => ['chear'],
+        ])->assertNotFound();
+    }
+
+    public function test_notifications_go_to_the_right_users_only(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $stranger = $this->member('cads');
+        $doc = $this->uploadAs($approver, 'Notified Doc');
+
+        $req = $this->fileRequest($requester, 'chear');
+
+        // Incoming request notifies the target committee only.
+        $this->assertSame(1, $approver->notifications()->count());
+        $this->assertSame(0, $requester->notifications()->count());
+        $this->assertSame(0, $stranger->notifications()->count());
+
+        $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertRedirect();
+
+        // Decision notifies the creator only.
+        $this->assertSame(1, $requester->notifications()->count());
+        $this->assertSame(1, $approver->notifications()->count());
+        $this->assertSame(0, $stranger->notifications()->count());
+    }
+
+    public function test_expiry_command_reminds_once_and_access_lapses(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $target = $this->member('chear');
+        $doc = $this->uploadAs($owner, 'Fading Doc');
+
+        $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", [
+            'committees' => ['chear'],
+            'expires_at' => now()->addDay()->format('Y-m-d'),
+        ])->assertRedirect();
+
+        $this->artisan('shares:expire')->assertSuccessful();
+        $this->artisan('shares:expire')->assertSuccessful();
+
+        // Exactly one reminder despite two runs (plus the admin-send notice).
+        $this->assertSame(1, $target->notifications()->where('type', ShareExpiring::class)->count());
+        $this->assertSame(2, $target->notifications()->count());
+
+        // Still accessible before expiry…
+        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+
+        $this->travelTo(now()->addDays(2));
+        $this->artisan('shares:expire')->assertSuccessful();
+
+        // …and gone after.
+        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->travelBack();
+    }
+}
