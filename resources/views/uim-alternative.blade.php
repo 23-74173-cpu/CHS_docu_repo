@@ -74,7 +74,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .brand-text{line-height:1.25;min-width:0}
 .brand-text strong{display:block;font-size:.95rem;font-weight:600;letter-spacing:.01em}
 .brand-text span{display:block;font-size:.78rem;color:var(--ink-soft)}
-.nav-desktop{display:none;align-items:center;gap:1.5rem;font-size:.92rem}
+.nav-desktop{display:none;align-items:center;gap:1.5rem;font-size:.92rem;margin-left:auto}
 @media(min-width:1024px){.nav-desktop{display:flex}}
 .nav-desktop a{padding-block:.25rem;border-bottom:2px solid transparent}
 .nav-desktop a:hover{color:var(--pine);border-bottom-color:var(--lime)}
