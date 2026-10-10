@@ -107,3 +107,12 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
 });
+
+// Browser-check hook (testing environment only): deterministic 500 for the
+// error-page Playwright checks. Unregistered everywhere else, throws
+// unconditionally, carries no data.
+if (app()->environment('testing')) {
+    Route::get('/_test/boom', function () {
+        throw new \RuntimeException('browser-check-boom');
+    });
+}

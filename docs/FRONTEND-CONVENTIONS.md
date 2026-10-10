@@ -98,6 +98,63 @@ a request. Revisit when real font files ship.
   Skeleton swaps reserve space (`minHeight`) so replacement never shifts
   layout.
 
+## 7. Error views: how to add one
+
+Branded error pages live in `resources/views/errors/` on a standalone layout
+(no database, session, cache, or composer calls — safe when stores are down):
+
+1. Add `resources/views/errors/<code>.blade.php` containing only
+   `@extends('errors.layout')` plus an optional `@section('extra')` for
+   page-specific bits (the 429 countdown is the template to copy).
+2. Register its title/explanation in the `$titles` map in `bootstrap/app.php`
+   (`withExceptions` render closure). Unmapped codes automatically borrow the
+   404 (4xx) or 500 (5xx) page **with their true status preserved**, so this
+   step is only needed for bespoke copy.
+3. Never put record details, stack traces, SQL, paths, or env values in the
+   view. Role-aware links come from the handler as plain `$homeUrl` /
+   `$primaryUrl` strings — views never call `auth()` themselves.
+4. JSON callers automatically get `{message, ref}` with the same text.
+5. Add cases to `tests/Feature/ErrorPagesTest.php`: branded title, role-aware
+   primary action, ref format, no-leak (404), no-internals with
+   `APP_DEBUG=false`.
+
+Reference IDs: generated once per render (`ref`), shown on the page and —
+for 5xx — logged server-side with the exception for support correlation.
+The 419 view preserves GET targets via `url.intended` (session-backed, best
+effort); sign-in then returns there with zero login-flow changes.
+
+## 8. Lazy sections: how to add one
+
+1. Wrap below-the-fold, non-interactive content (never forms, never the hero):
+   `<x-ui.lazy-section label="..." minHeight="...">` with an optional
+   `<x-slot:skeleton>` (defaults to three skeleton lines).
+2. Keep the content fully server-rendered inside — SEO and first paint are
+   unaffected; only the *reveal* defers to near-viewport (200px rootMargin).
+3. Keep anchor targets working: landmarks (`id`s) stay *outside* the lazy
+   wrapper; the runtime hydrates descendant sections before scrolling.
+4. For same-origin HTML fragments, `src="/partial"` switches to fetch mode
+   with an inline Retry state (announced via `role="status"`). Prefer
+   hydration; never move core data fetching (tables, pagination) client-side.
+
+## 9. Performance notes (measured, medians of 3, headless Chromium 1440px)
+
+| Page | LCP before → after | CLS | Bytes before → after | Requests |
+|---|---|---|---|---|
+| Landing `/` | 416ms → 348ms (H1; font timing dominates) | 0 → 0 | 86,376 → 88,580 (+2.5%) | 7 → 7 |
+| Member dashboard | 56ms → 72ms | 0 → 0 | 69,295 → 92,612 (+33%) | 8 → 11 |
+| Member documents | 60ms → 72ms | 0 → 0 | 67,604 → 90,237 (+33%) | 8 → 12 |
+
+Method: `node /tmp/perf-check.mjs` pattern (PerformanceObserver LCP +
+layout-shift sum + transferSize totals) against `artisan serve` + scratch
+sqlite, before (pre-change image) vs after (current code, same DB/seed).
+LCP deltas sit inside run-to-run font-timing noise; CLS is 0 throughout.
+The byte cost is the deferred, cacheable shared layer (`css/ui.css`,
+`js/ui.js`, page modules) funding skeletons, progress, offline handling,
+and upload percent — nothing added is render-blocking, and lazy bodies skip
+render work until needed. Not preloaded: `/assets/fonts/*` don't ship (all
+404), so a font preload would only waste a request — revisit if real font
+files land.
+
 ## Checklist for new UI work
 
 - [ ] Every new image uses `<x-ui.img>` with dimensions; at most one

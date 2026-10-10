@@ -26,64 +26,12 @@
 //   npm i --no-save playwright && npx playwright install chromium
 // Run: npm run test:browser  (or: node tests/browser/sidebar-breakpoint.mjs)
 
-import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { bootApp, checkCollector, importPlaywright } from './lib/app-server.mjs';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WIDTHS = [1023, 1024, 1025];
 const REPEATS = 5;
 const CONTROL_WIDTH = 1280;
-const failures = [];
-const ok = (cond, msg) => {
-  if (!cond) {
-    failures.push(msg);
-    console.error(`FAIL: ${msg}`);
-  } else {
-    console.log(`ok: ${msg}`);
-  }
-};
-
-function artisan(args, env, capture = false) {
-  const res = spawnSync('php', ['artisan', ...args], {
-    cwd: REPO,
-    env: { ...process.env, ...env },
-    encoding: 'utf8',
-  });
-  if (res.status !== 0) {
-    throw new Error(`php artisan ${args.join(' ')} failed:\n${res.stderr || res.stdout}`);
-  }
-  return capture ? res.stdout : '';
-}
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    import('node:net').then(({ default: net }) => {
-      const srv = net.createServer();
-      srv.on('error', reject);
-      srv.listen(0, '127.0.0.1', () => {
-        const port = srv.address().port;
-        srv.close(() => resolve(port));
-      });
-    });
-  });
-}
-
-async function waitForServer(base, timeoutMs = 30000) {
-  const start = Date.now();
-  for (;;) {
-    try {
-      const res = await fetch(`${base}/member/login`);
-      if (res.ok) return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() - start > timeoutMs) throw new Error(`server did not start at ${base}`);
-    await new Promise((r) => setTimeout(r, 250));
-  }
-}
+const { ok, finish } = checkCollector();
 
 async function readMode(page) {
   return page.evaluate(() => {
@@ -99,74 +47,15 @@ async function readMode(page) {
 
 // ---------------------------------------------------------------- setup ---
 
-const scratch = mkdtempSync(path.join(tmpdir(), 'uim-breakpoint-'));
-const dbFile = path.join(scratch, 'check.sqlite');
-let server = null;
-
-process.on('exit', () => {
-  try {
-    server?.kill('SIGTERM');
-  } catch {
-    /* ignore */
-  }
-  try {
-    rmSync(scratch, { recursive: true, force: true });
-  } catch {
-    /* ignore */
-  }
-});
-
-const appKey = artisan(['key:generate', '--show'], {}, true).trim();
-const serveEnv = {
-  APP_ENV: 'testing',
-  APP_DEBUG: 'false',
-  APP_KEY: appKey,
-  APP_URL: 'placeholder', // replaced once the port is known
-  DB_CONNECTION: 'sqlite',
-  DB_DATABASE: dbFile,
-  DB_URL: '',
-  // Cookie sessions keep auth state client-side (plain `serve` runs one
-  // request per PHP execution, so in-memory array sessions cannot survive
-  // across requests). The array cache only costs recomputation on misses.
-  // No storage directories or extra services are needed either way.
-  SESSION_DRIVER: 'cookie',
-  CACHE_STORE: 'array',
-  QUEUE_CONNECTION: 'sync',
-};
-
-artisan(['migrate', '--force'], serveEnv);
-artisan(
-  [
-    'tinker',
-    '--execute',
-    `$u=new App\\Models\\User;$u->name='Break Member';$u->email='break.member@g.batstate-u.edu.ph';$u->password='check-pass-1';$u->role='member';$u->committee_key='cfim';$u->save();echo "seeded:".$u->id;`,
+const { base, stop } = await bootApp({
+  seeds: [
+    { name: 'Break Member', email: 'break.member@g.batstate-u.edu.ph', password: 'check-pass-1', role: 'member', committee: 'cfim' },
   ],
-  serveEnv,
-  true,
-);
-
-const port = await freePort();
-serveEnv.APP_URL = `http://127.0.0.1:${port}`;
-// --no-reload matters: without it, `serve` strips every env var except a
-// small whitelist before spawning the server whenever a .env file exists,
-// silently dropping DB_*/SESSION_*/APP_KEY overrides (and watching files).
-server = spawn('php', ['artisan', 'serve', `--host=127.0.0.1`, `--port=${port}`, '--no-reload'], {
-  cwd: REPO,
-  env: { ...process.env, ...serveEnv },
-  stdio: 'ignore',
 });
-const base = `http://127.0.0.1:${port}`;
-await waitForServer(base);
 
 // ----------------------------------------------------------------- checks ---
 
-const { chromium } = await import('playwright').catch(() => {
-  console.error(
-    'The `playwright` package is not resolvable. Install it first:\n' +
-      '  npm i --no-save playwright && npx playwright install chromium',
-  );
-  process.exit(2);
-});
+const chromium = await importPlaywright();
 const browser = await chromium.launch();
 
 async function loginContext(width) {
@@ -258,30 +147,5 @@ for (const width of WIDTHS) {
 }
 
 await browser.close();
-
-// Stop the server explicitly: the spawned child keeps the event loop alive,
-// so merely reaching the end would hang (the exit handler below is only a
-// safety net for failures/interrupts).
-await new Promise((resolve) => {
-  server.once('exit', resolve);
-  server.kill('SIGTERM');
-  setTimeout(() => {
-    try {
-      server.kill('SIGKILL');
-    } catch {
-      /* already gone */
-    }
-    resolve();
-  }, 15000);
-});
-try {
-  rmSync(scratch, { recursive: true, force: true });
-} catch {
-  /* exit handler retries */
-}
-
-if (failures.length) {
-  console.error(`\n${failures.length} FAILURE(S)`);
-  process.exit(1);
-}
-console.log('\nALL BREAKPOINT CHECKS PASSED');
+await stop();
+finish('BREAKPOINT');

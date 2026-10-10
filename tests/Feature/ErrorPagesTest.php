@@ -184,11 +184,11 @@ class ErrorPagesTest extends TestCase
     public function test_500_hides_details_logs_ref_and_serves_json(): void
     {
         config(['app.debug' => false]);
-        Route::get('/_test/boom', function () {
+        Route::get('/_test/boom-php', function () {
             throw new \Exception('s3cr3t-boom-marker');
         });
 
-        $response = $this->get('/_test/boom');
+        $response = $this->get('/_test/boom-php');
         $response->assertServerError()
             ->assertSee('Something went wrong', false)
             ->assertSee('Back to home', false)
@@ -208,7 +208,7 @@ class ErrorPagesTest extends TestCase
         $this->assertStringContainsString($m[1], $log);
 
         // JSON callers get the same message + reference, no internals.
-        $this->getJson('/_test/boom')
+        $this->getJson('/_test/boom-php')
             ->assertServerError()
             ->assertJsonCount(2)
             ->assertJsonStructure(['message', 'ref'])

@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:browser": "node tests/browser/sidebar-breakpoint.mjs"
+        "test:browser": "node tests/browser/sidebar-breakpoint.mjs && node tests/browser/loading-errors.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
