@@ -40,14 +40,18 @@ h2{font-family:var(--font-display);font-weight:500;font-size:1.4rem;line-height:
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem;margin-top:1.25rem}
 label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.375rem}
-input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .9rem;font:inherit;font-size:.9rem;width:100%}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select,textarea{background-color:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.65rem .9rem;font:inherit;font-size:.9rem;width:100%}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select{min-height:2.75rem}
 input:hover,select:hover,textarea:hover{border-color:var(--pine)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--pine)}
+::placeholder{color:#8A938E;opacity:1}
+select:not([multiple]){appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:2.5rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E4E3C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;background-size:.85rem}
 textarea{min-height:5rem;resize:vertical}
 input[type=file]{font-size:.85rem;max-width:100%}
 .field{margin-bottom:1rem;text-align:left}
 .grid2{display:grid;gap:1rem;grid-template-columns:1fr}
 @media(min-width:768px){.grid2{grid-template-columns:1fr 1fr}}
-.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;font-size:.875rem;font-weight:500;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .18s,color .18s,border-color .18s}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;min-height:2.75rem;font-size:.875rem;font-weight:500;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .18s,color .18s,border-color .18s}
 .btn-primary{background:var(--pine);color:var(--paper)}
 .btn-primary:hover{background:var(--pine-hover)}
 .btn-outline{border-color:var(--pine);color:var(--pine);background:none}
@@ -156,9 +160,8 @@ a.stat-tile:hover{border-color:var(--pine)}
 .sidebar-foot .who span{font-size:.72rem;color:var(--ink-soft);text-transform:capitalize}
 .empty{border:1px dashed var(--line);border-radius:4px;padding:1.5rem;text-align:center;color:var(--ink-soft);font-size:.9rem;background:var(--card)}
 .toolbar{display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;margin-top:1rem}
-.toolbar .field{margin-bottom:0;min-width:12rem;flex:1}
-.toolbar .field-fixed{flex:none}
-.toolbar input[type=search],.toolbar select,.toolbar .btn{min-height:2.9rem}
+.toolbar .field{margin-bottom:0;min-width:12rem;flex:1 1 16rem}
+.toolbar .field-fixed{flex:0 0 auto}
 .search-wrap{position:relative}
 .search-wrap .icon{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none}
 .search-wrap input{padding-left:2.4rem}
@@ -175,7 +178,7 @@ a.stat-tile:hover{border-color:var(--pine)}
 .sort-link{color:inherit;text-decoration:none;display:inline-flex;gap:.3rem;align-items:center}
 .sort-link:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .row-actions{display:flex;gap:.4rem;align-items:center}
-.btn-small{padding:.45rem .8rem;font-size:.8rem}
+.btn-small{padding:.45rem .8rem;font-size:.8rem;min-height:2.25rem}
 .section-card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem;margin-top:1.25rem}
 .section-card h2{margin-top:0}
 .section-sub{color:var(--ink-soft);font-size:.875rem;margin-top:.25rem;margin-bottom:1rem}
