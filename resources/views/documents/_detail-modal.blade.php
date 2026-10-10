@@ -49,8 +49,42 @@
         <label for="d-{{ $doc->id }}">Description</label>
         <textarea id="d-{{ $doc->id }}" name="description" maxlength="2000">{{ $doc->description }}</textarea>
       </div>
+      @if($prefix === 'admin')
+        <div class="field">
+          <label for="r-{{ $doc->id }}" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0">
+            <input id="r-{{ $doc->id }}" type="checkbox" name="restricted" value="1" {{ $doc->restricted ? 'checked' : '' }} /> Restricted (admin Send only)
+          </label>
+        </div>
+      @endif
       <div class="actions" style="margin-top:0">
         <button class="btn btn-outline" type="submit">Save details</button>
+      </div>
+    </form>
+  @endif
+
+  @if($prefix === 'member' && $doc->committee_key === auth()->user()->committee_key && ! $doc->restricted)
+    <form method="POST" action="{{ route('member.offers.store', $doc) }}" style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem"
+      data-confirm
+      data-confirm-title="Offer this document?"
+      data-confirm-message="The target committee can accept or decline. Access is shared only on accept."
+      data-confirm-action="Send offer"
+      data-confirm-variant="default">
+      @csrf
+      <div class="field">
+        <label for="o-{{ $doc->id }}">Offer to committee</label>
+        <select id="o-{{ $doc->id }}" name="to_committee_key" required>
+          <option value="">Select a committee</option>
+          @foreach($shareOptions as $id => $label)
+            <option value="{{ $id }}">{{ $label }}</option>
+          @endforeach
+        </select>
+      </div>
+      <div class="field">
+        <label for="on-{{ $doc->id }}">Note (optional)</label>
+        <input id="on-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why would they want this?" />
+      </div>
+      <div class="actions" style="margin-top:0">
+        <button class="btn btn-outline" type="submit"><x-icon name="share" />Offer document</button>
       </div>
     </form>
   @endif
@@ -83,13 +117,13 @@
     @if($prefix === 'admin' && count($shareOptions) > 0)
       <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" style="margin-top:.75rem"
         data-confirm
-        data-confirm-title="Share document?"
+        data-confirm-title="Send document?"
         data-confirm-message="Recipients can view and download, but cannot re-share, edit, or delete."
-        data-confirm-action="Share"
+        data-confirm-action="Send"
         data-confirm-variant="default">
         @csrf
         <div class="field">
-          <label>Share with committees</label>
+          <label>Send to committees</label>
           <div style="display:grid;gap:.35rem;max-height:10rem;overflow:auto;border:1px solid var(--line);border-radius:3px;padding:.6rem .8rem">
             @foreach($shareOptions as $id => $label)
               <label style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0">
@@ -102,8 +136,19 @@
           <label for="n-{{ $doc->id }}">Note (optional)</label>
           <input id="n-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why is this relevant to them?" />
         </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="e-{{ $doc->id }}">Expiry date (default 7 days)</label>
+            <input id="e-{{ $doc->id }}" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" />
+          </div>
+          <div class="field">
+            <label for="ne-{{ $doc->id }}" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0;min-height:2.75rem">
+              <input id="ne-{{ $doc->id }}" type="checkbox" name="no_expiry" value="1" /> No expiry
+            </label>
+          </div>
+        </div>
         <div class="actions" style="margin-top:0">
-          <button class="btn btn-outline" type="submit"><x-icon name="share" />Share</button>
+          <button class="btn btn-outline" type="submit"><x-icon name="share" />Send</button>
         </div>
       </form>
     @endif

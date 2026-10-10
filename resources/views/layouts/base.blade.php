@@ -40,8 +40,8 @@ h2{font-family:var(--font-display);font-weight:500;font-size:1.4rem;line-height:
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem;margin-top:1.25rem}
 label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.375rem}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select,textarea{background-color:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.65rem .9rem;font:inherit;font-size:.9rem;width:100%}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select{min-height:2.75rem}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],select,textarea{background-color:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.65rem .9rem;font:inherit;font-size:.9rem;width:100%}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],select{min-height:2.75rem}
 input:hover,select:hover,textarea:hover{border-color:var(--pine)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--pine)}
 ::placeholder{color:#8A938E;opacity:1}
@@ -223,6 +223,9 @@ tr:first-child td{border-top:0}
 .sidebar a{padding:.55rem .75rem;border-radius:3px;text-decoration:none;font-size:.9rem;color:var(--ink-soft)}
 .sidebar a:hover{color:var(--pine)}
 .sidebar a.active{background:var(--pine);color:var(--paper)}
+.nav-badge{margin-left:auto;font-size:.7rem;font-weight:600;line-height:1;background:var(--danger);color:#fff;border-radius:62.5rem;padding:.25rem .5rem}
+.sidebar a.active .nav-badge{background:#fff;color:var(--pine)}
+html.sidebar-collapsed .sidebar .nav-badge{margin-left:0}
 .main{flex:1;min-width:0;overflow-x:clip}
 /* Collapsible sidebar: icon-only rail on desktop, drawer on mobile (see public/js/sidebar.js) */
 .sidebar .brand-mark{display:none}

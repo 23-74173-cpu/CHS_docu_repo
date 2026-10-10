@@ -9,32 +9,69 @@ use App\Http\Requests\Request\StoreOfferRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Services\DocumentRequests;
+use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RequestController extends Controller
 {
-    /** Incoming, outgoing, and offers for the member's committee. */
+    /** Tabs: incoming / outgoing / offers, with filters. */
     public function index(Request $request): View
     {
         $user = $request->user();
         $key = $user->committee_key;
+        $tab = in_array($request->query('tab'), ['incoming', 'outgoing', 'offers'], true)
+            ? $request->query('tab') : 'incoming';
 
-        $incoming = DocumentRequest::visibleTo($user)
-            ->where('to_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST)
-            ->orderByDesc('created_at')->paginate(10, ['*'], 'incoming')->withQueryString();
-        $outgoing = DocumentRequest::visibleTo($user)
-            ->where('from_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST)
-            ->orderByDesc('created_at')->paginate(10, ['*'], 'outgoing')->withQueryString();
-        $offers = DocumentRequest::visibleTo($user)
-            ->where('kind', DocumentRequest::KIND_OFFER)
-            ->orderByDesc('created_at')->paginate(10, ['*'], 'offers')->withQueryString();
+        $query = DocumentRequest::visibleTo($user)->with(['creator', 'decider']);
+
+        if ($tab === 'incoming') {
+            $query->where('to_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST);
+        } elseif ($tab === 'outgoing') {
+            $query->where('from_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST);
+        } else {
+            $query->where('kind', DocumentRequest::KIND_OFFER);
+        }
+
+        $statuses = [DocumentRequest::STATUS_PENDING, DocumentRequest::STATUS_APPROVED, DocumentRequest::STATUS_DECLINED, DocumentRequest::STATUS_CANCELLED];
+        if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
+            $query->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('committee') && UimContent::isKnownCommitteeKey($request->query('committee'))) {
+            $query->where(function ($w) use ($request) {
+                $w->where('from_committee_key', $request->query('committee'))
+                    ->orWhere('to_committee_key', $request->query('committee'));
+            });
+        }
+
+        if ($request->filled('q')) {
+            $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+            $query->where(fn ($w) => $w->where('subject', 'like', $q)->orWhere('reference_no', 'like', $q));
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->query('date_from'));
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->query('date_to'));
+        }
+
+        if ($request->boolean('mine')) {
+            $query->where('created_by', $user->id);
+        }
+
+        $requests = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
 
         return view('member.requests', [
-            'incoming' => $incoming,
-            'outgoing' => $outgoing,
-            'offers' => $offers,
+            'requests' => $requests,
+            'tab' => $tab,
+            'statuses' => $statuses,
+            'committees' => $this->committeeOptions($key),
+            'ownDocs' => Document::visibleTo($user)->where('committee_key', $key)
+                ->where('restricted', false)->orderBy('title')->get(['id', 'title']),
+            'committeeAbbr' => $this->committeeAbbr(),
         ]);
     }
 
@@ -107,5 +144,31 @@ class RequestController extends Controller
         DocumentRequests::cancel($user, $req);
 
         return back()->with('status', 'Cancelled.');
+    }
+
+    /** Committees this member may address (everyone except their own). */
+    protected function committeeOptions(?string $own): array
+    {
+        try {
+            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return collect($committees)
+            ->reject(fn ($c) => ($c['id'] ?? null) === $own)
+            ->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])
+            ->all();
+    }
+
+    protected function committeeAbbr(): array
+    {
+        try {
+            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id'])])->all();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Services\UimContent;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,21 @@ class AppServiceProvider extends ServiceProvider
                     ->get();
             }
             $view->with('shareAlerts', $alerts);
+        });
+
+        // Sidebar badge: pending incoming requests for the user's
+        // committee (all pending rows for admins).
+        View::composer(['layouts.member', 'layouts.admin'], function ($view) {
+            $count = 0;
+            $user = Auth::user();
+            if ($user && $user->isAdmin()) {
+                $count = DocumentRequest::pending()->count();
+            } elseif ($user && $user->isMember() && UimContent::isKnownCommitteeKey($user->committee_key)) {
+                $count = DocumentRequest::pending()
+                    ->where('to_committee_key', $user->committee_key)
+                    ->count();
+            }
+            $view->with('pendingRequests', $count);
         });
 
         // Safety net: public email domains must never gate production sign-in.

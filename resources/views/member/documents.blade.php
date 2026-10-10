@@ -84,9 +84,18 @@
                 <td>
                   <strong>{{ $doc->title }}</strong>
                   @if($doc->description)<div class="muted" style="font-size:.8rem">{{ \Illuminate\Support\Str::limit($doc->description, 80) }}</div>@endif
-                  @if($tab === 'shared' && $myShare)
-                    <div class="muted" style="font-size:.8rem">From {{ $committeeAbbr[$doc->committee_key] ?? $doc->committee_key }} · {{ $myShare->created_at->diffForHumans() }}@if($myShare->note) — “{{ $myShare->note }}”@endif</div>
+              @if($tab === 'shared' && $myShare)
+                @php($srcLabels = ['admin' => 'Sent by administrator', 'committee_request' => 'Approved request', 'committee_offer' => 'Shared by committee'])
+                <div class="muted" style="font-size:.8rem">{{ $srcLabels[$myShare->source] ?? 'Shared' }} · From {{ $committeeAbbr[$doc->committee_key] ?? $doc->committee_key }} · {{ $myShare->created_at->diffForHumans() }}@if($myShare->note) — “{{ $myShare->note }}”@endif</div>
+                <div style="margin-top:.3rem">
+                  @if($myShare->expires_at)
+                    @php($daysLeft = (int) now()->diffInDays($myShare->expires_at))
+                    <span class="badge badge-muted">{{ $daysLeft < 1 ? 'Expires today' : 'Expires in '.$daysLeft.' '.\Illuminate\Support\Str::plural('day', $daysLeft) }}</span>
+                  @else
+                    <span class="badge badge-muted">No expiry</span>
                   @endif
+                </div>
+              @endif
                 </td>
                 <td>
                   <span style="display:inline-flex;gap:.5rem;align-items:center">
