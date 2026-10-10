@@ -2,17 +2,47 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentShare extends Model
 {
+    public const SOURCE_ADMIN = 'admin';
+
+    public const SOURCE_REQUEST = 'committee_request';
+
+    public const SOURCE_OFFER = 'committee_offer';
+
     protected $fillable = [
         'document_id',
         'committee_key',
         'shared_by',
         'note',
+        'expires_at',
+        'source',
+        'request_id',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'expires_at' => 'datetime',
+        ];
+    }
+
+    /** Shares that currently grant access (no expiry, or expiry in future). */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where(function (Builder $w) {
+            $w->whereNull('expires_at')->orWhere('expires_at', '>', now());
+        });
+    }
+
+    public function isActive(): bool
+    {
+        return $this->expires_at === null || $this->expires_at->isFuture();
+    }
 
     public function document(): BelongsTo
     {
