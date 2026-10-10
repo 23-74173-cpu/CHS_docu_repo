@@ -115,12 +115,13 @@ body.uim-locked{overflow:hidden}
 .sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
 @media(max-width:1023px){.sidebar-foot{display:none}.sidebar-bottom{display:contents}}
 /* Account top bar (bell + profile chip) */
-.topbar-main{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.6rem 1.25rem;position:sticky;top:0;z-index:50}
+.topbar-main{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.5rem .75rem .5rem .5rem;position:sticky;top:0;z-index:50}
 .topbar-left,.topbar-right{display:flex;align-items:center;gap:.75rem;min-width:0}
-@media(min-width:640px){.topbar-main{padding:.6rem 2.5rem}}
+.topbar-left .icon-btn{width:2rem;height:2rem}
+@media(min-width:640px){.topbar-main{padding:.5rem 2.5rem .5rem .5rem}}
 .icon-btn{width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);background:var(--card)}
 .icon-btn:hover{border-color:var(--pine);color:var(--pine)}
-.profile-chip{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;padding:.2rem .8rem .2rem .2rem;border:1px solid var(--line);border-radius:62.5rem;color:var(--ink)}
+.profile-chip{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;padding:.15rem .5rem .15rem .15rem;border:1px solid var(--line);border-radius:62.5rem;color:var(--ink)}
 a.profile-chip:hover{border-color:var(--pine)}
 .profile-chip .who{line-height:1.25}
 .profile-chip .who strong{display:block;font-size:.82rem}
