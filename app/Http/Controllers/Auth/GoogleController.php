@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 /**
  * Google sign-in / first-time sign-up.
@@ -19,8 +22,12 @@ use Laravel\Socialite\Facades\Socialite;
  */
 class GoogleController extends Controller
 {
-    public function redirect(): RedirectResponse
+    public function redirect(Request $request): RedirectResponse
     {
+        if ($request->user()) {
+            return redirect()->intended($this->dashboardUrl($request->user()));
+        }
+
         $driver = Socialite::driver('google');
 
         // Hint only; the domain is re-checked server-side on callback.
@@ -32,13 +39,38 @@ class GoogleController extends Controller
         return $driver->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(Request $request): RedirectResponse
     {
+        if ($request->user()) {
+            return redirect()->intended($this->dashboardUrl($request->user()));
+        }
+
+        // Google sends the user back with ?error=access_denied when consent
+        // is refused. Handle it before touching Socialite at all.
+        if ($request->query('error') !== null) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Google sign-in was cancelled. Please try again or use your password.',
+            ]);
+        }
+
         try {
             $google = Socialite::driver('google')->user();
-        } catch (\Throwable) {
+        } catch (InvalidStateException $e) {
+            // Expired/mismatched OAuth state: session expired, the sign-in
+            // took too long, or the browser switched hosts mid-flow
+            // (localhost vs 127.0.0.1 use different sessions).
+            Log::warning('Google sign-in invalid state: '.$e->getMessage());
+
             return redirect()->route('login')->withErrors([
-                'email' => 'Google sign-in was cancelled or failed. Please try again.',
+                'email' => 'Your Google sign-in session expired. Please try again from the same browser address.',
+            ]);
+        } catch (\Throwable $e) {
+            // Network failures, provider errors, userinfo problems, etc.
+            // Log the message only — never tokens, secrets, or raw payloads.
+            Log::warning('Google sign-in failed: '.$e->getMessage());
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Google sign-in failed, please try again.',
             ]);
         }
 
@@ -61,10 +93,11 @@ class GoogleController extends Controller
 
         if ($user) {
             // Never escalate: linking must not change role, committee, or position.
+            // Linking happens only here, after the verified-email + domain gates.
             if ($user->google_id === null) {
                 $user->google_id = $google->getId();
             }
-            if ($user->avatar === null) {
+            if ($user->avatar === null && ! $user->photo_path) {
                 $user->avatar = $google->getAvatar();
             }
             $user->save();
@@ -84,9 +117,14 @@ class GoogleController extends Controller
         Auth::login($user->refresh(), true);
         request()->session()->regenerate();
 
-        return redirect()->intended(
-            $user->isAdmin() ? route('admin.dashboard') : route('member.dashboard')
-        );
+        return redirect()->intended($this->dashboardUrl($user));
+    }
+
+    private function dashboardUrl(User $user): string
+    {
+        return $user->isAdmin()
+            ? route('admin.dashboard')
+            : route('member.dashboard');
     }
 
     private function emailVerified($google): bool
