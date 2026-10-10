@@ -139,3 +139,92 @@
 
   syncButton();
 })();
+
+/*
+ * Icon-rail tooltips (collapsed desktop rail only).
+ * ---------------------------------------------------------------------------
+ * The rail uses overflow-x:hidden, which would clip CSS bubbles, so the tip
+ * is a single fixed-position element (.rail-tip in layouts/base.blade.php)
+ * that escapes the rail. Shown on hover and keyboard focus using the link's
+ * aria-label; the native title is stashed while shown so tooltips never
+ * double up. No-op unless the collapsed rail is active.
+ */
+(function () {
+  'use strict';
+
+  var tip = null;
+  var current = null;
+
+  function ensure() {
+    if (tip) return tip;
+    tip = document.createElement('div');
+    tip.className = 'rail-tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    document.body.appendChild(tip);
+    return tip;
+  }
+
+  function railActive() {
+    return window.matchMedia('(min-width: 1024px)').matches &&
+      document.documentElement.classList.contains('sidebar-collapsed');
+  }
+
+  function linkOf(target) {
+    return target && target.closest ? target.closest('#appSidebar .side-link') : null;
+  }
+
+  function show(link) {
+    if (!railActive()) return;
+    var label = link.getAttribute('aria-label');
+    if (!label) return;
+    var el = ensure();
+    if (link.hasAttribute('title')) {
+      link.setAttribute('data-rail-title', link.getAttribute('title'));
+      link.removeAttribute('title');
+    }
+    el.textContent = label;
+    el.hidden = false;
+    var r = link.getBoundingClientRect();
+    var top = Math.max(8, Math.min(r.top + r.height / 2 - el.offsetHeight / 2, window.innerHeight - el.offsetHeight - 8));
+    el.style.top = top + 'px';
+    el.style.left = (r.right + 10) + 'px';
+  }
+
+  function hide(link) {
+    if (link && link.hasAttribute('data-rail-title')) {
+      link.setAttribute('title', link.getAttribute('data-rail-title'));
+      link.removeAttribute('data-rail-title');
+    }
+    if (tip) tip.hidden = true;
+  }
+
+  function track(link) {
+    if (link === current) return;
+    if (current) hide(current);
+    current = link;
+    if (link) show(link);
+  }
+
+  document.addEventListener('mouseover', function (e) { track(linkOf(e.target)); });
+  document.addEventListener('mouseout', function (e) {
+    var link = linkOf(e.target);
+    if (link && link === current && !(e.relatedTarget && link.contains(e.relatedTarget))) {
+      hide(link);
+      current = null;
+    }
+  });
+  document.addEventListener('focusin', function (e) { track(linkOf(e.target)); });
+  document.addEventListener('focusout', function () {
+    if (current) { hide(current); current = null; }
+  });
+  document.addEventListener('scroll', function () {
+    if (current) { hide(current); current = null; }
+  }, true);
+  window.addEventListener('resize', function () {
+    if (current) { hide(current); current = null; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && current) { hide(current); current = null; }
+  });
+})();
