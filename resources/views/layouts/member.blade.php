@@ -18,7 +18,6 @@
   :logout-action="route('member.logout')"
   logout-form-id="logoutForm"
   :profile-url="route('member.profile')"
-  profile-dropdown
   notifications
 >
   @yield('content')

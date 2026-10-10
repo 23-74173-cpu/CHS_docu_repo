@@ -6,7 +6,7 @@
   'logoutAction' => '#',
   'logoutFormId' => 'logoutForm',
   'profileUrl' => null,
-  'profileDropdown' => false,
+  'liveSiteUrl' => null,
   'notifications' => false,
 ])
 {{--
@@ -46,7 +46,7 @@
   </aside>
   <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
   <div class="main">
-    <x-topbar :profile-url="$profileUrl" :dropdown="$profileDropdown" :logout-form-id="$logoutFormId" :notifications="$notifications" />
+    <x-topbar :profile-url="$profileUrl" :live-site-url="$liveSiteUrl" :logout-action="$logoutAction" :notifications="$notifications" />
     <div class="wrap{{ request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '' }}">
       <x-toast />
       {{ $slot }}

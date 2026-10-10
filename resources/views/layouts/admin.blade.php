@@ -21,7 +21,7 @@
   ]"
   :logout-action="route('admin.logout')"
   logout-form-id="adminLogoutForm"
-  profile-dropdown
+  :live-site-url="url('/')"
 >
   @php($hasDraft = \App\Services\UimContent::hasUnpublishedChanges())
   @php($hasPlaceholder = \App\Services\UimContent::hasPlaceholderContent())
