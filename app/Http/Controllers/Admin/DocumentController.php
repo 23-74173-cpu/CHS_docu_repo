@@ -10,6 +10,7 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
 use App\Models\User;
+use App\Notifications\AdminSendReceived;
 use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
@@ -172,6 +173,7 @@ class DocumentController extends MemberDocumentController
                 'action' => DocumentActivity::SHARED,
                 'meta' => ['to' => $key, 'note' => $request->input('note')],
             ]);
+            DocumentRequests::notifyCommittee($key, new AdminSendReceived(1));
         }
 
         return back()->with('status', $targets->isEmpty() ? 'Nothing new to share.' : 'Document sent to '.$targets->count().' committee(s).');
