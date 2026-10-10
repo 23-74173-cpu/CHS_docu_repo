@@ -66,7 +66,8 @@ class DocumentController extends MemberDocumentController
         return view('admin.documents', [
             'documents' => $documents,
             'committees' => $this->committeeOptions(),
-            'uploaders' => User::orderBy('name')->get(['id', 'name']),
+            // Keep the filter bounded; the UI is not an unbounded directory.
+            'uploaders' => User::orderBy('name')->limit(100)->get(['id', 'name']),
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->committeeOptions(),
         ]);
@@ -96,7 +97,7 @@ class DocumentController extends MemberDocumentController
             'stored_path' => $stored,
             'mime_type' => (string) $file->getMimeType(),
             'size' => $file->getSize(),
-            'hash' => hash_file('sha256', Storage::disk('documents')->path($stored)),
+            'hash' => hash_file('sha256', $file->getRealPath()),
         ]);
 
         DocumentActivity::create([
@@ -141,6 +142,7 @@ class DocumentController extends MemberDocumentController
             'action' => DocumentActivity::DELETED,
             'meta' => ['title' => $doc->title],
         ]);
+        Storage::disk('documents')->delete($doc->stored_path);
         $doc->delete();
 
         return redirect()->route('admin.documents')->with('status', 'Document deleted.');

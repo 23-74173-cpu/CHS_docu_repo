@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Bell dropdown actions. Notifications are scoped to the signed-in user;
@@ -15,6 +16,7 @@ class NotificationController extends Controller
     {
         $notification = $request->user()->notifications()->whereKey($id)->firstOrFail();
         $notification->markAsRead();
+        self::forgetCache($request->user()->id);
 
         return back();
     }
@@ -22,7 +24,14 @@ class NotificationController extends Controller
     public function readAll(Request $request): RedirectResponse
     {
         $request->user()->unreadNotifications->markAsRead();
+        self::forgetCache($request->user()->id);
 
         return back();
+    }
+
+    private static function forgetCache(int $userId): void
+    {
+        Cache::forget('ui.unread-count.'.$userId);
+        Cache::forget('ui.unread-items.'.$userId);
     }
 }

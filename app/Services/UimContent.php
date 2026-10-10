@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SiteContent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -43,6 +44,15 @@ class UimContent
 
     /** All known committee identifiers (CMS ids double as membership keys). */
     public static function knownCommitteeIds(): array
+    {
+        if (app()->environment('testing')) {
+            return self::uncachedKnownCommitteeIds();
+        }
+
+        return Cache::remember(self::knownCommitteesCacheKey(), now()->addMinutes(5), fn () => self::uncachedKnownCommitteeIds());
+    }
+
+    private static function uncachedKnownCommitteeIds(): array
     {
         try {
             $committees = self::draftOf(self::KEY_COMMITTEES) ?? self::defaultCommittees();
@@ -169,12 +179,20 @@ class UimContent
 
     public static function draftOf(string $key): mixed
     {
-        return self::get($key)?->draft ?? self::get($key)?->published ?? self::defaultFor($key);
+        if (app()->environment('testing')) {
+            return self::uncachedDraftOf($key);
+        }
+
+        return Cache::remember(self::draftCacheKey($key), now()->addMinutes(5), fn () => self::uncachedDraftOf($key));
     }
 
     public static function publishedOf(string $key): mixed
     {
-        return self::get($key)?->published ?? self::defaultFor($key);
+        if (app()->environment('testing')) {
+            return self::uncachedPublishedOf($key);
+        }
+
+        return Cache::remember(self::publishedCacheKey($key), now()->addMinutes(5), fn () => self::uncachedPublishedOf($key));
     }
 
     /**
@@ -182,6 +200,15 @@ class UimContent
      * defensively even though roster data is stored email-free.
      */
     public static function publishedPayload(): array
+    {
+        if (! app()->environment('testing')) {
+            return Cache::remember('uim.published-payload', now()->addMinutes(5), fn () => self::uncachedPublishedPayload());
+        }
+
+        return self::uncachedPublishedPayload();
+    }
+
+    private static function uncachedPublishedPayload(): array
     {
         return [
             'council' => self::publishedOf(self::KEY_COUNCIL),
@@ -221,6 +248,7 @@ class UimContent
         $row->draft = $data;
         $row->updated_by = $user->id;
         $row->save();
+        self::forgetCaches($key);
 
         return $row;
     }
@@ -243,6 +271,8 @@ class UimContent
                     $count++;
                 }
             }
+
+            self::forgetCaches();
 
             return $count;
         });
@@ -351,5 +381,52 @@ class UimContent
         if (Storage::disk('public')->exists($relative)) {
             Storage::disk('public')->delete($relative);
         }
+    }
+
+    private static function uncachedDraftOf(string $key): mixed
+    {
+        $row = self::get($key);
+
+        return $row?->draft ?? $row?->published ?? self::defaultFor($key);
+    }
+
+    private static function uncachedPublishedOf(string $key): mixed
+    {
+        return self::get($key)?->published ?? self::defaultFor($key);
+    }
+
+    private static function forgetCaches(?string $key = null): void
+    {
+        if (app()->environment('testing')) {
+            return;
+        }
+
+        Cache::forget(self::knownCommitteesCacheKey());
+        Cache::forget('uim.published-payload');
+
+        if ($key) {
+            Cache::forget(self::draftCacheKey($key));
+            Cache::forget(self::publishedCacheKey($key));
+        } else {
+            foreach (array_keys(self::keys()) as $contentKey) {
+                Cache::forget(self::draftCacheKey($contentKey));
+                Cache::forget(self::publishedCacheKey($contentKey));
+            }
+        }
+    }
+
+    private static function knownCommitteesCacheKey(): string
+    {
+        return 'uim.known-committee-ids';
+    }
+
+    private static function draftCacheKey(string $key): string
+    {
+        return 'uim.draft.'.$key;
+    }
+
+    private static function publishedCacheKey(string $key): string
+    {
+        return 'uim.published.'.$key;
     }
 }

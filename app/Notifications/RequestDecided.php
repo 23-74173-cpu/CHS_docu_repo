@@ -3,15 +3,21 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * The requester's own row was approved or declined. Neutral wording,
  * no document titles — a declined row must reveal nothing.
  */
-class RequestDecided extends Notification
+class RequestDecided extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    public function backoff(): array
+    {
+        return [5, 30, 120];
+    }
 
     public function __construct(
         public readonly int $requestId,
@@ -19,7 +25,9 @@ class RequestDecided extends Notification
         public readonly string $decision,
         public readonly ?string $note = null,
         public readonly int $sharedCount = 0,
-    ) {}
+    ) {
+        $this->onQueue('notifications');
+    }
 
     public function via(object $notifiable): array
     {

@@ -83,7 +83,7 @@ class DocumentController extends Controller
             'stored_path' => $stored,
             'mime_type' => (string) $file->getMimeType(),
             'size' => $file->getSize(),
-            'hash' => hash_file('sha256', Storage::disk('documents')->path($stored)),
+            'hash' => hash_file('sha256', $file->getRealPath()),
         ]);
 
         DocumentActivity::create([
@@ -126,6 +126,7 @@ class DocumentController extends Controller
             'action' => DocumentActivity::DELETED,
             'meta' => ['title' => $doc->title],
         ]);
+        Storage::disk('documents')->delete($doc->stored_path);
         $doc->delete();
 
         return redirect()->route('member.documents')->with('status', 'Document deleted.');

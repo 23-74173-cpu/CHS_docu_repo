@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -10,14 +11,21 @@ use Illuminate\Notifications\Notification;
  * Deliberately names NO document: the recipient has no access yet,
  * and the subject may default to the document title.
  */
-class OfferReceived extends Notification
+class OfferReceived extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    public function backoff(): array
+    {
+        return [5, 30, 120];
+    }
 
     public function __construct(
         public readonly int $requestId,
         public readonly string $fromAbbr,
-    ) {}
+    ) {
+        $this->onQueue('notifications');
+    }
 
     public function via(object $notifiable): array
     {
