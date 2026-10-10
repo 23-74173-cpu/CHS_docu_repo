@@ -23,6 +23,20 @@ class LandingLoginVisibilityTest extends TestCase
         $this->get('/admin/login')->assertOk();
     }
 
+    public function test_login_layout_order_and_back_links(): void
+    {
+        // Tab/DOM order: back link → logo → email → password → login → back button → google.
+        $this->get('/login')->assertOk()->assertSeeInOrder([
+            '← Back to site',
+            'Back to the public site',
+            'id="email"',
+            'id="password"',
+            '>Log in</button>',
+            '>Back to site</a>',
+            'Continue with Google',
+        ], false);
+    }
+
     public function test_login_links_visible_when_flag_enabled(): void
     {
         config(['site.show_login_link' => true]);
