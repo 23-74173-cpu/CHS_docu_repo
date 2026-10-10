@@ -51,8 +51,9 @@ class Document extends Model
 
     /**
      * Documents visible to a user. Admins see everything; members see
-     * their own committee's documents plus shares. Unknown/null
-     * committee keys match nothing (fail closed).
+     * their own committee's documents plus ACTIVE shares only (expired
+     * or revoked shares grant nothing). Unknown/null committee keys
+     * match nothing (fail closed).
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
@@ -67,7 +68,7 @@ class Document extends Model
 
         return $query->where(function (Builder $w) use ($key) {
             $w->where('committee_key', $key)
-                ->orWhereHas('shares', fn (Builder $s) => $s->where('committee_key', $key));
+                ->orWhereHas('shares', fn (Builder $s) => $s->active()->where('committee_key', $key));
         });
     }
 

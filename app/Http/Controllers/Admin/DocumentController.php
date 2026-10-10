@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
-use App\Http\Requests\Document\ShareDocumentRequest;
+use App\Http\Requests\Document\AdminSendRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
+use App\Models\DocumentShare;
 use App\Models\User;
+use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -120,6 +122,9 @@ class DocumentController extends MemberDocumentController
         $this->authorize('update', $doc);
 
         $doc->update($request->only(['title', 'description']));
+        // Restricted flag is admin-only; member updates whitelist it away.
+        $doc->restricted = $request->boolean('restricted');
+        $doc->save();
 
         return back()->with('status', 'Document details saved.');
     }
@@ -140,22 +145,26 @@ class DocumentController extends MemberDocumentController
         return redirect()->route('admin.documents')->with('status', 'Document deleted.');
     }
 
-    public function share(ShareDocumentRequest $request, int $document): RedirectResponse
+    /** Admin Send: works for any document, including restricted ones. */
+    public function share(AdminSendRequest $request, int $document): RedirectResponse
     {
         $doc = Document::findOrFail($document);
         $this->authorize('share', $doc);
 
+        $expiresAt = $request->boolean('no_expiry')
+            ? null
+            : ($request->date('expires_at') ?? DocumentRequests::defaultExpiry());
+
         $targets = collect($request->input('committees'))
             ->reject(fn ($key) => $key === $doc->committee_key)
             ->filter(fn ($key) => UimContent::isKnownCommitteeKey($key))
-            ->unique()
-            ->reject(fn ($key) => $doc->shares()->where('committee_key', $key)->exists());
+            ->unique();
 
         foreach ($targets as $key) {
-            $doc->shares()->create([
-                'committee_key' => $key,
-                'shared_by' => $request->user()->id,
+            DocumentRequests::grantShare($doc, $key, $request->user()->id, [
                 'note' => $request->input('note'),
+                'source' => DocumentShare::SOURCE_ADMIN,
+                'expires_at' => $expiresAt,
             ]);
             DocumentActivity::create([
                 'document_id' => $doc->id,
@@ -165,7 +174,7 @@ class DocumentController extends MemberDocumentController
             ]);
         }
 
-        return back()->with('status', $targets->isEmpty() ? 'Nothing new to share.' : 'Document shared with '.$targets->count().' committee(s).');
+        return back()->with('status', $targets->isEmpty() ? 'Nothing new to share.' : 'Document sent to '.$targets->count().' committee(s).');
     }
 
     public function revoke(Request $request, int $document, string $committee): RedirectResponse
@@ -183,6 +192,24 @@ class DocumentController extends MemberDocumentController
         ]);
 
         return back()->with('status', 'Share revoked.');
+    }
+
+    /** Extend (or remove the expiry of) any share. */
+    public function extend(Request $request, int $document, string $committee): RedirectResponse
+    {
+        $doc = Document::findOrFail($document);
+        $this->authorize('revoke', $doc);
+
+        $data = $request->validate([
+            'expires_at' => ['nullable', 'date', 'after:today'],
+            'no_expiry' => ['nullable', 'boolean'],
+        ]);
+
+        $share = $doc->shares()->where('committee_key', $committee)->firstOrFail();
+        $share->expires_at = $request->boolean('no_expiry') ? null : ($data['expires_at'] ?? DocumentRequests::defaultExpiry());
+        $share->save();
+
+        return back()->with('status', 'Share expiry updated.');
     }
 
     private function committeeOptions(): array

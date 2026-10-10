@@ -93,7 +93,13 @@ class MemberDashboardTest extends TestCase
         $recipient = $this->member('Eli Member', 'chear');
 
         $doc = $this->uploadAs($owner, 'Shared Budget');
-        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", ['committees' => ['chear']]);
+        $admin = new User;
+        $admin->name = 'Ari Admin';
+        $admin->email = 'ari@g.batstate-u.edu.ph';
+        $admin->password = 'admin-pass-1';
+        $admin->role = User::ROLE_ADMIN;
+        $admin->save();
+        $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", ['committees' => ['chear']]);
 
         $this->actingAs($recipient)->get('/member/dashboard')->assertOk()
             ->assertSee('Shared Budget', false)
