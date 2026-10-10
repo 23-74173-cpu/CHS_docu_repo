@@ -23,16 +23,34 @@
   logout-form-id="adminLogoutForm"
   profile-dropdown
 >
-  @if(\App\Services\UimContent::hasUnpublishedChanges())
-    <div class="notice-warning" role="status">
-      <x-icon name="content" />
-      <div><strong>Unpublished changes are waiting.</strong><p>Your draft is private until you publish it. <a href="{{ route('admin.preview') }}">Review the preview</a> before publishing.</p></div>
-    </div>
-  @endif
-  @if(\App\Services\UimContent::hasPlaceholderContent())
-    <div class="notice-warning" role="alert">
-      <x-icon name="info" />
-      <div><strong>Placeholder content detected.</strong><p>Some leadership or committee names still look like placeholders. Review the draft before publishing it publicly.</p></div>
+  @php($hasDraft = \App\Services\UimContent::hasUnpublishedChanges())
+  @php($hasPlaceholder = \App\Services\UimContent::hasPlaceholderContent())
+  @if($hasDraft || $hasPlaceholder)
+    <div class="portal-alert-stack">
+      @if($hasDraft)
+        <div class="notice-bar" role="status">
+          <x-icon name="content" />
+          <p class="notice-bar__text"><strong>Draft waiting.</strong> <span>Review, then publish when ready.</span></p>
+          <div class="notice-bar__actions">
+            <a class="btn btn-small btn-quiet" href="{{ route('admin.preview') }}">Preview</a>
+            <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
+              data-confirm
+              data-confirm-title="Publish to the live site?"
+              data-confirm-message="All draft changes become visible to everyone on the public site."
+              data-confirm-action="Publish"
+              data-confirm-variant="default">
+              @csrf
+              <button class="btn btn-small btn-primary" type="submit">Publish</button>
+            </form>
+          </div>
+        </div>
+      @endif
+      @if($hasPlaceholder)
+        <div class="notice-warning" role="alert">
+          <x-icon name="info" />
+          <div><strong>Check placeholders before publishing.</strong><p>Some names still look like placeholders.</p></div>
+        </div>
+      @endif
     </div>
   @endif
   @yield('content')
