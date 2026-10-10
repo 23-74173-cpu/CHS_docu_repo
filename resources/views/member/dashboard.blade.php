@@ -4,8 +4,9 @@
 
 @section('content')
 <div class="card page-head-card">
+<span class="section-kicker">Member workspace</span>
 <h1 class="dash-greet">{{ $greeting }}, {{ $firstName }}</h1>
-<p class="muted dash-sub">Here's what's happening in your committee.</p>
+<p class="muted dash-sub">A clear view of your committee's documents, requests, and people.</p>
 </div>
 
 @if(!$assigned)
@@ -19,7 +20,7 @@
 @endif
 
 <div class="section-card">
-  <div style="display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap">
+  <div class="profile-hero">
     <x-avatar :user="$member" size="lg" />
     <div style="min-width:0">
       <h2 style="margin:0">{{ $member->name }}</h2>
@@ -36,7 +37,7 @@
         <p class="muted" style="margin:.5rem 0 0;font-size:.8rem">Signed in with Google</p>
       @endif
     </div>
-    <div class="actions" style="margin:0 0 0 auto">
+     <div class="actions">
       <a class="btn btn-outline" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
     </div>
   </div>
@@ -49,14 +50,14 @@
     <a class="stat-tile" href="{{ route('member.documents', ['tab' => 'owned']) }}"><strong>{{ $myUploads }}</strong><span>My uploads</span></a>
   </div>
 
-  <div class="quick-actions" aria-label="Quick actions">
+   <div class="quick-actions" aria-label="Quick actions">
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
     <a class="btn btn-outline" href="{{ route('member.documents') }}"><x-icon name="documents" />View documents</a>
     <a class="btn btn-quiet" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
   </div>
 
-  <div class="section-card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+   <div class="section-card">
+     <div class="card-header">
       <h2 style="margin:0">Recent documents</h2>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'owned']) }}">View all</a>
     </div>
@@ -77,8 +78,8 @@
     @endif
   </div>
 
-  <div class="section-card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+   <div class="section-card">
+     <div class="card-header">
       <h2 style="margin:0">Shared with us</h2>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'shared']) }}">View all</a>
     </div>
@@ -96,8 +97,8 @@
     @endif
   </div>
 
-  <div class="section-card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+   <div class="section-card">
+     <div class="card-header">
       <h2 style="margin:0">Committee roster</h2>
       @if($committee)
         <a class="muted" href="{{ url('/#committee-'.$committee['id']) }}">View full roster</a>
