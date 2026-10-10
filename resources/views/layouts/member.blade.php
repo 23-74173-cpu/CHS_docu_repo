@@ -14,6 +14,7 @@
   logout-form-id="logoutForm"
   :profile-url="route('member.profile')"
   profile-dropdown
+  notifications
 >
   @yield('content')
 </x-app-shell>

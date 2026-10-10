@@ -15,7 +15,7 @@
   ]"
   :logout-action="route('admin.logout')"
   logout-form-id="adminLogoutForm"
-  show-user
+  profile-dropdown
 >
   @yield('content')
 </x-app-shell>

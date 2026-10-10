@@ -44,6 +44,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('aria-controls="appSidebar"', false)
             ->assertSee('id="appSidebar"', false)
             ->assertSee('aria-label="Profile"', false)
-            ->assertSee('id="logoutForm"', false);
+            ->assertSee('id="logoutForm"', false)
+            ->assertSee('id="notifBtn"', false);
     }
 }

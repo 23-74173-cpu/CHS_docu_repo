@@ -1,9 +1,21 @@
-@props(['title', 'subtitle' => null, 'crumbs' => []])
+@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false])
 {{--
   Consistent page heading for every admin/member page.
   $crumbs: [['label' => 'Committees', 'url' => '…'], …] — shown only when depth > 1.
   Optional "actions" slot for header buttons.
+  plain=true renders without the card wrapper (used on wide listing pages).
 --}}
+@if($plain)
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ $title }}</h1>
+    @if($subtitle)<p class="muted page-subtitle">{{ $subtitle }}</p>@endif
+  </div>
+  @isset($actions)
+    <div class="page-head-actions actions" style="margin-top:0">{{ $actions }}</div>
+  @endisset
+</div>
+@else
 <div class="card page-head-card">
 <div class="page-head">
   <div>
@@ -27,3 +39,4 @@
   @endisset
 </div>
 </div>
+@endif

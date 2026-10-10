@@ -31,10 +31,12 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
 a{color:inherit}
 :focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
 .wrap{max-width:72rem;margin:0 auto;padding:1.5rem}
+.wrap-wide{max-width:80rem}
 @media(min-width:640px){.wrap{padding:2.5rem}}
 h1{font-family:var(--font-display);font-weight:500;font-size:1.9rem;line-height:1.15;letter-spacing:-.01em}
 h2{font-family:var(--font-display);font-weight:500;font-size:1.4rem;line-height:1.2;margin:2rem 0 1rem}
 .muted{color:var(--ink-soft);font-size:.875rem}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem;margin-top:1.25rem}
 label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.375rem}
@@ -156,6 +158,24 @@ a.stat-tile:hover{border-color:var(--pine)}
 .toolbar{display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;margin-top:1rem}
 .toolbar .field{margin-bottom:0;min-width:12rem;flex:1}
 .toolbar .field-fixed{flex:none}
+.toolbar input[type=search],.toolbar select,.toolbar .btn{min-height:2.9rem}
+.search-wrap{position:relative}
+.search-wrap .icon{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none}
+.search-wrap input{padding-left:2.4rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
+.chip{display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;border:1px solid var(--line);background:var(--card);border-radius:62.5rem;padding:.3rem .4rem .3rem .8rem;color:var(--ink-soft)}
+.chip a{color:var(--pine);text-decoration:none;display:inline-flex;border-radius:50%;padding:.15rem}
+.chip a:hover{color:var(--danger)}
+.chip a .icon{width:.9rem;height:.9rem}
+.list-count{font-size:.85rem;color:var(--ink-soft);margin:1rem 0 0}
+.table-scroll{overflow-x:auto}
+.table-scroll table{min-width:56rem}
+.docs-table tbody tr{transition:background .12s ease}
+.docs-table tbody tr:hover{background:var(--paper-2)}
+.sort-link{color:inherit;text-decoration:none;display:inline-flex;gap:.3rem;align-items:center}
+.sort-link:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.row-actions{display:flex;gap:.4rem;align-items:center}
+.btn-small{padding:.45rem .8rem;font-size:.8rem}
 .section-card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem;margin-top:1.25rem}
 .section-card h2{margin-top:0}
 .section-sub{color:var(--ink-soft);font-size:.875rem;margin-top:.25rem;margin-bottom:1rem}
