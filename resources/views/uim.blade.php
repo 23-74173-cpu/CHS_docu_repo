@@ -301,7 +301,7 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 <main id="top">
   <!-- Hero -->
   <section class="hero" id="hero" aria-label="Welcome to the College of Health Sciences Student Council – Unified Internal Mechanism">
-    <div class="hero-bg" aria-hidden="true"><img id="heroImg" src="/assets/hero/hero-council.webp" alt="" fetchpriority="high" onerror="this.remove()" /></div>
+      <div class="hero-bg" aria-hidden="true"><img id="heroImg" src="/assets/hero/hero-council.webp" alt="" fetchpriority="high" decoding="async" onerror="this.remove()" /></div>
     <div class="hero-shade" aria-hidden="true"></div>
     <p class="eyebrow" id="welcomeLine"></p>
     <h1 id="heroTitle" aria-label="Welcome to the College of Health Sciences Student Council – Unified Internal Mechanism"></h1>
@@ -405,7 +405,7 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 </div>
 
 <!-- Menu -->
-<div class="menu" id="menu" aria-label="Site menu" aria-hidden="true">
+ <div class="menu" id="menu" aria-label="Site menu" aria-hidden="true" inert>
   <nav style="display:grid" id="menuLinks">
     <a class="big font-display" href="#committees">Committees</a>
     <a class="big font-display" href="#leadership">Leadership</a>
@@ -798,8 +798,8 @@ function openContact(to) {
   document.getElementById("cTo").value = to || "CHS Student Council";
   closeMenu(); openOverlay(contactModal);
 }
-function openMenu() { menu.classList.add("open"); menu.setAttribute("aria-hidden", "false"); burger.setAttribute("aria-expanded", "true"); lockScroll(true); }
-function closeMenu() { if (!menu.classList.contains("open")) return; menu.classList.remove("open"); menu.setAttribute("aria-hidden", "true"); burger.setAttribute("aria-expanded", "false"); if (!contactModal.classList.contains("open") && !requestModal.classList.contains("open")) lockScroll(false); }
+function openMenu() { menu.classList.add("open"); menu.inert=false; menu.setAttribute("aria-hidden", "false"); burger.setAttribute("aria-expanded", "true"); lockScroll(true); }
+function closeMenu() { if (!menu.classList.contains("open")) return; menu.classList.remove("open"); menu.inert=true; menu.setAttribute("aria-hidden", "true"); burger.setAttribute("aria-expanded", "false"); if (!contactModal.classList.contains("open") && !requestModal.classList.contains("open")) lockScroll(false); }
 document.addEventListener("click", e => {
   if (e.target.closest("[data-open-contact]")) { openContact(); return; }
   const dc = e.target.closest("[data-contact]");

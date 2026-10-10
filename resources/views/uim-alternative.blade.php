@@ -144,7 +144,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
 .hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
 /* Sections */
-.section{padding-block:3.5rem}
+.section{padding-block:3.5rem;content-visibility:auto;contain-intrinsic-size:1px 800px}
 @media(min-width:900px){.section{padding-block:4.5rem}}
 .section + .section{border-top:1px solid var(--line)}
 .section-head{display:grid;gap:1rem;margin-bottom:2rem}
@@ -327,7 +327,7 @@ address a{overflow-wrap:anywhere}
       <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
     </div>
   </div>
-  <div class="mobile-menu" id="mobileMenu">
+      <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
     <div class="wrap">
       <a class="menu-link" href="#top">Home</a>
       <a class="menu-link" href="#committees">Committees</a>
@@ -369,7 +369,7 @@ address a{overflow-wrap:anywhere}
     </div>
     <figure class="hero-figure">
       <div class="hero-photo">
-        <img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" fetchpriority="high" onerror="this.remove()" />
+        <img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" fetchpriority="high" decoding="async" onerror="this.remove()" />
         <div class="hero-fallback" id="heroFallback" hidden>
           <span class="mono" aria-hidden="true">UIM</span>
           <p>Official council photography goes here. This panel holds the layout until an image is provided.</p>
@@ -786,13 +786,15 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
 /* Menu + overlays */
 const burger = document.getElementById("burger");
 const mobileMenu = document.getElementById("mobileMenu");
-function closeMenu(){ mobileMenu.classList.remove("open"); burger.setAttribute("aria-expanded","false"); burger.setAttribute("aria-label","Open menu"); document.documentElement.style.overflow=""; }
+function closeMenu(){ mobileMenu.classList.remove("open"); mobileMenu.setAttribute("aria-hidden","true"); mobileMenu.inert=true; burger.setAttribute("aria-expanded","false"); burger.setAttribute("aria-label","Open menu"); document.documentElement.style.overflow=""; }
 burger.addEventListener("click", function(){
   const open = mobileMenu.classList.toggle("open");
+  mobileMenu.setAttribute("aria-hidden", open ? "false" : "true"); mobileMenu.inert=!open;
   burger.setAttribute("aria-expanded", open ? "true" : "false");
   burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 });
 mobileMenu.addEventListener("click", function(e){ if(e.target.closest("a")) closeMenu(); });
+mobileMenu.inert = true;
 
 const contactModal = document.getElementById("contactModal");
 const requestModal = document.getElementById("requestModal");
