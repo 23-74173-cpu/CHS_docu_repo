@@ -115,6 +115,35 @@ a.profile-chip:hover{border-color:var(--pine)}
 .notif-wrap{position:relative}
 .notif-panel{position:absolute;right:0;top:calc(100% + .5rem);width:20rem;max-width:80vw;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 32px rgba(23,33,29,.14);padding:1rem;z-index:60}
 .notif-panel[hidden]{display:none}
+.notif-dot{position:absolute;top:-.3rem;right:-.3rem;min-width:1.2rem;height:1.2rem;border-radius:62.5rem;background:var(--danger);color:#fff;font-size:.68rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 .25rem}
+.notif-list{list-style:none;display:grid;margin-top:.6rem;border-top:1px solid var(--line-soft)}
+.notif-list li{border-bottom:1px solid var(--line-soft)}
+.notif-list a{display:block;padding:.55rem 0;text-decoration:none;font-size:.85rem}
+.notif-list a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.notif-list .muted{display:block;font-size:.75rem;margin-top:.1rem}
+.profile-menu{display:grid;gap:.25rem;min-width:12rem}
+.menu-item{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.55rem .6rem;border-radius:3px;font-size:.9rem;text-decoration:none;color:var(--ink);background:none;border:0;cursor:pointer;font-family:inherit}
+.menu-item:hover{background:var(--paper-2);color:var(--pine)}
+/* Dashboard greeting, stat tiles, notice banner */
+.dash-greet{font-family:var(--font-display);font-weight:500;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.1;letter-spacing:-.01em;margin:0}
+.dash-sub{margin-top:.3rem}
+.stat-grid{display:grid;gap:1rem;grid-template-columns:1fr;margin-top:1.25rem}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(3,1fr)}}
+.stat-tile{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.1rem 1.25rem;text-decoration:none;color:var(--ink)}
+a.stat-tile:hover{border-color:var(--pine)}
+.stat-tile strong{display:block;font-family:var(--font-display);font-size:2rem;line-height:1;font-weight:500}
+.stat-tile span{font-size:.85rem;color:var(--ink-soft)}
+.notice-banner{display:flex;gap:.8rem;align-items:flex-start;background:#EAF2E9;border:1px solid var(--pine);border-radius:4px;padding:1rem 1.25rem;margin-top:1.25rem;color:var(--pine-hover)}
+.notice-banner .icon{width:1.4rem;height:1.4rem;margin-top:.15rem}
+.notice-banner p{font-size:.9rem;margin-top:.25rem}
+.quick-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.doc-list{list-style:none;display:grid;margin-top:.5rem}
+.doc-list li{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.6rem 0;border-top:1px solid var(--line-soft);font-size:.9rem}
+.doc-list .muted{font-size:.8rem;white-space:nowrap}
+.roster-list{list-style:none;display:grid;margin-top:.5rem}
+.roster-list li{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--line-soft)}
+.roster-list .who strong{display:block;font-size:.92rem;font-weight:500}
+.roster-list .who span{font-size:.8rem;color:var(--ink-soft)}
 .sidebar-foot .who{min-width:0}
 .sidebar-foot .who strong{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-foot .who span{font-size:.72rem;color:var(--ink-soft);text-transform:capitalize}
