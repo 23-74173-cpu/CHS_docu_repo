@@ -1,0 +1,186 @@
+// Shared boot helper for the Playwright browser checks.
+//
+// Boots a scratch app for one script run: temporary sqlite database,
+// seeded users, and `artisan serve` on a loopback port. Nothing touches the
+// developer's database or `.env`. Callers get { base, stop, artisan } and
+// must call stop() (or rely on the exit fallback) when done.
+//
+//   import { bootApp, importPlaywright, checkCollector } from './lib/app-server.mjs';
+//   const { ok, finishFailures } = checkCollector();
+//   const { base, stop, artisan } = await bootApp({ seeds: [...] });
+//   ...
+//   await stop();
+
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+export function artisan(args, env, capture = false) {
+  const res = spawnSync('php', ['artisan', ...args], {
+    cwd: REPO,
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+  });
+  if (res.status !== 0) {
+    throw new Error(`php artisan ${args.join(' ')} failed:\n${res.stderr || res.stdout}`);
+  }
+  return capture ? res.stdout : '';
+}
+
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    import('node:net').then(({ default: net }) => {
+      const srv = net.createServer();
+      srv.on('error', reject);
+      srv.listen(0, '127.0.0.1', () => {
+        const port = srv.address().port;
+        srv.close(() => resolve(port));
+      });
+    });
+  });
+}
+
+export async function waitForServer(base, timeoutMs = 30000) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      const res = await fetch(`${base}/member/login`);
+      if (res.ok) return;
+    } catch {
+      // not up yet
+    }
+    if (Date.now() - start > timeoutMs) throw new Error(`server did not start at ${base}`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+export async function importPlaywright() {
+  try {
+    const { chromium } = await import('playwright');
+    return chromium;
+  } catch {
+    console.error(
+      'The `playwright` package is not resolvable. Install it first:\n' +
+        '  npm i --no-save playwright && npx playwright install chromium',
+    );
+    process.exit(2);
+  }
+}
+
+export function checkCollector() {
+  const failures = [];
+  const ok = (cond, msg) => {
+    if (!cond) {
+      failures.push(msg);
+      console.error(`FAIL: ${msg}`);
+    } else {
+      console.log(`ok: ${msg}`);
+    }
+  };
+  const finish = (label) => {
+    if (failures.length) {
+      console.error(`\n${failures.length} FAILURE(S) in ${label}`);
+      process.exit(1);
+    }
+    console.log(`\nALL ${label} CHECKS PASSED`);
+  };
+  return { ok, failures, finish };
+}
+
+const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
+
+// seeds: [{ name, email, password, role, committee? }]
+export async function bootApp({ seeds = [] } = {}) {
+  const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
+  const dbFile = path.join(scratch, 'check.sqlite');
+  let server = null;
+
+  const killServer = () =>
+    new Promise((resolve) => {
+      if (!server) return resolve();
+      server.once('exit', resolve);
+      try {
+        server.kill('SIGTERM');
+      } catch {
+        resolve();
+      }
+      setTimeout(() => {
+        try {
+          server.kill('SIGKILL');
+        } catch {
+          /* already gone */
+        }
+        resolve();
+      }, 15000);
+    });
+  const scrub = () => {
+    try {
+      rmSync(scratch, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+  };
+  process.on('exit', () => {
+    try {
+      server?.kill('SIGTERM');
+    } catch {
+      /* ignore */
+    }
+    scrub();
+  });
+
+  const appKey = artisan(['key:generate', '--show'], {}, true).trim();
+  const serveEnv = {
+    APP_ENV: 'testing',
+    APP_DEBUG: 'false',
+    APP_KEY: appKey,
+    APP_URL: 'placeholder', // replaced once the port is known
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: dbFile,
+    DB_URL: '',
+    // Cookie sessions keep auth state client-side (plain `serve` runs one
+    // request per PHP execution, so in-memory array sessions cannot survive
+    // across requests). The array cache only costs recomputation on misses.
+    // No storage directories or extra services are needed either way.
+    SESSION_DRIVER: 'cookie',
+    CACHE_STORE: 'array',
+    QUEUE_CONNECTION: 'sync',
+  };
+
+  artisan(['migrate', '--force'], serveEnv);
+  for (const s of seeds) {
+    artisan(
+      [
+        'tinker',
+        '--execute',
+        `$u=new App\\Models\\User;$u->name='${phpSingleQuote(s.name)}';$u->email='${phpSingleQuote(s.email)}';$u->password='${phpSingleQuote(s.password)}';$u->role='${phpSingleQuote(s.role)}';$u->committee_key=${s.committee ? `'${phpSingleQuote(s.committee)}'` : 'null'};$u->save();echo "seeded:".$u->id;`,
+      ],
+      serveEnv,
+      true,
+    );
+  }
+
+  const port = await freePort();
+  serveEnv.APP_URL = `http://127.0.0.1:${port}`;
+  // --no-reload matters: without it, `serve` strips every env var except a
+  // small whitelist before spawning the server whenever a .env file exists,
+  // silently dropping DB_*/SESSION_*/APP_KEY overrides (and watching files).
+  server = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`, '--no-reload'], {
+    cwd: REPO,
+    env: { ...process.env, ...serveEnv },
+    stdio: 'ignore',
+  });
+  const base = `http://127.0.0.1:${port}`;
+  await waitForServer(base);
+
+  const stop = async () => {
+    await killServer();
+    scrub();
+  };
+  const runArtisan = (args) => artisan(args, serveEnv);
+  return { base, stop, artisan: runArtisan };
+}

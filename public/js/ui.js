@@ -266,11 +266,24 @@
   /* ---- page modules, loaded only where needed --------------------------- */
   // Module URL base keeps dynamic imports working no matter which route
   // serves the page (ui.js itself loads as type="module", deferred).
+  // NOTE: document.currentScript is unreliable here (null for deferred
+  // module evaluation in some engines, and a path-only fallback would make
+  // `new URL()` throw) — import.meta.url is the authoritative base.
   var moduleBase = null;
   try {
-    moduleBase = new URL('./pages/', document.currentScript && document.currentScript.src ? document.currentScript.src : '/js/ui.js');
+    if (typeof import.meta !== 'undefined' && import.meta.url) {
+      moduleBase = new URL('./pages/', import.meta.url);
+    }
   } catch (err) {
     moduleBase = null;
+  }
+  if (!moduleBase) {
+    try {
+      var sc = document.currentScript;
+      if (sc && sc.src) moduleBase = new URL('./pages/', sc.src);
+    } catch (err2) {
+      moduleBase = null;
+    }
   }
   function loadModule(name) {
     if (!moduleBase) return;
