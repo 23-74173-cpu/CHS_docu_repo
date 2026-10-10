@@ -1,0 +1,141 @@
+/*
+ * Collapsible sidebar shell (desktop rail + mobile drawer).
+ * ---------------------------------------------------------------------------
+ * - Desktop (>=1024px): the hamburger toggles an icon-only rail. The choice
+ *   persists in localStorage under "sidebar-collapsed" (see the pre-paint
+ *   snippet in layouts/base.blade.php that applies it before first paint).
+ * - Mobile (<1024px): the sidebar is an off-canvas drawer. It closes on
+ *   backdrop click, Esc, and nav-link click; focus is trapped while open
+ *   and restored to the hamburger on close; body scroll is locked.
+ * - The collapsed-rail preference never affects the drawer: rail styles
+ *   only exist inside the desktop media query, so the drawer always shows
+ *   full labels.
+ * - Log out keeps working in every state: it is a plain form submit, so
+ *   the shared confirm modal (uim-confirm.js) intercepts it as usual.
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'sidebar-collapsed';
+  var btn = document.getElementById('sidebarToggle');
+  var sidebar = document.getElementById('appSidebar');
+  var backdrop = document.getElementById('sidebarBackdrop');
+  if (!btn || !sidebar) return;
+
+  var desktop = window.matchMedia('(min-width: 1024px)');
+
+  function read() {
+    try {
+      return localStorage.getItem(KEY) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function write(collapsed) {
+    try {
+      localStorage.setItem(KEY, collapsed ? '1' : '0');
+    } catch (err) { /* private mode etc: preference just won't persist */ }
+  }
+
+  function isDrawerOpen() {
+    return document.documentElement.classList.contains('sidebar-open');
+  }
+
+  function syncButton() {
+    if (!desktop.matches) {
+      btn.setAttribute('aria-expanded', isDrawerOpen() ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDrawerOpen() ? 'Close navigation' : 'Open navigation');
+      return;
+    }
+    var collapsed = document.documentElement.classList.contains('sidebar-collapsed');
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+  }
+
+  function focusables() {
+    return Array.prototype.slice.call(
+      sidebar.querySelectorAll('a[href], button:not([disabled])')
+    ).filter(function (el) {
+      return el.offsetParent !== null;
+    });
+  }
+
+  function onKey(e) {
+    if (!isDrawerOpen() || desktop.matches) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDrawer(true);
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    var list = focusables();
+    if (!list.length) {
+      e.preventDefault();
+      return;
+    }
+    var first = list[0];
+    var last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function openDrawer() {
+    document.documentElement.classList.add('sidebar-open');
+    if (backdrop) backdrop.hidden = false;
+    document.body.classList.add('drawer-locked');
+    syncButton();
+    var first = focusables()[0];
+    if (first) first.focus();
+    document.addEventListener('keydown', onKey);
+  }
+
+  function closeDrawer(refocus) {
+    document.documentElement.classList.remove('sidebar-open');
+    if (backdrop) backdrop.hidden = true;
+    document.body.classList.remove('drawer-locked');
+    document.removeEventListener('keydown', onKey);
+    syncButton();
+    if (refocus) btn.focus();
+  }
+
+  btn.addEventListener('click', function () {
+    if (desktop.matches) {
+      var collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+      write(collapsed);
+      syncButton();
+    } else if (isDrawerOpen()) {
+      closeDrawer(false);
+    } else {
+      openDrawer();
+    }
+  });
+
+  if (backdrop) {
+    backdrop.addEventListener('click', function () {
+      closeDrawer(false);
+    });
+  }
+
+  // A nav choice dismisses the drawer.
+  sidebar.addEventListener('click', function (e) {
+    if (!desktop.matches && isDrawerOpen() && e.target.closest('a[href]')) {
+      closeDrawer(false);
+    }
+  });
+
+  // Keep ARIA in sync if the viewport crosses the breakpoint.
+  if (typeof desktop.addEventListener === 'function') {
+    desktop.addEventListener('change', function () {
+      if (isDrawerOpen() && desktop.matches) closeDrawer(false);
+      else syncButton();
+    });
+  }
+
+  syncButton();
+})();

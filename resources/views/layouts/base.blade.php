@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+<script>try{if(localStorage.getItem('sidebar-collapsed')==='1'){document.documentElement.classList.add('sidebar-collapsed')}}catch(e){}</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@yield('title', 'Portal') — CHS SC · UIM</title>
@@ -106,7 +107,8 @@ body.uim-locked{overflow:hidden}
 .sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
 @media(max-width:1023px){.sidebar-foot{display:none}.sidebar-bottom{display:contents}}
 /* Account top bar (bell + profile chip) */
-.topbar-main{display:flex;align-items:center;justify-content:flex-end;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.6rem 1.25rem;position:sticky;top:0;z-index:50}
+.topbar-main{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.6rem 1.25rem;position:sticky;top:0;z-index:50}
+.topbar-left,.topbar-right{display:flex;align-items:center;gap:.75rem;min-width:0}
 @media(min-width:640px){.topbar-main{padding:.6rem 2.5rem}}
 .icon-btn{width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);background:var(--card)}
 .icon-btn:hover{border-color:var(--pine);color:var(--pine)}
@@ -185,7 +187,29 @@ tr:first-child td{border-top:0}
 .sidebar a{padding:.55rem .75rem;border-radius:3px;text-decoration:none;font-size:.9rem;color:var(--ink-soft)}
 .sidebar a:hover{color:var(--pine)}
 .sidebar a.active{background:var(--pine);color:var(--paper)}
-.main{flex:1;min-width:0}
+.main{flex:1;min-width:0;overflow-x:clip}
+/* Collapsible sidebar: icon-only rail on desktop, drawer on mobile (see public/js/sidebar.js) */
+.sidebar .brand-mark{display:none}
+@media(min-width:1024px){
+.sidebar{transition:width .2s ease}
+html.sidebar-collapsed .sidebar{width:4.5rem;padding:1.5rem .6rem}
+html.sidebar-collapsed .sidebar .side-label{display:none}
+html.sidebar-collapsed .sidebar .brand-full{display:none}
+html.sidebar-collapsed .sidebar .brand{display:flex;justify-content:center;padding:0}
+html.sidebar-collapsed .sidebar .brand-mark{display:inline-flex}
+html.sidebar-collapsed .sidebar .side-link{justify-content:center;padding:.55rem 0}
+html.sidebar-collapsed .sidebar-foot{display:none}
+}
+@media(max-width:1023px){
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:120;width:17rem;max-width:85vw;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:.25rem;overflow-y:auto;background:var(--paper-2);border-right:1px solid var(--line);border-bottom:0;padding:1.5rem 1rem;transform:translateX(-105%);transition:transform .2s ease}
+html.sidebar-open .sidebar{transform:none}
+.sidebar-backdrop{position:fixed;inset:0;z-index:110;background:rgba(18,31,26,.55)}
+.sidebar-backdrop[hidden]{display:none}
+.sidebar nav.side-links{flex-direction:column;align-items:stretch}
+.sidebar .sidebar-bottom{display:flex;flex-direction:column;gap:.5rem}
+.sidebar .sidebar-foot{display:flex}
+}
+body.drawer-locked{overflow:hidden}
 .member-row-form{display:grid;gap:.75rem;grid-template-columns:1fr;border-top:1px solid var(--line);padding:1rem 0}
 @media(min-width:768px){.member-row-form{grid-template-columns:2fr 2fr 1fr auto;align-items:end}}
 img{max-width:100%}
@@ -222,5 +246,6 @@ img{max-width:100%}
 {{-- Mounted once here so admin, member, and auth views share one dialog. --}}
 <x-confirm-modal />
 <script src="{{ asset('js/uim-confirm.js') }}" defer></script>
+<script src="{{ asset('js/sidebar.js') }}" defer></script>
 </body>
 </html>
