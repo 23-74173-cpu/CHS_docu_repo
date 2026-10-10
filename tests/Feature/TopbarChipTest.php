@@ -23,17 +23,17 @@ class TopbarChipTest extends TestCase
         return $user;
     }
 
-    public function test_admin_chip_has_button_chevron_live_site_and_sign_out(): void
+    public function test_admin_chip_has_button_live_site_and_sign_out(): void
     {
         $this->actingAs($this->makeUser('Ari Admin', 'ari@g.batstate-u.edu.ph', User::ROLE_ADMIN));
 
         $response = $this->get('/admin/members')->assertOk();
 
-        // Real button with menu semantics and chevron affordance.
+        // Real button with menu semantics and no chevron affordance.
         $response->assertSee('<button type="button" class="profile-chip"', false)
             ->assertSee('aria-haspopup="menu"', false)
             ->assertSee('aria-controls="profileMenu"', false)
-            ->assertSee('class="chev"', false)
+            ->assertDontSee('class="chev"', false)
             ->assertSee('id="profileMenu"', false);
         // Admin menu: published-site link + POST sign out, no member Profile link.
         $response->assertSee('View published site', false)
@@ -61,7 +61,7 @@ class TopbarChipTest extends TestCase
 
         $response->assertSee('<button type="button" class="profile-chip"', false)
             ->assertSee('aria-haspopup="menu"', false)
-            ->assertSee('class="chev"', false)
+            ->assertDontSee('class="chev"', false)
             ->assertSee('Profile</a>', false)
             ->assertSee('Sign out', false)
             ->assertSee('<form method="POST" action="'.route('member.logout').'"', false)

@@ -40,7 +40,7 @@
         data-confirm-action="Log out"
         data-confirm-variant="default">
         @csrf
-        <button class="btn btn-quiet side-link" type="submit" title="Log out" aria-label="Log out" style="width:100%;justify-content:center"><x-icon name="logout" /><span class="side-label">Log out</span></button>
+        <button class="btn btn-quiet side-link" type="submit" title="Log out" aria-label="Log out"><x-icon name="logout" /><span class="side-label">Log out</span></button>
       </form>
     </div>
   </aside>
