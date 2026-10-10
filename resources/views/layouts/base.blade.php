@@ -244,6 +244,8 @@ html.sidebar-open .sidebar{transform:none}
 .sidebar .sidebar-bottom{display:flex;flex-direction:column;gap:.5rem}
 .sidebar .sidebar-foot{display:flex}
 }
+.sidebar-bottom form .btn{border-color:transparent}
+.sidebar-bottom form .btn:hover{border-color:transparent}
 body.drawer-locked{overflow:hidden}
 .member-row-form{display:grid;gap:.75rem;grid-template-columns:1fr;border-top:1px solid var(--line);padding:1rem 0}
 @media(min-width:768px){.member-row-form{grid-template-columns:2fr 2fr 1fr auto;align-items:end}}
