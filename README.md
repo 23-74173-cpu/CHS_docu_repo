@@ -41,18 +41,31 @@ post_max_size = 30M
 (`post_max_size` must exceed `upload_max_filesize`.) Files that exceed the
 PHP limits are rejected with a friendly message instead of a blank error.
 
-### Google OAuth client setup (manual, one time)
+### Google sign-in (local setup)
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) → create
-   (or pick) a project → **APIs & Services → Credentials**.
-2. **Create Credentials → OAuth client ID → Web application**.
-3. Under **Authorized redirect URIs** add exactly:
-   `https://YOUR-DOMAIN/auth/google/callback`
-   (local dev: `http://localhost:8000/auth/google/callback`).
-4. Copy the client ID + secret into `.env` as above and set the domain list.
-5. First-time Google users become unassigned `member` accounts; an admin must
-   assign a committee before they can see any documents. Google sign-up can
-   never create admins. Linking is by verified email — no duplicates.
+1. In [Google Cloud Console](https://console.cloud.google.com/): create (or pick)
+   a project → **APIs & Services → Credentials** → **Create Credentials →
+   OAuth client ID → Web application**.
+2. Run `php artisan google:check` and copy the printed redirect URI into
+   **Authorized redirect URIs** (character-for-character). Leave
+   **Authorized JavaScript origins** empty.
+3. Copy the client ID + secret into `.env` (`GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`), then run `php artisan config:clear`.
+4. While the OAuth app is in **Testing** mode, add your account under
+   **Audience → Test users**, or Google will block the sign-in.
+5. Gotcha: `localhost` and `127.0.0.1` are different URIs. Your browser
+   address, `APP_URL`, and the console entry must all use the same host
+   and port (e.g. serve with `php artisan serve --host=localhost --port=8000`
+   and open `http://localhost:8000/login`).
+6. For local testing with a personal account you may temporarily set
+   `GOOGLE_ALLOWED_DOMAINS=g.batstate-u.edu.ph,gmail.com` in `.env` only —
+   never commit that. Production: add the production redirect URI in the
+   console, update `.env` there, and publish the OAuth app (then Test-user
+   limits go away).
+
+First-time Google users become unassigned `member` accounts; an admin must
+assign a committee before they can see any documents. Google sign-up can
+never create admins, and linking happens by verified email — no duplicates.
 
 ### Tests
 
