@@ -18,7 +18,9 @@
 <meta name="description" content="Unified Internal Mechanism: the CHS Student Council internal platform for committee coordination, information access, and requests (BatStateU Nasugbu)." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+{{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */

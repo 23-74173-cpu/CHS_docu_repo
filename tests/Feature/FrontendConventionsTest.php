@@ -73,6 +73,29 @@ class FrontendConventionsTest extends TestCase
         $this->assertSame([], $offenders, 'Only one priority (LCP) image per page.');
     }
 
+    public function test_font_stylesheet_never_blocks_first_paint(): void
+    {
+        // The Google Fonts CSS must load async (media swap) with a noscript
+        // fallback — never as a render-blocking stylesheet.
+        foreach (['layouts/base.blade.php', 'uim-alternative.blade.php', 'uim.blade.php'] as $rel) {
+            $orig = file_get_contents(resource_path('views'.DIRECTORY_SEPARATOR.$rel));
+            // The noscript fallback is render-blocking by design (no JS to
+            // swap with); only the primary tag must be async.
+            $src = preg_replace('/<noscript>.*?<\/noscript>/si', '', $orig);
+            preg_match_all('/<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/', $src, $m);
+            $this->assertNotEmpty($m[0], "{$rel} must load the font CSS.");
+            foreach ($m[0] as $tag) {
+                $this->assertStringContainsString('media="print"', $tag, "{$rel}: font CSS must be async.");
+                $this->assertStringContainsString('onload=', $tag, "{$rel}: font CSS must swap in on load.");
+            }
+            $this->assertStringContainsString(
+                '<noscript><link href="https://fonts.googleapis.com/css2',
+                $orig,
+                "{$rel} must keep a noscript font fallback."
+            );
+        }
+    }
+
     public function test_heavy_panels_use_lazy_sections(): void
     {
         $required = [
