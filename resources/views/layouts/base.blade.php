@@ -28,6 +28,11 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
+/* Stable gutter: the vertical scrollbar space is always reserved, so the
+   layout viewport width never depends on content height. Without this, a
+   page near the 1024px sidebar breakpoint could flip between drawer and
+   rail/expanded as fonts/images load (and scrollbars appear/disappear). */
+html{scrollbar-gutter:stable}
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
@@ -120,14 +125,13 @@ body.uim-locked{overflow:hidden}
 .toast-x .icon{width:1rem;height:1rem}
 .badge{display:inline-block;font-size:.75rem;font-weight:600;border-radius:62.5rem;padding:.2rem .7rem;border:1px solid var(--pine);color:var(--pine);background:var(--card)}
 .badge-muted{border-color:var(--line);color:var(--ink-soft)}
-.sidebar nav.side-links{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
+.sidebar nav.side-links{display:flex;gap:.25rem;flex-direction:column;align-items:stretch}
 .nav-section-label{color:var(--ink-soft);font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:.8rem .75rem .3rem}
 .nav-section-label:first-child{padding-top:.3rem}
-@media(min-width:1024px){.sidebar nav.side-links{flex-direction:column;align-items:stretch}}
 .sidebar a.side-link{display:inline-flex;align-items:center;gap:.6rem}
 .sidebar-foot{padding:.75rem .5rem 0;border-top:1px solid var(--line);display:flex;gap:.6rem;align-items:center}
 .sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
-@media(max-width:1023px){.sidebar-foot{display:none}.sidebar-bottom{display:contents}}
+@media(max-width:1023px){.sidebar-foot{display:none}}
 /* Account top bar (bell + profile chip) */
 .topbar-main{display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.5rem 1rem .5rem .5rem;position:sticky;top:0;z-index:50}
 .topbar-left,.topbar-right{display:flex;align-items:center;gap:.75rem;min-width:0}
@@ -273,11 +277,15 @@ tr:first-child td{border-top:0}
 .topbar nav a{opacity:.8;text-decoration:none}
 .topbar nav a:hover,.topbar nav a.active{opacity:1;color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .layout{display:flex;min-height:100svh;flex-direction:column}
-@media(min-width:1024px){.layout{flex-direction:row}}
-.sidebar{background:var(--paper-2);border-bottom:1px solid var(--line);padding:1.25rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-@media(min-width:1024px){.sidebar{flex-direction:column;align-items:stretch;width:var(--sidebar-width);flex:none;border-bottom:0;border-right:1px solid var(--line);padding:1.5rem 1rem;gap:.25rem}}
+/* Sidebar shell: mobile-first drawer default. The min-width:1024px block
+   below is the ONLY width breakpoint for the sidebar (the same token JS
+   reads via matchMedia): narrower viewports get the off-canvas drawer,
+   wider ones the static rail/expanded sidebar. */
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:120;width:17rem;max-width:85vw;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:.25rem;overflow-y:auto;overflow-x:hidden;background:var(--paper-2);border-right:1px solid var(--line);padding:1.5rem 1rem;transform:translateX(-105%);transition:transform .2s ease}
+html.sidebar-open .sidebar{transform:none}
+.sidebar-backdrop{position:fixed;inset:0;z-index:110;background:rgba(18,31,26,.55)}
+.sidebar-backdrop[hidden]{display:none}
 .sidebar .brand{font-weight:600;margin-bottom:.5rem;padding:0 .5rem}
-@media(min-width:1024px){.sidebar .brand{margin-bottom:1.25rem}}
 .sidebar a{padding:.55rem .75rem;border-radius:3px;text-decoration:none;font-size:.9rem;color:var(--ink-soft)}
 .sidebar a:hover{color:var(--pine)}
 .sidebar a.active{background:var(--pine);color:var(--paper)}
@@ -290,7 +298,9 @@ tr:first-child td{border-top:0}
 .rail-tip{position:fixed;z-index:200;background:var(--ink);color:var(--paper);font-size:.75rem;font-weight:500;line-height:1.4;padding:.35rem .6rem;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-md)}
 .rail-tip[hidden]{display:none}
 @media(min-width:1024px){
-.sidebar{transition:width .2s ease}
+.layout{flex-direction:row}
+.sidebar{position:static;transform:none;width:var(--sidebar-width);flex:none;transition:width .2s ease}
+.sidebar .brand{margin-bottom:1.25rem}
 html.sidebar-collapsed .sidebar{width:var(--sidebar-collapsed-width);padding:1.25rem 0;gap:.375rem;overflow-x:hidden;overflow-y:auto;align-items:center}
 html.sidebar-collapsed .sidebar .side-label{display:none}
 html.sidebar-collapsed .sidebar .brand-full{display:none}
@@ -305,15 +315,6 @@ html.sidebar-collapsed .sidebar .sidebar-bottom{align-items:center;width:100%}
 html.sidebar-collapsed .sidebar .sidebar-bottom form{display:flex;justify-content:center}
 html.sidebar-collapsed .sidebar-bottom .side-link{width:48px;margin:0 auto}
 html.sidebar-collapsed .sidebar-foot{display:none}
-}
-@media(max-width:1023px){
-.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:120;width:17rem;max-width:85vw;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:.25rem;overflow-y:auto;background:var(--paper-2);border-right:1px solid var(--line);border-bottom:0;padding:1.5rem 1rem;transform:translateX(-105%);transition:transform .2s ease}
-html.sidebar-open .sidebar{transform:none}
-.sidebar-backdrop{position:fixed;inset:0;z-index:110;background:rgba(18,31,26,.55)}
-.sidebar-backdrop[hidden]{display:none}
-.sidebar nav.side-links{flex-direction:column;align-items:stretch}
-.sidebar .sidebar-bottom{display:flex;flex-direction:column;gap:.5rem}
-.sidebar .sidebar-foot{display:flex}
 }
 .topbar-left .icon-btn{border-color:transparent}
 .sidebar-bottom form .btn{border-color:transparent}
