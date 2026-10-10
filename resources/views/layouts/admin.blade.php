@@ -10,7 +10,7 @@
     ['label' => 'Committees', 'icon' => 'committees', 'url' => route('admin.committees'), 'active' => request()->routeIs('admin.committees*')],
     ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*')],
     ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*')],
-    ['label' => 'Preview draft', 'icon' => 'preview', 'url' => route('admin.preview'), 'active' => false, 'blank' => true],
+    ['label' => 'Preview draft', 'icon' => 'preview', 'url' => route('admin.preview'), 'active' => request()->routeIs('admin.preview')],
     ['label' => 'View live site', 'icon' => 'live', 'url' => url('/'), 'active' => false, 'blank' => true],
   ]"
   :logout-action="route('admin.logout')"
