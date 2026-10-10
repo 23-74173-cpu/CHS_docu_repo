@@ -15,21 +15,24 @@
       <a href="{{ route('admin.preview') }}" class="side-link" target="_blank" rel="noopener"><x-icon name="preview" />Preview draft</a>
       <a href="/" class="side-link" target="_blank" rel="noopener"><x-icon name="live" />View live site</a>
     </nav>
-    <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:.5rem"
-      data-confirm
-      data-confirm-title="Log out?"
-      data-confirm-message="You will need to sign in again to continue."
-      data-confirm-action="Log out"
-      data-confirm-variant="default">
-      @csrf
-      <button class="btn btn-quiet side-link" type="submit" style="width:100%;justify-content:center"><x-icon name="logout" />Log out</button>
-    </form>
-    <div class="sidebar-foot">
-      <x-avatar :user="auth()->user()" size="sm" />
-      <div class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></div>
+    <div class="sidebar-bottom">
+      <form method="POST" action="{{ route('admin.logout') }}"
+        data-confirm
+        data-confirm-title="Log out?"
+        data-confirm-message="You will need to sign in again to continue."
+        data-confirm-action="Log out"
+        data-confirm-variant="default">
+        @csrf
+        <button class="btn btn-quiet side-link" type="submit" style="width:100%;justify-content:center"><x-icon name="logout" />Log out</button>
+      </form>
+      <div class="sidebar-foot">
+        <x-avatar :user="auth()->user()" size="sm" />
+        <div class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></div>
+      </div>
     </div>
   </aside>
   <div class="main">
+    <x-topbar />
     <div class="wrap">
       <x-toast />
       @yield('content')

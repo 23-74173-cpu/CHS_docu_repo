@@ -78,7 +78,8 @@ body.uim-locked{overflow:hidden}
 .avatar-md{width:2.75rem;height:2.75rem;font-size:.95rem}
 .avatar-lg{width:5rem;height:5rem;font-size:1.6rem}
 .avatar-fallback{display:inline-flex;align-items:center;justify-content:center;font-weight:600}
-.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0}
+.page-head-card{margin-top:0}
 .page-title{margin:0}
 .page-subtitle{margin-top:.3rem}
 .page-head-actions{flex:none}
@@ -97,8 +98,22 @@ body.uim-locked{overflow:hidden}
 .sidebar nav.side-links{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
 @media(min-width:1024px){.sidebar nav.side-links{flex-direction:column;align-items:stretch}}
 .sidebar a.side-link{display:inline-flex;align-items:center;gap:.6rem}
-.sidebar-foot{margin-top:auto;padding:.75rem .5rem 0;border-top:1px solid var(--line);display:flex;gap:.6rem;align-items:center}
-@media(max-width:1023px){.sidebar-foot{display:none}}
+.sidebar-foot{padding:.75rem .5rem 0;border-top:1px solid var(--line);display:flex;gap:.6rem;align-items:center}
+.sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
+@media(max-width:1023px){.sidebar-foot{display:none}.sidebar-bottom{display:contents}}
+/* Account top bar (bell + profile chip) */
+.topbar-main{display:flex;align-items:center;justify-content:flex-end;gap:.75rem;background:var(--card);border-bottom:1px solid var(--line);padding:.6rem 1.25rem;position:sticky;top:0;z-index:50}
+@media(min-width:640px){.topbar-main{padding:.6rem 2.5rem}}
+.icon-btn{width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);background:var(--card)}
+.icon-btn:hover{border-color:var(--pine);color:var(--pine)}
+.profile-chip{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;padding:.2rem .8rem .2rem .2rem;border:1px solid var(--line);border-radius:62.5rem;color:var(--ink)}
+a.profile-chip:hover{border-color:var(--pine)}
+.profile-chip .who{line-height:1.25}
+.profile-chip .who strong{display:block;font-size:.82rem}
+.profile-chip .who span{font-size:.72rem;color:var(--ink-soft);text-transform:capitalize}
+.notif-wrap{position:relative}
+.notif-panel{position:absolute;right:0;top:calc(100% + .5rem);width:20rem;max-width:80vw;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 32px rgba(23,33,29,.14);padding:1rem;z-index:60}
+.notif-panel[hidden]{display:none}
 .sidebar-foot .who{min-width:0}
 .sidebar-foot .who strong{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-foot .who span{font-size:.72rem;color:var(--ink-soft);text-transform:capitalize}

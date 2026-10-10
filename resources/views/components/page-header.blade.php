@@ -4,6 +4,7 @@
   $crumbs: [['label' => 'Committees', 'url' => '…'], …] — shown only when depth > 1.
   Optional "actions" slot for header buttons.
 --}}
+<div class="card page-head-card">
 <div class="page-head">
   <div>
     @if(count($crumbs) > 1)
@@ -24,4 +25,5 @@
   @isset($actions)
     <div class="page-head-actions actions" style="margin-top:0">{{ $actions }}</div>
   @endisset
+</div>
 </div>
