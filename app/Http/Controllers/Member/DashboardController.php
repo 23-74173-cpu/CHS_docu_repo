@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Document;
 use App\Services\UimContent;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -12,41 +13,69 @@ class DashboardController extends Controller
     public function index(): View
     {
         $user = request()->user();
+        $assigned = UimContent::isKnownCommitteeKey($user->committee_key);
 
         $committee = null;
         $fellows = [];
-        if ($user->committee_key) {
+        if ($assigned) {
             try {
                 $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
                 $committee = collect($committees)->firstWhere('id', $user->committee_key);
-                $fellows = $committee['members'] ?? [];
+                $fellows = collect($committee['members'] ?? [])->sortBy('rank')->values()->all();
             } catch (\Throwable) {
                 $committee = null;
             }
         }
 
-        $recentDocuments = [];
+        $recentDocuments = collect();
+        $sharedDocuments = collect();
+        $ownedCount = 0;
         $sharedCount = 0;
+        $myUploads = 0;
         try {
             $recentDocuments = Document::visibleTo($user)
                 ->where('committee_key', $user->committee_key)
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->get();
-            $sharedCount = Document::visibleTo($user)
-                ->where('committee_key', '!=', $user->committee_key)
-                ->whereHas('shares', fn ($s) => $s->where('committee_key', $user->committee_key))
+            $ownedCount = Document::visibleTo($user)
+                ->where('committee_key', $user->committee_key)
                 ->count();
+            $myUploads = Document::visibleTo($user)
+                ->where('uploaded_by', $user->id)
+                ->count();
+            $sharedQuery = Document::visibleTo($user)
+                ->where('committee_key', '!=', $user->committee_key)
+                ->whereHas('shares', fn ($s) => $s->where('committee_key', $user->committee_key));
+            $sharedCount = (clone $sharedQuery)->count();
+            $sharedDocuments = $sharedQuery->orderByDesc('created_at')->limit(5)->get();
         } catch (\Throwable) {
             // Documents tables may not be migrated yet; dashboard still renders.
         }
 
+        $hour = (int) now()->hour;
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+
+        try {
+            $council = UimContent::publishedOf(UimContent::KEY_COUNCIL);
+            $councilEmail = is_array($council) ? ($council['email'] ?? null) : null;
+        } catch (\Throwable) {
+            $councilEmail = null;
+        }
+
         return view('member.dashboard', [
             'member' => $user,
+            'assigned' => $assigned,
             'committee' => $committee,
             'fellows' => $fellows,
+            'greeting' => $greeting,
+            'firstName' => Str::before($user->name, ' ') ?: $user->name,
             'recentDocuments' => $recentDocuments,
+            'sharedDocuments' => $sharedDocuments,
+            'ownedCount' => $ownedCount,
             'sharedCount' => $sharedCount,
+            'myUploads' => $myUploads,
+            'councilEmail' => $councilEmail ?? 'conahssc.nasugbu@g.batstate-u.edu.ph',
         ]);
     }
 }

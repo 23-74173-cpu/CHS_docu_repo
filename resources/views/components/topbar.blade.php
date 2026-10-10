@@ -1,19 +1,51 @@
-@props(['profileUrl' => null])
+@props(['profileUrl' => null, 'dropdown' => false, 'logoutFormId' => null])
 {{--
-  Account top bar: notification bell (empty-state panel; no notification
-  backend exists yet, so it honestly reports "caught up") + profile chip.
+  Account top bar: notification bell + profile.
+  - Bell lists the latest documents shared with the member's committee
+    ($shareAlerts comes from a view composer; admins see a "caught up" panel).
+  - With dropdown=true the profile chip becomes a keyboard-accessible menu
+    (Profile, Log out). Log out submits the sidebar form so the shared
+    confirm modal still guards it.
 --}}
+@php($alerts = $shareAlerts ?? collect())
 <header class="topbar-main" aria-label="Account">
   <div class="notif-wrap">
-    <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications">
+    <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $alerts->count() ? ', '.$alerts->count().' new' : '' }}">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      @if($alerts->count())
+        <span class="notif-dot" aria-hidden="true">{{ $alerts->count() > 5 ? '5+' : $alerts->count() }}</span>
+      @endif
     </button>
     <div class="notif-panel" id="notifPanel" role="region" aria-label="Notifications" hidden>
       <strong style="font-size:.9rem">Notifications</strong>
-      <div class="empty" style="margin-top:.6rem">You're all caught up — no new notifications.</div>
+      @if($alerts->count())
+        <ul class="notif-list">
+          @foreach($alerts as $share)
+            <li>
+              <a href="{{ route('member.documents', ['tab' => 'shared']) }}">
+                <strong>{{ $share->document?->title ?? 'A document' }}</strong>
+                <span class="muted">shared with your committee · {{ $share->created_at->diffForHumans() }}</span>
+              </a>
+            </li>
+          @endforeach
+        </ul>
+      @else
+        <div class="empty" style="margin-top:.6rem">You're all caught up — no new notifications.</div>
+      @endif
     </div>
   </div>
-  @if($profileUrl)
+  @if($dropdown && $profileUrl)
+    <div class="notif-wrap">
+      <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
+        <x-avatar :user="auth()->user()" size="sm" />
+        <span class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></span>
+      </button>
+      <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
+        <a href="{{ $profileUrl }}" role="menuitem" class="menu-item"><x-icon name="profile" />Profile</a>
+        <button type="button" role="menuitem" class="menu-item" id="profileLogout"><x-icon name="logout" />Log out</button>
+      </div>
+    </div>
+  @elseif($profileUrl)
     <a class="profile-chip" href="{{ $profileUrl }}" aria-label="View your profile">
       <x-avatar :user="auth()->user()" size="sm" />
       <span class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></span>
@@ -28,21 +60,45 @@
 
 <script>
 (function () {
-  var btn = document.getElementById('notifBtn');
-  var panel = document.getElementById('notifPanel');
-  if (!btn || !panel) return;
-  function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-  btn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    var willOpen = panel.hidden;
-    if (willOpen) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
-    else { close(); }
+  function wire(btnId, panelId, onPick) {
+    var btn = document.getElementById(btnId);
+    var panel = document.getElementById(panelId);
+    if (!btn || !panel) return null;
+    function close(refocus) {
+      panel.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (refocus) btn.focus();
+    }
+    function items() {
+      return Array.prototype.slice.call(panel.querySelectorAll('a[href], button'));
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = panel.hidden;
+      close();
+      if (willOpen) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!panel.hidden && !e.target.closest('#' + panelId) && !e.target.closest('#' + btnId)) close();
+    });
+    panel.addEventListener('keydown', function (e) {
+      var list = items();
+      var i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { close(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); (list[i + 1] || list[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (list[i - 1] || list[list.length - 1]).focus(); }
+    });
+    if (onPick) panel.addEventListener('click', function (e) { if (e.target.closest('[data-pick]')) onPick(); });
+    return { close: close };
+  }
+  wire('notifBtn', 'notifPanel');
+  wire('profileBtn', 'profileMenu');
+  var out = document.getElementById('profileLogout');
+  @if($dropdown && $logoutFormId)
+  if (out) out.addEventListener('click', function () {
+    var form = document.getElementById(@json($logoutFormId));
+    if (form && typeof form.requestSubmit === 'function') form.requestSubmit();
   });
-  document.addEventListener('click', function (e) {
-    if (!panel.hidden && !e.target.closest('#notifPanel') && !e.target.closest('#notifBtn')) close();
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !panel.hidden) { close(); btn.focus(); }
-  });
+  @endif
 })();
 </script>
