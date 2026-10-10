@@ -10,6 +10,8 @@
     Log out submits the sidebar form so the shared confirm modal guards it.
 --}}
 @php($alerts = $shareAlerts ?? collect())
+@php($bellItems = $bellNotifications ?? collect())
+@php($bellCount = $bellUnreadCount ?? $bellItems->count())
 <header class="topbar-main" aria-label="Account">
   <div class="topbar-left">
     <button type="button" class="icon-btn" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse sidebar">
@@ -19,25 +21,33 @@
   <div class="topbar-right">
   @if($notifications)
   <div class="notif-wrap">
-    <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $alerts->count() ? ', '.$alerts->count().' new' : '' }}">
+    <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $bellCount ? ', '.$bellCount.' unread' : '' }}">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-      @if($alerts->count())
-        <span class="notif-dot" aria-hidden="true">{{ $alerts->count() > 5 ? '5+' : $alerts->count() }}</span>
+      @if($bellCount)
+        <span class="notif-dot" aria-hidden="true">{{ $bellCount > 5 ? '5+' : $bellCount }}</span>
       @endif
     </button>
     <div class="notif-panel" id="notifPanel" role="region" aria-label="Notifications" hidden>
       <strong style="font-size:.9rem">Notifications</strong>
-      @if($alerts->count())
+      @if($bellItems->count())
         <ul class="notif-list">
-          @foreach($alerts as $share)
+          @foreach($bellItems as $item)
             <li>
-              <a href="{{ route('member.documents', ['tab' => 'shared']) }}">
-                <strong>{{ $share->document?->title ?? 'A document' }}</strong>
-                <span class="muted">shared with your committee · {{ $share->created_at->diffForHumans() }}</span>
+              <a href="{{ $item->data['url'] ?? '#' }}">
+                <strong>{{ $item->data['title'] ?? 'Notification' }}</strong>
+                <span class="muted">{{ $item->data['body'] ?? '' }} · {{ $item->created_at->diffForHumans() }}</span>
               </a>
+              <form method="POST" action="{{ route('notifications.read', $item) }}">
+                @csrf
+                <button type="submit" class="muted" style="font-size:.75rem;text-decoration:underline">Mark as read</button>
+              </form>
             </li>
           @endforeach
         </ul>
+        <form method="POST" action="{{ route('notifications.read-all') }}" style="margin-top:.6rem">
+          @csrf
+          <button type="submit" class="btn btn-small btn-quiet">Mark all as read</button>
+        </form>
       @else
         <div class="empty" style="margin-top:.6rem">You're all caught up — no new notifications.</div>
       @endif

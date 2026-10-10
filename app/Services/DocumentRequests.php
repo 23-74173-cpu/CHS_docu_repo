@@ -7,6 +7,10 @@ use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\User;
+use App\Notifications\OfferReceived;
+use App\Notifications\RequestDecided;
+use App\Notifications\RequestReceived;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +44,11 @@ class DocumentRequests
             'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
         ]);
 
+        self::notifyCommittee(
+            $request->to_committee_key,
+            new RequestReceived($request->id, self::abbr($request->from_committee_key), $request->subject)
+        );
+
         return $request;
     }
 
@@ -68,6 +77,11 @@ class DocumentRequests
             'action' => DocumentActivity::REQUESTED,
             'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
         ]);
+
+        self::notifyCommittee(
+            $request->to_committee_key,
+            new OfferReceived($request->id, self::abbr($request->from_committee_key))
+        );
 
         return $request;
     }
@@ -125,6 +139,10 @@ class DocumentRequests
                 'meta' => ['request_id' => $request->id, 'documents' => $documents->pluck('id')->all()],
             ]);
 
+            self::notifyCreator($request, new RequestDecided(
+                $request->id, $request->subject, 'approved', $note, $documents->count()
+            ));
+
             return $request->fresh();
         });
     }
@@ -166,6 +184,10 @@ class DocumentRequests
                 'meta' => ['request_id' => $request->id],
             ]);
 
+            self::notifyCreator($request, new RequestDecided(
+                $request->id, $request->subject, 'approved', $note, 1
+            ));
+
             return $request->fresh();
         });
     }
@@ -189,6 +211,10 @@ class DocumentRequests
                 'action' => DocumentActivity::DECLINED,
                 'meta' => ['request_id' => $request->id],
             ]);
+
+            self::notifyCreator($request, new RequestDecided(
+                $request->id, $request->subject, 'declined', $note
+            ));
 
             return $request->fresh();
         });
@@ -236,5 +262,37 @@ class DocumentRequests
     public static function defaultExpiry(): \DateTimeInterface
     {
         return now()->addDays((int) config('documents.share_expiry_days', 7));
+    }
+
+    /** Notify every member account of a committee (admins excluded). */
+    public static function notifyCommittee(string $committeeKey, Notification $notification): void
+    {
+        $members = User::where('role', User::ROLE_MEMBER)
+            ->where('committee_key', $committeeKey)
+            ->get();
+
+        foreach ($members as $member) {
+            $member->notify(clone $notification);
+        }
+    }
+
+    /** Notify the row's creator, if their account still exists. */
+    protected static function notifyCreator(DocumentRequest $request, Notification $notification): void
+    {
+        $creator = $request->creator;
+        if ($creator) {
+            $creator->notify($notification);
+        }
+    }
+
+    protected static function abbr(string $key): string
+    {
+        try {
+            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
+        } catch (\Throwable) {
+            return $key;
+        }
+
+        return collect($committees)->firstWhere('id', $key)['abbr'] ?? $key;
     }
 }

@@ -17,6 +17,7 @@ use App\Http\Controllers\Member\DashboardController as MemberDashboardController
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\RequestController as MemberRequestController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -41,6 +42,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/member/login', [MemberLoginController::class, 'store'])->name('member.login.store');
 });
 Route::post('/member/logout', [MemberLoginController::class, 'destroy'])->middleware('auth')->name('member.logout');
+
+// Bell dropdown actions for any signed-in user (members and admins).
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::post('/{id}/read', [NotificationController::class, 'read'])->name('read');
+    Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+});
 
 Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->group(function () {
     Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');

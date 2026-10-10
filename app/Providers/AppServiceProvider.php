@@ -38,6 +38,15 @@ class AppServiceProvider extends ServiceProvider
                     ->get();
             }
             $view->with('shareAlerts', $alerts);
+
+            // Bell dropdown: unread database notifications for any role.
+            $bellNotifications = collect();
+            $unreadCount = 0;
+            if ($user) {
+                $unreadCount = $user->unreadNotifications()->count();
+                $bellNotifications = $user->unreadNotifications()->limit(5)->get();
+            }
+            $view->with('bellNotifications', $bellNotifications)->with('bellUnreadCount', $unreadCount);
         });
 
         // Sidebar badge: pending incoming requests for the user's
