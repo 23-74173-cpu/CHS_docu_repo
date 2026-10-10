@@ -3,20 +3,33 @@
 @section('title', 'Documents')
 
 @section('content')
-<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity.">
+@php
+  $sort = request('sort', 'created_at');
+  $dir = request('dir', 'desc') === 'asc' ? 'asc' : 'desc';
+  $sortUrl = fn ($c) => request()->fullUrlWithQuery(['sort' => $c, 'dir' => ($sort === $c && $dir === 'desc') ? 'asc' : 'desc']);
+  $arrow = fn ($c) => $sort === $c ? ($dir === 'asc' ? ' ↑' : ' ↓') : '';
+  $baseQuery = fn ($except) => route('admin.documents', collect(request()->query())->except($except)->all());
+  $chips = [];
+  if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
+  if (request()->filled('committee')) $chips[] = ['label' => explode(' — ', $committees[request('committee')] ?? request('committee'))[0], 'url' => $baseQuery('committee')];
+  if (request()->filled('type')) $chips[] = ['label' => $typeKinds[request('type')] ?? request('type'), 'url' => $baseQuery('type')];
+  if (request()->filled('uploader')) $chips[] = ['label' => ($uploaders->firstWhere('id', (int) request('uploader'))->name ?? 'Uploader'), 'url' => $baseQuery('uploader')];
+  $hasFilters = $chips !== [];
+@endphp
+<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity." plain="true">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
 </x-page-header>
 
-<form method="GET" action="{{ route('admin.documents') }}" class="toolbar" role="search" aria-label="Search documents">
+<form method="GET" action="{{ route('admin.documents') }}" class="toolbar" role="search" aria-label="Search and filter documents">
   <div class="field">
     <label for="q">Search title or description</label>
-    <input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" />
+    <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
   </div>
   <div class="field field-fixed">
     <label for="committee">Committee</label>
-    <select id="committee" name="committee">
+    <select id="committee" name="committee" data-auto-submit>
       <option value="">All committees</option>
       @foreach($committees as $id => $label)
         <option value="{{ $id }}" {{ request('committee') === $id ? 'selected' : '' }}>{{ $label }}</option>
@@ -25,7 +38,7 @@
   </div>
   <div class="field field-fixed">
     <label for="type">Type</label>
-    <select id="type" name="type">
+    <select id="type" name="type" data-auto-submit>
       <option value="">All types</option>
       @foreach($typeKinds as $kind => $label)
         <option value="{{ $kind }}" {{ request('type') === $kind ? 'selected' : '' }}>{{ $label }}</option>
@@ -34,7 +47,7 @@
   </div>
   <div class="field field-fixed">
     <label for="uploader">Uploader</label>
-    <select id="uploader" name="uploader">
+    <select id="uploader" name="uploader" data-auto-submit>
       <option value="">Anyone</option>
       @foreach($uploaders as $u)
         <option value="{{ $u->id }}" {{ (string) request('uploader') === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
@@ -42,46 +55,90 @@
     </select>
   </div>
   <div class="field-fixed actions" style="margin-top:0">
-    <button class="btn btn-outline" type="submit"><x-icon name="search" />Filter</button>
-    @if(request('q') || request('committee') || request('type') || request('uploader'))
-      <a class="btn btn-quiet" href="{{ route('admin.documents') }}">Clear</a>
+    @if($hasFilters)
+      <a class="btn btn-quiet" href="{{ route('admin.documents') }}">Reset</a>
     @endif
+    <button class="btn btn-outline" type="submit"><x-icon name="search" />Filter</button>
   </div>
 </form>
 
+@if($hasFilters)
+  <div class="chips" aria-label="Active filters">
+    @foreach($chips as $chip)
+      <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
+    @endforeach
+  </div>
+@endif
+
+<p class="list-count" role="status">{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</p>
+
 <div class="card">
-  <table>
-    <thead>
-      <tr><th>File</th><th>Title</th><th>Committee</th><th>Uploader</th><th>Size</th><th>Date</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Actions</span></th></tr>
-    </thead>
-    <tbody>
-      @forelse($documents as $doc)
-        <tr>
-          <td><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></td>
-          <td>
-            <strong>{{ $doc->title }}</strong>
-            @if($doc->description)<div class="muted" style="font-size:.8rem">{{ \Illuminate\Support\Str::limit($doc->description, 80) }}</div>@endif
-          </td>
-          <td><span class="badge">{{ $committees[$doc->committee_key] ?? $doc->committee_key }}</span></td>
-          <td>
-            <span style="display:inline-flex;gap:.5rem;align-items:center">
-              @if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif
-              <span class="muted">{{ $doc->uploaderName() }}</span>
-            </span>
-          </td>
-          <td class="muted">{{ $doc->formatted_size }}</td>
-          <td class="muted">{{ $doc->created_at->diffForHumans() }}</td>
-          <td style="white-space:nowrap">
-            <button type="button" class="btn btn-quiet btn-small btn" data-open-modal="docModal-{{ $doc->id }}">Details</button>
-            <a class="btn btn-outline btn-small btn" href="{{ route('admin.documents.download', $doc) }}">Download</a>
-          </td>
-        </tr>
-      @empty
-        <tr><td colspan="7"><div class="empty">No documents found. Try clearing the filters.</div></td></tr>
-      @endforelse
-    </tbody>
-  </table>
-  <div style="margin-top:1rem">{{ $documents->links() }}</div>
+  @if($documents->count())
+    <div class="table-scroll">
+      <table class="docs-table">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th aria-sort="{{ $sort === 'title' ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a class="sort-link" href="{{ $sortUrl('title') }}">Title<span aria-hidden="true">{{ $arrow('title') }}</span></a></th>
+            <th>Committee</th>
+            <th>Uploader</th>
+            <th aria-sort="{{ $sort === 'size' ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a class="sort-link" href="{{ $sortUrl('size') }}">Size<span aria-hidden="true">{{ $arrow('size') }}</span></a></th>
+            <th aria-sort="{{ $sort === 'created_at' ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a class="sort-link" href="{{ $sortUrl('created_at') }}">Date<span aria-hidden="true">{{ $arrow('created_at') }}</span></a></th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($documents as $doc)
+            <tr>
+              <td><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
+              <td>
+                <strong>{{ $doc->title }}</strong>
+                @if($doc->description)<div class="muted" style="font-size:.8rem">{{ \Illuminate\Support\Str::limit($doc->description, 80) }}</div>@endif
+              </td>
+              <td><span class="badge">{{ $committees[$doc->committee_key] ?? $doc->committee_key }}</span></td>
+              <td>
+                <span style="display:inline-flex;gap:.5rem;align-items:center">
+                  @if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif
+                  <span class="muted">{{ $doc->uploaderName() }}</span>
+                </span>
+              </td>
+              <td class="muted">{{ $doc->formatted_size }}</td>
+              <td class="muted">{{ $doc->created_at->diffForHumans() }}</td>
+              <td>
+                <span class="row-actions">
+                  <a class="btn btn-small btn-outline" title="Download {{ $doc->title }}" href="{{ route('admin.documents.download', $doc) }}">Download</a>
+                  <button type="button" class="btn btn-small btn-quiet" title="View details" data-open-modal="docModal-{{ $doc->id }}">Details</button>
+                  <button type="button" class="btn btn-small btn-quiet" title="Share {{ $doc->title }}" data-open-modal="docModal-{{ $doc->id }}">Share</button>
+                  <form method="POST" action="{{ route('admin.documents.destroy', $doc) }}"
+                    data-confirm
+                    data-confirm-title="Delete document?"
+                    data-confirm-message="“{{ str_replace('"', '', $doc->title) }}” is removed for every committee. This cannot be undone."
+                    data-confirm-action="Delete document"
+                    data-confirm-variant="danger">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-small btn-danger" type="submit" title="Delete {{ $doc->title }}">Delete</button>
+                  </form>
+                </span>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:1rem">{{ $documents->links() }}</div>
+  @else
+    <div class="empty" style="text-align:center">
+      <p><x-icon name="documents" /></p>
+      @if($hasFilters)
+        <p>No documents match your filters.</p>
+        <p style="margin-top:.75rem"><a class="btn btn-quiet" href="{{ route('admin.documents') }}">Reset filters</a></p>
+      @else
+        <p>No documents yet. Upload the first one.</p>
+        <p style="margin-top:.75rem"><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
+      @endif
+    </div>
+  @endif
 </div>
 
 @foreach($documents as $doc)
@@ -106,4 +163,10 @@
   'maxKb' => config('documents.max_kb'),
   'maxMb' => (int) round(config('documents.max_kb') / 1024),
 ])
+
+<script>
+document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
+  el.addEventListener('change', function () { el.form.requestSubmit(); });
+});
+</script>
 @endsection

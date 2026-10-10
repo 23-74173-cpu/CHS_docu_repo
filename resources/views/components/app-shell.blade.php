@@ -4,9 +4,9 @@
   'links' => [],
   'logoutAction' => '#',
   'logoutFormId' => 'logoutForm',
-  'showUser' => false,
   'profileUrl' => null,
   'profileDropdown' => false,
+  'notifications' => false,
 ])
 {{--
   Shared sidebar shell for the admin and member layouts.
@@ -36,18 +36,12 @@
         @csrf
         <button class="btn btn-quiet side-link" type="submit" title="Log out" aria-label="Log out" style="width:100%;justify-content:center"><x-icon name="logout" /><span class="side-label">Log out</span></button>
       </form>
-      @if($showUser)
-        <div class="sidebar-foot">
-          <x-avatar :user="auth()->user()" size="sm" />
-          <div class="who"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->role }}</span></div>
-        </div>
-      @endif
     </div>
   </aside>
   <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
   <div class="main">
-    <x-topbar :profile-url="$profileUrl" :dropdown="$profileDropdown" :logout-form-id="$logoutFormId" />
-    <div class="wrap">
+    <x-topbar :profile-url="$profileUrl" :dropdown="$profileDropdown" :logout-form-id="$logoutFormId" :notifications="$notifications" />
+    <div class="wrap{{ request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '' }}">
       <x-toast />
       {{ $slot }}
     </div>

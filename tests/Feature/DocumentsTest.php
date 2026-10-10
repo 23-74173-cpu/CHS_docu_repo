@@ -216,4 +216,45 @@ class DocumentsTest extends TestCase
         $this->assertGuest();
         $this->get("/member/documents/{$doc->id}/download")->assertRedirect('/member/login');
     }
+
+    public function test_admin_listing_shows_count_chips_and_honours_sort(): void
+    {
+        Storage::fake('documents');
+        $admin = $this->admin();
+        $member = $this->member('cfim');
+
+        foreach (['Zebra Report', 'Apple Minutes'] as $title) {
+            $this->actingAs($member)->post('/member/documents', [
+                'title' => $title,
+                'file' => $this->pdfUpload(),
+            ])->assertRedirect();
+        }
+
+        // Count text renders.
+        $this->actingAs($admin)->get('/admin/documents')
+            ->assertOk()
+            ->assertSee('2 documents', false);
+
+        // Title ascending puts Apple first.
+        $response = $this->actingAs($admin)->get('/admin/documents?sort=title&dir=asc')->assertOk();
+        $content = $response->getContent();
+        $this->assertLessThan(strpos($content, 'Zebra Report'), strpos($content, 'Apple Minutes'));
+
+        // Active filter renders a removable chip.
+        $this->actingAs($admin)->get('/admin/documents?q=Zebra')
+            ->assertOk()
+            ->assertSee('Search: Zebra', false)
+            ->assertSee('Remove filter', false)
+            ->assertSee('1 document', false)
+            ->assertDontSee('Apple Minutes', false);
+    }
+
+    public function test_member_listing_empty_state_hides_the_table(): void
+    {
+        $member = $this->member('cfim');
+
+        $response = $this->actingAs($member)->get('/member/documents')->assertOk();
+        $response->assertSee('Upload the first one.', false)
+            ->assertDontSee('<th>', false);
+    }
 }

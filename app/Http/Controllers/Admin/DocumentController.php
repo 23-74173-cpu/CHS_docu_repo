@@ -57,7 +57,7 @@ class DocumentController extends MemberDocumentController
             }
         }
 
-        $documents = $query->orderByDesc('created_at')->paginate(12)->withQueryString();
+        $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
         $documents->load(['activities.user', 'uploader']);
 
         return view('admin.documents', [

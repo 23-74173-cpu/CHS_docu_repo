@@ -52,7 +52,7 @@ class DocumentController extends Controller
             }
         }
 
-        $documents = $query->orderByDesc('created_at')->paginate(12)->withQueryString();
+        $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
 
         // Eager-load details for the per-row modals.
         $documents->load(['activities.user', 'uploader']);
@@ -236,6 +236,16 @@ class DocumentController extends Controller
             'image' => ['png', 'jpg', 'jpeg', 'webp'],
             'zip' => ['zip'],
         ];
+    }
+
+    /** Allowlisted listing sort (column + direction only, default newest first). */
+    protected function sortOrder(Request $request): array
+    {
+        $columns = ['title' => 'title', 'size' => 'size', 'date' => 'created_at', 'created_at' => 'created_at'];
+        $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
+        $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        return [$column, $direction];
     }
 
     protected function committeeAbbr(): array

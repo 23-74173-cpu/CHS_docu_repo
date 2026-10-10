@@ -114,10 +114,13 @@ class MemberAccountsTest extends TestCase
         $this->actingAs($this->admin());
 
         $response = $this->get('/admin/members')->assertOk();
-        // Top bar with notifications + profile.
-        $response->assertSee('id="notifBtn"', false)
-            ->assertSee('Notifications', false)
+        // Admin top bar: no unwired bell, profile dropdown with logout only.
+        $response->assertDontSee('id="notifBtn"', false)
+            ->assertSee('id="profileMenu"', false)
+            ->assertSee('id="profileLogout"', false)
             ->assertSee('profile-chip', false);
+        // No duplicate user block at the bottom of the sidebar.
+        $response->assertDontSee('<div class="sidebar-foot"', false);
         // Section header rendered inside a card.
         $response->assertSee('page-head-card', false);
         // Logout form sits after the nav (bottom of the sidebar).
