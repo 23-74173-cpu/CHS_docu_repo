@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\MemberAccountController;
 use App\Http\Controllers\Admin\PublishController;
+use App\Http\Controllers\Admin\RequestController as AdminRequestController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
+use App\Http\Controllers\Member\RequestController as MemberRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -53,8 +55,12 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
     Route::get('/documents/{document}/download', [MemberDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
     Route::put('/documents/{document}', [MemberDocumentController::class, 'update'])->name('documents.update');
     Route::delete('/documents/{document}', [MemberDocumentController::class, 'destroy'])->name('documents.destroy');
-    Route::post('/documents/{document}/shares', [MemberDocumentController::class, 'share'])->name('documents.shares.store');
-    Route::delete('/documents/{document}/shares/{committee}', [MemberDocumentController::class, 'revoke'])->name('documents.shares.destroy');
+
+    Route::get('/requests', [MemberRequestController::class, 'index'])->name('requests');
+    Route::post('/requests', [MemberRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
+    Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
+    Route::post('/requests/{docRequest}/decide', [MemberRequestController::class, 'decide'])->name('requests.decide');
+    Route::post('/requests/{docRequest}/cancel', [MemberRequestController::class, 'cancel'])->name('requests.cancel');
 });
 
 // Administrator portal.
@@ -88,4 +94,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/documents/{document}', [AdminDocumentController::class, 'destroy'])->name('documents.destroy');
     Route::post('/documents/{document}/shares', [AdminDocumentController::class, 'share'])->name('documents.shares.store');
     Route::delete('/documents/{document}/shares/{committee}', [AdminDocumentController::class, 'revoke'])->name('documents.shares.destroy');
+    Route::post('/documents/{document}/shares/{committee}/extend', [AdminDocumentController::class, 'extend'])->name('documents.shares.extend');
+
+    Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
+    Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
+    Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
 });

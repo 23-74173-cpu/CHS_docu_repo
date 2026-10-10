@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Document\ShareDocumentRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
@@ -130,52 +129,6 @@ class DocumentController extends Controller
         $doc->delete();
 
         return redirect()->route('member.documents')->with('status', 'Document deleted.');
-    }
-
-    public function share(ShareDocumentRequest $request, int $document): RedirectResponse
-    {
-        $doc = Document::visibleTo($request->user())->findOrFail($document);
-        $this->authorize('share', $doc);
-
-        $targets = collect($request->input('committees'))
-            ->reject(fn ($key) => $key === $doc->committee_key)
-            ->filter(fn ($key) => UimContent::isKnownCommitteeKey($key))
-            ->unique()
-            ->reject(fn ($key) => $doc->shares()->where('committee_key', $key)->exists());
-
-        foreach ($targets as $key) {
-            $doc->shares()->create([
-                'committee_key' => $key,
-                'shared_by' => $request->user()->id,
-                'note' => $request->input('note'),
-            ]);
-            DocumentActivity::create([
-                'document_id' => $doc->id,
-                'user_id' => $request->user()->id,
-                'action' => DocumentActivity::SHARED,
-                'meta' => ['to' => $key, 'note' => $request->input('note')],
-            ]);
-        }
-
-        return back()->with('status', $targets->isEmpty() ? 'Nothing new to share.' : 'Document shared with '.$targets->count().' committee(s).');
-    }
-
-    public function revoke(Request $request, int $document, string $committee): RedirectResponse
-    {
-        $doc = Document::visibleTo($request->user())->findOrFail($document);
-        $this->authorize('revoke', $doc);
-
-        $share = $doc->shares()->where('committee_key', $committee)->firstOrFail();
-        $share->delete();
-
-        DocumentActivity::create([
-            'document_id' => $doc->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::UNSHARED,
-            'meta' => ['from' => $committee],
-        ]);
-
-        return back()->with('status', 'Share revoked.');
     }
 
     /** Stream the file with safe headers. No direct URLs ever. */

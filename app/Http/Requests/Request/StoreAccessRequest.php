@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Requests\Request;
+
+use App\Models\DocumentRequest;
+use App\Services\UimContent;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Filing an access request: target must be a known committee that is not
+ * your own, and no duplicate open request with the same target + subject.
+ */
+class StoreAccessRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $user = $this->user();
+        $known = UimContent::knownCommitteeIds();
+
+        return [
+            'to_committee_key' => [
+                'required', 'string',
+                Rule::in($known),
+                function ($attribute, $value, $fail) use ($user) {
+                    if ($value === $user->committee_key) {
+                        $fail('You cannot request documents from your own committee.');
+                    }
+                },
+            ],
+            'subject' => ['required', 'string', 'max:160'],
+            'purpose' => ['required', 'string', 'max:2000'],
+            'reference_no' => ['nullable', 'string', 'max:60'],
+        ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->any()) {
+                return;
+            }
+            $user = $this->user();
+            $duplicate = DocumentRequest::where('kind', DocumentRequest::KIND_REQUEST)
+                ->where('status', DocumentRequest::STATUS_PENDING)
+                ->where('from_committee_key', $user->committee_key)
+                ->where('to_committee_key', $this->input('to_committee_key'))
+                ->where('subject', $this->input('subject'))
+                ->exists();
+            if ($duplicate) {
+                $validator->errors()->add('subject', 'An open request with the same target and subject already exists.');
+            }
+        });
+    }
+}

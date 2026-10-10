@@ -102,8 +102,9 @@ class DocumentsTest extends TestCase
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
         $recipient = $this->member('chear');
+        $admin = $this->admin();
 
-        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", [
+        $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
             'note' => 'For your review',
         ])->assertRedirect();
@@ -111,7 +112,7 @@ class DocumentsTest extends TestCase
         $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertOk();
         $this->actingAs($recipient)->get('/member/documents?tab=shared')->assertOk()->assertSee('Budget Q3');
 
-        $this->actingAs($owner)->delete("/member/documents/{$doc->id}/shares/chear")->assertRedirect();
+        $this->actingAs($admin)->delete("/admin/documents/{$doc->id}/shares/chear")->assertRedirect();
 
         $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertNotFound();
     }
@@ -120,11 +121,12 @@ class DocumentsTest extends TestCase
     {
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
-        $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", ['committees' => ['chear']]);
+        $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", ['committees' => ['chear']]);
 
         $recipient = $this->member('chear');
 
-        $this->actingAs($recipient)->post("/member/documents/{$doc->id}/shares", ['committees' => ['cads']])->assertForbidden();
+        // Direct member sharing no longer exists (requests/offers only).
+        $this->actingAs($recipient)->post("/member/documents/{$doc->id}/shares", ['committees' => ['cads']])->assertNotFound();
         $this->actingAs($recipient)->put("/member/documents/{$doc->id}", ['title' => 'Hijacked'])->assertForbidden();
         $this->actingAs($recipient)->delete("/member/documents/{$doc->id}")->assertForbidden();
     }

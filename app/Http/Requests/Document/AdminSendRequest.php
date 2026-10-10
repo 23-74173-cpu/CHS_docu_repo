@@ -7,11 +7,11 @@ use App\Services\UimContent;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Share targets must be known committee ids and never the document's own
- * committee. The owning committee always comes from the document, never
- * from request input.
+ * Admin Send: share with committees (never the document's own), optional
+ * note, optional expiry date, or no expiry. Works for restricted docs.
+ * The owning committee always comes from the document, never from input.
  */
-class ShareDocumentRequest extends FormRequest
+class AdminSendRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -21,7 +21,6 @@ class ShareDocumentRequest extends FormRequest
     public function rules(): array
     {
         $known = UimContent::knownCommitteeIds();
-        // The owning committee comes from the document row, never from input.
         $ownKey = Document::whereKey($this->route('document'))->value('committee_key');
 
         return [
@@ -35,6 +34,8 @@ class ShareDocumentRequest extends FormRequest
                 }
             }],
             'note' => ['nullable', 'string', 'max:500'],
+            'expires_at' => ['nullable', 'date', 'after:today'],
+            'no_expiry' => ['nullable', 'boolean'],
         ];
     }
 }

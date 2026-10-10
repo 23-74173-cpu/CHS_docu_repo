@@ -9,11 +9,12 @@ use App\Services\UimContent;
 /**
  * Committee-scoped document authorization.
  *
- * - Members see only their own committee's documents + documents shared
- *   with their committee. Unknown/null committee keys see nothing.
+ * - Members see only their own committee's documents + documents with an
+ *   ACTIVE share for their committee. Expired shares grant nothing.
+ *   Unknown/null committee keys see nothing.
  * - Uploads always land in the member's own committee (never from input).
- * - Sharing is limited to the owning committee; recipients can never
- *   re-share, edit, or delete.
+ * - Direct committee-to-committee sharing is admin-only (Admin Send).
+ *   Members share exclusively through approved requests / accepted offers.
  * - Metadata edit/delete: the uploader or an admin.
  * - Admins bypass committee scoping.
  */
@@ -49,26 +50,19 @@ class DocumentPolicy
         return $committeeKey === null || $committeeKey === $user->committee_key;
     }
 
-    /** Can the user share this document with other committees? */
+    /**
+     * Direct sharing (Admin Send). Members always get false: committee
+     * sharing happens only via approved requests / accepted offers.
+     */
     public function share(User $user, Document $document): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if (! $user->isMember()) {
-            return false;
-        }
-
-        // Only the owning committee shares; recipients never re-share.
-        return UimContent::isKnownCommitteeKey($user->committee_key)
-            && $document->committee_key === $user->committee_key;
+        return $user->isAdmin();
     }
 
-    /** Can the user revoke shares on this document? */
+    /** Revoking or extending a share: admin-only, same as sharing. */
     public function revoke(User $user, Document $document): bool
     {
-        return $this->share($user, $document);
+        return $user->isAdmin();
     }
 
     /** Can the user edit metadata (title/description)? */
@@ -92,8 +86,8 @@ class DocumentPolicy
     }
 
     /**
-     * Committee visibility: owned documents + documents shared with the
-     * member's committee. Fail closed on unknown/null keys.
+     * Committee visibility: owned documents + ACTIVE shares only.
+     * Fail closed on unknown/null keys.
      */
     private function committeeCanSee(User $user, Document $document): bool
     {
@@ -110,6 +104,6 @@ class DocumentPolicy
             return true;
         }
 
-        return $document->shares()->where('committee_key', $key)->exists();
+        return $document->shares()->active()->where('committee_key', $key)->exists();
     }
 }

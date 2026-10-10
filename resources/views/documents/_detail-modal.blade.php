@@ -4,6 +4,9 @@
     $showActivity (admins + owning committee only),
     $shareOptions ([id => label], excludes the owning committee),
     $committeeAbbr ([id => abbr]).
+  Direct member sharing was removed: cross-committee access flows only
+  through requests / offers / admin Send. The share forms below render
+  for the admin prefix only.
 --}}
 <x-modal id="docModal-{{ $doc->id }}" title="{{ $doc->title }}" wide="true">
   <p style="margin-bottom:.5rem">
@@ -60,7 +63,7 @@
           <span class="badge">{{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }}</span>
           @if($share->note)<span class="muted" style="font-size:.82rem"> — {{ $share->note }}</span>@endif
         </div>
-        @if($canShare)
+        @if($prefix === 'admin')
           <form method="POST" action="{{ route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
             data-confirm
             data-confirm-title="Revoke share?"
@@ -77,7 +80,7 @@
       <p class="muted" style="font-size:.85rem">Not shared with any other committee.</p>
     @endforelse
 
-    @if($canShare && count($shareOptions) > 0)
+    @if($prefix === 'admin' && count($shareOptions) > 0)
       <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" style="margin-top:.75rem"
         data-confirm
         data-confirm-title="Share document?"
