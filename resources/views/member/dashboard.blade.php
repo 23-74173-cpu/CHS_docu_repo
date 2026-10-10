@@ -58,11 +58,12 @@
     <a class="btn btn-quiet" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
   </div>
 
-   <div class="section-card">
-     <div class="card-header">
-      <h2 style="margin:0">Recent documents</h2>
+  <div class="section-card">
+    <div class="card-header">
+      <div><span class="section-kicker">Recent</span><h2 style="margin:0">Recent documents</h2></div>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'owned']) }}">View all</a>
     </div>
+  <x-ui.lazy-section label="Recent documents" minHeight="8rem">
     @if($recentDocuments->count())
       <ul class="doc-list">
         @foreach($recentDocuments as $doc)
@@ -78,6 +79,7 @@
         <p style="margin-top:.75rem"><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
       </div>
     @endif
+  </x-ui.lazy-section>
   </div>
 
    <div class="section-card">
@@ -85,6 +87,7 @@
       <h2 style="margin:0">Shared with us</h2>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'shared']) }}">View all</a>
     </div>
+  <x-ui.lazy-section label="Documents shared with us" minHeight="8rem">
     @if($sharedDocuments->count())
       <ul class="doc-list">
         @foreach($sharedDocuments as $doc)
@@ -97,6 +100,7 @@
     @else
       <div class="empty" style="margin-top:.75rem">No documents shared with your committee yet.</div>
     @endif
+  </x-ui.lazy-section>
   </div>
 
    <div class="section-card">
@@ -106,6 +110,7 @@
         <a class="muted" href="{{ url('/#committee-'.$committee['id']) }}">View full roster</a>
       @endif
     </div>
+  <x-ui.lazy-section label="Committee roster" minHeight="8rem">
     @if($committee && count($fellows) > 0)
       <p class="muted" style="font-size:.85rem">{{ $committee['name'] ?? '' }}</p>
       <ul class="roster-list">
@@ -119,6 +124,7 @@
     @else
       <div class="empty" style="margin-top:.75rem">No roster published for this committee yet.</div>
     @endif
+  </x-ui.lazy-section>
   </div>
 
   @include('documents._upload-modal', [

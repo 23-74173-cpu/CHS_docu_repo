@@ -79,6 +79,25 @@ that are not shipped — `/assets/fonts/*` are currently absent (all requests
 404 and fall back to the serif/system stacks), so a preload would only waste
 a request. Revisit when real font files ship.
 
+## 6. Loading states, progress, and connectivity
+
+- Form submits are guarded globally (`ui.js`): the submitter disables,
+  gets `aria-busy="true"` and a spinner, and double submits are blocked.
+  The confirm modal's held pass is skipped automatically. Never re-enable
+  buttons by hand except on XHR fallback paths (see uploader).
+- Uploads (`#dropzone` forms) submit via XHR with real percent progress in
+  `#fileHint` plus the `#uploadTrack` progressbar. Success navigates to the
+  redirect target; 422 renders inline errors; anything else falls back to a
+  normal submit so server flows stay canonical.
+- The slim green top progress bar appears for same-origin navigations,
+  form submits, and lazy fetches; it is static (never animated) under
+  `prefers-reduced-motion` and always hides within 10s.
+- Offline (or a failed lazy fetch) raises the global `.ui-net-toast` with a
+  Retry action; lazy fetches additionally keep their inline Retry buttons.
+- Page-enter is an opacity-only 0.18s fade, disabled under reduced motion.
+  Skeleton swaps reserve space (`minHeight`) so replacement never shifts
+  layout.
+
 ## Checklist for new UI work
 
 - [ ] Every new image uses `<x-ui.img>` with dimensions; at most one
@@ -88,3 +107,6 @@ a request. Revisit when real font files ship.
 - [ ] New loading states reuse `<x-ui.skeleton>` variants.
 - [ ] New page scripts go in `public/js/pages/` behind a marker, no Blade
       variables inside JS.
+- [ ] New async actions reuse the submit guard / XHR-with-fallback pattern
+      and surface progress + errors inline, never a full page for partial
+      failures.

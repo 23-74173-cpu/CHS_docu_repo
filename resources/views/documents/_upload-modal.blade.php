@@ -41,6 +41,7 @@
         <input id="up-file" type="file" name="file" accept="{{ $accept }}" required style="position:absolute;inset:0;opacity:0;cursor:pointer" />
       </div>
       <p class="muted" id="fileHint" role="status"></p>
+      <div class="ui-upload-track" id="uploadTrack" hidden role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ui-upload-fill" id="uploadFill"></div></div>
     </div>
     <div class="uim-modal-foot">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
