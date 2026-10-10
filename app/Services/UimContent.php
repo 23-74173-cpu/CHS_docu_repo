@@ -230,6 +230,37 @@ class UimContent
         ];
     }
 
+    public static function hasUnpublishedChanges(): bool
+    {
+        return SiteContent::query()->get()->contains(function (SiteContent $row): bool {
+            return $row->draft !== null && $row->draft !== $row->published;
+        });
+    }
+
+    public static function hasPlaceholderContent(): bool
+    {
+        $payload = self::draftPayload();
+        $values = [];
+        $flatten = function (mixed $value) use (&$flatten, &$values): void {
+            if (is_array($value)) {
+                foreach ($value as $child) {
+                    $flatten($child);
+                }
+            } elseif (is_string($value)) {
+                $values[] = $value;
+            }
+        };
+        $flatten($payload);
+
+        foreach ($values as $value) {
+            if (preg_match('/(?:adviser|executive officer|deputy|secretary|treasurer|archivist) name\b/i', $value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function stripEmails(mixed $value): mixed
     {
         if (is_array($value)) {
@@ -298,6 +329,9 @@ class UimContent
         if (preg_match('/^head:([a-z0-9-]+)$/', $slot, $m)) {
             return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'head', 'photo']];
         }
+        if (preg_match('/^member:([a-z0-9-]+):([a-f0-9]{16})$/', $slot, $m)) {
+            return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'member-id:'.$m[2], 'photo']];
+        }
         if (preg_match('/^member:([a-z0-9-]+):(\d+)$/', $slot, $m)) {
             return [self::KEY_COMMITTEES, ['committee:'.$m[1], 'members', (int) $m[2], 'photo']];
         }
@@ -312,6 +346,9 @@ class UimContent
             if (is_string($seg) && str_starts_with($seg, 'committee:')) {
                 $id = substr($seg, 10);
                 $data = collect($data)->firstWhere('id', $id);
+            } elseif (is_string($seg) && str_starts_with($seg, 'member-id:')) {
+                $memberId = substr($seg, 10);
+                $data = collect($data)->first(fn ($member) => self::memberPhotoId('', $member) === $memberId);
             } elseif (is_array($data) && array_key_exists($seg, $data)) {
                 $data = $data[$seg];
             } else {
@@ -343,6 +380,16 @@ class UimContent
                 $idx = collect($data)->search(fn ($c) => ($c['id'] ?? null) === $id);
                 if ($idx === false) {
                     throw new \InvalidArgumentException('Unknown committee.');
+                }
+                $ref = &$ref[$idx];
+
+                continue;
+            }
+            if (is_string($seg) && str_starts_with($seg, 'member-id:')) {
+                $memberId = substr($seg, 10);
+                $idx = collect($ref)->search(fn ($member) => self::memberPhotoId('', $member) === $memberId);
+                if ($idx === false) {
+                    throw new \InvalidArgumentException('Unknown member image slot.');
                 }
                 $ref = &$ref[$idx];
 
@@ -381,6 +428,16 @@ class UimContent
         if (Storage::disk('public')->exists($relative)) {
             Storage::disk('public')->delete($relative);
         }
+    }
+
+    public static function memberPhotoId(string $committeeId, array $member): string
+    {
+        return substr(sha1(($member['name'] ?? '').'|'.($member['position'] ?? '')), 0, 16);
+    }
+
+    public static function memberPhotoSlot(string $committeeId, array $member): string
+    {
+        return 'member:'.$committeeId.':'.self::memberPhotoId($committeeId, $member);
     }
 
     private static function uncachedDraftOf(string $key): mixed
