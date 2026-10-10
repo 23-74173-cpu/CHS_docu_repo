@@ -5,7 +5,7 @@
 @section('content')
 <x-page-header title="Site content" subtitle="Changes save as a draft. The live site updates only after Publish.">
   <x-slot:actions>
-    <a class="btn btn-quiet" href="{{ route('admin.preview') }}" target="_blank" rel="noopener"><x-icon name="preview" />Preview draft</a>
+    <a class="btn btn-quiet" href="{{ route('admin.preview') }}"><x-icon name="preview" />Preview draft</a>
   </x-slot:actions>
 </x-page-header>
 

@@ -9,7 +9,7 @@
   <div class="topbar">
     <strong>Publishing</strong>
     <div class="actions" style="margin-top:0">
-      <a class="btn btn-quiet" href="{{ route('admin.preview') }}" target="_blank" rel="noopener">Preview draft</a>
+      <a class="btn btn-quiet" href="{{ route('admin.preview') }}">Preview draft</a>
       <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
         data-confirm
         data-confirm-title="Publish to the live site?"
