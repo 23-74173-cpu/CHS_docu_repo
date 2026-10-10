@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\SocialiteManager;
+use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Mockery;
 use Tests\TestCase;
@@ -39,7 +41,11 @@ class GoogleAuthTest extends TestCase
         } else {
             $provider->shouldReceive('user')->andReturn($result);
         }
-        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        // Swap (not shouldReceive): repeated shouldReceive calls stack onto
+        // the first mock, so a second flow in one test would reuse stale data.
+        $factory = Mockery::mock(SocialiteManager::class);
+        $factory->shouldReceive('driver')->with('google')->andReturn($provider);
+        Socialite::swap($factory);
     }
 
     public function test_wrong_domain_is_rejected(): void
@@ -75,6 +81,98 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_access_denied_param_is_handled_without_calling_google(): void
+    {
+        // No Socialite mock: the error param must short-circuit first.
+        $this->get('/auth/google/callback?error=access_denied')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_expired_state_returns_retry_message(): void
+    {
+        $this->mockGoogleCallback(new InvalidStateException);
+
+        $this->get('/auth/google/callback?state=stale&code=abc')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_logged_in_users_are_sent_to_their_dashboard(): void
+    {
+        $member = new User;
+        $member->name = 'Dana Member';
+        $member->email = 'dana@g.batstate-u.edu.ph';
+        $member->password = 'member-pass-1';
+        $member->role = User::ROLE_MEMBER;
+        $member->save();
+
+        $admin = new User;
+        $admin->name = 'Ari Admin';
+        $admin->email = 'ari@g.batstate-u.edu.ph';
+        $admin->password = 'admin-pass-1';
+        $admin->role = User::ROLE_ADMIN;
+        $admin->save();
+
+        $this->actingAs($member)->get('/auth/google/redirect')->assertRedirect('/member/dashboard');
+        $this->actingAs($member)->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+        $this->actingAs($admin)->get('/auth/google/redirect')->assertRedirect('/admin/dashboard');
+        $this->actingAs($admin)->get('/auth/google/callback')->assertRedirect('/admin/dashboard');
+    }
+
+    public function test_avatar_is_stored_only_when_no_uploaded_photo_exists(): void
+    {
+        $plain = new User;
+        $plain->name = 'Plain User';
+        $plain->email = 'plain@g.batstate-u.edu.ph';
+        $plain->password = 'member-pass-1';
+        $plain->role = User::ROLE_MEMBER;
+        $plain->save();
+
+        $photo = new User;
+        $photo->name = 'Photo User';
+        $photo->email = 'photo@g.batstate-u.edu.ph';
+        $photo->password = 'member-pass-1';
+        $photo->role = User::ROLE_MEMBER;
+        $photo->photo_path = '/storage/uim/profiles/old.jpg';
+        $photo->save();
+
+        $this->mockGoogleCallback($this->socialUser('g-plain', 'plain@g.batstate-u.edu.ph'));
+        $this->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+        $this->assertSame('https://example.com/avatar.png', $plain->refresh()->avatar);
+
+        // New browser session for the second account.
+        $this->post(route('member.logout'))->assertRedirect();
+        $this->assertGuest();
+
+        $this->mockGoogleCallback($this->socialUser('g-photo', 'photo@g.batstate-u.edu.ph'));
+        $this->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+        $photo->refresh();
+        $this->assertSame('/storage/uim/profiles/old.jpg', $photo->photo_path);
+        $this->assertNull($photo->avatar);
+        $this->assertSame('g-photo', $photo->google_id);
+    }
+
+    public function test_google_check_never_prints_the_secret(): void
+    {
+        config([
+            'services.google.client_id' => 'test-client-id',
+            'services.google.client_secret' => 'super-secret-value-123',
+            'services.google.redirect' => 'http://localhost:8000/auth/google/callback',
+        ]);
+
+        $this->artisan('google:check')
+            ->assertSuccessful()
+            ->expectsOutputToContain('set')
+            ->doesntExpectOutputToContain('super-secret-value-123')
+            ->doesntExpectOutputToContain('test-client-id');
     }
 
     public function test_new_google_user_is_created_unassigned_as_member(): void
