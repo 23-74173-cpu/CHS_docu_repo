@@ -25,9 +25,13 @@ Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
-    Route::get('/auth/google/redirect', [GoogleController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
-    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 });
+
+// Google sign-in lives outside the guest group on purpose: already
+// logged-in users are sent to their dashboard inside the controller
+// instead of tripping the guest middleware.
+Route::get('/auth/google/redirect', [GoogleController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
+Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 
 // Committee member portal.
 Route::middleware('guest')->group(function () {

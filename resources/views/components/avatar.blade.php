@@ -7,13 +7,16 @@
 @php
   $displayName = $name ?? $user->name ?? '?';
   $photo = $src ?? $user->photo_path ?? $user->avatar ?? null;
+  // Google-hosted avatars need no-referrer to load reliably; uploaded
+  // photos stay on the default policy. photo_path always wins over avatar.
+  $isGoogleAvatar = $src === null && empty($user->photo_path ?? null) && ! empty($user->avatar ?? null);
   // Deterministic muted green/gold tint from the name.
   $hues = [ [30, 32, 22], [90, 32, 26], [150, 28, 24], [200, 30, 24], [260, 22, 28] ];
   $pick = $hues[abs(crc32($displayName)) % count($hues)];
   $initials = collect(explode(' ', trim($displayName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
 @endphp
 @if($photo)
-  <img class="avatar avatar-{{ $size }}" src="{{ $photo }}" alt="Photo of {{ $displayName }}" loading="lazy" />
+  <img class="avatar avatar-{{ $size }}" src="{{ $photo }}" alt="Photo of {{ $displayName }}" loading="lazy" @if($isGoogleAvatar)referrerpolicy="no-referrer"@endif />
 @else
   <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#F7F3EB" aria-hidden="true">{{ $initials }}</span>
 @endif
