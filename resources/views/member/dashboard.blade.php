@@ -10,11 +10,13 @@
 </div>
 
 @if(!$assigned)
-  <div class="notice-banner" role="status">
-    <x-icon name="info" />
-    <div>
-      <strong>Waiting for committee assignment</strong>
-      <p>Your account is still waiting for an administrator to assign you to a committee. Documents unlock after that. Questions? Contact <a href="mailto:{{ $councilEmail }}">{{ $councilEmail }}</a>.</p>
+  <div class="portal-alert-stack">
+    <div class="notice-banner" role="status">
+      <x-icon name="info" />
+      <div>
+        <strong>Waiting for committee assignment</strong>
+        <p>Your account is still waiting for an administrator to assign you to a committee. Documents unlock after that. Questions? Contact <a href="mailto:{{ $councilEmail }}">{{ $councilEmail }}</a>.</p>
+      </div>
     </div>
   </div>
 @endif
