@@ -40,7 +40,6 @@
       </div>
       <div class="auth-stack">
         <button class="btn btn-primary" type="submit">Log in</button>
-        <a class="btn btn-outline" href="/">Back to site</a>
       </div>
     </form>
     <div class="auth-divider" aria-hidden="true">or</div>

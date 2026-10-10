@@ -191,7 +191,7 @@ tr:first-child td{border-top:0}
 img{max-width:100%}
 /* Centered auth screen: one card holds all login content */
 .auth-wrap{min-height:100svh;display:flex;flex-direction:column}
-.auth-back{align-self:flex-start;margin:1rem 0 0 1.25rem;font-size:.875rem;color:var(--ink-soft);text-decoration:none}
+.auth-back{align-self:flex-start;margin:1rem 0 0 1rem;font-size:.875rem;color:var(--ink-soft);text-decoration:none}
 .auth-back:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .auth-page{flex:1;display:flex;align-items:center;justify-content:center;padding:1.5rem}
 .auth-card{width:100%;max-width:26rem;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:1.75rem 1.5rem;text-align:center}

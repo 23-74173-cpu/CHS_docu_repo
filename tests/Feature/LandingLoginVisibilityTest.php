@@ -25,14 +25,14 @@ class LandingLoginVisibilityTest extends TestCase
 
     public function test_login_layout_order_and_back_links(): void
     {
-        // Tab/DOM order: back link → logo → email → password → login → back button → google.
+        // Tab/DOM order: back link → logo → email → password → login → google.
+        // The only way back is the plain top-left text link (no button in card).
         $this->get('/login')->assertOk()->assertSeeInOrder([
             '← Back to site',
             'Back to the public site',
             'id="email"',
             'id="password"',
             '>Log in</button>',
-            '>Back to site</a>',
             'Continue with Google',
         ], false);
     }
