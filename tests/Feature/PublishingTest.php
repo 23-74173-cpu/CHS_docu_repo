@@ -146,6 +146,94 @@ class PublishingTest extends TestCase
             ->assertDontSee('Committee on Honing and Enhancing Artistry');
     }
 
+    public function test_committee_edit_renders_unified_member_tabs(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $response = $this->actingAs($admin)->get('/admin/committees/cfim')->assertOk();
+        $content = $response->getContent();
+
+        // One tab per member, keyed by stable member id (not array position).
+        // The add-member <template> holds one inert tab/panel pair: exclude it.
+        $rendered = preg_replace('/<template.*?<\/template>/s', '', $content);
+        $this->assertSame(6, substr_count($rendered, 'data-member-tab="'));
+        $this->assertSame(6, substr_count($rendered, 'data-member-panel="'));
+        $response->assertSee('Display Order', false)
+            ->assertDontSee('>Rank<', false)
+            ->assertSee('data-image-picker', false)
+            ->assertSee('member:cfim:', false)
+            ->assertSee('Lower numbers appear earlier in the member directory', false);
+    }
+
+    public function test_content_page_groups_logos_and_branding(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $this->actingAs($admin)->get('/admin/content')->assertOk()
+            ->assertSee('Logos &amp; branding', false)
+            ->assertSee('Hero carousel', false)
+            ->assertSee('data-member-tab="leader-0"', false)
+            ->assertSee('value="hero"', false)
+            ->assertSee('value="logo:cfim"', false);
+    }
+
+    public function test_committee_directory_renders_cards_without_tables(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $this->actingAs($admin)->get('/admin/committees')->assertOk()
+            ->assertSee('committee-grid', false)
+            ->assertSee('Open committee', false)
+            ->assertSee('Committee on Financial Integrity and Management', false)
+            ->assertDontSee('<table', false);
+    }
+
+    public function test_committee_editor_uses_section_tabs_and_sticky_savebar(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $response = $this->actingAs($admin)->get('/admin/committees/cfim')->assertOk();
+        $response->assertSee('data-editor-tabs', false)
+            ->assertSee('data-editor-tab="overview"', false)
+            ->assertSee('data-editor-tab="members"', false)
+            ->assertSee('data-editor-tab="branding"', false)
+            ->assertSee('data-track-dirty', false)
+            ->assertSee('data-unsaved-indicator', false)
+            ->assertSee('data-discard-guard', false)
+            ->assertSee('editor-savebar', false)
+            ->assertSee('id="add-member"', false)
+            ->assertDontSee('<table', false);
+    }
+
+    public function test_preview_renders_the_logo_carousel(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/preview')->assertOk()
+            ->assertSee('data-logo-carousel', false)
+            ->assertSee('Department Logo 10', false);
+    }
+
+    public function test_portrait_upload_for_unsaved_member_returns_a_validation_error(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD extension is required for generated image fixtures.');
+        }
+
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $this->actingAs($admin)->post('/admin/images', [
+            'slot' => 'member:cfim:0123456789abcdef',
+            'image' => UploadedFile::fake()->image('portrait.png', 600, 800),
+        ])->assertRedirect()
+            ->assertSessionHasErrors('image');
+    }
+
     public function test_reordering_committee_members_preserves_their_portraits(): void
     {
         $admin = $this->admin();

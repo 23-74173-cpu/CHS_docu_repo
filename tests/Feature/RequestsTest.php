@@ -323,6 +323,58 @@ class RequestsTest extends TestCase
         $this->assertTrue($doc->refresh()->restricted);
     }
 
+    public function test_member_request_filters_can_return_only_the_results_fragment(): void
+    {
+        $requester = $this->member('cfim');
+        $this->fileRequest($requester, 'chear')->update(['subject' => 'CFIM budget figures']);
+
+        $other = $this->member('cads', '-other');
+        $this->actingAs($other)->post('/member/requests', [
+            'to_committee_key' => 'chear',
+            'subject' => 'CADS travel request',
+            'purpose' => 'Field trip',
+        ])->assertRedirect();
+
+        $response = $this->actingAs($this->member('chear'))
+            ->withHeader('X-UIM-Fragment', 'request-results')
+            ->get('/member/requests?tab=incoming&q=budget&status=pending');
+
+        $response->assertOk()
+            ->assertSee('data-request-results', false)
+            ->assertSee('CFIM budget figures', false)
+            ->assertDontSee('CADS travel request', false)
+            ->assertDontSee('reqFiltersLabel', false);
+    }
+
+    public function test_member_request_fragment_remains_committee_scoped(): void
+    {
+        $requester = $this->member('cfim');
+        $this->fileRequest($requester, 'chear')->update(['subject' => 'Private CFIM figures']);
+
+        $response = $this->actingAs($this->member('cads', '-stranger'))
+            ->withHeader('X-UIM-Fragment', 'request-results')
+            ->get('/member/requests?tab=incoming');
+
+        $response->assertOk()
+            ->assertSee('data-request-results', false)
+            ->assertDontSee('Private CFIM figures', false);
+    }
+
+    public function test_admin_request_filters_can_return_only_the_results_fragment(): void
+    {
+        $requester = $this->member('cfim');
+        $this->fileRequest($requester, 'chear')->update(['subject' => 'CFIM budget figures']);
+
+        $response = $this->actingAs($this->admin())
+            ->withHeader('X-UIM-Fragment', 'request-results')
+            ->get('/admin/requests?q=budget&status=pending&kind=request&committee=chear&sort=subject&dir=asc');
+
+        $response->assertOk()
+            ->assertSee('data-request-results', false)
+            ->assertSee('CFIM budget figures', false)
+            ->assertDontSee('adminReqFiltersLabel', false);
+    }
+
     public function test_notifications_go_to_the_right_users_only(): void
     {
         Storage::fake('documents');

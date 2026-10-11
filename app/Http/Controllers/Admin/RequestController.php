@@ -20,11 +20,11 @@ use Illuminate\View\View;
  */
 class RequestController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $this->authorize('manageMembers', User::class);
 
-        $query = DocumentRequest::with(['creator', 'decider'])->orderByDesc('created_at');
+        $query = DocumentRequest::with(['creator', 'decider']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -49,13 +49,17 @@ class RequestController extends Controller
             $query->whereDate('created_at', '<=', $request->query('date_to'));
         }
 
+        $columns = ['date' => 'created_at', 'created_at' => 'created_at', 'subject' => 'subject'];
+        $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
+        $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
         return view('admin.requests', [
-            'requests' => $query->paginate(15)->withQueryString(),
+            'requests' => $query->orderBy($column, $direction)->paginate(15)->withQueryString(),
             'committees' => $this->committeeOptions(),
             'docsByCommittee' => Document::where('restricted', false)
                 ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key'])
                 ->groupBy('committee_key'),
-        ]);
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
     }
 
     public function decide(DecideAccessRequest $request, int $docRequest): RedirectResponse

@@ -1,9 +1,12 @@
 (function () {
   'use strict';
 
-  var form = document.querySelector('[data-document-filter]');
-  var region = document.querySelector('[data-document-results]');
-  if (!form || !region || !window.fetch || !window.DOMParser) return;
+  function initForm(form) {
+    if (!form || form.dataset.filterReady || !window.fetch || !window.DOMParser) return;
+    var regionId = form.getAttribute('aria-controls');
+    var region = regionId ? document.getElementById(regionId) : document.querySelector('[data-document-results]');
+    if (!region) return;
+    form.dataset.filterReady = '1';
 
   var search = form.querySelector('input[type="search"]');
   var debounceTimer = null;
@@ -157,9 +160,10 @@
   }
 
   document.addEventListener('click', function (event) {
+    if (!form.isConnected) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var link = event.target.closest('[data-document-reset], [data-document-results] a[href]');
-    if (!link) return;
+    if (!link || !region.contains(link)) return;
 
     var url = new URL(link.href, window.location.href);
     var action = new URL(form.action, window.location.href);
@@ -171,8 +175,17 @@
   });
 
   window.addEventListener('popstate', function () {
+    if (!form.isConnected) return;
     window.clearTimeout(debounceTimer);
     syncForm(window.location.href);
     requestResults(window.location.href, { history: 'none', focus: false, force: true });
   });
+  }
+
+  function init(scope) {
+    (scope || document).querySelectorAll('[data-document-filter]').forEach(initForm);
+  }
+
+  init(document);
+  window.UIMDocumentFilter = { init: init };
 })();

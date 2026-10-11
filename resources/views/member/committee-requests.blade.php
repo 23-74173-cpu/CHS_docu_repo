@@ -3,6 +3,17 @@
 @section('title', 'Committee requests')
 
 @section('content')
+@php
+  $sort = request('sort', 'created_at');
+  $dir = request('dir', 'desc') === 'asc' ? 'asc' : 'desc';
+  $sortUrl = fn ($c) => request()->fullUrlWithQuery(['sort' => $c, 'dir' => ($sort === $c && $dir === 'desc') ? 'asc' : 'desc']);
+  $arrow = fn ($c) => $sort === $c ? ($dir === 'asc' ? ' ↑' : ' ↓') : '';
+  $baseQuery = fn ($except) => route('member.committee-requests', collect(request()->query())->except($except)->all());
+  $chips = [];
+  if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
+  if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
+  $hasFilters = $chips !== [];
+@endphp
 <div class="stack">
   <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS." />
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
@@ -11,21 +22,35 @@
     <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
     <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'cads') }}">CADS submission</a>
   </div>
+
   <div class="card">
-    @forelse($requests as $request)
-      <article style="padding:1rem 0;border-bottom:1px solid var(--line)">
-        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><strong>{{ strtoupper($request->committee_key) }} · {{ $request->subject }}</strong><span class="badge {{ $request->status === 'pending' ? '' : 'badge-muted' }}">{{ ucfirst($request->status) }}</span></div>
-        <p class="muted" style="margin:.4rem 0">Submitted by {{ $request->creator?->name ?? 'Former member' }} · {{ $request->created_at->diffForHumans() }}</p>
-        @if(isset($request->payload['attachment']['path']))<p><a href="{{ route('member.committee-requests.attachment', $request) }}">Download supporting document</a></p>@endif
-        @if($request->response_note)<p>{{ $request->response_note }}</p>@endif
-        @if($request->isPending() && auth()->user()->belongsToCommittee($request->committee_key) && (int) $request->created_by !== (int) auth()->id())
-          <form method="POST" action="{{ route('member.committee-requests.decide', $request) }}" class="actions" style="margin-top:.75rem">@csrf<input type="hidden" name="status" value="approved" /><button class="btn btn-primary" type="submit">Approve</button><button class="btn btn-danger" type="submit" name="status" value="declined">Decline</button></form>
-        @endif
-      </article>
-    @empty
-      <div class="empty"><p>No committee requests are visible to this account.</p></div>
-    @endforelse
-    {{ $requests->links() }}
+    <span class="filters-label" id="memberCrFiltersLabel">Filters</span>
+    <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
+      <div class="field span-2">
+        <label for="q">Search subject</label>
+        <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Subject" /></span>
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All statuses</option>
+          @foreach($statuses as $s)
+            <option value="{{ $s }}" {{ request('status') === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
+          @endforeach
+        </select>
+      </div>
+      <div class="filter-actions">
+        <a class="btn btn-quiet" href="{{ route('member.committee-requests') }}" data-async-reset>Reset</a>
+        <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
+      </div>
+    </form>
   </div>
+
+  @fragment('committee-request-results')
+    @include('committee-requests._results', [
+      'prefix' => 'member',
+      'resetUrl' => route('member.committee-requests'),
+    ])
+  @endfragment
 </div>
 @endsection

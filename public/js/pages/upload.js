@@ -4,14 +4,21 @@
    so server-rendered errors and confirm flows behave exactly as before. */
 (function () {
   'use strict';
-  var zone = document.getElementById('dropzone');
-  var input = document.getElementById('up-file');
-  var text = document.getElementById('dropzoneText');
-  var hint = document.getElementById('fileHint');
-  var submit = document.getElementById('uploadSubmit');
-  var track = document.getElementById('uploadTrack');
-  var fill = document.getElementById('uploadFill');
-  if (!zone || !input) return;
+  function initZone(zone) {
+    if (!zone || zone.dataset.uploadReady) return;
+    var scope = zone.ownerDocument;
+    function byId(id) {
+      // Ids are unique per rendered page; scope to the zone's subtree first.
+      return zone.querySelector('#' + id) || scope.getElementById(id);
+    }
+    var input = byId('up-file');
+    var text = byId('dropzoneText');
+    var hint = byId('fileHint');
+    var submit = byId('uploadSubmit');
+    var track = byId('uploadTrack');
+    var fill = byId('uploadFill');
+    if (!input) return;
+    zone.dataset.uploadReady = '1';
   var MAX_KB = parseInt(zone.getAttribute('data-max-kb') || '0', 10);
   var form = zone.closest('form');
 
@@ -124,4 +131,12 @@
       xhr.send(new FormData(form));
     });
   }
+  }
+
+  function init(scope) {
+    (scope || document).querySelectorAll('#dropzone').forEach(initZone);
+  }
+
+  init(document);
+  window.UIMUpload = { init: init };
 })();

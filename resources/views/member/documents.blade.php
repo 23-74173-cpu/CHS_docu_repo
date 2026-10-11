@@ -47,7 +47,7 @@
         </select>
       </div>
       <div class="filter-actions">
-        <a class="btn btn-ghost" href="{{ route('member.documents', ['tab' => $tab]) }}" data-document-reset>Reset</a>
+        <a class="btn btn-quiet" href="{{ route('member.documents', ['tab' => $tab]) }}" data-document-reset>Reset</a>
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
       </div>
     </form>

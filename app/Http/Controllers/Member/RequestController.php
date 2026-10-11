@@ -18,7 +18,7 @@ use Illuminate\View\View;
 class RequestController extends Controller
 {
     /** Tabs: incoming / outgoing / offers, with filters. */
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $user = $request->user();
         CommitteeContext::current($request, $user);
@@ -64,7 +64,7 @@ class RequestController extends Controller
             $query->where('created_by', $user->id);
         }
 
-        $requests = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
+        $requests = $query->orderBy(...$this->sortOrder($request))->paginate(10)->withQueryString();
 
         return view('member.requests', [
             'requests' => $requests,
@@ -74,7 +74,7 @@ class RequestController extends Controller
             'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
                 ->where('restricted', false)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
-        ]);
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
     }
 
     /** File an access request from the member's own committee. */
@@ -146,6 +146,16 @@ class RequestController extends Controller
         DocumentRequests::cancel($user, $req);
 
         return back()->with('status', 'Cancelled.');
+    }
+
+    /** Allowlisted listing sort (column + direction only, default newest first). */
+    protected function sortOrder(Request $request): array
+    {
+        $columns = ['date' => 'created_at', 'created_at' => 'created_at', 'subject' => 'subject'];
+        $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
+        $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        return [$column, $direction];
     }
 
     /** Committees this member may address (everyone except their own). */

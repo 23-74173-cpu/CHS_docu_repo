@@ -36,6 +36,17 @@ class SidebarShellTest extends TestCase
             ->assertSee('id="adminLogoutForm"', false);
     }
 
+    public function test_portal_pages_mount_the_partial_navigation_runtime(): void
+    {
+        // portal-nav.js swaps .main .wrap only; sidebar + topbar stay mounted.
+        $this->actingAs($this->user(User::ROLE_ADMIN))->get('/admin/members')->assertOk()
+            ->assertSee('js/portal-nav.js', false)
+            ->assertSee('class="main"', false);
+
+        $this->actingAs($this->user(User::ROLE_MEMBER, 'cfim'))->get('/member/dashboard')->assertOk()
+            ->assertSee('js/portal-nav.js', false);
+    }
+
     public function test_member_shell_has_hamburger_sidebar_and_labelled_nav(): void
     {
         $response = $this->actingAs($this->user(User::ROLE_MEMBER, 'cfim'))->get('/member/dashboard')->assertOk();

@@ -162,18 +162,32 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @media(max-width:639px){.hero-ctas{flex-direction:column;align-items:stretch}.hero-ctas .btn{width:100%;justify-content:center}}
 .hero-meta{display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink-soft)}
 @media(max-width:639px){.hero-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}.hero-meta strong{font-size:1.1rem}}
-@media(max-width:899px){.hero-photo{max-height:20rem}}
 .hero-meta strong{display:block;font-size:1.35rem;color:var(--ink);font-weight:600;line-height:1.1}
-.hero-figure{margin:0}
-.hero-photo{aspect-ratio:4/5;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative}
-@media(max-width:899px){.hero-photo{aspect-ratio:16/10}.hero-figure .hero-fallback{justify-content:center}.hero-fallback .mono{font-size:3rem}}
-.hero-photo img{width:100%;height:100%;object-fit:cover}
-.hero-photo .ui-img{height:100%}
-.hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;background:var(--paper-2)}
-.hero-fallback .mono{font-family:var(--font-display);font-size:4.5rem;line-height:1;color:var(--pine);opacity:.9}
-.hero-fallback.hero-brand{align-items:center;justify-content:center;text-align:center}
-.hero-fallback .hero-motto{font-family:var(--font-display);font-size:1.4rem;line-height:1.2;color:var(--pine);max-width:20ch}
-.hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
+.hero-figure{margin:0;min-width:0}
+/* Logo carousel: one seal per slide, stacked crossfade, fixed stage so
+   slides never shift layout. Editorial, flat, pine on cream. */
+.logo-carousel{min-width:0}
+.logo-track{display:grid}
+.logo-slide{grid-area:1/1;min-width:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.logo-slide.is-active{opacity:1;visibility:visible;transition:opacity .45s ease}
+.logo-slide[hidden]{display:none}
+.logo-stage{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(1.5rem,4vw,2.5rem);overflow:hidden}
+.logo-stage .ui-img{width:min(100%,15rem)}
+.logo-stage .ui-img-el{width:100%;height:100%;object-fit:contain}
+.logo-seal{display:block;width:min(100%,12rem);color:var(--pine)}
+.logo-seal svg{display:block;width:100%;height:auto}
+.logo-seal text{font-family:var(--font-display);fill:currentColor}
+.logo-name{margin:.75rem 0 0;min-height:1.4em;font-size:.85rem;color:var(--ink-soft);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo-nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.75rem}
+.logo-arrows{display:flex;gap:.5rem}
+.logo-arrow{width:2.25rem;height:2.25rem;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--ink-soft);cursor:pointer}
+.logo-arrow:hover{border-color:var(--pine);color:var(--pine)}
+.logo-arrow svg{width:1rem;height:1rem}
+.logo-dots{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.logo-dot{width:.55rem;height:.55rem;padding:0;border:1px solid var(--pine);border-radius:50%;background:transparent;cursor:pointer}
+.logo-dot[aria-current=true]{background:var(--pine)}
+@media(max-width:899px){.logo-stage{width:100%;max-width:22rem;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.logo-slide,.logo-slide.is-active{transition:none}}
 .hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
 /* Sections */
 .section{padding-block:var(--section-y);content-visibility:auto;contain-intrinsic-size:1px 800px}
@@ -475,15 +489,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       </div>
     </div>
     <figure class="hero-figure">
-      <div class="hero-photo">
-        <x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" :priority="true" :width="800" :height="1000">
-          <x-slot:fallback>
-            <div class="hero-fallback hero-brand" id="heroFallback">
-              <p class="hero-motto" id="heroFallbackMotto">UIM</p>
-            </div>
-          </x-slot:fallback>
-        </x-ui.img>
-      </div>
+      <x-logo-carousel :slides="$logoSlides ?? []" />
       <figcaption><span id="heroCaption">Ne Quis Post Tergum</span><span id="heroEmailCaption"></span></figcaption>
     </figure>
   </div>
@@ -792,7 +798,6 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   const c = DATA.council;
   document.getElementById("heroLede").innerHTML = "<strong>"+esc(c.welcome)+".</strong> "+esc("The "+c.title+" is its internal document repository: one directory for committees, leadership, and requests.");
   document.getElementById("heroCaption").textContent = c.tagline || "";
-  const motto = document.getElementById("heroFallbackMotto"); if(motto) motto.textContent = c.tagline || "UIM";
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
@@ -803,9 +808,6 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   const dAddr = document.getElementById("drawerAddress"); if(dAddr) dAddr.textContent = c.address || "Batangas State University, Nasugbu";
   document.getElementById("aboutP1").textContent = c.welcome+" — the "+c.title+" keeps council work findable. Instead of asking around, students open the directory, read what each committee handles, and contact the right people.";
   document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+").";
-  const hi = document.getElementById("heroImg");
-  const fb = document.getElementById("heroFallback");
-  if(hi){ hi.addEventListener("error", function(){ fb.hidden = false; }, { once:true }); if(hi.complete && hi.naturalWidth === 0){ fb.hidden = false; } }
 })();
 
 /* Directory index + details (same 12 committees, anchor-linked) */

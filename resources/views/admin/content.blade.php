@@ -9,6 +9,12 @@
   </x-slot:actions>
 </x-page-header>
 
+<nav class="cms-nav" aria-label="Content sections">
+  <a href="#cms-site">Site content</a>
+  <a href="#cms-leadership">Leadership</a>
+  <a href="#cms-branding">Logos &amp; branding</a>
+</nav>
+
 <form method="POST" action="{{ route('admin.content.update') }}"
   data-confirm
   data-confirm-title="Save site content?"
@@ -18,7 +24,7 @@
   @csrf
   @method('PUT')
 
-  <div class="card">
+  <div class="card" id="cms-site">
     <h2 style="margin-top:0">Council and hero</h2>
     <div class="grid2">
       <div class="field">
@@ -50,22 +56,51 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="cms-leadership">
     <h2 style="margin-top:0">Leadership</h2>
-    @foreach(($leaders ?? []) as $i => $leader)
-      <div class="member-row-form">
-        <div class="field" style="margin-bottom:0">
-          <label for="l-role-{{ $i }}">Role</label>
-          <input id="l-role-{{ $i }}" type="text" name="leaders[{{ $i }}][role]" value="{{ old("leaders.$i.role", $leader['role'] ?? '') }}" required maxlength="120" />
+    <p class="muted">One tab per leader. Details and portrait save together; switching tabs never loses unsaved changes.</p>
+    <div class="member-tabs" role="tablist" aria-label="Leaders" data-member-tabs aria-controls="leader-panels">
+      @foreach(($leaders ?? []) as $i => $leader)
+        <button type="button" class="member-tab" role="tab" data-member-tab="leader-{{ $i }}" aria-selected="false" tabindex="-1"><span data-tab-label>{{ $leader['role'] ?? ('Leader '.($i + 1)) }}</span></button>
+      @endforeach
+    </div>
+    <div id="leader-panels">
+      @foreach(($leaders ?? []) as $i => $leader)
+        <div class="member-panel" data-member-panel="leader-{{ $i }}" role="tabpanel" hidden>
+          <div class="member-panel-grid">
+            <x-image-picker
+              picker-id="leader-photo-{{ $i }}"
+              :action="route('admin.images.store')"
+              image-slot="leader:{{ $i }}"
+              :current="$leader['photo'] ?? ''"
+              :current-alt="'Portrait of '.($leader['name'] ?? 'leader')"
+              :label="'Portrait: '.($leader['name'] ?? ('Leader '.($i + 1)))"
+              hint="Portrait, 3:4 works best (e.g. 600x800), face centered."
+              submit-label="Replace portrait"
+              aspect="portrait"
+              icon="members"
+              :remove-action="route('admin.images.destroy')"
+              remove-label="Remove portrait"
+              confirm-title="Replace portrait?"
+              confirm-action="Upload portrait"
+              remove-confirm-title="Remove portrait?"
+              remove-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
+              remove-confirm-action="Remove portrait" />
+            <div class="member-panel-fields">
+              <div class="field">
+                <label for="l-role-{{ $i }}">Role</label>
+                <input id="l-role-{{ $i }}" type="text" name="leaders[{{ $i }}][role]" value="{{ old("leaders.$i.role", $leader['role'] ?? '') }}" required maxlength="120" />
+              </div>
+              <div class="field">
+                <label for="l-name-{{ $i }}">Name</label>
+                <input id="l-name-{{ $i }}" type="text" name="leaders[{{ $i }}][name]" value="{{ old("leaders.$i.name", $leader['name'] ?? '') }}" required maxlength="120" />
+              </div>
+              <input type="hidden" name="leaders[{{ $i }}][photo]" value="{{ $leader['photo'] ?? '' }}" />
+            </div>
+          </div>
         </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="l-name-{{ $i }}">Name</label>
-          <input id="l-name-{{ $i }}" type="text" name="leaders[{{ $i }}][name]" value="{{ old("leaders.$i.name", $leader['name'] ?? '') }}" required maxlength="120" />
-        </div>
-        <input type="hidden" name="leaders[{{ $i }}][photo]" value="{{ $leader['photo'] ?? '' }}" />
-        <div class="muted" style="font-size:.8rem">Portrait is managed below; this row keeps the current file.</div>
-      </div>
-    @endforeach
+      @endforeach
+    </div>
   </div>
 
   <div class="card">
@@ -98,83 +133,55 @@
   </div>
 </form>
 
-  <div class="card">
-    <div class="card-header"><div><span class="section-kicker">Media library</span><h2>Images</h2></div><span class="badge badge-muted">Draft only</span></div>
-    <p class="muted">JPG, PNG, or WebP up to 4 MB. Replace or remove an image here; changes apply to the draft immediately.</p>
-  <div class="field" style="margin-top:1rem">
-      <label for="hero-image">Hero background</label>
-      <div class="image-editor" id="hero-image">
-    @if(!empty($council['heroBackground']))
-        <x-ui.img :src="$council['heroBackground']" alt="Current hero background" :width="160" :height="88" class="thumb thumb-wide" />
-    @else
-      <p class="muted">No custom background. The default artwork is used.</p>
-    @endif
-      <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
-        data-confirm
-         data-confirm-title="Replace hero image?"
-         data-confirm-message="The image applies to the draft immediately."
-        data-confirm-action="Upload image"
-        data-confirm-variant="default">
-      @csrf
-      <input type="hidden" name="slot" value="hero" />
-      <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
-      <div class="actions">
-       <button class="btn btn-outline" type="submit">Replace image</button>
-      </div>
-    </form>
-    @if(!empty($council['heroBackground']))
-        <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
-          data-confirm
-           data-confirm-title="Remove hero image?"
-           data-confirm-message="The image is cleared from the draft immediately. A neutral placeholder is shown instead."
-          data-confirm-action="Remove image"
-          data-confirm-variant="danger">
-        @csrf
-        @method('DELETE')
-        <input type="hidden" name="slot" value="hero" />
-         <button class="btn btn-danger" type="submit">Remove image</button>
-      </form>
-    @endif
-      </div>
-  </div>
-  @foreach(($leaders ?? []) as $i => $leader)
-    <div class="field" style="margin-top:1rem">
-      <label for="leader-image-{{ $i }}">Portrait: {{ $leader['name'] ?? ('Leader '.($i + 1)) }}</label>
-      <div class="image-editor" id="leader-image-{{ $i }}">
-       @if(!empty($leader['photo']))
-          <x-ui.img :src="$leader['photo']" alt="Current portrait" :width="80" :height="80" class="thumb" />
-       @else
-         <p class="muted">No portrait. A neutral placeholder is shown.</p>
-       @endif
-       <p class="muted" style="margin-top:.5rem">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
-    <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
-      data-confirm
-       data-confirm-title="Replace portrait?"
-      data-confirm-message="The image applies to the draft immediately."
-      data-confirm-action="Upload image"
-      data-confirm-variant="default">
-        @csrf
-        <input type="hidden" name="slot" value="leader:{{ $i }}" />
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
-        <div class="actions">
-         <button class="btn btn-outline" type="submit">Replace portrait</button>
-        </div>
-      </form>
-      @if(!empty($leader['photo']))
-      <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
-        data-confirm
-           data-confirm-title="Remove portrait?"
-        data-confirm-message="The image is cleared from the draft immediately. The default artwork is used instead."
-        data-confirm-action="Remove image"
-        data-confirm-variant="danger">
-          @csrf
-          @method('DELETE')
-          <input type="hidden" name="slot" value="leader:{{ $i }}" />
-           <button class="btn btn-danger" type="submit">Remove portrait</button>
-        </form>
-       @endif
-      </div>
-    </div>
+<div class="card" id="cms-branding">
+  <div class="card-header"><div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div><span class="badge badge-muted">Draft only</span></div>
+  <p class="muted">Council artwork and committee logos, separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish. Logos keep their original artwork and colors.</p>
+
+  <h3 style="margin-top:1.25rem">Hero background</h3>
+  <x-image-picker
+    picker-id="branding-hero"
+    :action="route('admin.images.store')"
+    image-slot="hero"
+    :current="$council['heroBackground'] ?? ''"
+    current-alt="Hero background"
+    label="Hero background"
+    hint="Wide artwork behind the landing hero. JPG, PNG, or WebP up to 4 MB."
+    submit-label="Replace image"
+    aspect="wide"
+    :remove-action="route('admin.images.destroy')"
+    remove-label="Remove image"
+    confirm-title="Replace hero image?"
+    confirm-action="Upload image"
+    remove-confirm-title="Remove hero image?"
+    remove-confirm-action="Remove image" />
+
+  <h3 style="margin-top:1.25rem">Committee logos</h3>
+  @foreach(($committees ?? []) as $committee)
+    <h4 style="margin:1rem 0 0">{{ $committee['abbr'] ?? $committee['id'] }} · {{ $committee['name'] ?? '' }}</h4>
+    <x-image-picker
+      picker-id="branding-logo-{{ $committee['id'] }}"
+      :action="route('admin.images.store')"
+      image-slot="logo:{{ $committee['id'] }}"
+      :current="$committee['logo'] ?? ''"
+      :current-alt="$committee['abbr'].' logo'"
+      :label="$committee['abbr'].' logo'"
+      hint="Shown with object-fit: contain. Never cropped or recolored."
+      submit-label="Replace logo"
+      aspect="logo"
+      :remove-action="route('admin.images.destroy')"
+      remove-label="Remove logo"
+      confirm-title="Replace logo?"
+      confirm-action="Upload logo"
+      remove-confirm-title="Remove logo?"
+      remove-confirm-action="Remove logo" />
   @endforeach
+
+  <h3 style="margin-top:1.25rem">Hero carousel</h3>
+  <p class="muted">Slides are configured per stable identifier (config <code>landing.logo_carousel</code> today; CMS-managed later). Official logo files replace the placeholders without component changes.</p>
+  <ul class="branding-slide-list">
+    @foreach(collect(config('landing.logo_carousel', []))->sortBy('order') as $slide)
+      <li><strong>{{ $slide['order'] }}.</strong> {{ $slide['name'] }} <span class="muted">({{ $slide['id'] }}{{ empty($slide['image']) ? ', placeholder' : '' }}{{ empty($slide['visible']) ? ', hidden' : '' }})</span></li>
+    @endforeach
+  </ul>
 </div>
 @endsection

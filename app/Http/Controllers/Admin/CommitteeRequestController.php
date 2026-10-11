@@ -14,21 +14,45 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommitteeRequestController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $this->authorize('viewAny', CommitteeRequest::class);
+
+        $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
         $requests = CommitteeRequest::query()
             ->with(['creator', 'decider', 'activities.user'])
             ->when($request->filled('committee'), fn ($query) => $query->where('committee_key', $request->query('committee')))
-            ->latest()
+            ->when($request->filled('status') && in_array($request->query('status'), $statuses, true), fn ($query) => $query->where('status', $request->query('status')))
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+                $query->where('subject', 'like', $q);
+            })
+            ->orderBy(...$this->sortOrder($request))
             ->paginate(20)
             ->withQueryString();
 
         return view('admin.committee-requests', [
             'requests' => $requests,
+            'statuses' => $statuses,
             'committees' => UimContent::knownCommitteeIds(),
-        ]);
+            'committeeAbbr' => $this->committeeAbbr(),
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
+    }
+
+    /** Allowlisted listing sort (column + direction only, default newest first). */
+    private function sortOrder(Request $request): array
+    {
+        $columns = ['date' => 'created_at', 'created_at' => 'created_at', 'subject' => 'subject'];
+        $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
+        $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        return [$column, $direction];
+    }
+
+    protected function committeeAbbr(): array
+    {
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 
     public function decide(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
