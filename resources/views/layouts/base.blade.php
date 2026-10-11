@@ -337,7 +337,11 @@ img{max-width:100%}
 .auth-page{flex:1;display:flex;align-items:center;justify-content:center;padding:1.5rem}
 .auth-card{width:100%;max-width:26rem;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:1.75rem 1.5rem;text-align:center}
 @media(min-width:640px){.auth-card{padding:2.25rem 2rem}}
-.auth-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:600}
+.auth-brand{display:flex;flex-direction:column;align-items:center;gap:.6rem;font-weight:600;text-align:center}
+.auth-brand .ui-img{width:112px;height:112px}
+.auth-brand .ui-img-el{width:112px;height:112px;object-fit:contain}
+.auth-brand-text{line-height:1.3}
+@media(max-width:639px){.auth-brand .ui-img{width:96px;height:96px}.auth-brand .ui-img-el{width:96px;height:96px}}
 .auth-brand-link{display:inline-block;text-decoration:none;color:inherit;border-radius:var(--radius-md)}
 .auth-card h1{margin-top:1rem}
 .auth-card .muted{margin-top:.35rem}
