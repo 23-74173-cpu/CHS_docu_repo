@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\SiteContent;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -85,8 +85,8 @@ class UimContent
             self::KEY_LEADERS => [
                 ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => '/assets/people/balboa.webp'],
                 ['role' => 'President', 'name' => 'Pepino, Carl Steven, Tengco', 'photo' => '/assets/people/pepino.webp'],
-                ['role' => 'Vice President for Internal Affairs', 'name' => 'Villacrusis, JC Zylene, Castillo', 'photo' => '/assets/people/villacrusis.webp'],
-                ['role' => 'Vice President for External Affairs', 'name' => 'Falces, Robbie Andrei, Del Valle', 'photo' => '/assets/people/falces.webp'],
+                ['role' => 'VP Internal Affairs', 'name' => 'Villacrusis, JC Zylene, Castillo', 'photo' => '/assets/people/villacrusis.webp'],
+                ['role' => 'VP External Affairs', 'name' => 'Falces, Robbie Andrei, Del Valle', 'photo' => '/assets/people/falces.webp'],
             ],
             self::KEY_COMMITTEES => self::defaultCommittees(),
             self::KEY_FOOTER => [
@@ -130,7 +130,7 @@ class UimContent
                 'form' => 'assistance',
                 'head' => ['name' => 'Caponpon, Janher, Bartolome', 'position' => 'CHEAR Head', 'photo' => '/assets/people/caponpon-head.webp'],
                 'members' => [
-                    $row('Villacrusis, JC Zylene, Castillo', 'Vice President for Internal Affairs', 1),
+                    $row('Villacrusis, JC Zylene, Castillo', 'Facilitating Officer', 1),
                     ['name' => 'Bachillar, Carl David, Magsino', 'position' => 'CHEAR Member', 'rank' => 5, 'photo' => '/assets/people/bachillar.webp'],
                     ['name' => 'Panaligan, Alliyah Carla, Busalla', 'position' => 'CHEAR Member', 'rank' => 5, 'photo' => '/assets/people/panaligan.webp'],
                     ['name' => 'Ellao, Florencio Cyner, Macalindong', 'position' => 'CHEAR Member', 'rank' => 5, 'photo' => '/assets/people/ellao.webp'],
@@ -144,7 +144,7 @@ class UimContent
                 'form' => 'tracking',
                 'head' => ['name' => 'Griño, Alliah Mie, Abiado', 'position' => 'CADS Head', 'photo' => '/assets/people/grino-head.webp'],
                 'members' => [
-                    ['name' => 'Balondo, Lance Josef, Carumba', 'position' => 'Secretary General', 'rank' => 1, 'photo' => '/assets/people/balondo.webp'],
+                    ['name' => 'Balondo, Lance Josef, Carumba', 'position' => 'Secretary General / Facilitating Officer', 'rank' => 1, 'photo' => '/assets/people/balondo.webp'],
                     ['name' => 'Emam, Rania, Maruhom', 'position' => 'Deputy Secretary', 'rank' => 1, 'photo' => '/assets/people/emam.webp'],
                     ['name' => 'Dabu, Latria-Nicole, Landicho', 'position' => 'CADS Member', 'rank' => 5, 'photo' => '/assets/people/dabu.webp'],
                     ['name' => 'Pantoja, Rhain Huone, Diaz', 'position' => 'CADS Member', 'rank' => 5, 'photo' => '/assets/people/pantoja.webp'],
@@ -194,24 +194,24 @@ class UimContent
 
     private static function uncachedPublishedPayload(): array
     {
-        return [
+        return ContactDirectory::attachRecipientIds([
             'council' => self::publishedOf(self::KEY_COUNCIL),
-            'leaders' => self::publishedOf(self::KEY_LEADERS),
+            'leaders' => self::stripEmails(self::publishedOf(self::KEY_LEADERS) ?? []),
             'committees' => self::stripEmails(self::publishedOf(self::KEY_COMMITTEES) ?? []),
             'footer' => self::publishedOf(self::KEY_FOOTER),
             'navigation' => self::publishedOf(self::KEY_NAVIGATION),
-        ];
+        ]);
     }
 
     public static function draftPayload(): array
     {
-        return [
+        return ContactDirectory::attachRecipientIds([
             'council' => self::draftOf(self::KEY_COUNCIL),
-            'leaders' => self::draftOf(self::KEY_LEADERS),
+            'leaders' => self::stripEmails(self::draftOf(self::KEY_LEADERS) ?? []),
             'committees' => self::stripEmails(self::draftOf(self::KEY_COMMITTEES) ?? []),
             'footer' => self::draftOf(self::KEY_FOOTER),
             'navigation' => self::draftOf(self::KEY_NAVIGATION),
-        ];
+        ]);
     }
 
     public static function hasUnpublishedChanges(): bool
