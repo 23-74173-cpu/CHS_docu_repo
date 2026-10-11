@@ -345,6 +345,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .btn-paper:hover{background:#fff}
 /* Footer */
 .site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
+@media(max-width:767px){.site-footer{display:none}}
 .footer-grid{display:grid;gap:2rem}
 @media(min-width:768px){.footer-grid{grid-template-columns:1.6fr 1fr;gap:3rem}}
 .footer-grid>*{min-width:0}
@@ -603,30 +604,10 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       <div>
         <h4>Contact</h4>
         <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
-        @if(config('site.show_login_link', false))
-        <ul style="margin-top:1rem">
-          <li>
-            @if(Route::has('login'))
-              <a href="{{ route('login') }}">Member Portal</a>
-            @else
-              <a href="{{ url('/login') }}">Member Portal</a>
-            @endif
-          </li>
-        </ul>
-        @endif
       </div>
     </div>
     <div class="bottom-bar">
       <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
-      @if(config('site.show_login_link', false))
-      <span class="admin-link">
-        @if(Route::has('login'))
-          <a href="{{ route('login') }}">Log in</a>
-        @else
-          <a href="{{ url('/login') }}">Log in</a>
-        @endif
-      </span>
-      @endif
     </div>
   </div>
 </footer>
