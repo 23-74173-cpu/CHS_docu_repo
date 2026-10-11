@@ -96,10 +96,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .login-btn{display:none;border:1px solid var(--ink);border-radius:3px;padding:.55rem 1rem;font-size:.875rem;font-weight:500}
 @media(min-width:640px){.login-btn{display:inline-flex}}
 .login-btn:hover{background:var(--ink);color:var(--paper)}
-.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:3px;background:var(--paper)}
+.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;background:none;border:0}
 @media(min-width:1024px){.burger{display:none}}
 .burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
-.burger:hover{border-color:var(--pine)}
 .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
 .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
 .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
