@@ -24,15 +24,28 @@ load.
 - One collapsed-rail run asserts the 72px rail via the pre-paint
   localStorage preference path.
 
-Prerequisites: PHP 8.5 with pdo_sqlite and node 18+. The scripts install
-what's missing on first run — the `playwright` npm package (never saved to
-`package.json`) and then the chromium binaries — and reuse them afterwards,
-so a fresh machine just works. To pre-install manually:
+Prerequisites: PHP 8.5 with **pdo_sqlite** (the checks migrate and seed a
+scratch sqlite database — without the driver they cannot boot) and node 18+.
+The scripts install what's missing on first run — the `playwright` npm
+package (pinned exact in `package.json`, never auto-saved elsewhere) and
+then the chromium binaries — and reuse them afterwards, so a fresh machine
+just works. To pre-install manually:
 
 ```sh
 npm i --no-save playwright
 npx playwright install chromium
 npm run test:browser
+```
+
+## Running inside Docker
+
+`Dockerfile.browser` bundles the PHP test env (including pdo_sqlite) with
+Node, Playwright, and Chromium, so the suite runs identically anywhere with
+only Docker installed:
+
+```sh
+docker build -f Dockerfile.browser --tag docu-repo-browser .
+docker run --rm docu-repo-browser
 ```
 
 ## loading-errors.mjs
