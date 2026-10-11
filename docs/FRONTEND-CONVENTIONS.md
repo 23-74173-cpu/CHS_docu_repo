@@ -183,6 +183,48 @@ render work until needed. Not preloaded: `/assets/fonts/*` don't ship (all
 404), so a font preload would only waste a request — revisit if real font
 files land.
 
+## 11. Responsive tokens, breakpoints, and safeguards
+
+Single source of truth: `:root` tokens in `public/css/ui.css` (loaded by
+every layout, including the standalone error layout). Page `<style>` blocks
+only *consume* these tokens — never re-declare competing scales.
+
+| Token | Value | Use |
+|---|---|---|
+| `--fs-body` | `clamp(15px, …, 17px)` | default text |
+| `--fs-small` | `clamp(13px, …, 14px)` | secondary text |
+| `--fs-h1/--h2/--h3` | `clamp(28px→56px / 22px→40px / 18px→26px)` | headings, never fixed px |
+| `--fs-eyebrow` | `clamp(11px→13px)` + letter-spacing | uppercase micro-labels only |
+| `--leading-body / --leading-head` | `1.5 / 1.15` | line heights |
+| `--space-1…16` | 4/8/12/16/24/32/48/64 | spacing scale |
+| `--gutter` | `clamp(16px→40px)` | page side padding |
+| `--section-y` | `clamp(40px→72px)` | vertical section rhythm |
+| `--container / --wide` | `72rem / 80rem` | content max-widths |
+| `--sat/--sab/--sal/--sar` | `env(safe-area-inset-*)` | notched phones |
+| `--bp-nav: 64rem` | **the only layout breakpoint** (1024px) | nav + sidebar, mirrored in JS `matchMedia("(min-width:1024px)")` |
+
+Global safeguards (also in `ui.css`): `text-size-adjust:100%`,
+`overflow-x:clip` on `html`/`body` (clip, not hidden, so sticky keeps
+working), `min-width:0` on flex/grid descendants, `overflow-wrap:anywhere`
+on text runs, `max-width:100%;height:auto` on media, `min-height:100dvh`
+(not `100vh`) for full-height layouts.
+
+### How to build a responsive component
+
+1. Size text with the `--fs-*` tokens and spacing with `--space-*`; use
+   `rem`, never `px`, so 200% text zoom works.
+2. Grids: `repeat(auto-fit, minmax(<card-min>, 1fr))` so columns reflow with
+   no per-breakpoint hacks. One-off switches use only the `--bp-nav`
+   breakpoint (and match it in JS when behavior must follow).
+3. Tap targets ≥ 44px; form fields `font-size ≥ 16px` on mobile (iOS zoom),
+   `min-height 44px`, labels above inputs.
+4. Tables: contained `overflow-x:auto` scroll region (never the page) or
+   stacked label/value cards on small screens.
+5. Modals: near-full-width bottom sheets on phones (`<640px`).
+6. `ui.css` loads *before* page `<style>` blocks, so overrides of page rules
+   must use higher specificity (e.g. a `body`-prefixed selector), never
+   `!important`.
+
 ## Checklist for new UI work
 
 - [ ] Every new image uses `<x-ui.img>` with dimensions; at most one

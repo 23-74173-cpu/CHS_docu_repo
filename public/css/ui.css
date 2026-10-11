@@ -66,6 +66,45 @@
 @keyframes ui-enter{from{opacity:0}to{opacity:1}}
 body{animation:ui-enter .18s ease-out}
 
+/* ---- fluid tokens: single source of truth (see docs/FRONTEND-CONVENTIONS.md) --
+   Type/spacing scale in rem so 200% browser text zoom keeps working. The sole
+   layout breakpoint is 64rem/1024px (nav + sidebar), mirrored in JS via
+   matchMedia("(min-width:1024px)"). */
+:root{
+  --fs-body:clamp(.9375rem,.9rem + .35vw,1.0625rem);
+  --fs-small:clamp(.8125rem,.79rem + .15vw,.875rem);
+  --fs-h1:clamp(1.75rem,1.15rem + 3.5vw,3.5rem);
+  --fs-h2:clamp(1.375rem,1.1rem + 2vw,2.5rem);
+  --fs-h3:clamp(1.125rem,1.02rem + .8vw,1.625rem);
+  --fs-eyebrow:clamp(.6875rem,.66rem + .15vw,.8125rem);
+  --leading-body:1.5;
+  --leading-head:1.15;
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
+  --space-6:1.5rem;--space-8:2rem;--space-12:3rem;--space-16:4rem;
+  --gutter:clamp(1rem,.55rem + 2.2vw,2.5rem);
+  --section-y:clamp(2.5rem,1.6rem + 4.5vw,4.5rem);
+  --container:72rem;
+  --container-wide:80rem;
+  --bp-nav:64rem;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+
+/* ---- global safeguards --------------------------------------------------
+   text-size-adjust stops mobile auto-inflation; overflow-x:clip (not hidden)
+   keeps position:sticky working while banning sideways page scroll. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip}
+body{overflow-x:clip;min-height:100dvh}
+/* Flex/grid children default to min-width:auto (a classic overflow source);
+   long strings wrap anywhere instead of forcing the page wider. */
+body :where(div,section,article,main,aside,header,footer,nav,ul,ol,li,p,
+  h1,h2,h3,h4,figure,figcaption,form,fieldset,table,thead,tbody,tr,td,th){min-width:0}
+body :where(a,p,li,td,th,span,dd,dt,address){overflow-wrap:anywhere}
+body :where(img,video,svg){max-width:100%}
+body :where(img,video){height:auto}
+
 /* ---- motion safety --------------------------------------------------- */
 @media(prefers-reduced-motion:reduce){
   .ui-img .ui-img-el{transition:none}
