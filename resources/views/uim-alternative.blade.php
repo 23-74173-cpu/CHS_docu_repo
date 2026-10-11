@@ -398,7 +398,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
         <button class="btn btn-secondary" data-open-contact type="button">Contact the council</button>
       </div>
       <div class="hero-meta" aria-label="Council at a glance">
-        <div><strong id="metaCommittees">12</strong><span>Committees</span></div>
+        <div><strong id="metaCommittees">3</strong><span>Committees</span></div>
         <div><strong id="metaLeaders">3</strong><span>Adviser and executives</span></div>
         <div><strong>BatStateU</strong><span>Nasugbu campus</span></div>
       </div>
@@ -449,7 +449,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     <div class="section-head reveal">
       <div><p class="kicker">Committee directory</p><h2 id="committeesH">Browse the committees</h2></div>
       <div>
-        <p class="standfirst">Twelve committees. Start typing to narrow the list, then open a committee for its roster and request form.</p>
+        <p class="standfirst">Three committees. Start typing to narrow the list, then open a committee for its roster and request form.</p>
         <div class="directory-tools" style="margin-top:1.25rem">
           <div class="search-field">
             <label for="committeeSearch">Search committees</label>
@@ -460,7 +460,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       </div>
     </div>
     <ol class="committee-index reveal" id="committeeIndex"></ol>
-    <p class="no-results" id="noResults">No committees match that search. Clear the search to see all twelve.</p>
+    <p class="no-results" id="noResults">No committees match that search. Clear the search to see all three.</p>
     <div id="committeeDetails"></div>
   </x-ui.lazy-section>
   </div>
@@ -644,18 +644,6 @@ const FALLBACK_DATA = {
         { name: "Archivist Name", position: "Archivist", rank: 4, photo: "", email: "arch.cads@g.batstate-u.edu.ph" },
         { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.cads@g.batstate-u.edu.ph" }
       ] },
-    ...["Student Welfare", "Community Extension", "Public Relations", "Sports and Wellness", "Research and Innovation", "Discipline and Order", "Events and Logistics", "Faith and Formation", "Alumni Linkage"].map((n, i) => ({
-      id: "com-" + String(i + 4).padStart(2, "0"), abbr: "COM-" + String(i + 4).padStart(2, "0"),
-      name: "Committee on " + n, logo: "", blurb: "", form: null,
-      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "", email: "eo.com" + (i + 4) + "@g.batstate-u.edu.ph" },
-      members: [
-        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "d@g.batstate-u.edu.ph" },
-        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "s@g.batstate-u.edu.ph" },
-        { name: "Treasurer Name", position: "Treasurer", rank: 4, photo: "", email: "t@g.batstate-u.edu.ph" },
-        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1@g.batstate-u.edu.ph" },
-        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2@g.batstate-u.edu.ph" }
-      ]
-    }))
   ]
 };
 const SERVER_DATA = @json($uim ?? null);

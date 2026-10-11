@@ -150,25 +150,6 @@ class UimContent
             ],
         ];
 
-        foreach (['Student Welfare', 'Community Extension', 'Public Relations', 'Sports and Wellness', 'Research and Innovation', 'Discipline and Order', 'Events and Logistics', 'Faith and Formation', 'Alumni Linkage'] as $i => $n) {
-            $committees[] = [
-                'id' => 'com-'.str_pad((string) ($i + 4), 2, '0', STR_PAD_LEFT),
-                'abbr' => 'COM-'.str_pad((string) ($i + 4), 2, '0', STR_PAD_LEFT),
-                'name' => 'Committee on '.$n,
-                'logo' => '',
-                'blurb' => '',
-                'form' => null,
-                'head' => ['name' => 'Executive Officer Name', 'position' => 'Executive Officer', 'photo' => ''],
-                'members' => [
-                    $row('Deputy Name', 'Deputy Officer', 2),
-                    $row('Secretary Name', 'Secretary', 3),
-                    $row('Treasurer Name', 'Treasurer', 4),
-                    $row('Member One', 'Member', 5),
-                    $row('Member Two', 'Member', 5),
-                ],
-            ];
-        }
-
         return $committees;
     }
 
