@@ -141,11 +141,12 @@
     <div class="field" style="margin-top:1rem">
       <label for="leader-image-{{ $i }}">Portrait: {{ $leader['name'] ?? ('Leader '.($i + 1)) }}</label>
       <div class="image-editor" id="leader-image-{{ $i }}">
-      @if(!empty($leader['photo']))
-         <x-ui.img :src="$leader['photo']" alt="Current portrait" :width="80" :height="80" class="thumb" />
-      @else
-        <p class="muted">No portrait. A neutral placeholder is shown.</p>
-      @endif
+       @if(!empty($leader['photo']))
+          <x-ui.img :src="$leader['photo']" alt="Current portrait" :width="80" :height="80" class="thumb" />
+       @else
+         <p class="muted">No portrait. A neutral placeholder is shown.</p>
+       @endif
+       <p class="muted" style="margin-top:.5rem">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
     <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
       data-confirm
        data-confirm-title="Replace portrait?"
