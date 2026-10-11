@@ -85,7 +85,6 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .site-header{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line)}
 .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.8rem}
 .brand{display:flex;align-items:center;gap:.75rem;min-width:0}
-.brand-mark{width:2.5rem;height:2.5rem;flex:none;background:var(--pine);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:.95rem;letter-spacing:.02em;border-radius:3px}
 .brand-text{line-height:1.25;min-width:0}
 .brand-text strong{display:block;font-size:.95rem;font-weight:600;letter-spacing:.01em}
 .brand-text span{display:block;font-size:.78rem;color:var(--ink-soft)}
@@ -311,7 +310,7 @@ address a{overflow-wrap:anywhere}
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="CHS Student Council UIM home">
-      <span class="brand-mark" aria-hidden="true">CHS</span>
+      <x-ui.logo :size="40" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>
     <nav class="nav-desktop" aria-label="Primary">
@@ -488,7 +487,7 @@ address a{overflow-wrap:anywhere}
     <div class="footer-grid">
       <div>
         <div class="footer-brand">
-          <span class="brand-mark" aria-hidden="true">CHS</span>
+          <x-ui.logo :size="40" />
           <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
         </div>
         <p>Internal document repository of the College of Health Sciences Student Council, Batangas State University, Nasugbu.</p>

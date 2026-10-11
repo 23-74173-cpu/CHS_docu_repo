@@ -303,6 +303,94 @@ try {
     await context.close();
   }
 
+  // ---- department logo ------------------------------------------------------------
+  // Login card at three widths, sidebar in both portals (expanded +
+  // collapsed rail), error page, and landing header: the mark loads, keeps
+  // its box (no shift), and never 404s.
+  {
+    for (const width of [1440, 1024, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      const missing = [];
+      page.on('response', (r) => {
+        if (r.status() >= 400 && r.url().includes('/images/')) missing.push(r.url());
+      });
+      await page.goto(`${base}/login`);
+      const logo = await page.evaluate(() => {
+        const img = document.querySelector('.auth-brand img');
+        if (!img) return null;
+        const r = img.getBoundingClientRect();
+        return {
+          loaded: img.naturalWidth > 0,
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          loading: img.loading,
+          fp: img.fetchPriority,
+          alt: img.alt,
+        };
+      });
+      ok(!!logo, `[${width}px] login logo present`);
+      ok(logo && logo.loaded, `[${width}px] login logo loaded`);
+      ok(logo && logo.loading === 'eager' && logo.fp === 'high', `[${width}px] login logo is the priority image`);
+      ok(logo && logo.w === 40 && logo.h === 40, `[${width}px] login logo keeps its 40px box`);
+      ok(logo && logo.alt === 'CHS Student Council logo', `[${width}px] login logo alt text`);
+      ok(missing.length === 0, `[${width}px] no missing logo assets`);
+      await context.close();
+    }
+
+    for (const [email, password, dash, label] of [
+      ['load.member@g.batstate-u.edu.ph', 'pw123456', '/member/dashboard', 'member'],
+      ['load.admin@g.batstate-u.edu.ph', 'pw123456', '/admin/dashboard', 'admin'],
+    ]) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const page = await context.newPage();
+      await login(page, email, password, dash);
+      const shell = await page.evaluate(() => {
+        const img = document.querySelector('.sidebar .brand img');
+        if (!img) return null;
+        const r = img.getBoundingClientRect();
+        return { loaded: img.naturalWidth > 0, w: Math.round(r.width), h: Math.round(r.height) };
+      });
+      ok(!!shell, `[${label}] sidebar logo present`);
+      ok(shell && shell.loaded && shell.w === 32 && shell.h === 32, `[${label}] sidebar logo loaded in its 32px box`);
+      // Collapsed 72px rail: legible, centered, inside the rail.
+      await page.evaluate(() => document.documentElement.classList.add('sidebar-collapsed'));
+      await page.waitForTimeout(400);
+      const rail = await page.evaluate(() => {
+        const railEl = document.getElementById('appSidebar');
+        const img = document.querySelector('.sidebar .brand img');
+        const rr = railEl.getBoundingClientRect();
+        const ir = img.getBoundingClientRect();
+        return {
+          railW: Math.round(rr.width),
+          fits: ir.x >= rr.x && ir.right <= rr.right + 1,
+          centered: Math.abs(ir.x + ir.width / 2 - (rr.x + rr.width / 2)) <= 1,
+          size: Math.round(ir.width),
+        };
+      });
+      ok(rail.railW === 72 && rail.fits && rail.centered && rail.size === 32, `[${label}] rail logo legible, centered in 72px`);
+      await context.close();
+    }
+
+    {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const page = await context.newPage();
+      await page.goto(`${base}/nope-xyz-404`);
+      const err = await page.evaluate(() => {
+        const img = document.querySelector('.err-wrap img');
+        return img ? img.naturalWidth > 0 : null;
+      });
+      ok(err === true, 'error page logo loaded');
+      await page.goto(`${base}/`);
+      const nav = await page.evaluate(() => {
+        const img = document.querySelector('.site-header .brand img, footer .brand img, footer .footer-brand img');
+        return img ? img.naturalWidth > 0 : null;
+      });
+      ok(nav === true, 'landing header/footer logo loaded');
+      await context.close();
+    }
+  }
+
   // ---- errors: 503 maintenance (last: toggles app state) ---------------------------
   try {
     artisan(['down']);
