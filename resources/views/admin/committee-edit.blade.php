@@ -120,11 +120,14 @@
     <div class="field" style="margin-top:1rem">
        <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
        <div class="image-editor" id="committee-image-{{ $loop->index }}">
-      @if(!empty($s['path']))
-         <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
-      @else
-        <p class="muted">No image. A neutral placeholder is shown.</p>
-      @endif
+       @if(!empty($s['path']))
+          <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
+       @else
+         <p class="muted">No image. A neutral placeholder is shown.</p>
+       @endif
+       @if(str_starts_with($s['slot'], 'head:') || str_starts_with($s['slot'], 'member:'))
+         <p class="muted" style="margin-top:.5rem">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
+       @endif
       <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
         data-confirm
         data-confirm-title="Upload committee image?"

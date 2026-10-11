@@ -50,6 +50,16 @@ Run `php artisan optimize` during the immutable build after environment values a
 
 The included `Procfile` is a reference process layout. It is not a deployment configuration and is intentionally not executed in this repository.
 
+## One-time commands
+
+- `php artisan images:optimize` — backfills 3:4 portrait crops (600x800 +
+  300x400 srcset copy, WebP when GD supports it, optimized JPEG otherwise)
+  for already-uploaded leader/head/member photos and points draft slots at
+  the cropped copies. Dry-run by default; add `--apply` to write files and
+  update drafts, then verify the admin thumbnails show the cropped result
+  and Publish. Requires ext-gd with JPEG support on the host running it.
+  Do NOT run against production data.
+
 ## Capacity guidance
 
 No representative staging load test has been run in this repository, so the 3,000-VU / p95-under-800ms target is not claimed. Start with two application instances behind a load balancer, managed MySQL with connection pooling, Redis sized for session/cache/queue traffic, two notification workers, and one scheduler. Measure CPU, memory, database connections, Redis latency, queue depth, p95/p99 latency, and error rate before increasing capacity.

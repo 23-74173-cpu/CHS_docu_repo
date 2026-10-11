@@ -228,8 +228,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .roster-contact{flex:none;font-size:.85rem;color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .roster-contact:hover{color:var(--pine-hover)}
 .eo-block{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;align-items:start;background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:1rem}
-.eo-photo{width:5.5rem;height:7rem;object-fit:cover;border-radius:3px;background:var(--paper-2);border:1px solid var(--line)}
-.eo-initial{width:5.5rem;height:7rem;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.8rem;color:var(--pine)}
+/* Portraits: the FRAME owns the fixed 3:4 ratio — never the <img> — so no
+   source can stretch. Photos cover the frame with faces kept (center 20%).
+   width/height attributes (600x800) match the ratio: no layout shift. */
+.portrait-frame{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;border-radius:8px;background:var(--paper-2);border:1px solid var(--line)}
+.portrait-frame>img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.portrait-fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--font-display);color:var(--pine)}
+.portrait-frame.portrait-dark{background:#1B2F27;border-color:var(--hairline-dark);color:var(--paper-on-dark)}
+.portrait-frame.portrait-dark .portrait-fallback{color:var(--paper-on-dark)}
+.eo-photo{width:5.5rem;font-size:1.8rem}
 .eo-block .nm{font-weight:600}
 .eo-block .ps{font-size:.83rem;color:var(--ink-soft)}
 .eo-block .btn{margin-top:.7rem}
@@ -243,16 +250,13 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .leader-grid{display:grid;gap:2.5rem;margin-top:2rem}
 @media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:3.5rem}}
 .adviser figure{margin:0}
-.adviser-photo{aspect-ratio:3/4;border-radius:var(--radius);overflow:hidden;background:#1B2F27;border:1px solid var(--hairline-dark)}
-.adviser-photo img{width:100%;height:100%;object-fit:cover}
-.adviser-initial{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:var(--radius);font-family:var(--font-display);font-size:3.5rem;color:var(--paper-on-dark)}
+.adviser-photo{width:100%;font-size:3.5rem}
 .adviser figcaption{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--hairline-dark)}
 .adviser .nm{font-weight:600;font-size:1.05rem}
 .adviser .rl{font-size:.85rem;color:var(--muted-on-dark);margin-top:.15rem}
 .exec-list{list-style:none;border-top:1px solid var(--hairline-dark)}
 .exec-list li{display:grid;grid-template-columns:3.5rem 1fr;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--hairline-dark);align-items:center}
-.exec-thumb{width:3.5rem;height:4.4rem;object-fit:cover;border-radius:3px;background:#1B2F27;border:1px solid var(--hairline-dark)}
-.exec-initial{width:3.5rem;height:4.4rem;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);font-size:1.3rem}
+.exec-thumb{width:3.5rem;font-size:1.3rem}
 .exec-list .nm{font-weight:600}
 .exec-list .rl{font-size:.83rem;color:var(--muted-on-dark)}
 .leader-note{font-size:.88rem;margin-top:1.5rem;max-width:var(--measure)}
@@ -684,11 +688,35 @@ const FORM_DEFS = {
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function initialOf(name){ return ((String(name||"").trim()[0]) || "?").toUpperCase(); }
-function photoOrInitial(person, cls){
-  if(person.photo){ return '<img class="'+cls+'" src="'+esc(person.photo)+'" alt="'+esc(person.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;'+cls+' eo-initial-fb&quot; aria-hidden=&quot;true&quot; style=&quot;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.6rem;color:var(--pine);min-height:4rem;&quot;>'+esc(initialOf(person.name))+'</span>\'" />'; }
-  return '<span class="'+cls+'" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;font-family:var(--font-display);font-size:1.6rem;color:var(--pine)">'+esc(initialOf(person.name))+'</span>';
+/* Given + surname initials for no-photo tiles (e.g. "JCD" -> "JD"). */
+function initialsOf(name){
+  const t = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if(!t.length) return "?";
+  const first = t[0][0] || "", last = t.length > 1 ? (t[t.length - 1][0] || "") : "";
+  return (first + last).toUpperCase();
 }
+/* Cropped uploads follow the -portrait-600x800 naming: offer the 300px copy. */
+function portraitSrcset(photo){
+  if(/-portrait-600x800\.(webp|jpe?g)$/.test(photo)){
+    return photo.replace(/-portrait-600x800(\.\w+)$/, "-portrait-300x400$1") + " 300w, " + photo + " 600w";
+  }
+  return "";
+}
+/* Portrait frame: ratio lives on the wrapper, img covers it — never stretched.
+   dims (600x800) match the 3:4 frame so space is reserved (no CLS). */
+function photoFrame(person, sizeCls, dark){
+  const frameCls = "portrait-frame " + sizeCls + (dark ? " portrait-dark" : "");
+  const fb = '<span class="portrait-fallback" aria-hidden="true">' + esc(initialsOf(person.name)) + "</span>";
+  if(!person.photo){
+    return '<span class="' + frameCls + '" aria-hidden="true">' + fb + "</span>";
+  }
+  const ss = portraitSrcset(person.photo);
+  return '<span class="' + frameCls + '"><img src="' + esc(person.photo) + '"' +
+    (ss ? ' srcset="' + esc(ss) + '" sizes="(max-width:640px) 40vw, 160px"' : "") +
+    ' alt="' + esc(person.name) + '" width="600" height="800" loading="lazy" decoding="async"' +
+    ' onerror="this.outerHTML=\'<span class=&quot;portrait-fallback&quot; aria-hidden=&quot;true&quot;>' + esc(initialsOf(person.name)) + '</span>\'" /></span>';
+}
+function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
 
 /* Hero + about (verified copy only) */
 (function(){
@@ -786,15 +814,14 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
   const leaders = DATA.leaders || [];
   const adviser = leaders.find(function(l){ return /adviser/i.test(l.role); }) || leaders[0];
   const rest = leaders.filter(function(l){ return l !== adviser; });
-  function darkPhoto(p, cls, size){
-    if(p.photo) return '<img class="'+cls+'" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;'+cls+'&quot; aria-hidden=&quot;true&quot; style=&quot;display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);color:var(--paper-on-dark);font-size:'+size+';&quot;>'+esc(initialOf(p.name))+'</span>\'" />';
-    return '<span class="'+cls+'" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:3px;font-family:var(--font-display);color:var(--paper-on-dark);font-size:'+size+'">'+esc(initialOf(p.name))+'</span>';
+  function darkPhoto(p, cls){
+    return photoFrame(p, cls, true);
   }
   if(adviser){
-    adv.innerHTML = '<figure><div>'+darkPhoto(adviser,"adviser-photo","3.5rem")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
+    adv.innerHTML = '<figure><div>'+darkPhoto(adviser,"adviser-photo")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
   }
   list.innerHTML = rest.map(function(p){
-    return '<li><div>'+darkPhoto(p,"exec-thumb","1.3rem")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
+    return '<li><div>'+darkPhoto(p,"exec-thumb")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
   }).join("");
 })();
 
