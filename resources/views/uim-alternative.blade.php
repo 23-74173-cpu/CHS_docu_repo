@@ -255,13 +255,18 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
 .footer-grid{display:grid;gap:2rem}
 @media(min-width:768px){.footer-grid{grid-template-columns:1.4fr 1fr 1fr;gap:3rem}}
-.footer-brand{display:flex;gap:.75rem;align-items:flex-start}
+.footer-grid>*{min-width:0}
+.footer-brand{display:flex;gap:.75rem;align-items:flex-start;min-width:0}
+.footer-brand>div{min-width:0}
+.footer-brand .ui-img{width:80px;height:80px;flex:none}
+.footer-brand .ui-img-el{width:80px;height:80px;object-fit:contain}
+@media(max-width:767px){.footer-brand .ui-img{width:64px;height:64px}.footer-brand .ui-img-el{width:64px;height:64px}}
 .footer-brand p{font-size:.85rem;color:var(--ink-soft);margin-top:.5rem;max-width:34ch}
 .site-footer h4{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem}
 .site-footer ul{list-style:none;display:grid;gap:.45rem}
 .site-footer a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
-address{font-style:normal;color:var(--ink-soft);font-size:.88rem}
-address a{overflow-wrap:anywhere}
+address{font-style:normal;color:var(--ink-soft);font-size:.88rem;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+address a{overflow-wrap:anywhere;word-break:break-word}
 .bottom-bar{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;color:var(--ink-soft)}
 @media(min-width:640px){.bottom-bar{flex-direction:row;justify-content:space-between;align-items:center}}
 .bottom-bar .admin-link{font-size:.8rem}
@@ -486,7 +491,7 @@ address a{overflow-wrap:anywhere}
     <div class="footer-grid">
       <div>
         <div class="footer-brand">
-          <x-brand-logo size="md" />
+          <x-brand-logo size="ft" />
           <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
         </div>
         <p>Internal document repository of the College of Health Sciences Student Council, Batangas State University, Nasugbu.</p>
