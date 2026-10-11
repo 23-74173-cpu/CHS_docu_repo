@@ -81,7 +81,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .utility{border-bottom:1px solid var(--line);font-size:.78rem;color:var(--ink-soft)}
 .utility .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:.5rem}
 .utility a{overflow-wrap:anywhere;text-align:right}
-@media(max-width:640px){.utility{font-size:.72rem}.utility .wrap{gap:.75rem}.utility .u-left{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utility a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;flex:none}}
+@media(max-width:640px){.utility{font-size:.72rem}.utility .wrap{flex-direction:column;align-items:flex-start;gap:.15rem;padding-block:.5rem}.utility .u-left{white-space:normal;overflow:visible;text-overflow:clip}.utility a{white-space:normal;overflow-wrap:anywhere;max-width:100%}}
 .utility a:hover{color:var(--pine);text-decoration:underline}
 /* Header */
 .site-header{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line)}
@@ -139,7 +139,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .dark .kicker{color:var(--muted-on-dark)}
 .dark .kicker::before{background:var(--lime)}
 /* Buttons: sharp institutional, no pills */
-.btn{display:inline-flex;align-items:center;gap:.6rem;border-radius:3px;padding:.85rem 1.4rem;font-size:.92rem;font-weight:500;line-height:1.2;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s}
+.btn{display:inline-flex;align-items:center;gap:.6rem;border-radius:3px;padding:.85rem 1.4rem;min-height:2.75rem;font-size:.92rem;font-weight:500;line-height:1.2;border:1px solid transparent;transition:background .18s,color .18s,border-color .18s}
 .btn svg{width:1.05rem;height:1.05rem;flex:none}
 .btn-primary{background:var(--pine);color:var(--paper)}
 .btn-primary:hover{background:var(--pine-hover)}
@@ -157,8 +157,10 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .lede{font-size:1.12rem;line-height:1.65;color:var(--ink-soft);max-width:var(--measure);margin-top:1.25rem}
 .lede strong{color:var(--ink);font-weight:600}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
+@media(max-width:639px){.hero-ctas{flex-direction:column;align-items:stretch}.hero-ctas .btn{width:100%;justify-content:center}}
 .hero-meta{display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink-soft)}
-@media(max-width:640px){.hero-meta{gap:1rem 2rem}.hero-meta>div{min-width:38%}}
+@media(max-width:639px){.hero-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}.hero-meta strong{font-size:1.1rem}}
+@media(max-width:899px){.hero-photo{max-height:20rem}}
 .hero-meta strong{display:block;font-size:1.35rem;color:var(--ink);font-weight:600;line-height:1.1}
 .hero-figure{margin:0}
 .hero-photo{aspect-ratio:4/5;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative}
@@ -805,14 +807,14 @@ function renderDetails(){
     const sorted = (c.members||[]).slice().sort(function(a,b){ return a.rank-b.rank; });
     let cards = sorted.map(function(m){
       const contact = (SHOW_MEMBER_EMAILS && m.email)
-        ? '<a class="btn btn-secondary btn-small" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
-        : '<button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
+        ? '<a class="btn btn-secondary" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
+        : '<button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
       return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div>'+contact+'</div>';
     }).join("");
-    const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
+    const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
-      ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary btn-small" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Start request →</button></div></div>'
-      : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
+      ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Start request →</button></div></div>'
+      : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
     sec.innerHTML =
       '<p class="kicker">'+esc(c.abbr)+' · '+num+' / '+String(DATA.committees.length).padStart(2,"0")+'</p>'+
       '<div class="comm-head-block"><h3>'+esc(c.name)+'</h3>'+
