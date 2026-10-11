@@ -599,7 +599,6 @@ address a{overflow-wrap:anywhere;word-break:break-word}
           <x-brand-logo size="ft" src="/images/chs-sc-logo.webp" />
           <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
         </div>
-        <p>Internal document repository of the College of Health Sciences Student Council, Batangas State University, Nasugbu.</p>
       </div>
       <div>
         <h4>Contact</h4>
