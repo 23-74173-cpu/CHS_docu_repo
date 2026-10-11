@@ -345,10 +345,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .btn-paper:hover{background:#fff}
 /* Footer: single compact bar, copyright left, back-to-top right. */
 .site-footer{border-top:1px solid var(--line);padding-block:1rem;font-size:.8rem;color:var(--ink-soft)}
-.footer-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;flex-wrap:wrap}
+.footer-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem 1rem}
+.footer-bar>span{flex:1 1 auto;min-width:0}
+.to-top{flex:none}
 .to-top{display:inline-flex;align-items:center;gap:.35rem;color:var(--pine);font-weight:600;text-decoration:none;white-space:nowrap;min-height:2.25rem}
 .to-top:hover{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:639px){.footer-bar{flex-direction:column;align-items:flex-start}}
+@media(max-width:639px){.site-footer{padding-block:.9rem;font-size:.75rem}.to-top{min-height:2rem}}
 /* Reveal: single quiet primitive */
 .reveal{opacity:0;transform:translateY(12px)}
 .reveal.is-visible{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
