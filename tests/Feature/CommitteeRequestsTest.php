@@ -6,6 +6,7 @@ use App\Models\CommitteeRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CommitteeRequestsTest extends TestCase
@@ -178,5 +179,54 @@ class CommitteeRequestsTest extends TestCase
             'status' => 'approved',
         ])->assertRedirect();
         $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
+    }
+
+    private function submission(User $creator, string $committee, string $subject): CommitteeRequest
+    {
+        return CommitteeRequest::create([
+            'committee_key' => $committee,
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => (string) Str::uuid(),
+            'created_by' => $creator->id,
+            'subject' => $subject,
+            'payload' => ['description' => 'Test submission'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+        ]);
+    }
+
+    public function test_member_committee_request_filters_can_return_only_the_results_fragment(): void
+    {
+        $cfimMember = $this->member('cfim');
+        $this->submission($cfimMember, 'cfim', 'CFIM activity funds');
+        $chearMember = $this->member('chear');
+        $this->submission($chearMember, 'chear', 'CHEAR medical mission');
+
+        $response = $this->actingAs($cfimMember)
+            ->withHeader('X-UIM-Fragment', 'committee-request-results')
+            ->get('/member/committee-requests?q=activity&status=pending');
+
+        $response->assertOk()
+            ->assertSee('data-committee-request-results', false)
+            ->assertSee('CFIM activity funds', false)
+            ->assertDontSee('CHEAR medical mission', false)
+            ->assertDontSee('memberCrFiltersLabel', false);
+    }
+
+    public function test_admin_committee_request_filters_can_return_only_the_results_fragment(): void
+    {
+        $cfimMember = $this->member('cfim');
+        $this->submission($cfimMember, 'cfim', 'CFIM activity funds');
+        $chearMember = $this->member('chear');
+        $this->submission($chearMember, 'chear', 'CHEAR medical mission');
+
+        $response = $this->actingAs($this->admin())
+            ->withHeader('X-UIM-Fragment', 'committee-request-results')
+            ->get('/admin/committee-requests?committee=cfim&status=pending&q=activity');
+
+        $response->assertOk()
+            ->assertSee('data-committee-request-results', false)
+            ->assertSee('CFIM activity funds', false)
+            ->assertDontSee('CHEAR medical mission', false)
+            ->assertDontSee('adminCrFiltersLabel', false);
     }
 }

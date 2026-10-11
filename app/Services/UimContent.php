@@ -42,6 +42,20 @@ class UimContent
         ];
     }
 
+    /**
+     * Hero logo carousel slides: visible entries only, in display order.
+     * Config-backed today so a future CMS can swap the source without
+     * touching the carousel component or its callers.
+     */
+    public static function carouselSlides(): array
+    {
+        return collect(config('landing.logo_carousel', []))
+            ->where('visible', true)
+            ->sortBy('order')
+            ->values()
+            ->all();
+    }
+
     /** All committee identifiers authorized for operational access. */
     public static function knownCommitteeIds(): array
     {

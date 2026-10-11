@@ -16,18 +16,42 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommitteeRequestController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $user = $request->user();
         $this->authorize('viewAny', CommitteeRequest::class);
 
-        $requests = CommitteeRequest::visibleTo($user)
-            ->with(['creator', 'decider', 'activities.user'])
-            ->latest()
+        $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
+
+        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'activities.user']);
+
+        if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
+            $query->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('q')) {
+            $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+            $query->where('subject', 'like', $q);
+        }
+
+        $columns = ['date' => 'created_at', 'created_at' => 'created_at', 'subject' => 'subject'];
+        $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
+        $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        $requests = $query->orderBy($column, $direction)
             ->paginate(12)
             ->withQueryString();
 
-        return view('member.committee-requests', compact('requests'));
+        return view('member.committee-requests', [
+            'requests' => $requests,
+            'statuses' => $statuses,
+            'committeeAbbr' => $this->committeeAbbr(),
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
+    }
+
+    protected function committeeAbbr(): array
+    {
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 
     public function create(string $committee): View

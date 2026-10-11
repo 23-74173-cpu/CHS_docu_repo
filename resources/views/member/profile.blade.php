@@ -8,41 +8,29 @@
 <div class="section-card">
   <h2>Profile photo</h2>
   <p class="section-sub">Shown beside your name in rosters and document lists. JPG, PNG, or WebP up to 4 MB.</p>
-  <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1rem">
+  <div class="photo-editor">
     <x-avatar :user="$member" size="lg" />
-    @if($member->photo_path)
-      <span class="muted">Current photo</span>
-    @else
-      <span class="muted">No photo yet — your initials are shown instead.</span>
-    @endif
+    <x-image-picker
+      picker-id="profile-photo"
+      :action="route('member.profile.photo.update')"
+      field="photo"
+      :current="$member->photo_path ?? ''"
+      :current-alt="'Photo of '.$member->name"
+      label="New photo"
+      hint="Square photos work best. Your new photo appears across the member area immediately."
+      browse-label="Choose image"
+      submit-label="Upload photo"
+      aspect="portrait"
+      icon="members"
+      :remove-action="$member->photo_path ? route('member.profile.photo.destroy') : null"
+      remove-label="Remove photo"
+      confirm-title="Update profile photo?"
+      confirm-message="Your new photo appears across the member area immediately."
+      confirm-action="Upload photo"
+      remove-confirm-title="Remove profile photo?"
+      remove-confirm-message="Your initials are shown instead."
+      remove-confirm-action="Remove photo" />
   </div>
-  <form method="POST" action="{{ route('member.profile.photo.update') }}" enctype="multipart/form-data"
-    data-confirm
-    data-confirm-title="Update profile photo?"
-    data-confirm-message="Your new photo appears across the member area immediately."
-    data-confirm-action="Upload photo"
-    data-confirm-variant="default">
-    @csrf
-    <div class="field">
-      <label for="photo">New photo</label>
-      <input id="photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required />
-    </div>
-    <div class="actions">
-      <button class="btn btn-primary" type="submit"><x-icon name="upload" />Upload photo</button>
-    </div>
-  </form>
-  @if($member->photo_path)
-    <form method="POST" action="{{ route('member.profile.photo.destroy') }}" style="margin-top:.75rem"
-      data-confirm
-      data-confirm-title="Remove profile photo?"
-      data-confirm-message="Your initials are shown instead."
-      data-confirm-action="Remove photo"
-      data-confirm-variant="danger">
-      @csrf
-      @method('DELETE')
-      <button class="btn btn-danger" type="submit"><x-icon name="trash" />Remove photo</button>
-    </form>
-  @endif
 </div>
 
 <div class="section-card">

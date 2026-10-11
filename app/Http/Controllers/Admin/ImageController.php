@@ -9,6 +9,7 @@ use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class ImageController extends Controller
 {
@@ -33,7 +34,7 @@ class ImageController extends Controller
             $crop = PortraitCrop::process($request->file('image'), $data['slot']);
             if ($crop !== null) {
                 $request->file('image')->store(UimContent::IMAGE_DIR.'/originals', 'public');
-                $old = UimContent::writeSlotPath($key, $segments, $crop['path'], $request->user());
+                $old = $this->writeSlot($key, $segments, $crop['path'], $request);
                 UimContent::deleteStoredFile($old);
 
                 return back()->with('status', 'Portrait cropped to 3:4. Save is already in the draft; Publish to go live.');
@@ -43,10 +44,24 @@ class ImageController extends Controller
         $stored = $request->file('image')->store(UimContent::IMAGE_DIR, 'public');
         $publicPath = Storage::disk('public')->url($stored);
 
-        $old = UimContent::writeSlotPath($key, $segments, $publicPath, $request->user());
+        $old = $this->writeSlot($key, $segments, $publicPath, $request);
         UimContent::deleteStoredFile($old);
 
         return back()->with('status', 'Image uploaded. Save is already in the draft; Publish to go live.');
+    }
+
+    /**
+     * Write an upload into the draft. An unknown member slot (portrait for
+     * member details that were never saved) returns to the form with a
+     * validation error instead of a 500.
+     */
+    private function writeSlot(string $key, array $segments, ?string $path, Request $request): string
+    {
+        try {
+            return UimContent::writeSlotPath($key, $segments, $path, $request->user());
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['image' => 'Save the member details first, then upload the portrait.']);
+        }
     }
 
     public function destroy(Request $request): RedirectResponse

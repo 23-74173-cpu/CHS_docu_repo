@@ -59,7 +59,7 @@
       </select>
     </div>
     <div class="filter-actions">
-      <a class="btn btn-ghost" href="{{ route('admin.documents') }}" data-document-reset>Reset</a>
+      <a class="btn btn-quiet" href="{{ route('admin.documents') }}" data-document-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>

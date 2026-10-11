@@ -3,9 +3,18 @@
 @section('title', 'Edit committee')
 
 @section('content')
-<x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="Identifier {{ $committee['id'] }} cannot be changed. Photos are managed in the image section below." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
+@php
+  $members = old('members', $committee['members'] ?? []);
+  $memberIdOf = fn ($m) => is_array($m) ? ($m['member_id'] ?? \App\Services\UimContent::memberPhotoId($committee['id'], $m)) : '';
+  $shortTab = function ($name) {
+    $surname = trim(explode(',', (string) $name)[0] ?? '');
+    $words = preg_split('/\s+/', $surname !== '' ? $surname : (string) $name, -1, PREG_SPLIT_NO_EMPTY);
+    return $words !== [] ? implode(' ', array_slice($words, 0, 2)) : 'New member';
+  };
+@endphp
+<x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="Identifier {{ $committee['id'] }} cannot be changed. Everything below saves to the draft together." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
 
-<form method="POST" action="{{ route('admin.committees.update', $committee['id']) }}" id="committee-form"
+<form method="POST" action="{{ route('admin.committees.update', $committee['id']) }}" id="committee-form" data-track-dirty
   data-confirm
   data-confirm-title="Save committee changes?"
   data-confirm-message="Changes stay in the draft. The live site updates only after Publish."
@@ -13,155 +22,213 @@
   data-confirm-variant="default">
   @csrf
   @method('PUT')
-  <div class="card">
-    <div class="grid2">
-      <div class="field">
-        <label for="abbr">Abbreviation</label>
-        <input id="abbr" type="text" name="abbr" value="{{ old('abbr', $committee['abbr']) }}" required maxlength="20" />
-      </div>
-      <div class="field">
-        <label for="form">Request form</label>
-        <select id="form" name="form">
-          <option value="">None</option>
-          <option value="funds" {{ old('form', $committee['form']) === 'funds' ? 'selected' : '' }}>Funds</option>
-          <option value="assistance" {{ old('form', $committee['form']) === 'assistance' ? 'selected' : '' }}>Assistance</option>
-          <option value="tracking" {{ old('form', $committee['form']) === 'tracking' ? 'selected' : '' }}>Tracking</option>
-        </select>
-      </div>
-    </div>
-    <div class="field">
-      <label for="name">Full name</label>
-      <input id="name" type="text" name="name" value="{{ old('name', $committee['name']) }}" required maxlength="160" />
-    </div>
-    <div class="field">
-      <label for="blurb">One-line description (leave empty to hide)</label>
-      <input id="blurb" type="text" name="blurb" value="{{ old('blurb', $committee['blurb'] ?? '') }}" maxlength="500" />
-    </div>
-  </div>
-
-  <div class="card">
-    <h2 style="margin-top:0">Executive officer</h2>
-    <div class="grid2">
-      <div class="field">
-        <label for="head-name">Name</label>
-        <input id="head-name" type="text" name="head[name]" value="{{ old('head.name', $committee['head']['name'] ?? '') }}" required maxlength="120" />
-      </div>
-      <div class="field">
-        <label for="head-position">Position</label>
-        <input id="head-position" type="text" name="head[position]" value="{{ old('head.position', $committee['head']['position'] ?? 'Executive Officer') }}" required maxlength="120" />
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2 style="margin-top:0">Members</h2>
-    <p class="muted">Rank 1 is the most senior. Each member keeps a stable identity so reordering does not move portraits.</p>
-    <div id="member-rows">
-      @foreach(old('members', $committee['members'] ?? []) as $i => $m)
-        <div class="member-row-form">
-         <div class="field" style="margin-bottom:0">
-            <input type="hidden" name="members[{{ $i }}][member_id]" value="{{ is_array($m) ? ($m['member_id'] ?? \App\Services\UimContent::memberPhotoId($committee['id'], $m)) : '' }}" />
-            <label>Name</label>
-            <input type="text" name="members[{{ $i }}][name]" value="{{ is_array($m) ? ($m['name'] ?? '') : '' }}" required maxlength="120" />
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label>Position</label>
-            <input type="text" name="members[{{ $i }}][position]" value="{{ is_array($m) ? ($m['position'] ?? '') : '' }}" required maxlength="120" />
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label>Rank</label>
-            <input type="number" name="members[{{ $i }}][rank]" value="{{ is_array($m) ? ($m['rank'] ?? 5) : 5 }}" required min="1" max="99" />
-          </div>
-          <button class="btn btn-quiet" type="button" data-remove-row>Remove</button>
-        </div>
-      @endforeach
-    </div>
-    <div class="actions">
-      <button class="btn btn-outline" type="button" id="add-member">Add member</button>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="btn btn-primary" type="submit">Save draft</button>
-    <a class="btn btn-quiet" href="{{ route('admin.committees') }}">Cancel</a>
-  </div>
 </form>
 
+<div class="member-tabs" role="tablist" aria-label="Committee sections" data-editor-tabs aria-controls="committee-editor-panels">
+  <button type="button" class="member-tab" role="tab" data-editor-tab="overview" aria-selected="true"><span>Overview</span></button>
+  <button type="button" class="member-tab" role="tab" data-editor-tab="members" aria-selected="false" tabindex="-1"><span>Members</span></button>
+  <button type="button" class="member-tab" role="tab" data-editor-tab="branding" aria-selected="false" tabindex="-1"><span>Branding</span></button>
+</div>
+
+<div id="committee-editor-panels">
+  <section data-editor-panel="overview" role="tabpanel" aria-label="Overview">
+    <div class="card">
+      <h2 style="margin-top:0">Committee details</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="abbr">Abbreviation</label>
+          <input id="abbr" form="committee-form" type="text" name="abbr" value="{{ old('abbr', $committee['abbr']) }}" required maxlength="20" />
+        </div>
+        <div class="field">
+          <label for="form">Request form</label>
+          <select id="form" form="committee-form" name="form">
+            <option value="">None</option>
+            <option value="funds" {{ old('form', $committee['form']) === 'funds' ? 'selected' : '' }}>Funds</option>
+            <option value="assistance" {{ old('form', $committee['form']) === 'assistance' ? 'selected' : '' }}>Assistance</option>
+            <option value="tracking" {{ old('form', $committee['form']) === 'tracking' ? 'selected' : '' }}>Tracking</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="name">Full name</label>
+        <input id="name" form="committee-form" type="text" name="name" value="{{ old('name', $committee['name']) }}" required maxlength="160" />
+      </div>
+      <div class="field">
+        <label for="blurb">One-line description (leave empty to hide)</label>
+        <input id="blurb" form="committee-form" type="text" name="blurb" value="{{ old('blurb', $committee['blurb'] ?? '') }}" maxlength="500" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Executive officer</h2>
+      <div class="member-panel-grid">
+        <x-image-picker
+          picker-id="head-photo-{{ $committee['id'] }}"
+          :action="route('admin.images.store')"
+          image-slot="head:{{ $committee['id'] }}"
+          :current="$committee['head']['photo'] ?? ''"
+          current-alt="Executive officer portrait"
+          label="Executive officer portrait"
+          hint="Portrait, 3:4 works best (e.g. 600x800), face centered."
+          submit-label="Replace portrait"
+          aspect="portrait"
+          icon="members"
+          :remove-action="route('admin.images.destroy')"
+          remove-label="Remove portrait"
+          confirm-title="Replace portrait?"
+          confirm-action="Upload portrait"
+          remove-confirm-title="Remove portrait?"
+          remove-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
+          remove-confirm-action="Remove portrait" />
+        <div class="member-panel-fields">
+          <div class="field">
+            <label for="head-name">Name</label>
+            <input id="head-name" form="committee-form" type="text" name="head[name]" value="{{ old('head.name', $committee['head']['name'] ?? '') }}" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="head-position">Position</label>
+            <input id="head-position" form="committee-form" type="text" name="head[position]" value="{{ old('head.position', $committee['head']['position'] ?? 'Executive Officer') }}" required maxlength="120" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-editor-panel="members" role="tabpanel" aria-label="Members" hidden>
+    <div class="card">
+      <div class="section-head-row">
+        <div>
+          <h2 style="margin:0">Members</h2>
+          <p class="muted" style="margin:.35rem 0 0">Details and portraits save together; switching tabs never loses unsaved changes. Portraits follow the stable member identity, so reordering never moves a photo.</p>
+        </div>
+        <button class="btn btn-small btn-primary" type="button" id="add-member"><x-icon name="plus" />Add member</button>
+      </div>
+      <div class="member-tabs member-tabs-nested" role="tablist" aria-label="Committee members" data-member-tabs aria-controls="member-panels">
+        @foreach($members as $m)
+          @php($mid = $memberIdOf($m))
+          <button type="button" class="member-tab" role="tab" data-member-tab="{{ $mid }}" aria-selected="false" tabindex="-1"><span data-tab-label>{{ $shortTab(is_array($m) ? ($m['name'] ?? '') : '') }}</span></button>
+        @endforeach
+      </div>
+      <div id="member-panels">
+        @foreach($members as $i => $m)
+          @php($mid = $memberIdOf($m))
+          <div class="member-panel" data-member-panel="{{ $mid }}" role="tabpanel" hidden>
+            <div class="member-panel-grid">
+              <x-image-picker
+                picker-id="member-photo-{{ $mid }}"
+                :action="route('admin.images.store')"
+                :image-slot="\App\Services\UimContent::memberPhotoSlot($committee['id'], is_array($m) ? $m : [])"
+                :current="is_array($m) ? ($m['photo'] ?? '') : ''"
+                :current-alt="'Portrait of '.(is_array($m) ? ($m['name'] ?? 'member') : 'member')"
+                :label="'Portrait: '.(is_array($m) && !empty($m['name']) ? $m['name'] : 'Member '.($i + 1))"
+                hint="Portrait, 3:4 works best (e.g. 600x800), face centered."
+                submit-label="Replace portrait"
+                aspect="portrait"
+                icon="members"
+                :remove-action="route('admin.images.destroy')"
+                remove-label="Remove portrait"
+                confirm-title="Replace portrait?"
+                confirm-action="Upload portrait"
+                remove-confirm-title="Remove portrait?"
+                remove-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
+                remove-confirm-action="Remove portrait" />
+              <div class="member-panel-fields">
+                <input type="hidden" form="committee-form" name="members[{{ $i }}][member_id]" value="{{ $mid }}" />
+                <div class="field">
+                  <label for="member-name-{{ $mid }}">Full name</label>
+                  <input id="member-name-{{ $mid }}" form="committee-form" type="text" name="members[{{ $i }}][name]" value="{{ is_array($m) ? ($m['name'] ?? '') : '' }}" required maxlength="120" />
+                </div>
+                <div class="field">
+                  <label for="member-position-{{ $mid }}">Position</label>
+                  <input id="member-position-{{ $mid }}" form="committee-form" type="text" name="members[{{ $i }}][position]" value="{{ is_array($m) ? ($m['position'] ?? '') : '' }}" required maxlength="120" />
+                </div>
+                <div class="field">
+                  <label for="member-order-{{ $mid }}">Display Order</label>
+                  <input id="member-order-{{ $mid }}" form="committee-form" type="number" name="members[{{ $i }}][rank]" value="{{ is_array($m) ? ($m['rank'] ?? 5) : 5 }}" required min="1" max="99" />
+                  <p class="field-hint">Lower numbers appear earlier in the member directory. Order never grants permissions.</p>
+                </div>
+                <div class="member-remove-confirm">
+                  <button class="btn btn-quiet btn-small" type="button" data-remove-row>Remove</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        @endforeach
+      </div>
+    </div>
+  </section>
+
+  <section data-editor-panel="branding" role="tabpanel" aria-label="Branding" hidden>
+    <div class="card">
+      <h2 style="margin-top:0">Committee logo</h2>
+      <p class="muted">Logos keep their original artwork and colors, shown with <code>object-fit: contain</code>. Related artwork lives under Site content → Logos &amp; branding.</p>
+      <x-image-picker
+        picker-id="branding-logo-{{ $committee['id'] }}"
+        :action="route('admin.images.store')"
+        image-slot="logo:{{ $committee['id'] }}"
+        :current="$committee['logo'] ?? ''"
+        :current-alt="$committee['abbr'].' logo'"
+        :label="$committee['abbr'].' logo'"
+        hint="JPG, PNG, or WebP up to 4 MB."
+        submit-label="Replace logo"
+        aspect="logo"
+        :remove-action="route('admin.images.destroy')"
+        remove-label="Remove logo"
+        confirm-title="Replace logo?"
+        confirm-action="Upload logo"
+        remove-confirm-title="Remove logo?"
+        remove-confirm-action="Remove logo" />
+    </div>
+  </section>
+</div>
+
+<div class="editor-savebar" role="group" aria-label="Save changes">
+  <p class="savebar-status" data-unsaved-indicator hidden>Unsaved changes</p>
+  <div class="savebar-actions">
+    <a class="btn btn-quiet" href="{{ route('admin.committees') }}" data-discard-guard data-discard-form="committee-form"
+      data-confirm-title="Discard unsaved changes?"
+      data-confirm-message="Edits on this page are lost. Saved drafts are kept."
+      data-confirm-action="Discard changes"
+      data-confirm-variant="danger">Cancel</a>
+    <button class="btn btn-primary" type="submit" form="committee-form">Save draft</button>
+  </div>
+</div>
+
 <template id="member-template">
-  <div class="member-row-form">
-   <div class="field" style="margin-bottom:0">
-      <input type="hidden" data-member-id />
-      <label>Name</label>
-      <input type="text" data-name required maxlength="120" />
+  <button type="button" class="member-tab" role="tab" data-member-tab="__ID__" aria-selected="false" tabindex="-1"><span data-tab-label>New member</span></button>
+  <div class="member-panel" data-member-panel="__ID__" role="tabpanel" hidden>
+    <div class="member-panel-grid">
+      <x-image-picker
+        picker-id="member-photo-__ID__"
+        :action="route('admin.images.store')"
+        image-slot="member:{{ $committee['id'] }}:__ID__"
+        current=""
+        current-alt="Member portrait"
+        label="Portrait: new member"
+        hint="Save the draft first, then return to upload this portrait. Portrait, 3:4 works best."
+        submit-label="Replace portrait"
+        aspect="portrait"
+        icon="members" />
+      <div class="member-panel-fields">
+        <input type="hidden" form="committee-form" name="members[0][member_id]" value="" />
+        <div class="field">
+          <label>Full name</label>
+          <input type="text" form="committee-form" name="members[0][name]" value="" required maxlength="120" />
+        </div>
+        <div class="field">
+          <label>Position</label>
+          <input type="text" form="committee-form" name="members[0][position]" value="" required maxlength="120" />
+        </div>
+        <div class="field">
+          <label>Display Order</label>
+          <input type="number" form="committee-form" name="members[0][rank]" value="5" required min="1" max="99" />
+          <p class="field-hint">Lower numbers appear earlier in the member directory. Order never grants permissions.</p>
+        </div>
+        <div class="member-remove-confirm">
+          <button class="btn btn-quiet btn-small" type="button" data-remove-row>Remove</button>
+        </div>
+      </div>
     </div>
-    <div class="field" style="margin-bottom:0">
-      <label>Position</label>
-      <input type="text" data-position required maxlength="120" />
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <label>Rank</label>
-      <input type="number" data-rank value="5" required min="1" max="99" />
-    </div>
-    <button class="btn btn-quiet" type="button" data-remove-row>Remove</button>
   </div>
 </template>
-
-<div class="card">
-  <h2 style="margin-top:0">Images for {{ $committee['abbr'] }}</h2>
-  <p class="muted">JPG, PNG, or WebP up to 4 MB. Replace or remove an image without affecting the live site until Publish.</p>
-  @php
-    $slots = [
-      ['slot' => 'logo:'.$committee['id'], 'label' => 'Committee logo', 'path' => $committee['logo'] ?? ''],
-      ['slot' => 'head:'.$committee['id'], 'label' => 'Executive officer photo', 'path' => $committee['head']['photo'] ?? ''],
-    ];
-    foreach (($committee['members'] ?? []) as $i => $m) {
-      $slots[] = ['slot' => \App\Services\UimContent::memberPhotoSlot($committee['id'], $m), 'label' => 'Photo: '.($m['name'] ?? ('Member '.($i + 1))), 'path' => $m['photo'] ?? ''];
-    }
-  @endphp
-  @foreach($slots as $s)
-     <div class="field" style="margin-top:1rem">
-        <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
-        <div class="image-editor" id="committee-image-{{ $loop->index }}">
-        <div class="image-preview">
-          @if(!empty($s['path']))
-             <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
-          @else
-            <p class="muted">No image</p>
-          @endif
-        </div>
-        <div class="image-controls">
-        @if(str_starts_with($s['slot'], 'head:') || str_starts_with($s['slot'], 'member:'))
-          <p class="muted">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
-        @endif
-       <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data"
-         data-confirm
-        data-confirm-title="Upload committee image?"
-        data-confirm-message="The image applies to the draft immediately."
-        data-confirm-action="Upload image"
-        data-confirm-variant="default">
-         @csrf
-         <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
-         <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
-         <div class="image-actions">
-          <button class="btn btn-outline" type="submit">Replace image</button>
-         </div>
-       </form>
-       @if(!empty($s['path']))
-         <form method="POST" action="{{ route('admin.images.destroy') }}"
-          data-confirm
-          data-confirm-title="Remove committee image?"
-          data-confirm-message="The image is cleared from the draft immediately. A neutral placeholder is shown instead."
-          data-confirm-action="Remove image"
-          data-confirm-variant="danger">
-           @csrf
-           @method('DELETE')
-           <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
-           <div class="image-actions"><button class="btn btn-danger" type="submit">Remove image</button></div>
-         </form>
-        @endif
-        </div>
-       </div>
-     </div>
-  @endforeach
-</div>
 @endsection

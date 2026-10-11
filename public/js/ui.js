@@ -100,6 +100,11 @@
         var filterUrl = new URL(documentFilter.action, window.location.href);
         if (url.pathname === filterUrl.pathname) return;
       }
+      var asyncFilter = document.querySelector('[data-async-filter]');
+      if (asyncFilter && (a.hasAttribute('data-async-reset') || a.closest(asyncFilter.getAttribute('data-results') || '[data-async-results]'))) {
+        var asyncUrl = new URL(asyncFilter.action, window.location.href);
+        if (url.pathname === asyncUrl.pathname) return;
+      }
     } catch (err) {
       return;
     }
@@ -112,9 +117,63 @@
      hold runs first): held submits are skipped via defaultPrevented and get
      marked on their confirmed re-fire; page-level interceptors such as the
      XHR uploader run later at the form and inherit the marked state. */
+  /* ---- unsaved-changes tracking -------------------------------------------
+     Forms with [data-track-dirty] mark themselves dirty on user input
+     (resolved via control.form so inputs associated with form="…" count).
+     portal-nav.js and the discard guard read the flag; beforeunload covers
+     full-page exits. Submit clears it. */
+  function trackedFormOf(control) {
+    if (!control || !control.form) return null;
+    return control.form.hasAttribute('data-track-dirty') ? control.form : null;
+  }
+  function setDirty(form, on) {
+    if (!form) return;
+    if (on) form.dataset.dirty = '1';
+    else delete form.dataset.dirty;
+    document.querySelectorAll('[data-unsaved-indicator]').forEach(function (node) {
+      node.hidden = !on;
+    });
+  }
+  document.addEventListener('input', function (e) {
+    setDirty(trackedFormOf(e.target), true);
+  });
+  document.addEventListener('change', function (e) {
+    setDirty(trackedFormOf(e.target), true);
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (document.querySelector('form[data-track-dirty][data-dirty]')) {
+      e.preventDefault();
+    }
+  });
+
+  /* ---- discard guard ------------------------------------------------------
+     Links with [data-discard-guard] leave the page without saving. When the
+     associated form is dirty, route through the shared confirm modal via a
+     one-shot proxy link (confirm navigates normally); otherwise follow
+     the href untouched. */
+  document.addEventListener('click', function (e) {
+    var guard = e.target.closest ? e.target.closest('[data-discard-guard]') : null;
+    if (!guard || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var formId = guard.getAttribute('data-discard-form');
+    var form = formId ? document.getElementById(formId) : guard.closest('form');
+    if (!form || !form.dataset.dirty) return;
+    e.preventDefault();
+    var proxy = document.createElement('a');
+    proxy.href = guard.getAttribute('href') || window.location.href;
+    proxy.setAttribute('data-confirm', '');
+    ['Title', 'Message', 'Action', 'Variant'].forEach(function (part) {
+      var value = guard.getAttribute('data-confirm-' + part.toLowerCase());
+      if (value) proxy.setAttribute('data-confirm-' + part.toLowerCase(), value);
+    });
+    document.body.appendChild(proxy);
+    proxy.click();
+    proxy.remove();
+  });
+
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (!form || form.tagName !== 'FORM' || e.defaultPrevented || form.hasAttribute('data-document-filter')) return;
+    if (!form || form.tagName !== 'FORM' || e.defaultPrevented || form.hasAttribute('data-document-filter') || form.hasAttribute('data-async-filter')) return;
+    setDirty(form.hasAttribute('data-track-dirty') ? form : null, false);
     if (form.dataset.uiBusy) {
       e.preventDefault();
       return;
@@ -217,23 +276,79 @@
     });
   }
 
-  function watch() {
-    var sections = Array.prototype.slice.call(document.querySelectorAll('[data-lazy-section]'));
+  var lazyObserver = null;
+  function observeLazySections(scope) {
+    var sections = Array.prototype.slice.call((scope || document).querySelectorAll('[data-lazy-section]'))
+      .filter(function (s) { return !s.dataset.lazyObserved; });
     if (!sections.length) return;
     if (!('IntersectionObserver' in window)) {
       sections.forEach(hydrate);
       return;
     }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          io.unobserve(entry.target);
-          hydrate(entry.target);
-        }
-      });
-    }, { rootMargin: '200px' });
-    sections.forEach(function (s) { io.observe(s); });
+    if (!lazyObserver) {
+      lazyObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            lazyObserver.unobserve(entry.target);
+            hydrate(entry.target);
+          }
+        });
+      }, { rootMargin: '200px' });
+    }
+    sections.forEach(function (s) {
+      s.dataset.lazyObserved = '1';
+      lazyObserver.observe(s);
+    });
   }
+
+  function watch() {
+    observeLazySections(document);
+  }
+
+  /* ---- content-swap re-initialization -------------------------------------
+     portal-nav.js replaces .main .wrap on same-origin navigations. Everything
+     delegated (confirm modal, submit guard, toasts, sidebar) keeps working,
+     but per-content state must be rebuilt for the new nodes. Page modules
+     expose init(scope) on window for exactly this; document-tabs observes
+     the DOM itself. */
+  var SCOPED_MODULES = [
+    ['auto-submit.js', 'UIMAutoSubmit', '[data-auto-submit]'],
+    ['upload.js', 'UIMUpload', '#dropzone'],
+    ['committee-rows.js', 'UIMMemberTabs', '[data-member-tabs]'],
+    ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs]'],
+    ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter]'],
+    ['async-filter.js', 'UIMAsyncFilter', '[data-async-filter]'],
+    ['logo-carousel.js', 'UIMLogoCarousel', '[data-logo-carousel]'],
+    ['image-picker.js', 'UIMImagePicker', '[data-image-picker]'],
+  ];
+
+  function bootScoped(entry, scope) {
+    if (!scope.querySelector(entry[2])) return;
+    var api = window[entry[1]];
+    if (api) {
+      api.init(scope);
+      return;
+    }
+    // Module not loaded yet (previous page never needed it): import on
+    // demand, then initialize. Import is cached, so this runs at most once.
+    if (!moduleBase) return;
+    import(new URL(entry[0], moduleBase).href)
+      .then(function () {
+        if (window[entry[1]]) window[entry[1]].init(scope);
+      })
+      .catch(function () { /* optional enhancement */ });
+  }
+
+  window.UIMPage = {
+    init: function (scope) {
+      scope = scope || document;
+      paintImages(scope);
+      observeLazySections(scope);
+      SCOPED_MODULES.forEach(function (entry) {
+        bootScoped(entry, scope);
+      });
+    },
+  };
 
   /* ---- anchor links into lazy content ---------------------------------- */
   function hydrateForTarget(target) {
@@ -297,8 +412,11 @@
   function loadModules() {
     if (document.querySelector('[data-auto-submit]')) loadModule('auto-submit.js');
     if (document.getElementById('dropzone')) loadModule('upload.js');
-    if (document.getElementById('member-rows')) loadModule('committee-rows.js');
+    if (document.querySelector('[data-member-tabs]')) loadModule('committee-rows.js');
     if (document.querySelector('[data-document-filter]')) loadModule('document-filter.js');
+    if (document.querySelector('[data-async-filter]')) loadModule('async-filter.js');
+    if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
+    if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
     if (document.querySelector('[data-doc-tabs]')) loadModule('document-tabs.js');
   }
 

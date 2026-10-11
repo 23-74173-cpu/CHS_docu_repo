@@ -18,7 +18,7 @@
     The role line hides when it duplicates the name (case-insensitive).
 --}}
 @php($alerts = $shareAlerts ?? collect())
-@php($bellItems = $bellNotifications ?? collect())
+@php($bellItems = isset($bellNotifications) && $bellNotifications instanceof \Illuminate\Support\Collection ? $bellNotifications : collect())
 @php($bellCount = $bellUnreadCount ?? $bellItems->count())
 @php($chipUser = auth()->user())
 @php($chipRole = $chipUser->role ?? '')

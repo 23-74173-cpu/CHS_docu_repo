@@ -22,7 +22,12 @@ class PublishController extends Controller
             $uim = null;
         }
 
-        return view('uim-alternative', ['uim' => $uim, 'showMemberEmails' => false, 'preview' => true]);
+        return view('uim-alternative', [
+            'uim' => $uim,
+            'showMemberEmails' => false,
+            'preview' => true,
+            'logoSlides' => UimContent::carouselSlides(),
+        ]);
     }
 
     public function publish(Request $request): RedirectResponse
