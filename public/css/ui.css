@@ -31,10 +31,12 @@
 .ui-lazy.is-ready .ui-lazy-body{opacity:1}
 .ui-lazy-status{margin-top:.75rem}
 
-/* ---- department logo (fixed square box, never distorts) ------------------- */
-/* Transparent wrapper (not the paper placeholder): the mark is circular, so
-   any wrapper background would read as a box edge around it. */
-.ui-logo{flex:none;background:transparent}
+/* ---- bare images (marks): no box, no fade, just the pixels ------------------
+   The default .ui-img placeholder background shows through transparent
+   artwork as a visible square, so marks opt out here. Photos are untouched. */
+.ui-img-bare{background:transparent;overflow:visible}
+.ui-img-bare .ui-img-el{opacity:1;transition:none}
+.ui-img-bare .ui-img-fallback{background:transparent;min-height:0}
 
 /* ---- shared helpers ---------------------------------------------------- */
 .ui-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

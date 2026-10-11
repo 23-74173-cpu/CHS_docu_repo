@@ -84,24 +84,28 @@ preload would only waste a request. Revisit when real font files ship.
 
 ## 6. Department logo
 
-The mark lives in exactly one place: `<x-ui.logo>` backed by
-`public/images/chs-sc-logo-128.png` (128px UI-chrome derivative of the
-262px master `public/images/chs-sc-logo.png`; the user-provided original
+The mark lives in exactly one place: `<x-brand-logo>` (fixed sizes `sm`
+28px, `md` 40px, `lg` 56px), backed by `public/images/chs-sc-logo-128.png`
+(128px UI-chrome derivative of the 262px master
+`public/images/chs-sc-logo.png`; the user-provided original
 `public/CHS SC LOGO.png` stays untouched and uncommitted). Favicons and the
 apple-touch icon are static derivatives (`public/favicon-32x32.png`,
-`public/apple-touch-icon.png`, `public/images/icon-192.png`); no 512px set
-exists because the source is only 262px wide — do not upscale.
+transparent `public/apple-touch-icon.png`, `public/images/icon-192.png`); no
+512px set exists because the source is only 262px wide — do not upscale.
 
 ```blade
-<x-ui.logo :size="40" />                  {{-- lazy default --}}
-<x-ui.logo :size="40" :priority="true" /> {{-- above the fold only --}}
+<x-brand-logo size="md" />                  {{-- lazy default --}}
+<x-brand-logo size="md" :priority="true" /> {{-- above the fold only --}}
 ```
 
-Always render it through `<x-ui.img>` (the component does): fixed square
-`width`/`height`, `alt="CHS Student Council logo"`, aspect preserved, lazy
-unless above the fold. Keep any adjacent wordmark text ("CHS SC · UIM") as
-is. Never redraw, recolor, or stretch the mark; adjust container
-size/padding instead.
+The component renders through `<x-ui.img bare>`: fixed square
+`width`/`height`, `alt="CHS Student Council logo"`, `object-fit: contain`,
+transparent surround with no box, border, clipping, or fade — the circular
+artwork sits directly on the surface. (`bare` exists for marks; photos keep
+the placeholder behavior.) Keep any adjacent wordmark text ("CHS SC · UIM")
+as is. Never redraw, recolor, or stretch the mark; adjust container
+size/padding instead. Nothing in the app may render larger than ~87 CSS px
+(262px source ÷ 3x density).
 
 ## 7. Loading states, progress, and connectivity
 

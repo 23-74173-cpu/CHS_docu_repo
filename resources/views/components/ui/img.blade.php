@@ -6,6 +6,10 @@
   - Neutral placeholder background until load; fade-in on load; neutral
     fallback block (never a broken-image icon) on error. Pass a `fallback`
     slot to replace the default neutral block (e.g. a designed empty state).
+  - `bare` opts out of all box styling for marks like the department logo:
+    transparent background, no border/shadow/radius clipping, no fade (the
+    image simply renders). Lazy/eager, dimensions, and the error fallback
+    are unchanged. Photos keep the default placeholder behavior.
   - Pure server markup + inline handlers: works with no external JS.
 --}}
 @props([
@@ -20,6 +24,7 @@
     'class' => '',
     'id' => null,
     'referrerpolicy' => null,
+    'bare' => false,
 ])
 @php
 if ((!$width || !$height) && !$ratio) {
@@ -27,7 +32,7 @@ if ((!$width || !$height) && !$ratio) {
 }
 $loading = $priority ? 'eager' : 'lazy';
 @endphp
-<span class="ui-img{{ $ratio ? ' ui-img-ratio' : '' }}"@if($ratio) style="--ui-ratio:{{ $ratio }}"@endif>
+<span class="ui-img{{ $ratio ? ' ui-img-ratio' : '' }}{{ $bare ? ' ui-img-bare' : '' }}"@if($ratio) style="--ui-ratio:{{ $ratio }}"@endif>
   <img class="ui-img-el{{ $class ? ' '.$class : '' }}"
     @if($id) id="{{ $id }}" @endif
     src="{{ $src }}" alt="{{ $alt }}"

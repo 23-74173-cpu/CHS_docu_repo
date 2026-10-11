@@ -310,7 +310,7 @@ address a{overflow-wrap:anywhere}
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="CHS Student Council UIM home">
-      <x-ui.logo :size="40" />
+      <x-brand-logo size="md" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>
     <nav class="nav-desktop" aria-label="Primary">
@@ -487,7 +487,7 @@ address a{overflow-wrap:anywhere}
     <div class="footer-grid">
       <div>
         <div class="footer-brand">
-          <x-ui.logo :size="40" />
+          <x-brand-logo size="md" />
           <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
         </div>
         <p>Internal document repository of the College of Health Sciences Student Council, Batangas State University, Nasugbu.</p>
