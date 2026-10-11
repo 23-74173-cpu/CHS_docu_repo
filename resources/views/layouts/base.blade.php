@@ -351,7 +351,7 @@ img{max-width:100%}
 .auth-card .btn:focus-visible,.auth-brand-link:focus-visible{border-radius:var(--radius-md)}
 .auth-stack{display:grid;gap:.75rem;margin-top:1.25rem}
 .auth-stack .btn{width:100%;justify-content:center;box-sizing:border-box;min-height:3rem}
-.auth-divider{display:flex;align-items:center;gap:.75rem;color:var(--ink-soft);font-size:.8rem;margin:1.25rem 0 0}
+.auth-divider{display:flex;align-items:center;gap:.75rem;color:var(--ink-soft);font-size:.8rem;margin:1rem 0 0}
 .auth-divider::before,.auth-divider::after{content:"";height:1px;background:var(--line);flex:1}
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

@@ -4,9 +4,6 @@
   $portalHeading = ($portal ?? null) === 'admin'
       ? 'Administrator login'
       : ((($portal ?? null) === 'member') ? 'Committee member login' : 'Log in');
-  $portalSub = ($portal ?? null) === 'admin'
-      ? 'Manage landing-page content, committees, and member accounts.'
-      : ((($portal ?? null) === 'member') ? 'Sign in to your committee workspace.' : 'One login for committee members and administrators.');
 @endphp
 
 @section('title', $portalHeading)
@@ -18,7 +15,6 @@
   <div class="auth-card">
     <a class="auth-brand-link" href="/" aria-label="Back to the public site"><span class="auth-brand"><span class="auth-mark" aria-hidden="true">CHS</span> CHS SC · UIM</span></a>
     <h1>{{ $portalHeading }}</h1>
-    <p class="muted">{{ $portalSub }}</p>
     @if($errors->any())
       @if(str_contains($errors->first('email') ?? '', 'another device'))
         <div class="alert alert-notice" role="alert">
@@ -56,7 +52,6 @@
         Continue with Google
       </a>
     </div>
-    <p class="muted" style="margin-top:.6rem">School accounts only ({{ implode(', ', config('auth-google.allowed_domains', [])) }}).</p>
   </div>
   </div>
 </div>
