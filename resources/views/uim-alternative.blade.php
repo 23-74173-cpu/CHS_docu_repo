@@ -21,7 +21,7 @@
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
-<noscript><style>.burger{display:none!important}.mobile-menu{display:block!important;position:static!important;border-bottom:1px solid var(--line)}</style></noscript>
+<noscript><style>.burger,.nav-backdrop,.drawer-close{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
@@ -100,19 +100,25 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;background:none;border:0}
 @media(min-width:1024px){.burger{display:none}}
 .burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
-.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
-.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
-.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.mobile-menu{display:none;border-bottom:1px solid var(--line);background:var(--paper)}
-.mobile-menu.open{display:block}
-@media(max-width:1023px){
-  .mobile-menu.open{position:fixed;inset:0;z-index:55;background:var(--paper);border-bottom:0;overflow:auto;padding:6.5rem 0 2rem}
-}
-.mobile-menu .wrap{padding-block:1rem 1.5rem;display:grid;gap:.25rem}
-.mobile-menu a.menu-link{font-family:var(--font-display);font-size:1.6rem;line-height:1.2;padding:.4rem 0;border-top:1px solid var(--line-soft)}
-.mobile-menu a.menu-link:first-child{border-top:0}
-.mobile-menu a.menu-link:hover{color:var(--pine)}
-.mobile-menu .menu-foot{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+/* Landing drawer nav: right-side panel over dimmed page (below 1024px only) */
+.nav-backdrop{position:fixed;inset:0;z-index:85;background:rgba(18,31,26,.4);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
+.nav-backdrop.open{opacity:1;visibility:visible;transition:opacity .22s ease}
+.nav-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(88vw,360px);height:100dvh;display:flex;flex-direction:column;background:#FFFDF7;border-left:1px solid var(--line);box-shadow:-24px 0 48px rgba(18,31,26,.22);transform:translateX(103%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+.nav-drawer.open{transform:none;visibility:visible;transition:transform .22s ease}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
+.drawer-brand{display:flex;align-items:center;gap:.65rem;min-width:0;text-decoration:none}
+.drawer-brand .brand-text{line-height:1.25;min-width:0}
+.drawer-brand .brand-text strong{display:block;font-size:.9rem;font-weight:600}
+.drawer-brand .brand-text span{display:block;font-size:.75rem;color:var(--ink-soft)}
+.drawer-close{flex:none;width:2.75rem;height:2.75rem;border:1px solid var(--line);border-radius:3px;font-size:1.1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.drawer-close:hover{border-color:var(--pine);color:var(--pine)}
+.drawer-nav{display:grid;padding:.5rem 1.25rem;overflow:auto}
+.drawer-nav a.menu-link{font-family:var(--font-display);font-size:1.5rem;line-height:1.2;display:flex;align-items:center;min-height:3rem;padding:.75rem 0;border-bottom:1px solid var(--line-soft)}
+.drawer-nav a.menu-link:hover{color:var(--pine)}
+.drawer-foot{margin-top:auto;padding:1.25rem;border-top:1px solid var(--line);display:grid;gap:.75rem}
+.drawer-foot .btn{width:100%;justify-content:center;min-height:3rem}
+@media(min-width:1024px){.nav-backdrop,.nav-drawer{display:none!important}}
+@media(prefers-reduced-motion:reduce){.nav-backdrop,.nav-drawer{transition:none!important}}
 /* Kicker: one of two uppercase styles */
 .kicker{display:flex;align-items:center;gap:.6rem;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 .kicker::before{content:"";width:.55rem;height:.55rem;background:var(--lime-deep);flex:none}
@@ -338,25 +344,33 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
     </div>
   </div>
-      <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-    <div class="wrap">
-      <a class="menu-link" href="#top">Home</a>
-      <a class="menu-link" href="#committees">Committees</a>
-      <a class="menu-link" href="#leadership">Leadership</a>
-      <a class="menu-link" href="#contact">Contact</a>
-      <div class="menu-foot">
-        @if(config('site.show_login_link', false))
-          @if(Route::has('login'))
-            <a class="btn btn-primary btn-small" href="{{ route('login') }}">Log in</a>
-          @else
-            <a class="btn btn-primary btn-small" href="{{ url('/login') }}">Log in</a>
-          @endif
-        @endif
-        <button class="btn btn-secondary btn-small" data-open-contact type="button">Contact us</button>
-      </div>
-    </div>
-  </div>
 </header>
+<div class="nav-backdrop" id="navBackdrop"></div>
+<aside class="nav-drawer" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true" inert>
+  <div class="drawer-head">
+    <a class="drawer-brand" href="#top" aria-label="CHS Student Council UIM home">
+      <x-brand-logo size="md" />
+      <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
+    </a>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close menu">✕</button>
+  </div>
+  <nav class="drawer-nav" aria-label="Primary">
+    <a class="menu-link" href="#top">Home</a>
+    <a class="menu-link" href="#committees">Committees</a>
+    <a class="menu-link" href="#leadership">Leadership</a>
+    <a class="menu-link" href="#contact">Contact</a>
+  </nav>
+  <div class="drawer-foot">
+    @if(config('site.show_login_link', false))
+      @if(Route::has('login'))
+        <a class="btn btn-primary" href="{{ route('login') }}">Log in</a>
+      @else
+        <a class="btn btn-primary" href="{{ url('/login') }}">Log in</a>
+      @endif
+    @endif
+    <button class="btn btn-secondary" data-open-contact type="button">Contact us</button>
+  </div>
+</aside>
 
 <main id="main">
 <div id="top"></div>
@@ -803,35 +817,67 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
   els.forEach(function(e){ io.observe(e); });
 })();
 
-/* Menu + overlays: mobile menu is a true fixed overlay (never pushes layout).
-   Focus stays inside while open; Escape closes; growing to desktop auto-closes. */
+/* Drawer nav: right-side panel over dimmed page. Single 1024px breakpoint
+   token shared with CSS (.nav-desktop / .burger). No URL/history change on
+   open/close; in-page links close first, hydrate lazy sections (same as
+   ui.js), then scroll. */
 const burger = document.getElementById("burger");
 const mobileMenu = document.getElementById("mobileMenu");
+const navBackdrop = document.getElementById("navBackdrop");
+const drawerClose = document.getElementById("drawerClose");
+const pageBehind = Array.from(document.querySelectorAll("#main, .site-footer, .utility"));
+function setPageInert(on){ pageBehind.forEach(function(el){ el.inert = on; }); }
 function closeMenu(returnFocus){
   if(!mobileMenu.classList.contains("open")) return;
   mobileMenu.classList.remove("open");
+  navBackdrop.classList.remove("open");
   mobileMenu.setAttribute("aria-hidden","true");
   mobileMenu.inert = true;
   burger.setAttribute("aria-expanded","false");
   burger.setAttribute("aria-label","Open menu");
   document.documentElement.style.overflow = "";
-  if(returnFocus) burger.focus();
+  setPageInert(false);
+  if(returnFocus) burger.focus({ preventScroll: true });
 }
 function openMenu(){
   mobileMenu.classList.add("open");
+  navBackdrop.classList.add("open");
   mobileMenu.setAttribute("aria-hidden","false");
   mobileMenu.inert = false;
   burger.setAttribute("aria-expanded","true");
   burger.setAttribute("aria-label","Close menu");
   document.documentElement.style.overflow = "hidden";
-  const first = mobileMenu.querySelector("a.menu-link, .menu-foot a, .menu-foot button");
-  if(first) first.focus();
+  setPageInert(true);
+  if(drawerClose) drawerClose.focus({ preventScroll: true });
+}
+function goToHash(hash){
+  let target = null;
+  try { target = document.querySelector(hash); } catch (err) { return; }
+  if(!target) return;
+  if(window.UIMLazy && window.UIMLazy.hydrate){
+    const sec = target.closest ? target.closest("[data-lazy-section]") : null;
+    if(sec) window.UIMLazy.hydrate(sec);
+    if(target.querySelectorAll) target.querySelectorAll("[data-lazy-section]").forEach(function(s){ window.UIMLazy.hydrate(s); });
+  }
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(target.scrollIntoView) target.scrollIntoView(reduce ? { behavior: "auto", block: "start" } : { behavior: "smooth", block: "start" });
+  try { history.replaceState(null, "", hash); } catch (err) {}
 }
 burger.addEventListener("click", function(){
   if(mobileMenu.classList.contains("open")) closeMenu(true);
   else openMenu();
 });
-mobileMenu.addEventListener("click", function(e){ if(e.target.closest("a")) closeMenu(false); });
+if(drawerClose) drawerClose.addEventListener("click", function(){ closeMenu(true); });
+if(navBackdrop) navBackdrop.addEventListener("click", function(){ closeMenu(true); });
+mobileMenu.addEventListener("click", function(e){
+  const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+  if(!a) return;
+  const hash = a.getAttribute("href");
+  if(!hash || hash.length < 2) return;
+  e.preventDefault();
+  closeMenu(false);
+  setTimeout(function(){ goToHash(hash); }, 60);
+});
 mobileMenu.inert = true;
 const desktopMQ = window.matchMedia("(min-width:1024px)");
 function onDesktopChange(e){ if(e.matches) closeMenu(false); }
@@ -840,7 +886,7 @@ else if(desktopMQ.addListener) desktopMQ.addListener(onDesktopChange);
 document.addEventListener("keydown", function(e){
   if(!mobileMenu.classList.contains("open")) return;
   if(e.key === "Tab"){
-    const items = [burger].concat(Array.from(mobileMenu.querySelectorAll('a[href], button:not([disabled])')).filter(function(el){ return el.offsetParent !== null; }));
+    const items = Array.from(mobileMenu.querySelectorAll('a[href], button:not([disabled])')).filter(function(el){ return el.offsetParent !== null; });
     if(!items.length) return;
     const first = items[0], last = items[items.length - 1];
     if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
