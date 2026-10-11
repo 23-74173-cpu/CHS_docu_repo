@@ -51,6 +51,17 @@ REPLACEMENTS = [
     # Static mirror has no asset() helper: link the built CSS directly.
     ("""<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />""",
      '<link rel="stylesheet" href="/css/ui.css" />'),
+    # Static mirror has no asset() helper: favicons become root-relative.
+    ("""<link rel="icon" href="{{ asset('favicon.ico') }}?v=fa5fdb58" sizes="16x16 32x32 48x48" />""",
+     '<link rel="icon" href="/favicon.ico?v=fa5fdb58" sizes="16x16 32x32 48x48" />'),
+    ("""<link rel="icon" href="{{ asset('favicon.svg') }}?v=e247216b" type="image/svg+xml" />""",
+     '<link rel="icon" href="/favicon.svg?v=e247216b" type="image/svg+xml" />'),
+    ("""<link rel="icon" href="{{ asset('favicon-32.png') }}?v=dca576b7" sizes="32x32" type="image/png" />""",
+     '<link rel="icon" href="/favicon-32.png?v=dca576b7" sizes="32x32" type="image/png" />'),
+    ("""<link rel="icon" href="{{ asset('favicon-192.png') }}?v=7cb18e36" sizes="192x192" type="image/png" />""",
+     '<link rel="icon" href="/favicon-192.png?v=7cb18e36" sizes="192x192" type="image/png" />'),
+    ("""<link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v=c4942cef" sizes="180x180" />""",
+     '<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c4942cef" sizes="180x180" />'),
     # Static mirror cannot render Blade components: expand the hero to the
     # equivalent eager <img> (keeps id="heroImg" for the slider script).
     ("""<x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="" :priority="true" :width="1600" :height="900" />""",
