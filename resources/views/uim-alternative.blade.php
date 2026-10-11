@@ -23,7 +23,7 @@
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
-<noscript><style>.burger,.nav-backdrop,.drawer-close{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}</style></noscript>
+<noscript><style>.burger,.nav-backdrop{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}.drawer-nav a.menu-link{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
@@ -103,24 +103,40 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @media(min-width:1024px){.burger{display:none}}
 .burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
 /* Landing drawer nav: right-side panel over dimmed page (below 1024px only) */
-.nav-backdrop{position:fixed;inset:0;z-index:85;background:rgba(18,31,26,.4);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
+.nav-backdrop{position:fixed;inset:0;z-index:85;background:rgba(18,31,26,.45);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
 .nav-backdrop.open{opacity:1;visibility:visible;transition:opacity .22s ease}
-.nav-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(88vw,360px);height:100dvh;display:flex;flex-direction:column;background:#FFFDF7;border-left:1px solid var(--line);box-shadow:-24px 0 48px rgba(18,31,26,.22);transform:translateX(103%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+.nav-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(85vw,360px);height:100dvh;display:flex;flex-direction:column;background:#FFFDF7;border-left:1px solid var(--line);box-shadow:-24px 0 48px rgba(18,31,26,.22);transform:translateX(103%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
 .nav-drawer.open{transform:none;visibility:visible;transition:transform .22s ease}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
 .drawer-brand{display:flex;align-items:center;gap:.65rem;min-width:0;text-decoration:none}
 .drawer-brand .brand-text{line-height:1.25;min-width:0}
 .drawer-brand .brand-text strong{display:block;font-size:.9rem;font-weight:600}
 .drawer-brand .brand-text span{display:block;font-size:.75rem;color:var(--ink-soft)}
-.drawer-close{flex:none;width:2.75rem;height:2.75rem;border:1px solid var(--line);border-radius:3px;font-size:1.1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-.drawer-close:hover{border-color:var(--pine);color:var(--pine)}
+.drawer-close{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;background:none;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.drawer-close:hover{border-color:var(--line);color:var(--pine)}
+.drawer-close:focus{outline:none}
+.drawer-close:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.drawer-close svg{width:1.1rem;height:1.1rem;flex:none}
 .drawer-nav{display:grid;padding:.5rem 1.25rem;overflow:auto}
-.drawer-nav a.menu-link{font-family:var(--font-display);font-size:1.5rem;line-height:1.2;display:flex;align-items:center;min-height:3rem;padding:.75rem 0;border-bottom:1px solid var(--line-soft)}
+.drawer-nav a.menu-link{position:relative;font-family:var(--font-display);font-size:1.5rem;line-height:1.2;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3rem;padding:.75rem 0 .75rem .75rem;border-bottom:1px solid var(--line-soft);opacity:0;transform:translateX(10px);transition:opacity .2s ease,transform .2s ease}
+.drawer-nav a.menu-link:last-of-type{border-bottom:0}
+.drawer-nav a.menu-link .chev{flex:none;color:var(--ink-soft);font-size:1.2rem;line-height:1}
 .drawer-nav a.menu-link:hover{color:var(--pine)}
-.drawer-foot{margin-top:auto;padding:1.25rem;border-top:1px solid var(--line);display:grid;gap:.75rem}
+.drawer-nav a.menu-link.is-active{color:var(--pine)}
+.drawer-nav a.menu-link.is-active::before{content:"";position:absolute;left:0;top:.6rem;bottom:.6rem;width:3px;border-radius:2px;background:var(--pine)}
+.nav-drawer.open .drawer-nav a.menu-link{opacity:1;transform:none}
+.nav-drawer.open .drawer-nav a.menu-link:nth-child(1){transition-delay:0ms}
+.nav-drawer.open .drawer-nav a.menu-link:nth-child(2){transition-delay:30ms}
+.nav-drawer.open .drawer-nav a.menu-link:nth-child(3){transition-delay:60ms}
+.nav-drawer.open .drawer-nav a.menu-link:nth-child(4){transition-delay:90ms}
+.drawer-foot{margin-top:auto;padding:1.25rem;border-top:1px solid var(--line);display:grid;gap:.6rem}
 .drawer-foot .btn{width:100%;justify-content:center;min-height:3rem}
+.drawer-contact-link{background:none;border:0;padding:0;color:var(--pine);text-decoration:underline;text-underline-offset:3px;font-size:.9rem;cursor:pointer;text-align:left;min-height:2.75rem;display:inline-flex;align-items:center}
+.drawer-meta{font-size:.8rem;color:var(--ink-soft);display:grid;gap:.15rem}
+.drawer-meta a{color:inherit;overflow-wrap:anywhere;text-decoration:none}
+.drawer-meta a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 @media(min-width:1024px){.nav-backdrop,.nav-drawer{display:none!important}}
-@media(prefers-reduced-motion:reduce){.nav-backdrop,.nav-drawer{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.nav-backdrop,.nav-drawer,.drawer-nav a.menu-link{transition:none!important}.drawer-nav a.menu-link{opacity:1;transform:none}}
 /* Kicker: one of two uppercase styles */
 .kicker{display:flex;align-items:center;gap:.6rem;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 .kicker::before{content:"";width:.55rem;height:.55rem;background:var(--lime-deep);flex:none}
@@ -354,23 +370,22 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       <x-brand-logo size="md" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>
-    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close menu">✕</button>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close menu"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l12 12M14 2L2 14" /></svg></button>
   </div>
   <nav class="drawer-nav" aria-label="Primary">
-    <a class="menu-link" href="#top">Home</a>
-    <a class="menu-link" href="#committees">Committees</a>
-    <a class="menu-link" href="#leadership">Leadership</a>
-    <a class="menu-link" href="#contact">Contact</a>
+    <a class="menu-link" href="#top">Home<span class="chev" aria-hidden="true">›</span></a>
+    <a class="menu-link" href="#committees">Committees<span class="chev" aria-hidden="true">›</span></a>
+    <a class="menu-link" href="#leadership">Leadership<span class="chev" aria-hidden="true">›</span></a>
+    <a class="menu-link" href="#contact">Contact<span class="chev" aria-hidden="true">›</span></a>
   </nav>
   <div class="drawer-foot">
-    @if(config('site.show_login_link', false))
-      @if(Route::has('login'))
-        <a class="btn btn-primary" href="{{ route('login') }}">Log in</a>
-      @else
-        <a class="btn btn-primary" href="{{ url('/login') }}">Log in</a>
-      @endif
+    @if(Route::has('login'))
+      <a class="btn btn-primary" href="{{ route('login') }}">Log in</a>
+    @else
+      <a class="btn btn-primary" href="{{ url('/login') }}">Log in</a>
     @endif
-    <button class="btn btn-secondary" data-open-contact type="button">Contact us</button>
+    <button class="drawer-contact-link" data-open-contact type="button">Contact us</button>
+    <p class="drawer-meta"><a id="drawerEmail" href="#">email</a><span id="drawerAddress"></span></p>
   </div>
 </aside>
 
@@ -701,6 +716,8 @@ function photoOrInitial(person, cls){
   const foot = document.getElementById("footerEmail"); foot.textContent = c.email; foot.href = "mailto:"+c.email;
   const cap = document.getElementById("heroEmailCaption"); if(cap) cap.textContent = c.email;
   const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Write to "+c.email+" or open a request below.";
+  const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }
+  const dAddr = document.getElementById("drawerAddress"); if(dAddr) dAddr.textContent = c.address || "Batangas State University, Nasugbu";
   document.getElementById("aboutP1").textContent = c.welcome+" — the "+c.title+" keeps council work findable. Instead of asking around, students open the directory, read what each committee handles, and contact the right people.";
   document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+"). Committee pages and request forms are managed through the CMS; this page only shows published information.";
   const hi = document.getElementById("heroImg");
@@ -885,6 +902,44 @@ const desktopMQ = window.matchMedia("(min-width:1024px)");
 function onDesktopChange(e){ if(e.matches) closeMenu(false); }
 if(desktopMQ.addEventListener) desktopMQ.addEventListener("change", onDesktopChange);
 else if(desktopMQ.addListener) desktopMQ.addListener(onDesktopChange);
+/* Active-section indicator: same IntersectionObserver pattern as .reveal above */
+(function(){
+  const links = Array.from(mobileMenu.querySelectorAll(".drawer-nav a.menu-link"));
+  if(!links.length || !("IntersectionObserver" in window)) return;
+  const byHash = {};
+  links.forEach(function(a){ byHash[a.getAttribute("href")] = a; });
+  function setActive(hash){
+    links.forEach(function(a){
+      if(a.getAttribute("href") === hash){ a.classList.add("is-active"); a.setAttribute("aria-current", "true"); }
+      else { a.classList.remove("is-active"); a.removeAttribute("aria-current"); }
+    });
+  }
+  const targets = ["#top", "#committees", "#leadership", "#contact"]
+    .map(function(h){ try { return document.querySelector(h); } catch (err) { return null; } })
+    .filter(Boolean);
+  if(!targets.length) return;
+  const io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting) setActive("#" + e.target.id);
+    });
+  }, { rootMargin: "-40% 0px -55% 0px", threshold: 0 });
+  targets.forEach(function(t){ io.observe(t); });
+})();
+/* Swipe-right-to-close on touch (small threshold, passive listeners) */
+(function(){
+  let startX = null, startY = null;
+  mobileMenu.addEventListener("touchstart", function(e){
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY;
+  }, { passive: true });
+  mobileMenu.addEventListener("touchend", function(e){
+    if(startX === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX, dy = t.clientY - startY;
+    startX = startY = null;
+    if(dx > 48 && Math.abs(dx) > Math.abs(dy)) closeMenu(false);
+  }, { passive: true });
+})();
 document.addEventListener("keydown", function(e){
   if(!mobileMenu.classList.contains("open")) return;
   if(e.key === "Tab"){
