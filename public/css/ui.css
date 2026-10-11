@@ -105,6 +105,43 @@ body :where(a,p,li,td,th,span,dd,dt,address){overflow-wrap:anywhere}
 body :where(img,video,svg){max-width:100%}
 body :where(img,video){height:auto}
 
+/* ---- shared components: fluid + phone behavior ---------------------------
+   NOTE: this file loads BEFORE page <style> blocks, so overrides below use
+   body-prefixed selectors for the specificity to win (never !important). */
+/* Buttons: 44px targets, labels wrap cleanly, full-width in narrow cards */
+body .btn{white-space:normal;text-align:center;overflow-wrap:anywhere}
+@media(max-width:639px){
+  body .card .btn,body .section-card .btn,body .auth-card .btn,
+  body .uim-modal-foot .btn,body .contact-band .btn{flex:1 1 100%;justify-content:center}
+}
+/* Inputs: 16px floor on mobile (stops iOS auto-zoom), 44px+ height */
+@media(max-width:639px){
+  body input[type=text],body input[type=email],body input[type=password],
+  body input[type=number],body input[type=search],body input[type=date],
+  body select,body textarea{font-size:1rem}
+}
+/* Tables: contained scroll region with a right-fade hint on small screens */
+body .table-scroll{overscroll-behavior-x:contain}
+@media(max-width:767px){
+  body .table-scroll{-webkit-mask-image:linear-gradient(to right,#000 88%,rgba(0,0,0,.35));mask-image:linear-gradient(to right,#000 88%,rgba(0,0,0,.35))}
+}
+/* Modals: near-full-width bottom sheets on phones */
+@media(max-width:639px){
+  body .uim-modal{align-items:flex-end;padding:.75rem calc(.75rem + var(--sar)) calc(.75rem + var(--sab)) calc(.75rem + var(--sal))}
+  body .uim-modal-panel{max-width:100%;border-radius:12px 12px 0 0;max-height:92dvh}
+}
+/* Cards/alerts: never fixed-width, always shrink-safe */
+body .card,body .section-card,body .toast,body .alert,
+body .notice-banner,body .notice-warning,body .notice-bar{min-width:0}
+/* Topbar: stays usable at 320px */
+@media(max-width:399px){
+  body .topbar-main{gap:.5rem;padding:.5rem .5rem .5rem .25rem}
+  body .topbar-right{gap:.5rem}
+  body .notif-panel{position:fixed;left:.75rem;right:.75rem;top:auto;width:auto;max-width:none}
+}
+/* Fixed drawer/sidebar respect notches */
+body .sidebar{padding-bottom:calc(1.5rem + var(--sab))}
+
 /* ---- motion safety --------------------------------------------------- */
 @media(prefers-reduced-motion:reduce){
   .ui-img .ui-img-el{transition:none}
