@@ -23,6 +23,7 @@ class UpdateCommitteeRequest extends FormRequest
             'head.name' => ['required', 'string', 'max:120'],
             'head.position' => ['required', 'string', 'max:120'],
             'members' => ['required', 'array', 'min:1', 'max:30'],
+            'members.*.member_id' => ['nullable', 'string', 'max:64', 'regex:/^[a-f0-9-]+$/'],
             'members.*.name' => ['required', 'string', 'max:120'],
             'members.*.position' => ['required', 'string', 'max:120'],
             'members.*.rank' => ['required', 'integer', 'min:1', 'max:99'],

@@ -81,14 +81,14 @@ class DocumentRequest extends Model
             return $query;
         }
 
-        $key = $user->committee_key;
-        if (! \App\Services\UimContent::isKnownCommitteeKey($key)) {
+        $keys = $user->committeeKeys();
+        if ($keys === []) {
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->where(function (Builder $w) use ($key) {
-            $w->where('from_committee_key', $key)
-                ->orWhere('to_committee_key', $key);
+        return $query->where(function (Builder $w) use ($keys) {
+            $w->whereIn('from_committee_key', $keys)
+                ->orWhereIn('to_committee_key', $keys);
         });
     }
 

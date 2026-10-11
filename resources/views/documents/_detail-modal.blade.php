@@ -52,6 +52,7 @@
       @if($prefix === 'admin')
         <div class="field">
           <label for="r-{{ $doc->id }}" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0">
+            <input type="hidden" name="restricted" value="0" />
             <input id="r-{{ $doc->id }}" type="checkbox" name="restricted" value="1" {{ $doc->restricted ? 'checked' : '' }} /> Restricted (admin Send only)
           </label>
         </div>
@@ -62,7 +63,7 @@
     </form>
   @endif
 
-  @if($prefix === 'member' && $doc->committee_key === auth()->user()->committee_key && ! $doc->restricted)
+  @if($prefix === 'member' && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted)
     <form method="POST" action="{{ route('member.offers.store', $doc) }}" style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem"
       data-confirm
       data-confirm-title="Offer this document?"

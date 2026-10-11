@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\DocumentRequest;
 use App\Models\User;
-use App\Services\UimContent;
 
 /**
  * Access-request / offer authorization.
@@ -23,18 +22,18 @@ class DocumentRequestPolicy
             return true;
         }
 
-        if (! $user->isMember() || ! UimContent::isKnownCommitteeKey($user->committee_key)) {
+        if (! $user->isMember() || $user->committeeKeys() === []) {
             return false;
         }
 
-        return $request->from_committee_key === $user->committee_key
-            || $request->to_committee_key === $user->committee_key;
+        return in_array($request->from_committee_key, $user->committeeKeys(), true)
+            || in_array($request->to_committee_key, $user->committeeKeys(), true);
     }
 
     /** Can the user file an access request? Any member with a committee. */
     public function createRequest(User $user): bool
     {
-        return $user->isMember() && UimContent::isKnownCommitteeKey($user->committee_key);
+        return $user->isMember() && $user->committeeKeys() !== [];
     }
 
     /** Can the user propose an offer? Same bar; document checks live in the service. */
@@ -58,7 +57,7 @@ class DocumentRequestPolicy
             return true;
         }
 
-        if (! $user->isMember() || ! UimContent::isKnownCommitteeKey($user->committee_key)) {
+        if (! $user->isMember() || $user->committeeKeys() === []) {
             return false;
         }
 
@@ -66,7 +65,7 @@ class DocumentRequestPolicy
             return false;
         }
 
-        return $request->to_committee_key === $user->committee_key;
+        return in_array($request->to_committee_key, $user->committeeKeys(), true);
     }
 
     /** Can the user cancel? The creator while pending, or an admin. */

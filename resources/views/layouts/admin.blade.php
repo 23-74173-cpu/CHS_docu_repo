@@ -9,6 +9,7 @@
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*')],
       ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0],
+      ['label' => 'Committee submissions', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*')],
     ]],
     ['label' => 'Publishing', 'items' => [
       ['label' => 'Site content', 'icon' => 'content', 'url' => route('admin.content'), 'active' => request()->routeIs('admin.content')],

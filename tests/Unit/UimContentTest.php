@@ -18,7 +18,7 @@ class UimContentTest extends TestCase
     public function test_default_committees_preserve_order_and_hierarchy(): void
     {
         $committees = UimContent::defaultCommittees();
-        $this->assertCount(12, $committees);
+        $this->assertCount(3, $committees);
         $this->assertSame('cfim', $committees[0]['id']);
         $this->assertSame('funds', $committees[0]['form']);
         $this->assertSame('assistance', $committees[1]['form']);
@@ -40,7 +40,7 @@ class UimContentTest extends TestCase
 
         $this->assertStringNotContainsString('private@g.batstate-u.edu.ph', json_encode($clean));
         $this->assertStringNotContainsString('head@g.batstate-u.edu.ph', json_encode($clean));
-        $this->assertSame('Deputy Name', $clean[0]['members'][0]['name']);
+        $this->assertSame($dirty[0]['members'][0]['name'], $clean[0]['members'][0]['name']);
     }
 
     public function test_resolve_slot_accepts_only_known_shapes(): void
@@ -72,5 +72,18 @@ class UimContentTest extends TestCase
             ['committees', ['committee:cfim', 'member-id:'.UimContent::memberPhotoId('cfim', $member), 'photo']],
             UimContent::resolveSlot(UimContent::memberPhotoSlot('cfim', $member)),
         );
+    }
+
+    public function test_member_photo_slot_prefers_persisted_member_identity(): void
+    {
+        $member = [
+            'member_id' => 'member-001',
+            'name' => 'Renamed Member',
+            'position' => 'Secretary',
+            'rank' => 3,
+        ];
+
+        $this->assertSame('member-001', UimContent::memberPhotoId('cfim', $member));
+        $this->assertSame('member:cfim:member-001', UimContent::memberPhotoSlot('cfim', $member));
     }
 }

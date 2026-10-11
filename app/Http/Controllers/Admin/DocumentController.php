@@ -124,9 +124,11 @@ class DocumentController extends MemberDocumentController
         $this->authorize('update', $doc);
 
         $doc->update($request->only(['title', 'description']));
-        // Restricted flag is admin-only; member updates whitelist it away.
-        $doc->restricted = $request->boolean('restricted');
-        $doc->save();
+
+        if ($request->has('restricted')) {
+            $doc->restricted = $request->boolean('restricted');
+            $doc->save();
+        }
 
         return back()->with('status', 'Document details saved.');
     }
@@ -218,12 +220,6 @@ class DocumentController extends MemberDocumentController
 
     private function committeeOptions(): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])->all();
+        return UimContent::operationalCommitteeOptions();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Request;
 
+use App\Services\CommitteeContext;
 use App\Services\UimContent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,7 @@ class StoreOfferRequest extends FormRequest
     public function rules(): array
     {
         $user = $this->user();
+        CommitteeContext::current($this, $user);
         $known = UimContent::knownCommitteeIds();
 
         return [
@@ -27,7 +29,7 @@ class StoreOfferRequest extends FormRequest
                 'required', 'string',
                 Rule::in($known),
                 function ($attribute, $value, $fail) use ($user) {
-                    if ($value === $user->committee_key) {
+                    if ($user->belongsToCommittee($value)) {
                         $fail('You cannot offer documents to your own committee.');
                     }
                 },

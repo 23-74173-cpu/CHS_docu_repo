@@ -332,7 +332,8 @@ try {
       ok(!!logo, `[${width}px] login logo present`);
       ok(logo && logo.loaded, `[${width}px] login logo loaded`);
       ok(logo && logo.loading === 'eager' && logo.fp === 'high', `[${width}px] login logo is the priority image`);
-      ok(logo && logo.w === 40 && logo.h === 40, `[${width}px] login logo keeps its 40px box`);
+       const expectedLoginSize = width < 640 ? 96 : 112;
+       ok(logo && logo.w === expectedLoginSize && logo.h === expectedLoginSize, `[${width}px] login logo keeps its ${expectedLoginSize}px box`);
       ok(logo && logo.alt === 'CHS Student Council logo', `[${width}px] login logo alt text`);
       ok(missing.length === 0, `[${width}px] no missing logo assets`);
       await context.close();
@@ -345,6 +346,7 @@ try {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
       await login(page, email, password, dash);
+      await page.waitForFunction(() => document.querySelector('.sidebar .brand img')?.naturalWidth > 0);
       const shell = await page.evaluate(() => {
         const img = document.querySelector('.sidebar .brand img');
         if (!img) return null;
@@ -352,7 +354,7 @@ try {
         return { loaded: img.naturalWidth > 0, w: Math.round(r.width), h: Math.round(r.height) };
       });
       ok(!!shell, `[${label}] sidebar logo present`);
-      ok(shell && shell.loaded && shell.w === 32 && shell.h === 32, `[${label}] sidebar logo loaded in its 32px box`);
+      ok(shell && shell.loaded && shell.w === 28 && shell.h === 28, `[${label}] sidebar logo loaded in its 28px box`);
       // Collapsed 72px rail: legible, centered, inside the rail.
       await page.evaluate(() => document.documentElement.classList.add('sidebar-collapsed'));
       await page.waitForTimeout(400);
@@ -368,7 +370,7 @@ try {
           size: Math.round(ir.width),
         };
       });
-      ok(rail.railW === 72 && rail.fits && rail.centered && rail.size === 32, `[${label}] rail logo legible, centered in 72px`);
+       ok(rail.railW === 72 && rail.fits && rail.centered && rail.size === 28, `[${label}] rail logo legible, centered in 72px`);
       await context.close();
     }
 
@@ -376,12 +378,14 @@ try {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
       await page.goto(`${base}/nope-xyz-404`);
+      await page.waitForFunction(() => document.querySelector('.err-wrap img')?.naturalWidth > 0);
       const err = await page.evaluate(() => {
         const img = document.querySelector('.err-wrap img');
         return img ? img.naturalWidth > 0 : null;
       });
       ok(err === true, 'error page logo loaded');
       await page.goto(`${base}/`);
+      await page.waitForFunction(() => document.querySelector('.site-header .brand img, footer .brand img, footer .footer-brand img')?.naturalWidth > 0);
       const nav = await page.evaluate(() => {
         const img = document.querySelector('.site-header .brand img, footer .brand img, footer .footer-brand img');
         return img ? img.naturalWidth > 0 : null;

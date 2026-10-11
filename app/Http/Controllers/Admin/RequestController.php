@@ -99,12 +99,6 @@ class RequestController extends Controller
 
     private function committeeOptions(): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])->all();
+        return UimContent::operationalCommitteeOptions();
     }
 }

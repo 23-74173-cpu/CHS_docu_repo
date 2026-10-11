@@ -25,10 +25,13 @@ class DocumentRequests
     /** File a new access request from the user's own committee. */
     public static function createRequest(User $user, array $data): DocumentRequest
     {
+        $fromCommittee = CommitteeContext::current(request(), $user);
+        abort_unless($fromCommittee !== null, 403);
+
         $request = DocumentRequest::create([
             'kind' => DocumentRequest::KIND_REQUEST,
             'type' => 'document_access',
-            'from_committee_key' => $user->committee_key,
+            'from_committee_key' => $fromCommittee,
             'to_committee_key' => $data['to_committee_key'],
             'created_by' => $user->id,
             'subject' => $data['subject'],
@@ -55,13 +58,14 @@ class DocumentRequests
     /** Offer one of the user's own committee documents to another committee. */
     public static function createOffer(User $user, Document $document, array $data): DocumentRequest
     {
-        abort_unless($document->committee_key === $user->committee_key, 403);
+        $fromCommittee = CommitteeContext::current(request(), $user);
+        abort_unless($fromCommittee !== null && $document->committee_key === $fromCommittee, 403);
         abort_if($document->restricted, 403, 'Restricted documents cannot be offered.');
 
         $request = DocumentRequest::create([
             'kind' => DocumentRequest::KIND_OFFER,
             'type' => 'document_access',
-            'from_committee_key' => $user->committee_key,
+            'from_committee_key' => $fromCommittee,
             'to_committee_key' => $data['to_committee_key'],
             'created_by' => $user->id,
             'subject' => $data['subject'] ?? $document->title,
@@ -97,8 +101,8 @@ class DocumentRequests
     {
         abort_unless($request->isPending(), 409, 'This request is no longer pending.');
 
-        $owningKey = $decider->isAdmin() ? $request->to_committee_key : $decider->committee_key;
-        abort_unless($owningKey === $request->to_committee_key, 403);
+        $owningKey = $request->to_committee_key;
+        abort_unless($decider->isAdmin() || $decider->belongsToCommittee($owningKey), 403);
 
         $documents = Document::whereIn('id', $documentIds)->get();
         abort_if($documents->isEmpty(), 422, 'Choose at least one document.');
@@ -151,7 +155,7 @@ class DocumentRequests
     public static function acceptOffer(User $decider, DocumentRequest $request, ?string $note = null): DocumentRequest
     {
         abort_unless($request->isPending() && $request->isOffer() && $request->document_id, 409);
-        abort_unless($decider->isAdmin() || $request->to_committee_key === $decider->committee_key, 403);
+        abort_unless($decider->isAdmin() || $decider->belongsToCommittee($request->to_committee_key), 403);
 
         $doc = Document::findOrFail($request->document_id);
         abort_unless($doc->committee_key === $request->from_committee_key, 409, 'The offered document moved.');
@@ -268,7 +272,10 @@ class DocumentRequests
     public static function notifyCommittee(string $committeeKey, Notification $notification): void
     {
         User::where('role', User::ROLE_MEMBER)
-            ->where('committee_key', $committeeKey)
+            ->where(function ($query) use ($committeeKey): void {
+                $query->where('committee_key', $committeeKey)
+                    ->orWhereHas('activeCommitteeAssignments', fn ($assignments) => $assignments->where('committee_key', $committeeKey));
+            })
             ->chunkById(100, function ($members) use ($notification): void {
                 foreach ($members as $member) {
                     $member->notify(clone $notification);
@@ -287,12 +294,6 @@ class DocumentRequests
 
     protected static function abbr(string $key): string
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return $key;
-        }
-
-        return collect($committees)->firstWhere('id', $key)['abbr'] ?? $key;
+        return config('committees.operational.'.$key.'.abbr', $key);
     }
 }

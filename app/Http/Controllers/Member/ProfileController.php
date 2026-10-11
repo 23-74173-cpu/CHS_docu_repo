@@ -17,17 +17,17 @@ class ProfileController extends Controller
     {
         $user = request()->user();
 
-        $committeeName = null;
-        if ($user->committee_key) {
-            try {
-                $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-                $committeeName = collect($committees)->firstWhere('id', $user->committee_key)['name'] ?? $user->committee_key;
-            } catch (\Throwable) {
-                $committeeName = $user->committee_key;
-            }
-        }
+        $committeeNames = collect(config('committees.operational', []))
+            ->only($user->committeeKeys())
+            ->map(fn (array $committee): string => $committee['name'])
+            ->values();
+        $committeeName = $committeeNames->implode(', ');
 
-        return view('member.profile', ['member' => $user, 'committeeName' => $committeeName]);
+        return view('member.profile', [
+            'member' => $user,
+            'committeeName' => $committeeName,
+            'assignments' => $user->committeeAssignments()->where('active', true)->get(),
+        ]);
     }
 
     /** Personal information section: name + email. */

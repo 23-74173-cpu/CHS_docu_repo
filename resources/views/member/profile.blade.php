@@ -47,7 +47,12 @@
 
 <div class="section-card">
   <h2>Personal information</h2>
-  <p class="section-sub">Your name and sign-in email. Your committee and position are assigned by an administrator.</p>
+  <p class="section-sub">Your name and sign-in email. Your committee assignments and positions are managed by an administrator.</p>
+  @if($assignments->isNotEmpty())
+    <div class="chips" aria-label="Active committee assignments" style="margin-bottom:1rem">
+      @foreach($assignments as $assignment)<span class="chip">{{ strtoupper($assignment->committee_key) }} · {{ $assignment->position }}</span>@endforeach
+    </div>
+  @endif
   <form method="POST" action="{{ route('member.profile.update') }}"
     data-confirm
     data-confirm-title="Save personal information?"

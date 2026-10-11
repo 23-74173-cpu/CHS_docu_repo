@@ -28,9 +28,9 @@
       <h2 style="margin:0">{{ $member->name }}</h2>
       <p class="muted" style="margin:.25rem 0 0">{{ $member->email }}</p>
       <p style="margin:.5rem 0 0;display:flex;gap:.5rem;flex-wrap:wrap">
-        <span class="badge badge-muted">{{ $member->position ?? 'Member' }}</span>
+        <span class="badge badge-muted">{{ $activePosition ?? 'Member' }}</span>
         @if($committee)
-          <span class="badge">{{ $committee['abbr'] ?? '' }} · {{ $committee['name'] ?? $member->committee_key }}</span>
+          <span class="badge">{{ $committee['abbr'] ?? '' }} · {{ $committee['name'] ?? $activeCommitteeKey }}</span>
         @else
           <span class="badge badge-muted">Unassigned</span>
         @endif

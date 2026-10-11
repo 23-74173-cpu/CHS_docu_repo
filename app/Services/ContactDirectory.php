@@ -126,31 +126,50 @@ class ContactDirectory
         return CouncilContact::query()->pluck('id', 'name')->all();
     }
 
+    /** @return array<string, int> */
+    public static function idsByKey(): array
+    {
+        return CouncilContact::query()->pluck('id', 'key')->all();
+    }
+
+    public static function keyForName(?string $name): ?string
+    {
+        $contact = collect(self::authoritative())->firstWhere('name', $name);
+
+        return $contact['key'] ?? null;
+    }
+
     public static function attachRecipientIds(array $payload): array
     {
         try {
-            $ids = self::idsByName();
+            $ids = self::idsByKey();
         } catch (\Throwable) {
             return $payload;
         }
 
         if (isset($payload['council']['shortName'])) {
-            $payload['council']['contact_id'] = $ids['CHS Student Council'] ?? null;
+            $payload['council']['contact_id'] = $ids[$payload['council']['contact_key'] ?? 'council'] ?? null;
         }
 
         foreach ($payload['leaders'] ?? [] as $index => $leader) {
-            if (isset($ids[$leader['name'] ?? ''])) {
-                $payload['leaders'][$index]['contact_id'] = $ids[$leader['name']];
+            $contactKey = $leader['contact_key'] ?? self::keyForName($leader['name'] ?? null);
+            if ($contactKey) {
+                $payload['leaders'][$index]['contact_key'] = $contactKey;
+                $payload['leaders'][$index]['contact_id'] = $ids[$contactKey] ?? null;
             }
         }
 
         foreach ($payload['committees'] ?? [] as $committeeIndex => $committee) {
-            if (isset($ids[$committee['head']['name'] ?? ''])) {
-                $payload['committees'][$committeeIndex]['head']['contact_id'] = $ids[$committee['head']['name']];
+            $headKey = $committee['head']['contact_key'] ?? self::keyForName($committee['head']['name'] ?? null);
+            if ($headKey) {
+                $payload['committees'][$committeeIndex]['head']['contact_key'] = $headKey;
+                $payload['committees'][$committeeIndex]['head']['contact_id'] = $ids[$headKey] ?? null;
             }
             foreach ($committee['members'] ?? [] as $memberIndex => $member) {
-                if (isset($ids[$member['name'] ?? ''])) {
-                    $payload['committees'][$committeeIndex]['members'][$memberIndex]['contact_id'] = $ids[$member['name']];
+                $contactKey = $member['contact_key'] ?? self::keyForName($member['name'] ?? null);
+                if ($contactKey) {
+                    $payload['committees'][$committeeIndex]['members'][$memberIndex]['contact_key'] = $contactKey;
+                    $payload['committees'][$committeeIndex]['members'][$memberIndex]['contact_id'] = $ids[$contactKey] ?? null;
                 }
             }
         }

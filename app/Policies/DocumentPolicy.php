@@ -43,11 +43,11 @@ class DocumentPolicy
 
         // Members upload into their own committee only; the key must be
         // known or the member has no document access at all (fail closed).
-        if (! UimContent::isKnownCommitteeKey($user->committee_key)) {
+        if ($user->committeeKeys() === []) {
             return false;
         }
 
-        return $committeeKey === null || $committeeKey === $user->committee_key;
+        return $committeeKey === null || $user->belongsToCommittee($committeeKey);
     }
 
     /**
@@ -95,15 +95,15 @@ class DocumentPolicy
             return false;
         }
 
-        $key = $user->committee_key;
-        if (! UimContent::isKnownCommitteeKey($key)) {
+        $keys = $user->committeeKeys();
+        if ($keys === []) {
             return false;
         }
 
-        if ($document->committee_key === $key) {
+        if (in_array($document->committee_key, $keys, true)) {
             return true;
         }
 
-        return $document->shares()->active()->where('committee_key', $key)->exists();
+        return $document->shares()->active()->whereIn('committee_key', $keys)->exists();
     }
 }

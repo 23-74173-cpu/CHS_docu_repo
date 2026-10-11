@@ -209,6 +209,10 @@ a.stat-tile:hover{border-color:var(--pine)}
 .toolbar .field{margin-bottom:0;min-width:12rem;flex:1 1 16rem}
 .toolbar .field-fixed{flex:0 0 auto}
 .stack{display:grid;gap:1rem;align-content:start}
+.member-context-switcher{display:flex;align-items:center;gap:.75rem;max-width:32rem;margin-bottom:1rem;padding:.75rem 1rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md)}
+.member-context-switcher label{margin:0;white-space:nowrap}
+.member-context-switcher select{max-width:24rem}
+@media(max-width:639px){.member-context-switcher{align-items:flex-start;flex-direction:column}.member-context-switcher select{max-width:none}}
 .stack>.card{margin-top:0}
 .page-head-actions{align-self:center}
 .filters-label{display:block;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.75rem}
@@ -300,6 +304,7 @@ html.sidebar-open .sidebar{transform:none}
 .sidebar-backdrop{position:fixed;inset:0;z-index:110;background:rgba(18,31,26,.55)}
 .sidebar-backdrop[hidden]{display:none}
 .sidebar .brand{font-weight:600;margin-bottom:.5rem;padding:0 .5rem;display:flex;align-items:center;gap:.6rem}
+.sidebar .brand .ui-img{flex:0 0 auto}
 .sidebar a{padding:.55rem .75rem;border-radius:3px;text-decoration:none;font-size:.9rem;color:var(--ink-soft)}
 .sidebar a:hover{color:var(--pine)}
 .sidebar a.active{background:var(--pine);color:var(--paper)}

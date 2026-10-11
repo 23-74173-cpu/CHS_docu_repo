@@ -42,25 +42,18 @@ class UimContent
         ];
     }
 
-    /** All known committee identifiers (CMS ids double as membership keys). */
+    /** All committee identifiers authorized for operational access. */
     public static function knownCommitteeIds(): array
     {
-        if (app()->environment('testing')) {
-            return self::uncachedKnownCommitteeIds();
-        }
-
-        return Cache::remember(self::knownCommitteesCacheKey(), now()->addMinutes(5), fn () => self::uncachedKnownCommitteeIds());
+        return array_keys(config('committees.operational', []));
     }
 
-    private static function uncachedKnownCommitteeIds(): array
+    /** @return array<string, string> */
+    public static function operationalCommitteeOptions(): array
     {
-        try {
-            $committees = self::draftOf(self::KEY_COMMITTEES) ?? self::defaultCommittees();
-        } catch (\Throwable) {
-            $committees = self::defaultCommittees();
-        }
-
-        return collect($committees)->map(fn ($c) => $c['id'] ?? null)->filter()->values()->all();
+        return collect(config('committees.operational', []))
+            ->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr'].' — '.$committee['name']])
+            ->all();
     }
 
     /** Fail closed: unknown or null keys grant nothing. */
@@ -79,14 +72,15 @@ class UimContent
                 'title' => 'Unified Internal Mechanism',
                 'tagline' => 'Ne Quis Post Tergum',
                 'email' => 'conahssc.nasugbu@g.batstate-u.edu.ph',
+                'contact_key' => 'council',
                 'address' => 'BatStateU, Nasugbu',
                 'heroBackground' => '',
             ],
             self::KEY_LEADERS => [
-                ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => '/assets/people/balboa.webp'],
-                ['role' => 'President', 'name' => 'Pepino, Carl Steven, Tengco', 'photo' => '/assets/people/pepino.webp'],
-                ['role' => 'VP Internal Affairs', 'name' => 'Villacrusis, JC Zylene, Castillo', 'photo' => '/assets/people/villacrusis.webp'],
-                ['role' => 'VP External Affairs', 'name' => 'Falces, Robbie Andrei, Del Valle', 'photo' => '/assets/people/falces.webp'],
+                ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => '/assets/people/balboa.webp', 'contact_key' => 'balboa'],
+                ['role' => 'President', 'name' => 'Pepino, Carl Steven, Tengco', 'photo' => '/assets/people/pepino.webp', 'contact_key' => 'pepino'],
+                ['role' => 'VP Internal Affairs', 'name' => 'Villacrusis, JC Zylene, Castillo', 'photo' => '/assets/people/villacrusis.webp', 'contact_key' => 'villacrusis'],
+                ['role' => 'VP External Affairs', 'name' => 'Falces, Robbie Andrei, Del Valle', 'photo' => '/assets/people/falces.webp', 'contact_key' => 'falces'],
             ],
             self::KEY_COMMITTEES => self::defaultCommittees(),
             self::KEY_FOOTER => [
@@ -152,6 +146,17 @@ class UimContent
                 ],
             ],
         ];
+
+        foreach ($committees as &$committee) {
+            $committee['head']['contact_key'] ??= ContactDirectory::keyForName($committee['head']['name'] ?? null);
+
+            foreach ($committee['members'] as &$member) {
+                $member['member_id'] ??= self::memberPhotoId($committee['id'], $member);
+                $member['contact_key'] ??= ContactDirectory::keyForName($member['name'] ?? null);
+            }
+            unset($member);
+        }
+        unset($committee);
 
         return $committees;
     }
@@ -416,6 +421,10 @@ class UimContent
 
     public static function memberPhotoId(string $committeeId, array $member): string
     {
+        if (isset($member['member_id']) && is_string($member['member_id']) && $member['member_id'] !== '') {
+            return $member['member_id'];
+        }
+
         return substr(sha1(($member['name'] ?? '').'|'.($member['position'] ?? '')), 0, 16);
     }
 
@@ -442,7 +451,6 @@ class UimContent
             return;
         }
 
-        Cache::forget(self::knownCommitteesCacheKey());
         Cache::forget('uim.published-payload');
 
         if ($key) {
@@ -454,11 +462,6 @@ class UimContent
                 Cache::forget(self::publishedCacheKey($contentKey));
             }
         }
-    }
-
-    private static function knownCommitteesCacheKey(): string
-    {
-        return 'uim.known-committee-ids';
     }
 
     private static function draftCacheKey(string $key): string

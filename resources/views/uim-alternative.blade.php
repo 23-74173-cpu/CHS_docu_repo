@@ -711,6 +711,7 @@ const FALLBACK_DATA = {
 };
 const SERVER_DATA = @json($uim ?? null);
 const DATA = SERVER_DATA ?? FALLBACK_DATA;
+const REQUEST_ROUTE_TEMPLATE = @json(route('member.committee-requests.create', ['committee' => '__COMMITTEE__']));
 
 const FORM_DEFS = {
   funds: { title: "Request Funds or Submit Financial Supporting Documents", note: "Sent directly to all CFIM members.",
@@ -1055,8 +1056,8 @@ document.addEventListener("click", function(e){
  if(e.target.closest("[data-open-contact]")){ openContact(DATA.council.contact_id, DATA.council.shortName); return; }
   const dc = e.target.closest("[data-contact]");
  if(dc){ openContact(dc.dataset.recipientId, dc.dataset.to || "CHS Student Council"); return; }
-  const rq = e.target.closest("[data-open-request]");
-  if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee); return; }
+   const rq = e.target.closest("[data-open-request]");
+   if(rq){ window.location.href = REQUEST_ROUTE_TEMPLATE.replace('__COMMITTEE__', encodeURIComponent(rq.dataset.committee)); return; }
   if(e.target.closest("[data-close]")){ const ov = e.target.closest(".overlay"); if(ov) closeOverlay(ov); return; }
 });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(true); } });
@@ -1080,11 +1081,6 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
      error.hidden = false;
    } finally { button.disabled = false; }
  });
-document.getElementById("requestForm").addEventListener("submit", function(e){
-  e.preventDefault();
-  document.getElementById("requestFormWrap").style.display = "none";
-  document.getElementById("requestSuccess").classList.add("show");
-});
 </script>
 <script type="module" src="{{ asset('js/ui.js') }}"></script>
 </body>

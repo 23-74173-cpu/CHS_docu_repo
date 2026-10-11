@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ContactMessage;
 use App\Models\CouncilContact;
+use App\Services\ContactDirectory;
 use App\Services\UimContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -62,6 +63,25 @@ class ContactTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('message', 'This contact address still needs verification.');
 
         Mail::assertNothingSent();
+    }
+
+    public function test_contact_recipient_mapping_survives_a_display_name_edit(): void
+    {
+        $payload = [
+            'council' => [],
+            'leaders' => [[
+                'name' => 'Renamed President',
+                'contact_key' => 'pepino',
+            ]],
+            'committees' => [],
+        ];
+
+        $attached = ContactDirectory::attachRecipientIds($payload);
+
+        $this->assertSame(
+            CouncilContact::where('key', 'pepino')->value('id'),
+            $attached['leaders'][0]['contact_id'],
+        );
     }
 
     public function test_contact_validates_sender_and_recipient_fields(): void

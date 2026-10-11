@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Document;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -94,6 +96,24 @@ class MemberAccountsTest extends TestCase
         ])->assertRedirect('/admin/members')->assertSessionHas('status');
     }
 
+    public function test_invalid_committee_assignment_is_rejected(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->from('/admin/members')
+            ->post('/admin/members', [
+                'name' => 'Invalid Assignment',
+                'email' => 'invalid-assignment@g.batstate-u.edu.ph',
+                'password' => 'new-pass-12',
+                'password_confirmation' => 'new-pass-12',
+                'committee_key' => 'not-a-committee',
+            ])
+            ->assertRedirect('/admin/members')
+            ->assertSessionHasErrors(['committee_key']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'invalid-assignment@g.batstate-u.edu.ph']);
+    }
+
     public function test_validation_failure_returns_to_modal_with_errors(): void
     {
         $this->actingAs($this->admin());
@@ -129,5 +149,92 @@ class MemberAccountsTest extends TestCase
             strpos($content, 'side-links'),
             strpos($content, 'admin/logout')
         );
+    }
+
+    public function test_one_account_can_hold_multiple_committee_positions(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/members', [
+            'name' => 'Multi Position Member',
+            'email' => 'multi-position@g.batstate-u.edu.ph',
+            'password' => 'new-pass-12',
+            'password_confirmation' => 'new-pass-12',
+            'assignments' => [
+                ['committee_key' => 'cfim', 'position' => 'Auditor'],
+                ['committee_key' => 'chear', 'position' => 'Facilitating Officer'],
+                ['committee_key' => 'chear', 'position' => 'Member'],
+            ],
+        ])->assertRedirect('/admin/members');
+
+        $member = User::where('email', 'multi-position@g.batstate-u.edu.ph')->firstOrFail();
+        $this->assertSame('cfim', $member->committee_key);
+        $this->assertSame('Auditor', $member->position);
+        $this->assertCount(3, $member->committeeAssignments()->where('active', true)->get());
+        $this->assertTrue($member->belongsToCommittee('chear'));
+        $this->assertFalse($member->isAdmin());
+    }
+
+    public function test_duplicate_committee_and_position_assignments_are_rejected(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->from('/admin/members')->post('/admin/members', [
+            'name' => 'Duplicate Assignment',
+            'email' => 'duplicate-assignment@g.batstate-u.edu.ph',
+            'password' => 'new-pass-12',
+            'password_confirmation' => 'new-pass-12',
+            'assignments' => [
+                ['committee_key' => 'cfim', 'position' => 'Member'],
+                ['committee_key' => 'cfim', 'position' => 'Member'],
+            ],
+        ])->assertRedirect('/admin/members')->assertSessionHasErrors('assignments');
+
+        $this->assertDatabaseMissing('users', ['email' => 'duplicate-assignment@g.batstate-u.edu.ph']);
+    }
+
+    public function test_inactive_assignments_do_not_grant_committee_access(): void
+    {
+        $member = $this->member('Inactive Assignment', 'cfim');
+        $member->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Member', 'active' => true]);
+        UserCommitteeAssignment::where('user_id', $member->id)->update(['active' => false]);
+        $member->refresh();
+
+        $this->assertSame([], $member->committeeKeys());
+        $this->assertFalse($member->belongsToCommittee('cfim'));
+    }
+
+    public function test_member_can_switch_only_to_an_active_assigned_committee(): void
+    {
+        $member = $this->member('Context Member', 'cfim');
+        $member->committeeAssignments()->create(['committee_key' => 'chear', 'position' => 'Member', 'active' => true]);
+
+        $this->actingAs($member)->post('/member/committee-context', ['committee_key' => 'chear'])
+            ->assertRedirect();
+
+        $this->actingAs($member)->post('/member/committee-context', ['committee_key' => 'cads'])
+            ->assertForbidden();
+    }
+
+    public function test_multi_committee_member_sees_only_authorized_committee_documents(): void
+    {
+        $member = $this->member('Document Scope Member', 'cfim');
+        $member->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Member', 'active' => true]);
+        $member->committeeAssignments()->create(['committee_key' => 'chear', 'position' => 'Member', 'active' => true]);
+
+        foreach (['cfim', 'chear', 'cads'] as $committee) {
+            Document::create([
+                'committee_key' => $committee,
+                'uploaded_by' => $member->id,
+                'title' => strtoupper($committee).' file',
+                'original_name' => $committee.'.pdf',
+                'stored_path' => $committee.'.pdf',
+                'mime_type' => 'application/pdf',
+                'size' => 10,
+                'hash' => hash('sha256', $committee),
+            ]);
+        }
+
+        $this->assertSame(['cfim', 'chear'], Document::visibleTo($member)->orderBy('committee_key')->pluck('committee_key')->all());
     }
 }

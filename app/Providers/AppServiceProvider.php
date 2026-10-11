@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
-use App\Services\UimContent;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -31,9 +30,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.topbar', function ($view) {
             $alerts = collect();
             $user = Auth::user();
-            if ($user && $user->isMember() && UimContent::isKnownCommitteeKey($user->committee_key)) {
+            if ($user && $user->isMember() && $user->committeeKeys() !== []) {
                 $alerts = DocumentShare::with('document')
-                    ->where('committee_key', $user->committee_key)
+                    ->whereIn('committee_key', $user->committeeKeys())
                     ->orderByDesc('created_at')
                     ->limit(5)
                     ->get();
@@ -64,9 +63,9 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
             if ($user && $user->isAdmin()) {
                 $count = DocumentRequest::pending()->count();
-            } elseif ($user && $user->isMember() && UimContent::isKnownCommitteeKey($user->committee_key)) {
+            } elseif ($user && $user->isMember() && $user->committeeKeys() !== []) {
                 $count = DocumentRequest::pending()
-                    ->where('to_committee_key', $user->committee_key)
+                    ->whereIn('to_committee_key', $user->committeeKeys())
                     ->count();
             }
             $view->with('pendingRequests', $count);
