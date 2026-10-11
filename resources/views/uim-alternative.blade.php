@@ -345,7 +345,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .btn-paper:hover{background:#fff}
 /* Footer */
 .site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
-@media(max-width:767px){.site-footer{display:none}}
+@media(max-width:767px){.site-footer{padding-block:1.25rem 1rem}.footer-grid{display:none}}
 .footer-grid{display:grid;gap:2rem}
 @media(min-width:768px){.footer-grid{grid-template-columns:1.6fr 1fr;gap:3rem}}
 .footer-grid>*{min-width:0}
