@@ -169,6 +169,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .hero-photo .ui-img{height:100%}
 .hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;background:var(--paper-2)}
 .hero-fallback .mono{font-family:var(--font-display);font-size:4.5rem;line-height:1;color:var(--pine);opacity:.9}
+.hero-fallback.hero-brand{align-items:center;justify-content:center;text-align:center;gap:1rem}
+.hero-fallback .hero-motto{font-family:var(--font-display);font-size:1.4rem;line-height:1.2;color:var(--pine);max-width:20ch}
 .hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
 .hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
 /* Sections */
@@ -433,9 +435,9 @@ address a{overflow-wrap:anywhere;word-break:break-word}
       <div class="hero-photo">
         <x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" :priority="true" :width="800" :height="1000">
           <x-slot:fallback>
-            <div class="hero-fallback" id="heroFallback">
-              <span class="mono" aria-hidden="true">UIM</span>
-              <p>Official council photography goes here. This panel holds the layout until an image is provided.</p>
+            <div class="hero-fallback hero-brand" id="heroFallback">
+              <x-brand-logo size="xl" />
+              <p class="hero-motto" id="heroFallbackMotto">UIM</p>
             </div>
           </x-slot:fallback>
         </x-ui.img>
@@ -499,7 +501,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
   <x-ui.lazy-section label="Leadership" minHeight="20rem">
     <div class="section-head reveal">
       <div><p class="kicker">Leadership</p><h2 id="leadershipH">Adviser and higher executives</h2></div>
-      <p class="standfirst">The people accountable for the council. Names, roles, and photos are managed through the CMS. Where a photo is not yet provided, initials hold the space.</p>
+      <p class="standfirst">The people accountable for the council.</p>
     </div>
     <div class="leader-grid">
       <div class="adviser reveal" id="adviserBlock"></div>
@@ -745,6 +747,7 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   const c = DATA.council;
   document.getElementById("heroLede").innerHTML = "<strong>"+esc(c.welcome)+".</strong> "+esc("The "+c.title+" is its internal document repository: one directory for committees, leadership, and requests.");
   document.getElementById("heroCaption").textContent = c.tagline || "";
+  const motto = document.getElementById("heroFallbackMotto"); if(motto) motto.textContent = c.tagline || "UIM";
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
@@ -754,7 +757,7 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }
   const dAddr = document.getElementById("drawerAddress"); if(dAddr) dAddr.textContent = c.address || "Batangas State University, Nasugbu";
   document.getElementById("aboutP1").textContent = c.welcome+" — the "+c.title+" keeps council work findable. Instead of asking around, students open the directory, read what each committee handles, and contact the right people.";
-  document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+"). Committee pages and request forms are managed through the CMS; this page only shows published information.";
+  document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+").";
   const hi = document.getElementById("heroImg");
   const fb = document.getElementById("heroFallback");
   if(hi){ hi.addEventListener("error", function(){ fb.hidden = false; }, { once:true }); if(hi.complete && hi.naturalWidth === 0){ fb.hidden = false; } }
