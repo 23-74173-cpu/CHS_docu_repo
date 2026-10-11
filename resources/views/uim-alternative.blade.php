@@ -623,9 +623,9 @@ const FALLBACK_DATA = {
     { id: "cfim", abbr: "CFIM", name: "Committee on Financial Integrity and Management", logo: "/assets/logos/cfim.webp", blurb: "Fund requests and financial support documents.", form: "funds",
       head: { name: "Panganiban, Reychelle Claire, Sobrevilla", position: "CFIM Head", photo: "/assets/people/panganiban-head.webp" },
       members: [
-        { name: "De Ocampo, Alliah Jeanne, Espiritu", position: "Finance Officer", rank: 1, photo: "" },
-        { name: "Sanchez, Riane Myles, Vivas", position: "Deputy Finance Officer", rank: 1, photo: "" },
-        { name: "Binauhan, Lhenjamin, Pangindian", position: "Auditor", rank: 1, photo: "" },
+        { name: "De Ocampo, Alliah Jeanne, Espiritu", position: "Finance Officer", rank: 1, photo: "/assets/people/de-ocampo.webp" },
+        { name: "Sanchez, Riane Myles, Vivas", position: "Deputy Finance Officer", rank: 1, photo: "/assets/people/sanchez.webp" },
+        { name: "Binauhan, Lhenjamin, Pangindian", position: "Auditor", rank: 1, photo: "/assets/people/binauhan.webp" },
         { name: "Tabiolo, Jean Clouie, Mendoza", position: "CFIM Member", rank: 5, photo: "/assets/people/tabiolo.webp" },
         { name: "Macalalad, Sairylle, Pedraza", position: "CFIM Member", rank: 5, photo: "/assets/people/macalalad.webp" },
         { name: "Banaag, Precious, Macalindong", position: "CFIM Member", rank: 5, photo: "/assets/people/banaag.webp" }
@@ -642,7 +642,7 @@ const FALLBACK_DATA = {
       head: { name: "Griño, Alliah Mie, Abiado", position: "CADS Head", photo: "/assets/people/grino-head.webp" },
       members: [
         { name: "Balondo, Lance Josef, Carumba", position: "Secretary General", rank: 1, photo: "/assets/people/balondo.webp" },
-        { name: "Emam, Rania, Maruhom", position: "Deputy Secretary", rank: 1, photo: "" },
+        { name: "Emam, Rania, Maruhom", position: "Deputy Secretary", rank: 1, photo: "/assets/people/emam.webp" },
         { name: "Dabu, Latria-Nicole, Landicho", position: "CADS Member", rank: 5, photo: "/assets/people/dabu.webp" },
         { name: "Pantoja, Rhain Huone, Diaz", position: "CADS Member", rank: 5, photo: "/assets/people/pantoja.webp" },
         { name: "Mendoza, Krizel Ann, Miranda", position: "CADS Member", rank: 5, photo: "/assets/people/mendoza-cads.webp" }
