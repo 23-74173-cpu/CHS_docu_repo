@@ -354,7 +354,7 @@ try {
         return { loaded: img.naturalWidth > 0, w: Math.round(r.width), h: Math.round(r.height) };
       });
       ok(!!shell, `[${label}] sidebar logo present`);
-      ok(shell && shell.loaded && shell.w === 28 && shell.h === 28, `[${label}] sidebar logo loaded in its 28px box`);
+      ok(shell && shell.loaded && shell.w === 40 && shell.h === 40, `[${label}] sidebar logo loaded in its 40px box`);
       // Collapsed 72px rail: legible, centered, inside the rail.
       await page.evaluate(() => document.documentElement.classList.add('sidebar-collapsed'));
       await page.waitForTimeout(400);

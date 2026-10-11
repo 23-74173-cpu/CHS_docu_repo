@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DocumentController extends Controller
 {
     /** Tabs: owned ("my committee") vs shared ("shared with us"). */
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $user = $request->user();
         $activeCommittee = CommitteeContext::current($request, $user);
@@ -65,7 +65,7 @@ class DocumentController extends Controller
             'otherCommittees' => $this->otherCommittees($user->committeeKeys()),
             'activeCommittee' => $activeCommittee,
             'committeeAbbr' => $this->committeeAbbr(),
-        ]);
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
     /** Upload into the member's own committee (key from assignment, never input). */

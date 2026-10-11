@@ -1,4 +1,11 @@
-@props(['profileUrl' => null, 'liveSiteUrl' => null, 'logoutAction' => '#', 'notifications' => false])
+@props([
+  'profileUrl' => null,
+  'liveSiteUrl' => null,
+  'logoutAction' => '#',
+  'notifications' => false,
+  'sectionLabel' => null,
+  'pageLabel' => 'Workspace',
+])
 {{--
   Account top bar: notification bell + user chip.
   - The bell renders ONLY where it is wired to real data (notifications=true,
@@ -16,13 +23,20 @@
 @php($chipUser = auth()->user())
 @php($chipRole = $chipUser->role ?? '')
 @php($showChipRole = strtolower(trim($chipUser->name ?? '')) !== strtolower(trim($chipRole)))
-<header class="topbar-main" aria-label="Account">
+<header class="topbar-main" aria-label="Application toolbar">
   <div class="topbar-left">
     <button type="button" class="icon-btn" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse sidebar">
       <x-icon name="menu" />
     </button>
+    <div class="topbar-context" aria-label="Current location">
+      @if($sectionLabel)<span class="topbar-section">{{ $sectionLabel }}</span>@endif
+      <strong class="topbar-title">{{ $pageLabel }}</strong>
+    </div>
   </div>
   <div class="topbar-right">
+  @if(trim((string) $slot) !== '')
+    <div class="topbar-workspace">{{ $slot }}</div>
+  @endif
   @if($notifications)
   <div class="notif-wrap">
     <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $bellCount ? ', '.$bellCount.' unread' : '' }}">
@@ -32,7 +46,7 @@
       @endif
     </button>
     <div class="notif-panel" id="notifPanel" role="dialog" aria-modal="false" aria-labelledby="notifTitle" hidden>
-       <strong id="notifTitle" style="font-size:.9rem">Notifications</strong>
+       <strong id="notifTitle" class="notif-title">Notifications</strong>
       @if($bellItems->count())
         <ul class="notif-list">
           @foreach($bellItems as $item)

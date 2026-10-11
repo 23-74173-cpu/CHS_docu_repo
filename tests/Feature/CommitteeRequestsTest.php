@@ -42,6 +42,53 @@ class CommitteeRequestsTest extends TestCase
         $this->assertStringContainsString('/member/committee-requests/cfim/create', (string) session('url.intended'));
     }
 
+    public function test_login_returns_a_member_to_the_intended_request_form(): void
+    {
+        $member = $this->member('chear');
+
+        $this->get(route('member.committee-requests.create', 'cfim'))
+            ->assertRedirect(route('login'));
+
+        $login = $this->post('/login', [
+            'email' => $member->email,
+            'password' => 'member-pass-1',
+        ]);
+        $login->assertRedirect(route('member.committee-requests.create', 'cfim'));
+
+        $this->withCookie(config('session.cookie'), $login->getCookie(config('session.cookie'))->getValue())
+            ->get(route('member.committee-requests.create', 'cfim'))
+            ->assertOk();
+    }
+
+    public function test_members_can_submit_to_another_committee(): void
+    {
+        $this->actingAs($this->member('chear'))
+            ->get(route('member.committee-requests.create', 'cfim'))
+            ->assertOk();
+    }
+
+    public function test_unassigned_members_are_denied_request_creation(): void
+    {
+        $member = User::create([
+            'name' => 'Unassigned member',
+            'email' => 'unassigned@g.batstate-u.edu.ph',
+            'password' => 'member-pass-1',
+            'role' => User::ROLE_MEMBER,
+        ]);
+
+        $this->actingAs($member)
+            ->get(route('member.committee-requests.create', 'cfim'))
+            ->assertForbidden();
+    }
+
+    public function test_administrators_can_open_request_creation_with_full_access(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('member.committee-requests.create', 'cfim'))
+            ->assertOk()
+            ->assertSee('CFIM request', false);
+    }
+
     public function test_authenticated_member_submission_is_persisted_and_idempotent(): void
     {
         Storage::fake('documents');

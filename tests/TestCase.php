@@ -12,8 +12,8 @@ abstract class TestCase extends BaseTestCase
 
         if (! app()->environment('testing')
             || config('database.default') !== 'mysql'
-            || ! str_ends_with((string) config('database.connections.mysql.database'), '_test')) {
-            throw new \RuntimeException('Tests require an isolated MySQL database ending in _test.');
+            || config('database.connections.mysql.database') !== 'chs_uim_test') {
+            throw new \RuntimeException('Tests require the isolated MySQL database chs_uim_test.');
         }
     }
 }

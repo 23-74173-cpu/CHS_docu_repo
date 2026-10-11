@@ -12,13 +12,12 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
 /**
- * Google sign-in / first-time sign-up.
+ * Google sign-in for existing UIM accounts.
  *
  * Rules (all enforced server-side on the callback):
  * - verified Google account on an allowed domain (config/auth-google.php)
- * - existing verified email links instead of duplicating
- * - new accounts are always role=member, no committee, no position,
- *   no password — Google sign-up can never create an admin
+ * - an existing UIM account must match by Google subject or verified email
+ * - Google sign-in never creates accounts or changes authorization fields
  */
 class GoogleController extends Controller
 {
@@ -76,43 +75,40 @@ class GoogleController extends Controller
 
         $email = strtolower(trim((string) $google->getEmail()));
 
-        if ($email === '' || ! $this->emailVerified($google)) {
+        if ($email === '' || ! $this->googleIdentityIsValid($google, $email)) {
             return redirect()->route('login')->withErrors([
-                'email' => 'Your Google account email is not verified.',
+                'email' => 'Your Google account could not be verified for this workspace.',
             ]);
         }
 
-        if (! $this->domainAllowed($email)) {
+        $googleId = trim((string) $google->getId());
+        $googleUser = User::where('google_id', $googleId)->first();
+        $emailUser = User::where('email', $email)->first();
+
+        if ($googleUser && strtolower((string) $googleUser->email) !== $email) {
+            Log::warning('Google sign-in subject/email mismatch', ['user_id' => $googleUser->id]);
+
             return redirect()->route('login')->withErrors([
-                'email' => 'Only '.implode(', ', config('auth-google.allowed_domains', [])).' accounts may sign in.',
+                'email' => 'This Google account is not authorized for UIM.',
             ]);
         }
 
-        $user = User::where('google_id', $google->getId())->first()
-            ?? User::where('email', $email)->first();
+        $user = $googleUser ?? $emailUser;
 
-        if ($user) {
-            // Never escalate: linking must not change role, committee, or position.
-            // Linking happens only here, after the verified-email + domain gates.
-            if ($user->google_id === null) {
-                $user->google_id = $google->getId();
-            }
-            if ($user->avatar === null && ! $user->photo_path) {
-                $user->avatar = $google->getAvatar();
-            }
-            $user->save();
-        } else {
-            $user = User::create([
-                'name' => $google->getName() ?: explode('@', $email)[0],
-                'email' => $email,
-                'password' => null,
-                'role' => User::ROLE_MEMBER,
-                'committee_key' => null,
-                'position' => null,
-                'google_id' => $google->getId(),
-                'avatar' => $google->getAvatar(),
+        if (! $user) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'This Google account is not authorized for UIM.',
             ]);
         }
+
+        // Linking an existing account never changes role, committee, or position.
+        if ($user->google_id === null) {
+            $user->google_id = $googleId;
+        }
+        if ($user->avatar === null && ! $user->photo_path) {
+            $user->avatar = $google->getAvatar();
+        }
+        $user->save();
 
         AccountSession::establish($user->refresh(), true);
 
@@ -126,9 +122,19 @@ class GoogleController extends Controller
             : route('member.dashboard');
     }
 
-    private function emailVerified($google): bool
+    private function googleIdentityIsValid($google, string $email): bool
     {
-        return (bool) ($google->user['email_verified'] ?? $google->user['verified_email'] ?? false);
+        $claims = is_array($google->user ?? null) ? $google->user : [];
+        $emailVerified = (bool) ($claims['email_verified'] ?? $claims['verified_email'] ?? false);
+        $hostedDomain = strtolower(trim((string) ($claims['hd'] ?? '')));
+        $emailDomain = strtolower(substr(strrchr($email, '@') ?: '', 1));
+
+        return trim((string) $google->getId()) !== ''
+            && $emailVerified
+            && $this->domainAllowed($email)
+            && $hostedDomain !== ''
+            && hash_equals($emailDomain, $hostedDomain)
+            && in_array($hostedDomain, array_map('strtolower', config('auth-google.allowed_domains', [])), true);
     }
 
     private function domainAllowed(string $email): bool

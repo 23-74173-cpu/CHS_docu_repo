@@ -1,5 +1,6 @@
 @props([
   'brand' => 'CHS SC · UIM',
+  'brandRole' => null,
   'navLabel' => 'Sections',
   'links' => [],
   'sections' => [],
@@ -19,7 +20,10 @@
 --}}
 <div class="layout">
   <aside class="sidebar" id="appSidebar" aria-label="{{ $navLabel }}">
-    <div class="brand"><x-brand-logo size="sm" /><span class="brand-full">{{ $brand }}</span></div>
+    <div class="sidebar-head">
+      <div class="brand"><x-brand-logo size="md" /><span class="brand-copy"><span class="brand-full">{{ $brand }}</span>@if($brandRole)<span class="brand-role">{{ $brandRole }}</span>@endif</span></div>
+      <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close navigation"><x-icon name="x" /></button>
+    </div>
     <nav class="side-links" aria-label="{{ $navLabel }} sections">
       @foreach($sections ?: [['label' => null, 'items' => $links]] as $section)
         @if(!empty($section['label']))
@@ -28,6 +32,7 @@
         @foreach($section['items'] ?? [] as $link)
         <a href="{{ $link['url'] }}" title="{{ $link['label'] }}" aria-label="{{ $link['label'] }}"
           class="side-link {{ !empty($link['active']) ? 'active' : '' }}"
+          @if(!empty($link['active'])) aria-current="page" @endif
           @if(!empty($link['blank'])) target="_blank" rel="noopener" @endif><x-icon :name="$link['icon']" /><span class="side-label">{{ $link['label'] }}</span>@if(!empty($link['badge']))<span class="nav-badge" aria-label="{{ $link['badge'] }} pending">{{ $link['badge'] > 99 ? '99+' : $link['badge'] }}</span>@endif</a>
         @endforeach
       @endforeach
@@ -46,7 +51,20 @@
   </aside>
   <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
   <div class="main">
-    <x-topbar :profile-url="$profileUrl" :live-site-url="$liveSiteUrl" :logout-action="$logoutAction" :notifications="$notifications" />
+    @php
+      $activeSection = collect($sections)->first(fn (array $section): bool => collect($section['items'] ?? [])->contains(fn (array $link): bool => !empty($link['active'])));
+      $activeLink = collect($activeSection['items'] ?? [])->first(fn (array $link): bool => !empty($link['active']));
+    @endphp
+    <x-topbar
+      :profile-url="$profileUrl"
+      :live-site-url="$liveSiteUrl"
+      :logout-action="$logoutAction"
+      :notifications="$notifications"
+      :section-label="$activeSection['label'] ?? null"
+      :page-label="$activeLink['label'] ?? 'Workspace'"
+    >
+      {{ $topbarContext ?? '' }}
+    </x-topbar>
     <div class="wrap{{ request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '' }}">
       <x-toast />
       {{ $slot }}

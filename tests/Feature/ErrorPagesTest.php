@@ -4,11 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Document;
 use App\Models\User;
+use App\Services\AccountSession;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class ErrorPagesTest extends TestCase
@@ -42,9 +46,9 @@ class ErrorPagesTest extends TestCase
 
     private function renderViaHandler(\Throwable $e, ?Request $request = null)
     {
-        $handler = app(\Illuminate\Contracts\Debug\ExceptionHandler::class);
+        $handler = app(ExceptionHandler::class);
 
-        return new \Illuminate\Testing\TestResponse(
+        return new TestResponse(
             $handler->render($request ?? Request::create('/', 'GET'), $e)
         );
     }
@@ -119,6 +123,17 @@ class ErrorPagesTest extends TestCase
             ->assertSee('Go to admin dashboard', false);
     }
 
+    public function test_bare_403_and_404_views_have_safe_defaults(): void
+    {
+        $forbidden = view('errors.403')->render();
+        $notFound = view('errors.404')->render();
+
+        $this->assertStringContainsString('Error 403', $forbidden);
+        $this->assertStringContainsString('Not allowed here', $forbidden);
+        $this->assertStringContainsString('Error 404', $notFound);
+        $this->assertStringContainsString('Page not found', $notFound);
+    }
+
     public function test_401_renders_sign_in_action(): void
     {
         Route::get('/_test/private', fn () => abort(401));
@@ -138,7 +153,7 @@ class ErrorPagesTest extends TestCase
         $request->setLaravelSession($store);
 
         $response = $this->renderViaHandler(
-            new \Illuminate\Session\TokenMismatchException, $request
+            new TokenMismatchException, $request
         );
         $response->assertStatus(419)
             ->assertSee('Your session expired', false)
@@ -152,7 +167,7 @@ class ErrorPagesTest extends TestCase
         // Bare request (session store down): no preserved-target note, but
         // the page still renders with a working sign-in link.
         $response = $this->renderViaHandler(
-            new \Illuminate\Session\TokenMismatchException,
+            new TokenMismatchException,
             Request::create('/member/documents', 'GET')
         );
         $response->assertStatus(419)
@@ -248,32 +263,32 @@ class ErrorPagesTest extends TestCase
 
         try {
             $html = view('errors.500', [
-            'code' => 500,
-            'title' => 'Something went wrong',
-            'explanation' => 'x',
-            'ref' => 'abc123def456',
-            'homeUrl' => '/',
-            'homeLabel' => 'Back to home',
-            'primaryUrl' => '/',
-            'primaryLabel' => 'Back to home',
-            'retryAfter' => null,
-            'intendedPreserved' => false,
-        ])->render();
-        $this->assertStringContainsString('abc123def456', $html);
+                'code' => 500,
+                'title' => 'Something went wrong',
+                'explanation' => 'x',
+                'ref' => 'abc123def456',
+                'homeUrl' => '/',
+                'homeLabel' => 'Back to home',
+                'primaryUrl' => '/',
+                'primaryLabel' => 'Back to home',
+                'retryAfter' => null,
+                'intendedPreserved' => false,
+            ])->render();
+            $this->assertStringContainsString('abc123def456', $html);
 
-        $html503 = view('errors.503', [
-            'code' => 503,
-            'title' => 'Back soon',
-            'explanation' => 'x',
-            'ref' => 'abc123def456',
-            'homeUrl' => '/',
-            'homeLabel' => 'Back to home',
-            'primaryUrl' => '/',
-            'primaryLabel' => 'Try again',
-            'retryAfter' => null,
-            'intendedPreserved' => false,
-        ])->render();
-        $this->assertStringContainsString('Back soon', $html503);
+            $html503 = view('errors.503', [
+                'code' => 503,
+                'title' => 'Back soon',
+                'explanation' => 'x',
+                'ref' => 'abc123def456',
+                'homeUrl' => '/',
+                'homeLabel' => 'Back to home',
+                'primaryUrl' => '/',
+                'primaryLabel' => 'Try again',
+                'retryAfter' => null,
+                'intendedPreserved' => false,
+            ])->render();
+            $this->assertStringContainsString('Back soon', $html503);
         } finally {
             config(['database.default' => $previous]);
         }
@@ -286,7 +301,7 @@ class ErrorPagesTest extends TestCase
         // Stale marker (as after a second-device login): the next request
         // bounces to login carrying the device message.
         $member->forceFill(['active_session_id' => 'stale-session-id'])->save();
-        \App\Services\AccountSession::forget($member);
+        AccountSession::forget($member);
 
         // NOTE: no redirect/error asserts here on purpose — chaining
         // TestResponse session asserts before rendering can consume the very
@@ -294,7 +309,7 @@ class ErrorPagesTest extends TestCase
         // behavior itself is covered by SingleSessionTest.
         $this->actingAs($member)->get('/member/documents');
 
-        \Illuminate\Support\Facades\Auth::logout();
+        Auth::logout();
         $this->get('/login')
             ->assertSee('Signed out on another device', false)
             ->assertSee('alert alert-notice', false);

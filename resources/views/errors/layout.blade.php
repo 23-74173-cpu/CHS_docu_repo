@@ -8,6 +8,14 @@
     $code, $title, $explanation, $ref, $primaryUrl, $primaryLabel.
   Optional section: 'extra' (page-specific actions such as retry countdowns).
 --}}
+@php
+  $code = $code ?? 500;
+  $title = $title ?? 'Something went wrong';
+  $explanation = $explanation ?? 'Sorry — something broke on our side. Please try again.';
+  $ref = $ref ?? null;
+  $primaryUrl = $primaryUrl ?? '/';
+  $primaryLabel = $primaryLabel ?? 'Back to home';
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

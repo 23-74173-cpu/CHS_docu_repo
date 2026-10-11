@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:browser": "node tests/browser/sidebar-breakpoint.mjs && node tests/browser/loading-errors.mjs && node tests/browser/committee-requests.mjs",
+        "test:browser": "node tests/browser/sidebar-breakpoint.mjs && node tests/browser/loading-errors.mjs && node tests/browser/committee-requests.mjs && node tests/browser/navigation-behavior.mjs",
         "test:responsive": "node tests/browser/responsive-layout.mjs"
     },
     "devDependencies": {

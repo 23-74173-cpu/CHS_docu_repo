@@ -20,6 +20,11 @@ import { fileURLToPath } from 'node:url';
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 export function artisan(args, env, capture = false) {
+  const database = env.DB_DATABASE || process.env.DB_DATABASE || '';
+  const destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
+  if (destructive.some((command) => args.includes(command)) && database !== 'chs_uim_test') {
+    throw new Error('Refusing destructive browser setup outside chs_uim_test.');
+  }
   const res = spawnSync('php', ['artisan', ...args], {
     cwd: REPO,
     env: { ...process.env, ...env },
@@ -130,8 +135,8 @@ const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 export async function bootApp({ seeds = [] } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   const database = process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
-  if (!database.endsWith('_test')) {
-    throw new Error('BROWSER_DB_DATABASE must end in _test. Refusing browser test setup.');
+  if (database !== 'chs_uim_test') {
+    throw new Error('BROWSER_DB_DATABASE must be chs_uim_test. Refusing browser test setup.');
   }
   let server = null;
 

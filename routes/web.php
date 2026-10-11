@@ -70,6 +70,11 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
     Route::post('/requests/{docRequest}/decide', [MemberRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [MemberRequestController::class, 'cancel'])->name('requests.cancel');
+});
+
+// Committee submissions are available to signed-in members and administrators;
+// the policy remains the source of truth for assignment-level permissions.
+Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')->group(function () {
     Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
     Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
     Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');

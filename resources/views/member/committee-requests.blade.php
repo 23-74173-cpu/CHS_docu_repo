@@ -1,4 +1,4 @@
-@extends('layouts.member')
+@extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
 
 @section('title', 'Committee requests')
 
