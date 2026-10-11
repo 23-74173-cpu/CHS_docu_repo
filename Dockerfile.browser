@@ -1,0 +1,42 @@
+# Browser-check image: the PHP test env plus Node, Playwright, and Chromium,
+# so `npm run test:browser` runs fully containerized (notably with pdo_sqlite,
+# which the checks require and plain hosts often lack).
+#
+#   docker build -f Dockerfile.browser --tag docu-repo-browser .
+#   docker run --rm docu-repo-browser
+#
+# The run boots its own scratch sqlite database and seeded users, and tears
+# everything down afterwards; nothing touches the developer's database.
+FROM php:8.5-cli
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        curl \
+        git \
+        libfreetype6-dev \
+        libjpeg62-turbo-dev \
+        libpng-dev \
+        libzip-dev \
+        unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" gd pdo_sqlite pdo_mysql zip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Node 25 (matches the dev environment) for the Playwright harnesses.
+RUN curl -fsSL https://deb.nodesource.com/setup_25.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN composer install --prefer-dist --no-interaction --no-progress --no-scripts \
+    && composer dump-autoload --optimize
+
+# Chromium plus its OS dependencies (needs root; runs as root here).
+RUN npx --yes playwright@1.61.1 install --with-deps chromium
+
+CMD ["npm", "run", "test:browser"]
