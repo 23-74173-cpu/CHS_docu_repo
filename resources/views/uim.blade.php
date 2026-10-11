@@ -64,13 +64,9 @@
 /* Reset */
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
-html{font-size:16px;scroll-behavior:auto}
-@media(max-width:1920px){html{font-size:.833333vw}}
-@media(max-width:1440px){html{font-size:1.111111vw}}
-@media(max-width:1024px){html{font-size:1.5625vw}}
-@media(max-width:640px){html{font-size:4.444444vw}}
+html{scroll-behavior:auto}
 html.locked{position:relative;overflow:hidden;height:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
@@ -126,7 +122,7 @@ section,footer{border-radius:var(--radius-card-lg)}
 .hero-bg{position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 50% at 20% 20%,rgba(31,138,112,.5),transparent 70%),radial-gradient(50% 45% at 85% 75%,rgba(31,138,112,.35),transparent 70%),var(--brand)}
 .hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(0,26,34,.55),rgba(0,26,34,.35),rgba(0,26,34,.9))}
-.hero h1{font-family:var(--font-display);font-weight:500;font-size:9vw;line-height:.95;letter-spacing:-.01em;margin-top:1.25rem;max-width:16ch}
+.hero h1{font-family:var(--font-display);font-weight:500;font-size:clamp(1.75rem,1rem + 4.4vw,4.5rem);line-height:1.02;letter-spacing:-.01em;margin-top:1.25rem;max-width:16ch}
 .hero-bottom{margin-top:auto;display:flex;flex-direction:column;gap:1.25rem}
 @media(min-width:640px){.hero-bottom{flex-direction:row;justify-content:space-between;align-items:flex-end}}
 .tagline{font-family:var(--font-display);font-size:1.75rem;line-height:1.15;margin-top:1rem}
@@ -156,11 +152,9 @@ section,footer{border-radius:var(--radius-card-lg)}
 .council-rule{height:1px;background:var(--hairline);margin:.625rem 0}
 .council-cap{font-size:.75rem;color:var(--ink-soft)}
 /* Generic section: content-driven heights, compact rhythm */
-.section{padding:3.5rem 1.5rem}
-@media(min-width:640px){.section{padding:4.25rem 2.5rem}}
+.section{padding:var(--section-y) var(--gutter)}
 .section-raised{background:var(--bg-raised)}
-.section h2{font-family:var(--font-display);font-weight:500;font-size:2.25rem;line-height:1.05;margin-top:1rem;max-width:22ch}
-@media(min-width:640px){.section h2{font-size:3rem}}
+.section h2{font-family:var(--font-display);font-weight:500;font-size:clamp(1.375rem,1rem + 1.9vw,2.5rem);line-height:1.08;margin-top:1rem;max-width:22ch}
 /* Committees grid */
 .committee-grid{margin-top:2rem;display:grid;gap:1rem;grid-template-columns:repeat(2,1fr)}
 @media(min-width:768px){.committee-grid{grid-template-columns:repeat(3,1fr)}}
@@ -222,7 +216,7 @@ button.member-contact:hover{text-decoration:underline}
 @media(min-width:640px){.site-footer{padding:4rem 2.5rem}}
 .cta-band{display:flex;flex-direction:column;gap:1.25rem;margin-bottom:2.25rem}
 @media(min-width:768px){.cta-band{flex-direction:row;align-items:flex-end;justify-content:space-between}}
-.cta-band p.cta-title{font-family:var(--font-display);font-size:2.5rem;line-height:1.05;margin-top:1rem}
+.cta-band p.cta-title{font-family:var(--font-display);font-size:var(--fs-h2);line-height:1.08;margin-top:1rem}
 .footer-cols{display:grid;gap:2rem;grid-template-columns:1fr}
 @media(min-width:768px){.footer-cols{grid-template-columns:1.4fr 1fr 1fr}}
 .footer-cols h4{font-size:.875rem;font-weight:600;margin-bottom:1rem}
@@ -261,8 +255,7 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 /* Menu */
 .menu{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column;padding:5.5rem 1.5rem 2rem;overflow:auto}
 .menu.open{display:flex}
-.menu a.big{font-family:var(--font-display);font-size:3rem;line-height:1.1;padding:.35rem 0}
-@media(min-width:640px){.menu a.big{font-size:4.5rem}}
+.menu a.big{font-family:var(--font-display);font-size:clamp(2rem,1rem + 5vw,4rem);line-height:1.1;padding:.35rem 0}
 .menu a.big:hover{color:var(--accent)}
 .menu .abbr-row{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0}
 .menu .abbr-row a{font-size:.8rem;border:1px solid var(--hairline);border-radius:.5rem;padding:.5rem .9rem}
