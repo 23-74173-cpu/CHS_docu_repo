@@ -83,7 +83,7 @@ class UimContent
                 'heroBackground' => '',
             ],
             self::KEY_LEADERS => [
-                ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => ''],
+                ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => '/assets/people/balboa.webp'],
                 ['role' => 'President', 'name' => 'Pepino, Carl Steven, Tengco', 'photo' => '/assets/people/pepino.webp'],
                 ['role' => 'Vice President for Internal Affairs', 'name' => 'Villacrusis, JC Zylene, Castillo', 'photo' => '/assets/people/villacrusis.webp'],
                 ['role' => 'Vice President for External Affairs', 'name' => 'Falces, Robbie Andrei, Del Valle', 'photo' => '/assets/people/falces.webp'],

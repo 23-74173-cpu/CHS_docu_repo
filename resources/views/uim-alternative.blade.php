@@ -614,7 +614,7 @@ const FALLBACK_DATA = {
     email: "conahssc.nasugbu@g.batstate-u.edu.ph"
   },
   leaders: [
-    { role: "Adviser", name: "Mr. Marwin Paul B. Balboa", photo: "" },
+    { role: "Adviser", name: "Mr. Marwin Paul B. Balboa", photo: "/assets/people/balboa.webp" },
     { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "/assets/people/pepino.webp", email: "24-79599@g.batstate-u.edu.ph" },
     { role: "Vice President for Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "/assets/people/villacrusis.webp", email: "24-71097@g.batstate-u.edu.ph" },
     { role: "Vice President for External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "/assets/people/falces.webp", email: "23-74803@g.batstate-u.edu.ph" }
