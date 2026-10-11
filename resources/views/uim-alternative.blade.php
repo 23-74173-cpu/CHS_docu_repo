@@ -261,18 +261,24 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 /* Leadership: the one meaningful dark section */
 .dark{background:var(--pine-deep);color:var(--paper-on-dark)}
 .dark .section-head .standfirst,.dark .leader-role,.dark .leader-note{color:var(--muted-on-dark)}
-.leader-grid{display:grid;gap:2.5rem;margin-top:2rem}
-@media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:3.5rem}}
+.leader-grid{display:grid;gap:2rem;margin-top:2rem}
+@media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:2.5rem;align-items:start}}
+/* One card style for adviser + execs: lighter dark surface, 8px radius,
+   thin light border. Adviser is the same card, larger but capped. */
+.leader-card{background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:8px;padding:1rem;min-width:0}
+.leader-frame{width:100%;font-size:1.6rem}
 .adviser figure{margin:0}
-.adviser-photo{width:100%;font-size:3.5rem}
+.adviser .leader-card{max-width:15rem;margin-inline:auto}
+@media(min-width:900px){.adviser .leader-card{max-width:20rem;margin-inline:0}}
 .adviser figcaption{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--hairline-dark)}
 .adviser .nm{font-weight:600;font-size:1.05rem}
 .adviser .rl{font-size:.85rem;color:var(--muted-on-dark);margin-top:.15rem}
-.exec-list{list-style:none;border-top:1px solid var(--hairline-dark)}
-.exec-list li{display:grid;grid-template-columns:3.5rem 1fr;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--hairline-dark);align-items:center}
-.exec-thumb{width:3.5rem;font-size:1.3rem}
-.exec-list .nm{font-weight:600}
-.exec-list .rl{font-size:.83rem;color:var(--muted-on-dark)}
+.exec-list{list-style:none;display:grid;gap:1rem;margin:0;padding:0;align-content:start}
+@media(min-width:640px){.exec-list{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
+.exec-list .leader-card{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:1rem;align-items:center}
+@media(min-width:900px){.exec-list .leader-card{grid-template-columns:6rem minmax(0,1fr)}}
+.exec-list .nm{font-weight:600;overflow-wrap:anywhere}
+.exec-list .rl{font-size:.83rem;color:var(--muted-on-dark);margin-top:.15rem}
 .leader-note{font-size:.88rem;margin-top:1.5rem;max-width:var(--measure)}
 /* Requests + contact */
 .howto{list-style:none;margin-top:1.5rem;border-top:1px solid var(--line)}
@@ -832,10 +838,10 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
     return photoFrame(p, cls, true);
   }
   if(adviser){
-    adv.innerHTML = '<figure><div>'+darkPhoto(adviser,"adviser-photo")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
+    adv.innerHTML = '<figure class="leader-card"><div>'+darkPhoto(adviser,"leader-frame")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
   }
   list.innerHTML = rest.map(function(p){
-    return '<li><div>'+darkPhoto(p,"exec-thumb")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
+    return '<li class="leader-card"><div>'+darkPhoto(p,"leader-frame")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
   }).join("");
 })();
 
