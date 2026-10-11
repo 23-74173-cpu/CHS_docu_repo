@@ -92,7 +92,7 @@
   <div style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem">
     <h3 style="font-size:1rem;margin-bottom:.5rem">Shared with</h3>
     @forelse($doc->shares as $share)
-      <div style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem 0;border-top:1px solid var(--line-soft)">
+      <div class="share-row" style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem 0;border-top:1px solid var(--line-soft)">
         <div>
           <span class="badge">{{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }}</span>
           @if($share->note)<span class="muted" style="font-size:.82rem"> — {{ $share->note }}</span>@endif
