@@ -8,6 +8,7 @@ use App\Http\Requests\Request\StoreAccessRequest;
 use App\Http\Requests\Request\StoreOfferRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
+use App\Services\CommitteeContext;
 use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
@@ -20,16 +21,17 @@ class RequestController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $key = $user->committee_key;
+        CommitteeContext::current($request, $user);
+        $keys = $user->committeeKeys();
         $tab = in_array($request->query('tab'), ['incoming', 'outgoing', 'offers'], true)
             ? $request->query('tab') : 'incoming';
 
         $query = DocumentRequest::visibleTo($user)->with(['creator', 'decider']);
 
         if ($tab === 'incoming') {
-            $query->where('to_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST);
+            $query->whereIn('to_committee_key', $keys)->where('kind', DocumentRequest::KIND_REQUEST);
         } elseif ($tab === 'outgoing') {
-            $query->where('from_committee_key', $key)->where('kind', DocumentRequest::KIND_REQUEST);
+            $query->whereIn('from_committee_key', $keys)->where('kind', DocumentRequest::KIND_REQUEST);
         } else {
             $query->where('kind', DocumentRequest::KIND_OFFER);
         }
@@ -68,8 +70,8 @@ class RequestController extends Controller
             'requests' => $requests,
             'tab' => $tab,
             'statuses' => $statuses,
-            'committees' => $this->committeeOptions($key),
-            'ownDocs' => Document::visibleTo($user)->where('committee_key', $key)
+            'committees' => $this->committeeOptions($user->committeeKeys()),
+            'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
                 ->where('restricted', false)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
         ]);
@@ -95,7 +97,7 @@ class RequestController extends Controller
         $this->authorize('createOffer', DocumentRequest::class);
 
         $doc = Document::visibleTo($user)->findOrFail($document);
-        abort_unless($doc->committee_key === $user->committee_key, 403);
+        abort_unless($user->belongsToCommittee($doc->committee_key), 403);
         abort_if($doc->restricted, 403, 'Restricted documents cannot be offered.');
 
         DocumentRequests::createOffer($user, $doc, $request->only([
@@ -147,28 +149,15 @@ class RequestController extends Controller
     }
 
     /** Committees this member may address (everyone except their own). */
-    protected function committeeOptions(?string $own): array
+    protected function committeeOptions(array $own): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)
-            ->reject(fn ($c) => ($c['id'] ?? null) === $own)
-            ->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])
+        return collect(UimContent::operationalCommitteeOptions())
+            ->reject(fn ($label, $key) => in_array($key, $own, true))
             ->all();
     }
 
     protected function committeeAbbr(): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id'])])->all();
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 }

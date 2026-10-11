@@ -20,7 +20,7 @@
   </x-slot:actions>
 </x-page-header>
 
-@if(!auth()->user()->committee_key)
+@if(!$activeCommittee)
   <div class="empty">Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you.</div>
 @else
 <div class="stack">
@@ -84,7 +84,7 @@
           </thead>
           <tbody>
             @foreach($documents as $doc)
-              @php($myShare = $doc->shares->firstWhere('committee_key', auth()->user()->committee_key))
+              @php($myShare = $doc->shares->firstWhere('committee_key', $activeCommittee))
               <tr>
                  <td data-label="Type"><span style="display:inline-flex;gap:.5rem;align-items:center"><x-icon name="file" /><span class="badge badge-muted">{{ strtoupper($doc->extension()) }}</span></span></td>
                  <td data-label="Title">
@@ -163,7 +163,7 @@
       'canShare' => auth()->user()->can('share', $doc),
       'canEdit' => auth()->user()->can('update', $doc),
       'canDelete' => auth()->user()->can('delete', $doc),
-      'showActivity' => $doc->committee_key === auth()->user()->committee_key,
+      'showActivity' => $doc->committee_key === $activeCommittee,
       'shareOptions' => $otherCommittees,
       'committeeAbbr' => $committeeAbbr,
     ])

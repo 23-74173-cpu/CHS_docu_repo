@@ -148,9 +148,8 @@ try {
     check(await page.locator('#committeeIndex li:visible').count() === 1, `[${label}] committee search narrows results`);
     await page.locator('#committeeSearch').fill('');
     await page.locator('[data-open-request]').first().click();
-    check(await page.locator('#requestModal.open').count() === 1, `[${label}] request modal opens`);
-    await page.locator('#requestModal .close-x').click();
-    check(await page.locator('#requestModal.open').count() === 0, `[${label}] request modal closes`);
+    check(new URL(page.url()).pathname === '/login', `[${label}] request action requires login`);
+    await page.goto(base);
 
     await page.locator('.hero-ctas [data-open-contact]').click();
     check(await page.locator('#contactModal.open').count() === 1, `[${label}] contact modal opens`);

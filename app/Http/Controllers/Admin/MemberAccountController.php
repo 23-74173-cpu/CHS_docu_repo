@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\UimContent;
 use App\Services\AccountSession;
+use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MemberAccountController extends Controller
@@ -25,11 +28,16 @@ class MemberAccountController extends Controller
                 $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
                 $query->where(fn ($w) => $w->where('name', 'like', $q)->orWhere('email', 'like', $q));
             })
-            ->when($request->query('committee') === 'unassigned', fn ($query) => $query->whereNull('committee_key'))
+            ->when($request->query('committee') === 'unassigned', fn ($query) => $query
+                ->whereNull('committee_key')->whereDoesntHave('activeCommitteeAssignments'))
             ->when(
                 $request->filled('committee') && $request->query('committee') !== 'unassigned',
-                fn ($query) => $query->where('committee_key', $request->query('committee'))
+                fn ($query) => $query->where(function ($query) use ($request): void {
+                    $query->where('committee_key', $request->query('committee'))
+                        ->orWhereHas('activeCommitteeAssignments', fn ($assignments) => $assignments->where('committee_key', $request->query('committee')));
+                })
             )
+            ->with('committeeAssignments')
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
@@ -37,7 +45,7 @@ class MemberAccountController extends Controller
         $modalMember = new User;
         $modalMode = 'create';
         if ($request->filled('edit')) {
-            $found = User::where('role', User::ROLE_MEMBER)->findOrFail($request->query('edit'));
+            $found = User::where('role', User::ROLE_MEMBER)->with('committeeAssignments')->findOrFail($request->query('edit'));
             abort_if($found->isAdmin(), 403);
             $modalMember = $found;
             $modalMode = 'edit';
@@ -73,19 +81,25 @@ class MemberAccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
-            'committee_key' => ['nullable', 'string', 'max:60'],
+            'committee_key' => ['nullable', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
             'position' => ['nullable', 'string', 'max:120'],
+            'assignments' => ['nullable', 'array', 'max:20'],
+            'assignments.*.committee_key' => ['required', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
+            'assignments.*.position' => ['required', 'string', 'max:120'],
+            'assignments.*.active' => ['nullable', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
+        $assignments = $this->validatedAssignments($request, $data);
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => User::ROLE_MEMBER,
-            'committee_key' => $data['committee_key'] ?? null,
-            'position' => $data['position'] ?? null,
+            'committee_key' => $assignments[0]['committee_key'] ?? null,
+            'position' => $assignments[0]['position'] ?? null,
         ]);
+        $this->syncAssignments($user, $assignments, $request->user());
 
         if ($request->hasFile('photo')) {
             $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
@@ -113,16 +127,21 @@ class MemberAccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member->id)],
             'password' => ['nullable', 'string', 'confirmed', Password::min(8)],
-            'committee_key' => ['nullable', 'string', 'max:60'],
+            'committee_key' => ['nullable', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
             'position' => ['nullable', 'string', 'max:120'],
+            'assignments' => ['nullable', 'array', 'max:20'],
+            'assignments.*.committee_key' => ['required', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
+            'assignments.*.position' => ['required', 'string', 'max:120'],
+            'assignments.*.active' => ['nullable', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
         ]);
 
         $member->name = $data['name'];
         $member->email = $data['email'];
-        $member->committee_key = $data['committee_key'] ?? null;
-        $member->position = $data['position'] ?? null;
+        $assignments = $this->validatedAssignments($request, $data);
+        $member->committee_key = $assignments[0]['committee_key'] ?? null;
+        $member->position = $assignments[0]['position'] ?? null;
         if (! empty($data['password'])) {
             $member->password = Hash::make($data['password']);
         }
@@ -134,7 +153,10 @@ class MemberAccountController extends Controller
             $this->deleteProfilePhoto($member);
             $member->photo_path = null;
         }
-        $member->save();
+        DB::transaction(function () use ($member, $assignments, $request): void {
+            $member->save();
+            $this->syncAssignments($member, $assignments, $request->user());
+        });
 
         return redirect()->route('admin.members')->with('status', 'Member account updated.');
     }
@@ -157,25 +179,61 @@ class MemberAccountController extends Controller
         }
     }
 
-    private function committeeOptions(): array
+    /** @return array<int, array{committee_key: string, position: string, active: bool}> */
+    private function validatedAssignments(Request $request, array $data): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
+        $assignments = $data['assignments'] ?? [];
+        if ($assignments === [] && ! empty($data['committee_key'])) {
+            $assignments = [[
+                'committee_key' => $data['committee_key'],
+                'position' => $data['position'] ?: 'Member',
+                'active' => true,
+            ]];
         }
 
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])->all();
+        $normalized = collect($assignments)->map(fn (array $assignment): array => [
+            'committee_key' => $assignment['committee_key'],
+            'position' => trim($assignment['position']),
+            'active' => (bool) ($assignment['active'] ?? true),
+        ])->filter(fn (array $assignment): bool => $assignment['active'])->values()->all();
+
+        $duplicates = collect($normalized)->map(fn (array $assignment): string => $assignment['committee_key'].'|'.strtolower($assignment['position']))->duplicates();
+        if ($duplicates->isNotEmpty()) {
+            throw ValidationException::withMessages(['assignments' => 'Each committee and position combination may appear only once.']);
+        }
+
+        return $normalized;
+    }
+
+    /** @param array<int, array{committee_key: string, position: string, active: bool}> $assignments */
+    private function syncAssignments(User $member, array $assignments, User $actor): void
+    {
+        $member->committeeAssignments()->update(['active' => false]);
+
+        foreach ($assignments as $assignment) {
+            $member->committeeAssignments()->updateOrCreate(
+                [
+                    'committee_key' => $assignment['committee_key'],
+                    'position' => $assignment['position'],
+                ],
+                ['active' => true],
+            );
+        }
+
+        Log::info('Member committee assignments synchronized', [
+            'actor_id' => $actor->id,
+            'member_id' => $member->id,
+            'assignments' => $assignments,
+        ]);
+    }
+
+    private function committeeOptions(): array
+    {
+        return UimContent::operationalCommitteeOptions();
     }
 
     private function committeeAbbr(): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id'])])->all();
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 }

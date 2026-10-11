@@ -303,6 +303,26 @@ class RequestsTest extends TestCase
         ])->assertNotFound();
     }
 
+    public function test_document_updates_preserve_restricted_state_when_flag_is_not_submitted(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'Protected details');
+        $doc->update(['restricted' => true]);
+
+        $this->actingAs($owner)->put("/member/documents/{$doc->id}", [
+            'title' => 'Updated details',
+        ])->assertRedirect();
+
+        $this->assertTrue($doc->refresh()->restricted);
+
+        $this->actingAs($this->admin())->put("/admin/documents/{$doc->id}", [
+            'title' => 'Admin updated details',
+        ])->assertRedirect();
+
+        $this->assertTrue($doc->refresh()->restricted);
+    }
+
     public function test_notifications_go_to_the_right_users_only(): void
     {
         Storage::fake('documents');

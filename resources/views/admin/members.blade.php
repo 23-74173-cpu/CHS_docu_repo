@@ -40,7 +40,7 @@
     <div class="table-scroll" style="margin-top:.75rem">
       <table class="docs-table">
         <thead>
-          <tr><th>Name</th><th>Email</th><th>Committee</th><th>Position</th><th><span class="visually-hidden">Actions</span></th></tr>
+            <tr><th>Name</th><th>Email</th><th>Assignments</th><th><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
           @foreach($members as $m)
@@ -52,14 +52,13 @@
                 </span>
               </td>
               <td class="muted">{{ $m->email }}</td>
-              <td>
-                @if($m->committee_key)
-                  <span class="badge">{{ $committeeAbbr[$m->committee_key] ?? $m->committee_key }}</span>
-                @else
-                  <span class="badge badge-muted">Unassigned</span>
-                @endif
-              </td>
-              <td class="muted">{{ $m->position ?? 'Member' }}</td>
+               <td>
+                 @forelse($m->committeeAssignments->where('active', true) as $assignment)
+                   <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
+                 @empty
+                   <span class="badge badge-muted">Unassigned</span>
+                 @endforelse
+               </td>
               <td style="white-space:nowrap">
                 <a class="btn btn-quiet btn-small" href="{{ route('admin.members.edit', $m) }}">Edit</a>
               </td>

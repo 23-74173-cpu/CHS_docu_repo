@@ -30,22 +30,25 @@
         @error('email')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
       </div>
     </div>
-    <div class="grid2">
-      <div class="field">
-        <label for="mm-committee">Committee</label>
-        <select id="mm-committee" name="committee_key">
-          <option value="">Unassigned</option>
-          @foreach($committees as $id => $label)
-            <option value="{{ $id }}" {{ old('committee_key', $modalMember->committee_key) === $id ? 'selected' : '' }}>{{ $label }}</option>
-          @endforeach
-        </select>
-        @error('committee_key')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
+    @php
+      $assignmentRows = old('assignments', $modalMember->committeeAssignments->where('active', true)->map(fn ($assignment) => ['committee_key' => $assignment->committee_key, 'position' => $assignment->position])->values()->all());
+      if ($assignmentRows === [] && $modalMember->committee_key) {
+        $assignmentRows = [['committee_key' => $modalMember->committee_key, 'position' => $modalMember->position ?: 'Member']];
+      }
+      if ($assignmentRows === [] && $modalMode === 'create') {
+        $assignmentRows = [['committee_key' => '', 'position' => 'Member']];
+      }
+    @endphp
+    <div class="field">
+      <label>Committee assignments</label>
+      <p class="muted">One account may represent multiple committees and hold multiple positions. Inactive assignments are retained in the account history.</p>
+      <div id="memberAssignments" data-assignment-template="{{ base64_encode(view('admin._assignment-row', ['index' => '__INDEX__', 'assignment' => ['committee_key' => '', 'position' => 'Member'], 'committees' => $committees])->render()) }}">
+        @foreach($assignmentRows as $index => $assignment)
+          @include('admin._assignment-row', ['index' => $index, 'assignment' => $assignment, 'committees' => $committees])
+        @endforeach
       </div>
-      <div class="field">
-        <label for="mm-position">Position</label>
-        <input id="mm-position" type="text" name="position" value="{{ old('position', $modalMember->position) }}" maxlength="120" placeholder="Member" />
-        @error('position')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
-      </div>
+      @error('assignments')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
+      <button type="button" class="btn btn-quiet btn-small" id="addMemberAssignment">Add assignment</button>
     </div>
     <div class="field">
       <label for="mm-photo">Profile photo (JPG, PNG, or WebP, up to 4 MB)</label>
@@ -90,3 +93,26 @@
     </form>
   @endif
 </x-modal>
+<script>
+(() => {
+  const list = document.getElementById('memberAssignments');
+  const add = document.getElementById('addMemberAssignment');
+  if (!list || !add) return;
+  add.addEventListener('click', () => {
+    const index = list.querySelectorAll('[data-assignment-row]').length;
+    const template = atob(list.dataset.assignmentTemplate).replaceAll('__INDEX__', String(index));
+    list.insertAdjacentHTML('beforeend', template);
+  });
+  document.getElementById('memberModalForm')?.addEventListener('submit', () => {
+    list.querySelectorAll('[data-assignment-row]').forEach((row) => {
+      if (!row.querySelector('select')?.value) row.remove();
+    });
+  });
+  list.addEventListener('click', (event) => {
+    if (event.target.closest('[data-remove-assignment]')) {
+      const rows = list.querySelectorAll('[data-assignment-row]');
+      if (rows.length > 1) event.target.closest('[data-assignment-row]').remove();
+    }
+  });
+})();
+</script>

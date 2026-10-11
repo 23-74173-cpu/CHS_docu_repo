@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CommitteeController;
+use App\Http\Controllers\Admin\CommitteeRequestController as AdminCommitteeRequestController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
@@ -12,6 +13,8 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Member\CommitteeContextController;
+use App\Http\Controllers\Member\CommitteeRequestController as MemberCommitteeRequestController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
@@ -49,6 +52,7 @@ Route::middleware(['auth', 'active.session'])->prefix('notifications')->name('no
 
 Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->name('member.')->group(function () {
     Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/committee-context', [CommitteeContextController::class, 'update'])->name('committee-context.update');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
@@ -66,6 +70,12 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
     Route::post('/requests/{docRequest}/decide', [MemberRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [MemberRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
+    Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
+    Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');
+    Route::post('/committee-requests/{committeeRequest}/decide', [MemberCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
+    Route::get('/committee-requests/{committeeRequest}/attachment', [MemberCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
+    Route::put('/committee-requests/{committeeRequest}/remarks', [MemberCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
 
 // Administrator portal.
@@ -100,6 +110,10 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::get('/committee-requests', [AdminCommitteeRequestController::class, 'index'])->name('committee-requests');
+    Route::post('/committee-requests/{committeeRequest}/decide', [AdminCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
+    Route::get('/committee-requests/{committeeRequest}/attachment', [AdminCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
+    Route::put('/committee-requests/{committeeRequest}/remarks', [AdminCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
 
 // Browser-check hook (testing environment only): deterministic 500 for the

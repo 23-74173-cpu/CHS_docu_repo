@@ -1,8 +1,8 @@
 // Shared boot helper for the Playwright browser checks.
 //
-// Boots a scratch app for one script run: temporary sqlite database,
+// Boots a scratch app for one script run: isolated MySQL test database,
 // seeded users, and `artisan serve` on a loopback port. Nothing touches the
-// developer's database or `.env`. Callers get { base, stop, artisan } and
+// developer database or `.env`. Callers get { base, stop, artisan } and
 // must call stop() (or rely on the exit fallback) when done.
 //
 //   import { bootApp, importPlaywright, checkCollector } from './lib/app-server.mjs';
@@ -126,10 +126,13 @@ export function checkCollector() {
 
 const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 
-// seeds: [{ name, email, password, role, committee? }]
+// seeds: [{ name, email, password, role, committee?, position?, assignments? }]
 export async function bootApp({ seeds = [] } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
-  const dbFile = path.join(scratch, 'check.sqlite');
+  const database = process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
+  if (!database.endsWith('_test')) {
+    throw new Error('BROWSER_DB_DATABASE must end in _test. Refusing browser test setup.');
+  }
   let server = null;
 
   const killServer = () =>
@@ -172,8 +175,10 @@ export async function bootApp({ seeds = [] } = {}) {
     APP_DEBUG: 'false',
     APP_KEY: appKey,
     APP_URL: 'placeholder', // replaced once the port is known
-    DB_CONNECTION: 'sqlite',
-    DB_DATABASE: dbFile,
+    DB_CONNECTION: 'mysql',
+    DB_HOST: process.env.BROWSER_DB_HOST || process.env.DB_HOST || '127.0.0.1',
+    DB_PORT: process.env.BROWSER_DB_PORT || process.env.DB_PORT || '3306',
+    DB_DATABASE: database,
     DB_URL: '',
     // Cookie sessions keep auth state client-side (plain `serve` runs one
     // request per PHP execution, so in-memory array sessions cannot survive
@@ -183,14 +188,17 @@ export async function bootApp({ seeds = [] } = {}) {
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
   };
+  if (process.env.BROWSER_DB_USERNAME) serveEnv.DB_USERNAME = process.env.BROWSER_DB_USERNAME;
+  if (process.env.BROWSER_DB_PASSWORD) serveEnv.DB_PASSWORD = process.env.BROWSER_DB_PASSWORD;
 
-  artisan(['migrate', '--force'], serveEnv);
+  artisan(['migrate:fresh', '--force'], serveEnv);
   for (const s of seeds) {
+    const assignments = (s.assignments || []).map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');
     artisan(
       [
         'tinker',
         '--execute',
-        `$u=new App\\Models\\User;$u->name='${phpSingleQuote(s.name)}';$u->email='${phpSingleQuote(s.email)}';$u->password='${phpSingleQuote(s.password)}';$u->role='${phpSingleQuote(s.role)}';$u->committee_key=${s.committee ? `'${phpSingleQuote(s.committee)}'` : 'null'};$u->save();echo "seeded:".$u->id;`,
+        `$u=new App\\Models\\User;$u->name='${phpSingleQuote(s.name)}';$u->email='${phpSingleQuote(s.email)}';$u->password='${phpSingleQuote(s.password)}';$u->role='${phpSingleQuote(s.role)}';$u->committee_key=${s.committee ? `'${phpSingleQuote(s.committee)}'` : 'null'};$u->position=${s.position ? `'${phpSingleQuote(s.position)}'` : 'null'};$u->save();${assignments}echo "seeded:".$u->id;`,
       ],
       serveEnv,
       true,

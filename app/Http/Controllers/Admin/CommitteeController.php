@@ -51,11 +51,16 @@ class CommitteeController extends Controller
         ];
         $members = [];
         foreach (array_values($data['members'] ?? []) as $i => $m) {
+            $memberId = $m['member_id'] ?? bin2hex(random_bytes(8));
+            $existing = collect($current['members'] ?? [])->first(
+                fn (array $member): bool => UimContent::memberPhotoId($id, $member) === $memberId,
+            );
             $members[] = [
+                'member_id' => $memberId,
                 'name' => $m['name'],
                 'position' => $m['position'],
                 'rank' => (int) ($m['rank'] ?? 5),
-                'photo' => $current['members'][$i]['photo'] ?? '',
+                'photo' => $existing['photo'] ?? '',
             ];
         }
         $current['members'] = $members;

@@ -7,6 +7,7 @@ use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
+use App\Services\CommitteeContext;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,15 +22,16 @@ class DocumentController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $activeCommittee = CommitteeContext::current($request, $user);
         $tab = $request->query('tab') === 'shared' ? 'shared' : 'owned';
 
         $query = Document::visibleTo($user)->with(['uploader', 'shares']);
 
         if ($tab === 'owned') {
-            $query->where('committee_key', $user->committee_key);
+            $query->where('committee_key', $activeCommittee);
         } else {
-            $query->where('committee_key', '!=', $user->committee_key)
-                ->whereHas('shares', fn ($s) => $s->where('committee_key', $user->committee_key));
+            $query->where('committee_key', '!=', $activeCommittee)
+                ->whereHas('shares', fn ($s) => $s->where('committee_key', $activeCommittee));
         }
 
         if ($request->filled('q')) {
@@ -60,7 +62,8 @@ class DocumentController extends Controller
             'documents' => $documents,
             'tab' => $tab,
             'typeKinds' => $this->typeKinds(),
-            'otherCommittees' => $this->otherCommittees($user->committee_key),
+            'otherCommittees' => $this->otherCommittees($user->committeeKeys()),
+            'activeCommittee' => $activeCommittee,
             'committeeAbbr' => $this->committeeAbbr(),
         ]);
     }
@@ -69,13 +72,14 @@ class DocumentController extends Controller
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $this->authorize('upload', [Document::class, $user->committee_key]);
+        $committeeKey = CommitteeContext::current($request, $user);
+        $this->authorize('upload', [Document::class, $committeeKey]);
 
         $file = $request->file('file');
         $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
 
         $document = Document::create([
-            'committee_key' => $user->committee_key,
+            'committee_key' => $committeeKey,
             'uploaded_by' => $user->id,
             'title' => $request->input('title'),
             'description' => $request->input('description'),
@@ -152,17 +156,10 @@ class DocumentController extends Controller
         ]);
     }
 
-    protected function otherCommittees(?string $own): array
+    protected function otherCommittees(array $own): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)
-            ->reject(fn ($c) => ($c['id'] ?? null) === $own)
-            ->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id']).' — '.$c['name']])
+        return collect(UimContent::operationalCommitteeOptions())
+            ->reject(fn ($label, $key) => in_array($key, $own, true))
             ->all();
     }
 
@@ -204,12 +201,6 @@ class DocumentController extends Controller
 
     protected function committeeAbbr(): array
     {
-        try {
-            $committees = UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
-
-        return collect($committees)->mapWithKeys(fn ($c) => [$c['id'] => ($c['abbr'] ?? $c['id'])])->all();
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 }

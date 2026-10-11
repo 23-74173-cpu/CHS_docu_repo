@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\UimContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,14 +60,14 @@ class Document extends Model
             return $query;
         }
 
-        $key = $user->committee_key;
-        if (! UimContent::isKnownCommitteeKey($key)) {
+        $keys = $user->committeeKeys();
+        if ($keys === []) {
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->where(function (Builder $w) use ($key) {
-            $w->where('committee_key', $key)
-                ->orWhereHas('shares', fn (Builder $s) => $s->active()->where('committee_key', $key));
+        return $query->where(function (Builder $w) use ($keys) {
+            $w->whereIn('committee_key', $keys)
+                ->orWhereHas('shares', fn (Builder $s) => $s->active()->whereIn('committee_key', $keys));
         });
     }
 

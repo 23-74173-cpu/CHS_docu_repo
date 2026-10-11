@@ -55,11 +55,12 @@
 
   <div class="card">
     <h2 style="margin-top:0">Members</h2>
-    <p class="muted">Rank 1 is the most senior. Photos attach to rows in order.</p>
+    <p class="muted">Rank 1 is the most senior. Each member keeps a stable identity so reordering does not move portraits.</p>
     <div id="member-rows">
       @foreach(old('members', $committee['members'] ?? []) as $i => $m)
         <div class="member-row-form">
-          <div class="field" style="margin-bottom:0">
+         <div class="field" style="margin-bottom:0">
+            <input type="hidden" name="members[{{ $i }}][member_id]" value="{{ is_array($m) ? ($m['member_id'] ?? \App\Services\UimContent::memberPhotoId($committee['id'], $m)) : '' }}" />
             <label>Name</label>
             <input type="text" name="members[{{ $i }}][name]" value="{{ is_array($m) ? ($m['name'] ?? '') : '' }}" required maxlength="120" />
           </div>
@@ -88,7 +89,8 @@
 
 <template id="member-template">
   <div class="member-row-form">
-    <div class="field" style="margin-bottom:0">
+   <div class="field" style="margin-bottom:0">
+      <input type="hidden" data-member-id />
       <label>Name</label>
       <input type="text" data-name required maxlength="120" />
     </div>

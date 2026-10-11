@@ -16,7 +16,7 @@ class PublishingTest extends TestCase
 
     private function admin(): User
     {
-        $user = new User();
+        $user = new User;
         $user->name = 'Ari Admin';
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
@@ -59,7 +59,7 @@ class PublishingTest extends TestCase
 
     public function test_member_cannot_publish_or_edit_content(): void
     {
-        $member = new User();
+        $member = new User;
         $member->name = 'Dana Member';
         $member->email = 'dana@g.batstate-u.edu.ph';
         $member->password = 'member-pass-1';
@@ -94,6 +94,10 @@ class PublishingTest extends TestCase
 
     public function test_image_upload_validates_type_and_slot(): void
     {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD extension is required for generated image fixtures.');
+        }
+
         Storage::fake('public');
         $admin = $this->admin();
         $this->actingAs($admin);
@@ -127,7 +131,7 @@ class PublishingTest extends TestCase
         UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
         UimContent::publishAll($admin);
 
-        $member = new User();
+        $member = new User;
         $member->name = 'Dana Member';
         $member->email = 'dana@g.batstate-u.edu.ph';
         $member->password = 'member-pass-1';
@@ -140,5 +144,34 @@ class PublishingTest extends TestCase
             ->assertOk()
             ->assertSee('Committee on Financial Integrity and Management')
             ->assertDontSee('Committee on Honing and Enhancing Artistry');
+    }
+
+    public function test_reordering_committee_members_preserves_their_portraits(): void
+    {
+        $admin = $this->admin();
+        $committee = UimContent::defaultCommittees()[0];
+        $committee['members'] = [
+            ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Member A', 'position' => 'Officer', 'rank' => 1, 'photo' => '/storage/uim/member-a.webp'],
+            ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Member B', 'position' => 'Member', 'rank' => 5, 'photo' => '/storage/uim/member-b.webp'],
+        ];
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, [$committee], $admin);
+
+        $this->actingAs($admin)
+            ->put('/admin/committees/cfim', [
+                'abbr' => 'CFIM',
+                'name' => $committee['name'],
+                'blurb' => $committee['blurb'],
+                'form' => 'funds',
+                'head' => $committee['head'],
+                'members' => [
+                    ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Member B', 'position' => 'Member', 'rank' => 1],
+                    ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Member A', 'position' => 'Officer', 'rank' => 5],
+                ],
+            ])
+            ->assertRedirect();
+
+        $members = UimContent::draftOf(UimContent::KEY_COMMITTEES)[0]['members'];
+        $this->assertSame('/storage/uim/member-b.webp', $members[0]['photo']);
+        $this->assertSame('/storage/uim/member-a.webp', $members[1]['photo']);
     }
 }

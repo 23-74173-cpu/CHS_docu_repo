@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,25 +16,25 @@ class LogoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function admin(): \App\Models\User
+    private function admin(): User
     {
-        $user = new \App\Models\User;
+        $user = new User;
         $user->name = 'Ari Admin';
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
-        $user->role = \App\Models\User::ROLE_ADMIN;
+        $user->role = User::ROLE_ADMIN;
         $user->save();
 
         return $user;
     }
 
-    private function member(): \App\Models\User
+    private function member(): User
     {
-        $user = new \App\Models\User;
+        $user = new User;
         $user->name = 'Dana Member';
         $user->email = 'dana@g.batstate-u.edu.ph';
         $user->password = 'member-pass-1';
-        $user->role = \App\Models\User::ROLE_MEMBER;
+        $user->role = User::ROLE_MEMBER;
         $user->committee_key = 'cfim';
         $user->save();
 
@@ -47,8 +48,8 @@ class LogoTest extends TestCase
         $response
             ->assertSee('alt="CHS Student Council logo"', false)
             ->assertSee('src="/images/chs-sc-logo-128.png"', false)
-            ->assertSee('width="40"', false)
-            ->assertSee('height="40"', false);
+            ->assertSee('width="112"', false)
+            ->assertSee('height="112"', false);
         $this->assertSame(1, substr_count($response->getContent(), 'fetchpriority="high"'));
         $this->assertStringNotContainsString('auth-mark', $response->getContent());
     }
