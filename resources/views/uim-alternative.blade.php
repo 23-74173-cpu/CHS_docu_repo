@@ -21,6 +21,7 @@
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
+<noscript><style>.burger{display:none!important}.mobile-menu{display:block!important;position:static!important;border-bottom:1px solid var(--line)}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
@@ -104,6 +105,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .mobile-menu{display:none;border-bottom:1px solid var(--line);background:var(--paper)}
 .mobile-menu.open{display:block}
+@media(max-width:1023px){
+  .mobile-menu.open{position:fixed;inset:0;z-index:55;background:var(--paper);border-bottom:0;overflow:auto;padding:6.5rem 0 2rem}
+}
 .mobile-menu .wrap{padding-block:1rem 1.5rem;display:grid;gap:.25rem}
 .mobile-menu a.menu-link{font-family:var(--font-display);font-size:1.6rem;line-height:1.2;padding:.4rem 0;border-top:1px solid var(--line-soft)}
 .mobile-menu a.menu-link:first-child{border-top:0}
@@ -799,18 +803,50 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
   els.forEach(function(e){ io.observe(e); });
 })();
 
-/* Menu + overlays */
+/* Menu + overlays: mobile menu is a true fixed overlay (never pushes layout).
+   Focus stays inside while open; Escape closes; growing to desktop auto-closes. */
 const burger = document.getElementById("burger");
 const mobileMenu = document.getElementById("mobileMenu");
-function closeMenu(){ mobileMenu.classList.remove("open"); mobileMenu.setAttribute("aria-hidden","true"); mobileMenu.inert=true; burger.setAttribute("aria-expanded","false"); burger.setAttribute("aria-label","Open menu"); document.documentElement.style.overflow=""; }
+function closeMenu(returnFocus){
+  if(!mobileMenu.classList.contains("open")) return;
+  mobileMenu.classList.remove("open");
+  mobileMenu.setAttribute("aria-hidden","true");
+  mobileMenu.inert = true;
+  burger.setAttribute("aria-expanded","false");
+  burger.setAttribute("aria-label","Open menu");
+  document.documentElement.style.overflow = "";
+  if(returnFocus) burger.focus();
+}
+function openMenu(){
+  mobileMenu.classList.add("open");
+  mobileMenu.setAttribute("aria-hidden","false");
+  mobileMenu.inert = false;
+  burger.setAttribute("aria-expanded","true");
+  burger.setAttribute("aria-label","Close menu");
+  document.documentElement.style.overflow = "hidden";
+  const first = mobileMenu.querySelector("a.menu-link, .menu-foot a, .menu-foot button");
+  if(first) first.focus();
+}
 burger.addEventListener("click", function(){
-  const open = mobileMenu.classList.toggle("open");
-  mobileMenu.setAttribute("aria-hidden", open ? "false" : "true"); mobileMenu.inert=!open;
-  burger.setAttribute("aria-expanded", open ? "true" : "false");
-  burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  if(mobileMenu.classList.contains("open")) closeMenu(true);
+  else openMenu();
 });
-mobileMenu.addEventListener("click", function(e){ if(e.target.closest("a")) closeMenu(); });
+mobileMenu.addEventListener("click", function(e){ if(e.target.closest("a")) closeMenu(false); });
 mobileMenu.inert = true;
+const desktopMQ = window.matchMedia("(min-width:1024px)");
+function onDesktopChange(e){ if(e.matches) closeMenu(false); }
+if(desktopMQ.addEventListener) desktopMQ.addEventListener("change", onDesktopChange);
+else if(desktopMQ.addListener) desktopMQ.addListener(onDesktopChange);
+document.addEventListener("keydown", function(e){
+  if(!mobileMenu.classList.contains("open")) return;
+  if(e.key === "Tab"){
+    const items = [burger].concat(Array.from(mobileMenu.querySelectorAll('a[href], button:not([disabled])')).filter(function(el){ return el.offsetParent !== null; }));
+    if(!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
 
 const contactModal = document.getElementById("contactModal");
 const requestModal = document.getElementById("requestModal");
@@ -853,7 +889,7 @@ document.addEventListener("click", function(e){
   if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee); return; }
   if(e.target.closest("[data-close]")){ const ov = e.target.closest(".overlay"); if(ov) closeOverlay(ov); return; }
 });
-document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(); } });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(true); } });
 document.getElementById("contactForm").addEventListener("submit", function(e){
   e.preventDefault();
   const name = document.getElementById("cName").value.trim();
