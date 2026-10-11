@@ -15,6 +15,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{{ $title }} — CHS SC · UIM</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 :root{
   --paper:#F7F3EB;--paper-2:#EFE8D7;--card:#FFFDF7;
@@ -31,7 +32,6 @@
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
 :focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
 .err-wrap{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem;gap:0}
-.err-mark{width:3rem;height:3rem;background:var(--pine);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:1rem;border-radius:8px}
 .err-code{margin-top:1.25rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 .err-wrap h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.01em;margin-top:.5rem;max-width:20ch;text-wrap:balance}
 .err-explain{margin-top:.9rem;color:var(--ink-soft);max-width:52ch}
@@ -47,7 +47,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
 </head>
 <body>
 <main class="err-wrap">
-  <div class="err-mark" aria-hidden="true">CHS</div>
+  <x-ui.logo :size="48" />
   <p class="err-code">Error {{ $code }}</p>
   <h1>{{ $title }}</h1>
   <p class="err-explain">{{ $explanation }}</p>

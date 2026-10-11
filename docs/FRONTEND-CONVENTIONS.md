@@ -82,7 +82,28 @@ preload font files that are not shipped — `/assets/fonts/*` are currently
 absent (all requests 404 and fall back to the serif/system stacks), so a
 preload would only waste a request. Revisit when real font files ship.
 
-## 6. Loading states, progress, and connectivity
+## 6. Department logo
+
+The mark lives in exactly one place: `<x-ui.logo>` backed by
+`public/images/chs-sc-logo-128.png` (128px UI-chrome derivative of the
+262px master `public/images/chs-sc-logo.png`; the user-provided original
+`public/CHS SC LOGO.png` stays untouched and uncommitted). Favicons and the
+apple-touch icon are static derivatives (`public/favicon-32x32.png`,
+`public/apple-touch-icon.png`, `public/images/icon-192.png`); no 512px set
+exists because the source is only 262px wide — do not upscale.
+
+```blade
+<x-ui.logo :size="40" />                  {{-- lazy default --}}
+<x-ui.logo :size="40" :priority="true" /> {{-- above the fold only --}}
+```
+
+Always render it through `<x-ui.img>` (the component does): fixed square
+`width`/`height`, `alt="CHS Student Council logo"`, aspect preserved, lazy
+unless above the fold. Keep any adjacent wordmark text ("CHS SC · UIM") as
+is. Never redraw, recolor, or stretch the mark; adjust container
+size/padding instead.
+
+## 7. Loading states, progress, and connectivity
 
 - Form submits are guarded globally (`ui.js`): the submitter disables,
   gets `aria-busy="true"` and a spinner, and double submits are blocked.
@@ -101,7 +122,7 @@ preload would only waste a request. Revisit when real font files ship.
   Skeleton swaps reserve space (`minHeight`) so replacement never shifts
   layout.
 
-## 7. Error views: how to add one
+## 8. Error views: how to add one
 
 Branded error pages live in `resources/views/errors/` on a standalone layout
 (no database, session, cache, or composer calls — safe when stores are down):
@@ -126,7 +147,7 @@ for 5xx — logged server-side with the exception for support correlation.
 The 419 view preserves GET targets via `url.intended` (session-backed, best
 effort); sign-in then returns there with zero login-flow changes.
 
-## 8. Lazy sections: how to add one
+## 9. Lazy sections: how to add one
 
 1. Wrap below-the-fold, non-interactive content (never forms, never the hero):
    `<x-ui.lazy-section label="..." minHeight="...">` with an optional
@@ -139,7 +160,7 @@ effort); sign-in then returns there with zero login-flow changes.
    with an inline Retry state (announced via `role="status"`). Prefer
    hydration; never move core data fetching (tables, pagination) client-side.
 
-## 9. Performance notes (measured, medians of 3, headless Chromium 1440px)
+## 10. Performance notes (measured, medians of 3, headless Chromium 1440px)
 
 | Page | LCP before → after | CLS | Bytes before → after | Requests |
 |---|---|---|---|---|

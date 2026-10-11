@@ -294,7 +294,7 @@ tr:first-child td{border-top:0}
 html.sidebar-open .sidebar{transform:none}
 .sidebar-backdrop{position:fixed;inset:0;z-index:110;background:rgba(18,31,26,.55)}
 .sidebar-backdrop[hidden]{display:none}
-.sidebar .brand{font-weight:600;margin-bottom:.5rem;padding:0 .5rem}
+.sidebar .brand{font-weight:600;margin-bottom:.5rem;padding:0 .5rem;display:flex;align-items:center;gap:.6rem}
 .sidebar a{padding:.55rem .75rem;border-radius:3px;text-decoration:none;font-size:.9rem;color:var(--ink-soft)}
 .sidebar a:hover{color:var(--pine)}
 .sidebar a.active{background:var(--pine);color:var(--paper)}
@@ -303,7 +303,6 @@ html.sidebar-open .sidebar{transform:none}
 .sidebar-bottom .side-link{width:100%;justify-content:center}
 .main{flex:1;min-width:0;overflow-x:clip}
 /* Collapsible sidebar: icon-only rail on desktop, drawer on mobile (see public/js/sidebar.js) */
-.sidebar .brand-mark{display:none}
 .rail-tip{position:fixed;z-index:200;background:var(--ink);color:var(--paper);font-size:.75rem;font-weight:500;line-height:1.4;padding:.35rem .6rem;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-md)}
 .rail-tip[hidden]{display:none}
 @media(min-width:1024px){
@@ -314,7 +313,6 @@ html.sidebar-collapsed .sidebar{width:var(--sidebar-collapsed-width);padding:1.2
 html.sidebar-collapsed .sidebar .side-label{display:none}
 html.sidebar-collapsed .sidebar .brand-full{display:none}
 html.sidebar-collapsed .sidebar .brand{display:flex;align-items:center;justify-content:center;min-height:2.5rem;padding:0;margin-bottom:.75rem}
-html.sidebar-collapsed .sidebar .brand-mark{display:inline-flex;flex:none}
 html.sidebar-collapsed .sidebar nav.side-links{align-items:center;gap:.375rem}
 html.sidebar-collapsed .sidebar .nav-section-label{font-size:0;line-height:0;height:0;padding:0;margin:.5rem .75rem 0;border-top:1px solid var(--line);overflow:hidden}
 html.sidebar-collapsed .sidebar nav.side-links>.nav-section-label:first-child{display:none}
@@ -341,7 +339,6 @@ img{max-width:100%}
 @media(min-width:640px){.auth-card{padding:2.25rem 2rem}}
 .auth-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:600}
 .auth-brand-link{display:inline-block;text-decoration:none;color:inherit;border-radius:var(--radius-md)}
-.auth-mark{width:2.25rem;height:2.25rem;flex:none;background:var(--pine);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:.85rem;border-radius:var(--radius-sm)}
 .auth-card h1{margin-top:1rem}
 .auth-card .muted{margin-top:.35rem}
 .auth-card form{margin-top:1.25rem;text-align:left}
