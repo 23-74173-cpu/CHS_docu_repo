@@ -24,8 +24,10 @@ load.
 - One collapsed-rail run asserts the 72px rail via the pre-paint
   localStorage preference path.
 
-Prerequisites: PHP 8.5 with pdo_sqlite, node 18+, a resolvable `playwright`
-package and installed chromium browsers:
+Prerequisites: PHP 8.5 with pdo_sqlite and node 18+. The scripts install
+what's missing on first run — the `playwright` npm package (never saved to
+`package.json`) and then the chromium binaries — and reuse them afterwards,
+so a fresh machine just works. To pre-install manually:
 
 ```sh
 npm i --no-save playwright

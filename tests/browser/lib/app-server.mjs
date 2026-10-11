@@ -58,16 +58,49 @@ export async function waitForServer(base, timeoutMs = 30000) {
   }
 }
 
+const PLAYWRIGHT_VERSION = '1.61.1';
+
+function runNpm(args, what) {
+  let res;
+  try {
+    res = spawnSync('npm', args, { cwd: REPO, encoding: 'utf8' });
+  } catch {
+    res = null;
+  }
+  if (!res || res.status !== 0) {
+    console.error(`Automatic install failed while ${what}:\n${(res && (res.stderr || res.stdout)) || 'npm is not available'}`);
+    console.error('Install it manually instead:\n  npm install && npx playwright install chromium');
+    process.exit(2);
+  }
+}
+
 export async function importPlaywright() {
   try {
     const { chromium } = await import('playwright');
     return chromium;
   } catch {
-    console.error(
-      'The `playwright` package is not resolvable. Install it first:\n' +
-        '  npm i --no-save playwright && npx playwright install chromium',
-    );
-    process.exit(2);
+    // Fresh machine: fetch the package (never saved to package.json) and retry once.
+    console.error('Playwright package missing — installing it now (one-time setup)...');
+    runNpm(['i', '--no-save', `playwright@${PLAYWRIGHT_VERSION}`], 'installing the playwright package');
+    try {
+      const { chromium } = await import('playwright');
+      return chromium;
+    } catch {
+      console.error('Playwright is still not resolvable after install. Aborting.');
+      process.exit(2);
+    }
+  }
+}
+
+export async function launchBrowser(chromium) {
+  try {
+    return await chromium.launch();
+  } catch (err) {
+    if (!/executable doesn't exist/i.test(String((err && err.message) || err))) throw err;
+    // Fresh machine: fetch the browsers, then retry once.
+    console.error('Chromium binaries missing — installing them now (one-time setup)...');
+    runNpm(['exec', '--yes', `playwright@${PLAYWRIGHT_VERSION}`, 'install', 'chromium'], 'installing chromium binaries');
+    return chromium.launch();
   }
 }
 
