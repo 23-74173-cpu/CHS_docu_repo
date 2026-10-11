@@ -343,26 +343,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .contact-band p{font-size:.9rem;opacity:.85;margin-top:.3rem}
 .btn-paper{background:var(--paper);color:var(--pine)}
 .btn-paper:hover{background:#fff}
-/* Footer */
-.site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
-@media(max-width:767px){.site-footer{padding-block:1.25rem 1rem}.footer-grid{display:none}}
-.footer-grid{display:grid;gap:2rem}
-@media(min-width:768px){.footer-grid{grid-template-columns:1.6fr 1fr;gap:3rem}}
-.footer-grid>*{min-width:0}
-.footer-brand{display:flex;gap:1.25rem;align-items:center;min-width:0}
-.footer-brand>div{min-width:0}
-.footer-brand .ui-img{width:168px;height:168px;flex:none}
-.footer-brand .ui-img-el{width:168px;height:168px;object-fit:contain}
-@media(max-width:767px){.footer-brand{gap:1rem}.footer-brand .ui-img{width:112px;height:112px}.footer-brand .ui-img-el{width:112px;height:112px}}
-.footer-brand p{font-size:.85rem;color:var(--ink-soft);margin-top:.75rem;max-width:36ch}
-.site-footer h4{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem}
-.site-footer ul{list-style:none;display:grid;gap:.45rem}
-.site-footer a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
-address{font-style:normal;color:var(--ink-soft);font-size:.88rem;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-address a{overflow-wrap:anywhere;word-break:break-word}
-.bottom-bar{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;color:var(--ink-soft)}
-@media(min-width:640px){.bottom-bar{flex-direction:row;justify-content:space-between;align-items:center}}
-.bottom-bar .admin-link{font-size:.8rem}
+/* Footer: single compact bar, copyright left, back-to-top right. */
+.site-footer{border-top:1px solid var(--line);padding-block:1rem;font-size:.8rem;color:var(--ink-soft)}
+.footer-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;flex-wrap:wrap}
+.to-top{display:inline-flex;align-items:center;gap:.35rem;color:var(--pine);font-weight:600;text-decoration:none;white-space:nowrap;min-height:2.25rem}
+.to-top:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:639px){.footer-bar{flex-direction:column;align-items:flex-start}}
 /* Reveal: single quiet primitive */
 .reveal{opacity:0;transform:translateY(12px)}
 .reveal.is-visible{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
@@ -593,22 +579,9 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 </main>
 
 <footer class="site-footer" aria-label="Footer">
-  <div class="wrap">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand">
-          <x-brand-logo size="ft" src="/images/chs-sc-logo.webp" />
-          <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
-        </div>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
-      </div>
-    </div>
-    <div class="bottom-bar">
-      <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
-    </div>
+  <div class="wrap footer-bar">
+    <span>© 2026 CHS Student Council · Unified Internal Mechanism. All rights reserved.</span>
+    <a class="to-top" href="#top">Back to Top <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
 
@@ -780,7 +753,7 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
-  const foot = document.getElementById("footerEmail"); foot.textContent = c.email; foot.href = "mailto:"+c.email;
+  const foot = document.getElementById("footerEmail"); if(foot){ foot.textContent = c.email; foot.href = "mailto:"+c.email; }
   const cap = document.getElementById("heroEmailCaption"); if(cap) cap.textContent = c.email;
   const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Write to "+c.email+" or open a request below.";
   const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }

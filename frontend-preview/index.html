@@ -335,26 +335,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .contact-band p{font-size:.9rem;opacity:.85;margin-top:.3rem}
 .btn-paper{background:var(--paper);color:var(--pine)}
 .btn-paper:hover{background:#fff}
-/* Footer */
-.site-footer{border-top:1px solid var(--line);padding-block:2.5rem 1.5rem;font-size:.9rem}
-@media(max-width:767px){.site-footer{padding-block:1.25rem 1rem}.footer-grid{display:none}}
-.footer-grid{display:grid;gap:2rem}
-@media(min-width:768px){.footer-grid{grid-template-columns:1.6fr 1fr;gap:3rem}}
-.footer-grid>*{min-width:0}
-.footer-brand{display:flex;gap:1.25rem;align-items:center;min-width:0}
-.footer-brand>div{min-width:0}
-.footer-brand .ui-img{width:168px;height:168px;flex:none}
-.footer-brand .ui-img-el{width:168px;height:168px;object-fit:contain}
-@media(max-width:767px){.footer-brand{gap:1rem}.footer-brand .ui-img{width:112px;height:112px}.footer-brand .ui-img-el{width:112px;height:112px}}
-.footer-brand p{font-size:.85rem;color:var(--ink-soft);margin-top:.75rem;max-width:36ch}
-.site-footer h4{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem}
-.site-footer ul{list-style:none;display:grid;gap:.45rem}
-.site-footer a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
-address{font-style:normal;color:var(--ink-soft);font-size:.88rem;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-address a{overflow-wrap:anywhere;word-break:break-word}
-.bottom-bar{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;color:var(--ink-soft)}
-@media(min-width:640px){.bottom-bar{flex-direction:row;justify-content:space-between;align-items:center}}
-.bottom-bar .admin-link{font-size:.8rem}
+/* Footer: single compact bar, copyright left, back-to-top right. */
+.site-footer{border-top:1px solid var(--line);padding-block:1rem;font-size:.8rem;color:var(--ink-soft)}
+.footer-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;flex-wrap:wrap}
+.to-top{display:inline-flex;align-items:center;gap:.35rem;color:var(--pine);font-weight:600;text-decoration:none;white-space:nowrap;min-height:2.25rem}
+.to-top:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:639px){.footer-bar{flex-direction:column;align-items:flex-start}}
 /* Reveal: single quiet primitive */
 .reveal{opacity:0;transform:translateY(12px)}
 .reveal.is-visible{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
@@ -730,7 +716,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 <!-- Directory -->
 <section class="section" id="committees" aria-labelledby="committeesH" style="background:#FFFDF7;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
-  <div id="lz-4INdK50p" class="ui-lazy" role="region" aria-label="Committee directory"
+  <div id="lz-92b23WNj" class="ui-lazy" role="region" aria-label="Committee directory"
   data-lazy-section  aria-busy="true">
   <div class="ui-lazy-skel" style="min-height:28rem" aria-hidden="true">
     
@@ -757,7 +743,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     <div id="committeeDetails"></div>
   </div>
   <p class="ui-lazy-status ui-visually-hidden" role="status"></p>
-  <noscript><style>#lz-4INdK50p .ui-lazy-body{display:block!important}#lz-4INdK50p .ui-lazy-skel{display:none!important}</style></noscript>
+  <noscript><style>#lz-92b23WNj .ui-lazy-body{display:block!important}#lz-92b23WNj .ui-lazy-skel{display:none!important}</style></noscript>
 </div>
   </div>
 </section>
@@ -766,7 +752,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 <div class="dark">
 <section class="section" id="leadership" aria-labelledby="leadershipH" style="border-top:0">
   <div class="wrap">
-  <div id="lz-ndVKD2Z2" class="ui-lazy" role="region" aria-label="Leadership"
+  <div id="lz-y12dFkKm" class="ui-lazy" role="region" aria-label="Leadership"
   data-lazy-section  aria-busy="true">
   <div class="ui-lazy-skel" style="min-height:20rem" aria-hidden="true">
     
@@ -788,7 +774,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     </div>
   </div>
   <p class="ui-lazy-status ui-visually-hidden" role="status"></p>
-  <noscript><style>#lz-ndVKD2Z2 .ui-lazy-body{display:block!important}#lz-ndVKD2Z2 .ui-lazy-skel{display:none!important}</style></noscript>
+  <noscript><style>#lz-y12dFkKm .ui-lazy-body{display:block!important}#lz-y12dFkKm .ui-lazy-skel{display:none!important}</style></noscript>
 </div>
   </div>
 </section>
@@ -797,7 +783,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 <!-- Requests + contact -->
 <section class="section" id="contact" aria-labelledby="contactH">
   <div class="wrap">
-  <div id="lz-B9HJRkOs" class="ui-lazy" role="region" aria-label="Requests and contact"
+  <div id="lz-KRxraLTi" class="ui-lazy" role="region" aria-label="Requests and contact"
   data-lazy-section  aria-busy="true">
   <div class="ui-lazy-skel" style="min-height:18rem" aria-hidden="true">
     
@@ -826,7 +812,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     </div>
   </div>
   <p class="ui-lazy-status ui-visually-hidden" role="status"></p>
-  <noscript><style>#lz-B9HJRkOs .ui-lazy-body{display:block!important}#lz-B9HJRkOs .ui-lazy-skel{display:none!important}</style></noscript>
+  <noscript><style>#lz-KRxraLTi .ui-lazy-body{display:block!important}#lz-KRxraLTi .ui-lazy-skel{display:none!important}</style></noscript>
 </div>
   </div>
 </section>
@@ -834,32 +820,9 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 </main>
 
 <footer class="site-footer" aria-label="Footer">
-  <div class="wrap">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand">
-          <span class="ui-img ui-img-bare">
-  <img class="ui-img-el"
-        src="/images/chs-sc-logo.webp" alt="CHS Student Council logo"
-    loading="lazy" decoding="async"
-         width="168"      height="168"                 onload="this.closest('.ui-img').classList.add('is-loaded')"
-    onerror="this.closest('.ui-img').classList.add('is-broken');this.remove()" />
-  <span class="ui-img-fallback" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-      <span class="ui-visually-hidden">Image unavailable</span>
-      </span>
-</span>
-          <div><strong>CHS Student Council</strong><br /><span style="color:var(--ink-soft);font-size:.85rem">Unified Internal Mechanism</span></div>
-        </div>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <address><a id="footerEmail" href="#">email</a><br /><span>Batangas State University, Nasugbu</span></address>
-      </div>
-    </div>
-    <div class="bottom-bar">
-      <span>© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.</span>
-    </div>
+  <div class="wrap footer-bar">
+    <span>© 2026 CHS Student Council · Unified Internal Mechanism. All rights reserved.</span>
+    <a class="to-top" href="#top">Back to Top <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
 
@@ -1031,7 +994,7 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
-  const foot = document.getElementById("footerEmail"); foot.textContent = c.email; foot.href = "mailto:"+c.email;
+  const foot = document.getElementById("footerEmail"); if(foot){ foot.textContent = c.email; foot.href = "mailto:"+c.email; }
   const cap = document.getElementById("heroEmailCaption"); if(cap) cap.textContent = c.email;
   const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Write to "+c.email+" or open a request below.";
   const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }
