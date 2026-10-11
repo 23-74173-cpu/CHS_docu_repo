@@ -169,7 +169,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .hero-photo .ui-img{height:100%}
 .hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;background:var(--paper-2)}
 .hero-fallback .mono{font-family:var(--font-display);font-size:4.5rem;line-height:1;color:var(--pine);opacity:.9}
-.hero-fallback.hero-brand{align-items:center;justify-content:center;text-align:center;gap:1rem}
+.hero-fallback.hero-brand{align-items:center;justify-content:center;text-align:center}
 .hero-fallback .hero-motto{font-family:var(--font-display);font-size:1.4rem;line-height:1.2;color:var(--pine);max-width:20ch}
 .hero-fallback p{margin-top:.75rem;font-size:.88rem;color:var(--ink-soft);max-width:30ch}
 .hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
@@ -286,14 +286,14 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .dark{background:var(--pine-deep);color:var(--paper-on-dark)}
 .dark .section-head .standfirst,.dark .leader-role,.dark .leader-note{color:var(--muted-on-dark)}
 .leader-grid{display:grid;gap:2rem;margin-top:2rem}
-@media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:2.5rem;align-items:start}}
+@media(min-width:900px){.leader-grid{grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:2.5rem;align-items:start}}
 /* One card style for adviser + execs: lighter dark surface, 8px radius,
    thin light border. Adviser is the same card, larger but capped. */
 .leader-card{background:#1B2F27;border:1px solid var(--hairline-dark);border-radius:8px;padding:1rem;min-width:0}
 .leader-frame{width:100%;font-size:1.6rem}
 .adviser figure{margin:0}
-.adviser .leader-card{max-width:15rem;margin-inline:auto}
-@media(min-width:900px){.adviser .leader-card{max-width:20rem;margin-inline:0}}
+.adviser .leader-card{max-width:14rem;margin-inline:auto}
+@media(min-width:900px){.adviser .leader-card{max-width:13rem;margin-inline:0}}
 .adviser figcaption{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--hairline-dark)}
 .adviser .nm{font-weight:600;font-size:1.05rem}
 .adviser .rl{font-size:.85rem;color:var(--muted-on-dark);margin-top:.15rem}
