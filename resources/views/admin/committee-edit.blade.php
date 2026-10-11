@@ -119,45 +119,49 @@
     }
   @endphp
   @foreach($slots as $s)
-    <div class="field" style="margin-top:1rem">
-       <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
-       <div class="image-editor" id="committee-image-{{ $loop->index }}">
-       @if(!empty($s['path']))
-          <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
-       @else
-         <p class="muted">No image. A neutral placeholder is shown.</p>
-       @endif
-       @if(str_starts_with($s['slot'], 'head:') || str_starts_with($s['slot'], 'member:'))
-         <p class="muted" style="margin-top:.5rem">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
-       @endif
-      <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data" style="margin-top:.5rem"
-        data-confirm
+     <div class="field" style="margin-top:1rem">
+        <label for="committee-image-{{ $loop->index }}">{{ $s['label'] }}</label>
+        <div class="image-editor" id="committee-image-{{ $loop->index }}">
+        <div class="image-preview">
+          @if(!empty($s['path']))
+             <x-ui.img :src="$s['path']" alt="Current image" :width="80" :height="80" class="thumb" />
+          @else
+            <p class="muted">No image</p>
+          @endif
+        </div>
+        <div class="image-controls">
+        @if(str_starts_with($s['slot'], 'head:') || str_starts_with($s['slot'], 'member:'))
+          <p class="muted">Portrait, 3:4 works best (e.g. 600x800), face centered, similar background to the other photos.</p>
+        @endif
+       <form method="POST" action="{{ route('admin.images.store') }}" enctype="multipart/form-data"
+         data-confirm
         data-confirm-title="Upload committee image?"
         data-confirm-message="The image applies to the draft immediately."
         data-confirm-action="Upload image"
         data-confirm-variant="default">
-        @csrf
-        <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
-        <div class="actions">
-         <button class="btn btn-outline" type="submit">Replace image</button>
-        </div>
-      </form>
-      @if(!empty($s['path']))
-        <form method="POST" action="{{ route('admin.images.destroy') }}" style="margin-top:.5rem"
+         @csrf
+         <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
+         <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required />
+         <div class="image-actions">
+          <button class="btn btn-outline" type="submit">Replace image</button>
+         </div>
+       </form>
+       @if(!empty($s['path']))
+         <form method="POST" action="{{ route('admin.images.destroy') }}"
           data-confirm
           data-confirm-title="Remove committee image?"
           data-confirm-message="The image is cleared from the draft immediately. A neutral placeholder is shown instead."
           data-confirm-action="Remove image"
           data-confirm-variant="danger">
-          @csrf
-          @method('DELETE')
-          <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
-           <button class="btn btn-danger" type="submit">Remove image</button>
-        </form>
-       @endif
+           @csrf
+           @method('DELETE')
+           <input type="hidden" name="slot" value="{{ $s['slot'] }}" />
+           <div class="image-actions"><button class="btn btn-danger" type="submit">Remove image</button></div>
+         </form>
+        @endif
+        </div>
        </div>
-    </div>
+     </div>
   @endforeach
 </div>
 @endsection

@@ -21,7 +21,7 @@ class CommitteeRequestPolicy
 
     public function create(User $user): bool
     {
-        return $user->isMember() && $user->committeeKeys() !== [];
+        return $user->isAdmin() || ($user->isMember() && $user->committeeKeys() !== []);
     }
 
     public function update(User $user, CommitteeRequest $committeeRequest): bool

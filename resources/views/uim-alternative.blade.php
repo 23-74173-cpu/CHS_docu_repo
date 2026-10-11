@@ -55,6 +55,7 @@
 *{margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+section[id],footer[id],#top{scroll-margin-top:6rem}
 img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -96,9 +97,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .nav-desktop a{padding-block:.25rem;border-bottom:2px solid transparent}
 .nav-desktop a:hover{color:var(--pine);border-bottom-color:var(--lime)}
 .header-actions{display:flex;align-items:center;gap:.75rem}
-.login-btn{display:none;border:1px solid var(--ink);border-radius:3px;padding:.55rem 1rem;font-size:.875rem;font-weight:500}
-@media(min-width:640px){.login-btn{display:inline-flex}}
-.login-btn:hover{background:var(--ink);color:var(--paper)}
+.login-btn{display:none;padding-block:.25rem;border-bottom:2px solid transparent;font-size:.92rem}
+@media(min-width:1024px){.login-btn{display:inline-flex}}
+.login-btn:hover{color:var(--pine);border-bottom-color:var(--lime)}
 .burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;background:none;border:0}
 @media(min-width:1024px){.burger{display:none}}
 .burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
@@ -377,6 +378,17 @@ address a{overflow-wrap:anywhere;word-break:break-word}
   .reveal{opacity:1;transform:none}
 }
 </style>
+<script>
+  (function () {
+    function redirectMalformedLoginHash() {
+      if (!/^#top\/login\/?$/i.test(window.location.hash)) return;
+      window.location.replace(@json(route('login')));
+    }
+
+    redirectMalformedLoginHash();
+    window.addEventListener('hashchange', redirectMalformedLoginHash);
+  })();
+</script>
 </head>
 <body>
 @if(($preview ?? false))
@@ -947,8 +959,22 @@ function goToHash(hash){
   }
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(target.scrollIntoView) target.scrollIntoView(reduce ? { behavior: "auto", block: "start" } : { behavior: "smooth", block: "start" });
-  try { history.replaceState(null, "", hash); } catch (err) {}
+   if(window.location.hash !== hash){
+     try { history.pushState(null, "", hash); } catch (err) {}
+   }
 }
+document.addEventListener("click", function(e){
+  if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+  if(!a || a.closest("#mobileMenu")) return;
+  const hash = a.getAttribute("href");
+  if(!hash || hash.length < 2) return;
+  e.preventDefault();
+  goToHash(hash);
+});
+window.addEventListener("popstate", function(){
+  if(window.location.hash) goToHash(window.location.hash);
+});
 burger.addEventListener("click", function(){
   if(mobileMenu.classList.contains("open")) closeMenu(true);
   else openMenu();
@@ -960,7 +986,7 @@ mobileMenu.addEventListener("click", function(e){
   const hash = a.getAttribute("href");
   if(!hash || hash.length < 2) return;
   e.preventDefault();
-  closeMenu(false);
+   closeMenu(true);
   setTimeout(function(){ goToHash(hash); }, 60);
 });
 mobileMenu.inert = true;

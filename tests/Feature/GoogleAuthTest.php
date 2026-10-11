@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\SocialiteManager;
@@ -28,7 +29,10 @@ class GoogleAuthTest extends TestCase
         $user->email = $email;
         $user->name = 'Google User';
         $user->avatar = 'https://example.com/avatar.png';
-        $user->user = ['email_verified' => $verified];
+        $user->user = [
+            'email_verified' => $verified,
+            'hd' => strtolower(substr(strrchr($email, '@') ?: '', 1)),
+        ];
 
         return $user;
     }
@@ -175,27 +179,14 @@ class GoogleAuthTest extends TestCase
             ->doesntExpectOutputToContain('test-client-id');
     }
 
-    public function test_new_google_user_is_created_unassigned_as_member(): void
+    public function test_unrecognized_google_user_is_rejected_without_creating_an_account(): void
     {
         $this->mockGoogleCallback($this->socialUser('g-3', 'newbie@g.batstate-u.edu.ph'));
 
         $response = $this->get('/auth/google/callback');
-        $response->assertRedirect('/member/dashboard');
-        $this->assertAuthenticated();
-
-        $user = User::where('email', 'newbie@g.batstate-u.edu.ph')->firstOrFail();
-        $this->assertSame(User::ROLE_MEMBER, $user->role);
-        $this->assertNull($user->committee_key);
-        $this->assertNull($user->position);
-        $this->assertNull($user->password);
-        $this->assertSame('g-3', $user->google_id);
-
-        // Waiting-for-assignment notice, and no document access.
-        $cookie = $response->getCookie(config('session.cookie'))->getValue();
-        $this->withCookie(config('session.cookie'), $cookie)
-            ->get('/member/dashboard')->assertOk()->assertSee('waiting for an administrator');
-        $this->withCookie(config('session.cookie'), $cookie)
-            ->get('/member/documents')->assertOk()->assertDontSee('Budget');
+        $response->assertRedirect('/login')->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'newbie@g.batstate-u.edu.ph']);
     }
 
     public function test_existing_email_is_linked_instead_of_duplicated(): void
@@ -208,6 +199,12 @@ class GoogleAuthTest extends TestCase
         $existing->committee_key = 'cfim';
         $existing->position = 'Member';
         $existing->save();
+        UserCommitteeAssignment::create([
+            'user_id' => $existing->id,
+            'committee_key' => 'cfim',
+            'position' => 'Member',
+            'active' => true,
+        ]);
 
         $this->mockGoogleCallback($this->socialUser('g-9', 'dana@g.batstate-u.edu.ph'));
 
@@ -219,17 +216,39 @@ class GoogleAuthTest extends TestCase
         // Linking never escalates or reassigns.
         $this->assertSame(User::ROLE_MEMBER, $existing->role);
         $this->assertSame('cfim', $existing->committee_key);
+        $this->assertSame(['cfim'], $existing->refresh()->committeeKeys());
     }
 
-    public function test_google_signup_never_creates_admins(): void
+    public function test_google_subject_with_a_different_verified_email_is_rejected(): void
     {
-        $this->mockGoogleCallback($this->socialUser('g-7', 'boss@g.batstate-u.edu.ph'));
+        $existing = User::create([
+            'name' => 'Existing User',
+            'email' => 'existing@g.batstate-u.edu.ph',
+            'password' => 'member-pass-1',
+            'role' => User::ROLE_MEMBER,
+            'google_id' => 'g-7',
+        ]);
+        $this->mockGoogleCallback($this->socialUser('g-7', 'different@g.batstate-u.edu.ph'));
 
-        $this->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+        $this->get('/auth/google/callback')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
 
-        $user = User::where('email', 'boss@g.batstate-u.edu.ph')->firstOrFail();
-        $this->assertSame(User::ROLE_MEMBER, $user->role);
-        $this->assertSame(0, User::where('role', User::ROLE_ADMIN)->count());
+        $this->assertGuest();
+        $this->assertSame('existing@g.batstate-u.edu.ph', $existing->refresh()->email);
+        $this->assertDatabaseMissing('users', ['email' => 'different@g.batstate-u.edu.ph']);
+    }
+
+    public function test_mismatched_hosted_domain_claim_is_rejected(): void
+    {
+        $google = $this->socialUser('g-8', 'member@g.batstate-u.edu.ph');
+        $google->user['hd'] = 'example.com';
+        $this->mockGoogleCallback($google);
+
+        $this->get('/auth/google/callback')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
     public function test_login_page_offers_google_sign_in(): void

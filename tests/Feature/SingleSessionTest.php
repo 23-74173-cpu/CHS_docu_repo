@@ -130,7 +130,10 @@ class SingleSessionTest extends TestCase
         $google->id = 'google-'.$email;
         $google->email = $email;
         $google->name = 'Google User';
-        $google->user = ['email_verified' => true];
+        $google->user = [
+            'email_verified' => true,
+            'hd' => 'g.batstate-u.edu.ph',
+        ];
 
         $provider = Mockery::mock();
         $provider->shouldReceive('user')->andReturn($google);

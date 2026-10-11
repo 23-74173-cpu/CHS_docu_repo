@@ -43,6 +43,48 @@ try {
     });
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const landingPath = new URL(page.url()).pathname;
+    for (const section of ['top', 'committees', 'leadership', 'contact']) {
+      if (section === 'top') {
+        await page.locator('a[href="#top"]').first().click();
+      } else if (width < 1024) {
+        await page.click('#burger');
+        await page.locator(`#mobileMenu a[href="#${section}"]`).click();
+      } else {
+        await page.locator(`.nav-desktop a[href="#${section}"]`).click();
+      }
+      await page.waitForTimeout(1000);
+      const navigation = await page.evaluate((sectionName) => {
+        const target = document.getElementById(sectionName);
+        const header = document.querySelector('.site-header');
+        if (!target || !header) return null;
+        const targetRect = target.getBoundingClientRect();
+        const headerRect = header.getBoundingClientRect();
+        const atDocumentEnd = targetRect.bottom <= window.innerHeight + 1;
+
+        return {
+          path: window.location.pathname,
+          hash: window.location.hash,
+          visible: targetRect.top < window.innerHeight && targetRect.bottom > 0,
+          clearOfHeader: targetRect.top >= headerRect.bottom - 2 || atDocumentEnd,
+        };
+      }, section);
+      check(navigation?.path === landingPath, `[${label}] ${section} navigation keeps the landing pathname`);
+      check(navigation?.hash === `#${section}`, `[${label}] ${section} navigation preserves its direct link`);
+      check(navigation?.visible === true, `[${label}] ${section} navigation scrolls to the section`);
+      check(navigation?.clearOfHeader === true, `[${label}] ${section} navigation clears the sticky header`);
+    }
+    await page.screenshot({ path: path.join(output, `landing-${label}-navigation.png`), fullPage: false });
+    await page.goto(`${base}/#leadership`, { waitUntil: 'networkidle' });
+    check(new URL(page.url()).pathname === landingPath, `[${label}] direct section link preserves the landing pathname`);
+    check(await page.locator('#leadership').isVisible(), `[${label}] direct leadership anchor remains functional`);
+    if (width === 320) {
+      await page.goto(`${base}/#top/login`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.location.pathname === '/login' && window.location.hash === '');
+      check(new URL(page.url()).pathname === '/login', '[small-phone] malformed #top/login link redirects to login');
+      check(!new URL(page.url()).hash, '[small-phone] login redirect removes the malformed hash');
+      await page.goto(base, { waitUntil: 'networkidle' });
+    }
     await page.evaluate(() => document.querySelector('#committees')?.scrollIntoView({ behavior: 'auto', block: 'start' }));
     await page.waitForTimeout(350);
     await page.evaluate(async () => {
@@ -138,10 +180,14 @@ try {
     check(expectedMissingAssets.length === 0, `[${label}] unexpected failed resources: ${expectedMissingAssets.join(', ')}`);
 
     if (width < 1024) {
+      check(await page.locator('.login-btn:visible').count() === 0, `[${label}] header login stays hidden below the desktop breakpoint`);
       await page.click('#burger');
       check(await page.locator('#mobileMenu.open').count() === 1, `[${label}] mobile navigation opens`);
+      check(await page.locator('#mobileMenu a.btn[href*="/login"]').count() === 1, `[${label}] drawer contains the login button`);
     await page.keyboard.press('Escape');
     check(await page.locator('#mobileMenu.open').count() === 0, `[${label}] mobile navigation closes with Escape`);
+    } else {
+      check(await page.locator('.login-btn:visible').count() === 1, `[${label}] desktop navigation contains the login link`);
     }
 
     await page.locator('#committeeSearch').fill('financial');

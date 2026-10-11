@@ -1,0 +1,101 @@
+// Authenticated layout audit for the member/admin shells.
+// Run with: node tests/browser/layout-audit.mjs
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
+
+const { finish, ok } = checkCollector();
+const chromium = await importPlaywright();
+const { base, stop, artisan } = await bootApp();
+const browser = await launchBrowser(chromium);
+const screenshotDir = '/tmp/uim-layout-audit';
+const password = 'UatPass!2026';
+const viewports = [
+  ['320', 320, 568],
+  ['375', 375, 667],
+  ['430', 430, 932],
+  ['768', 768, 1024],
+  ['1024', 1024, 768],
+  ['1280', 1280, 800],
+  ['1440', 1440, 900],
+  ['1920', 1920, 1080],
+];
+const routes = [
+  ['member-dashboard', '/member/dashboard', 'uat.multi.committee@example.test', 'member'],
+  ['cfim-form', '/member/committee-requests/cfim/create', 'uat.cfim.member@example.test', 'member'],
+  ['chear-form', '/member/committee-requests/chear/create', 'uat.chear.member@example.test', 'member'],
+  ['cads-form', '/member/committee-requests/cads/create', 'uat.cads.member@example.test', 'member'],
+  ['admin-dashboard', '/admin/dashboard', 'uat.higher.executive@example.test', 'admin'],
+  ['admin-documents', '/admin/documents', 'uat.higher.executive@example.test', 'admin'],
+  ['admin-requests', '/admin/requests', 'uat.higher.executive@example.test', 'admin'],
+  ['committee-edit', '/admin/committees/cfim', 'uat.higher.executive@example.test', 'admin'],
+];
+
+fs.mkdirSync(screenshotDir, { recursive: true });
+artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+
+async function login(page, email, portal) {
+  await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
+  await page.fill('#email', email);
+  await page.fill('#password', password);
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
+}
+
+try {
+  for (const [viewportName, width, height] of viewports) {
+    for (const [routeName, route, email, portal] of routes) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      const consoleErrors = [];
+      const runtimeErrors = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error' && !message.text().includes('Failed to load resource')) consoleErrors.push(message.text());
+      });
+      page.on('pageerror', (error) => runtimeErrors.push(error.message));
+
+      await login(page, email, portal);
+      await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
+      await page.screenshot({ path: path.join(screenshotDir, `${viewportName}-${routeName}.png`), fullPage: true });
+
+      const geometry = await page.evaluate(() => {
+        const sidebar = document.querySelector('#appSidebar');
+        const main = document.querySelector('.main');
+        const viewport = document.documentElement.clientWidth;
+        const sidebarRect = sidebar?.getBoundingClientRect();
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: viewport,
+          sidebarPosition: sidebar ? getComputedStyle(sidebar).position : null,
+          sidebarHeight: sidebarRect?.height || 0,
+          viewportHeight: window.innerHeight,
+          sidebarTop: sidebarRect?.top || 0,
+          mainMinHeight: main ? getComputedStyle(main).minHeight : null,
+        };
+      });
+
+      ok(geometry.scrollWidth <= geometry.clientWidth + 1, `[${viewportName}] ${routeName} has no horizontal overflow`);
+      ok(consoleErrors.length === 0 && runtimeErrors.length === 0, `[${viewportName}] ${routeName} has no browser errors${[...consoleErrors, ...runtimeErrors].length ? `: ${[...consoleErrors, ...runtimeErrors].join(' | ')}` : ''}`);
+
+      if (width >= 1024) {
+        ok(geometry.sidebarPosition === 'sticky', `[${viewportName}] ${routeName} uses a sticky desktop sidebar`);
+        ok(geometry.sidebarHeight >= geometry.viewportHeight - 1, `[${viewportName}] ${routeName} sidebar fills the viewport`);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const sidebarAfterScroll = await page.locator('#appSidebar').boundingBox();
+        ok((sidebarAfterScroll?.y || 0) <= 1, `[${viewportName}] ${routeName} sidebar remains accessible after page scroll`);
+      } else {
+        await page.locator('#sidebarToggle').click();
+        ok(await page.locator('html.sidebar-open').count() === 1, `[${viewportName}] ${routeName} mobile sidebar opens`);
+        await page.keyboard.press('Escape');
+        ok(await page.locator('html.sidebar-open').count() === 0, `[${viewportName}] ${routeName} mobile sidebar closes with Escape`);
+      }
+
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+  await stop();
+}
+
+finish('AUTHENTICATED LAYOUT AUDIT');

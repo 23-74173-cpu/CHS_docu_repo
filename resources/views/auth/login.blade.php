@@ -15,6 +15,7 @@
   <div class="auth-card">
     <a class="auth-brand-link" href="/" aria-label="Back to the public site"><span class="auth-brand"><x-brand-logo size="xl" :priority="true" /><span class="auth-brand-text">CHS SC · UIM</span></span></a>
     <h1>{{ $portalHeading }}</h1>
+    <p class="auth-context">For authorized CHS Student Council members only.</p>
     @if($errors->any())
       @if(str_contains($errors->first('email') ?? '', 'another device'))
         <div class="alert alert-notice" role="alert">

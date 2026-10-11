@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DocumentController extends MemberDocumentController
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|string
     {
         $this->authorize('manageMembers', User::class);
 
@@ -70,7 +70,7 @@ class DocumentController extends MemberDocumentController
             'uploaders' => User::orderBy('name')->limit(100)->get(['id', 'name']),
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->committeeOptions(),
-        ]);
+        ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
     /** Admin upload on behalf of any (known) committee. */

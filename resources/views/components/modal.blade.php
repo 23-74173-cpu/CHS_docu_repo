@@ -1,4 +1,4 @@
-@props(['id', 'title', 'wide' => false])
+@props(['id', 'title', 'wide' => false, 'panelClass' => null])
 {{--
   Reusable dialog shell. Open/close via window.UIMModal (see public/js/uim-confirm.js):
 
@@ -11,7 +11,7 @@
 --}}
 <div class="uim-modal" id="{{ $id }}" role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-title" hidden>
   <div class="uim-modal-backdrop" data-close-modal></div>
-  <div class="uim-modal-panel{{ $wide ? ' uim-modal-wide' : '' }}" role="document">
+  <div class="uim-modal-panel{{ $wide ? ' uim-modal-wide' : '' }}{{ $panelClass ? ' '.$panelClass : '' }}" role="document">
     <div class="uim-modal-head">
       <h2 class="uim-modal-title" id="{{ $id }}-title">{{ $title }}</h2>
       <button type="button" class="uim-modal-x" data-close-modal aria-label="Close dialog">

@@ -251,6 +251,44 @@ class DocumentsTest extends TestCase
             ->assertDontSee('Apple Minutes', false);
     }
 
+    public function test_admin_document_filters_can_return_only_the_results_fragment(): void
+    {
+        $admin = $this->admin();
+        $cfimMember = $this->member('cfim');
+        $chearMember = $this->member('chear');
+        $this->uploadAs($cfimMember, 'cfim')->update(['title' => 'CFIM Budget']);
+        $this->uploadAs($chearMember, 'chear')->update(['title' => 'CHEAR Budget']);
+
+        $response = $this->actingAs($admin)
+            ->withHeader('X-UIM-Fragment', 'document-results')
+            ->get('/admin/documents?q=CFIM&committee=cfim&type=pdf&uploader='.$cfimMember->id.'&sort=title&dir=asc');
+
+        $response->assertOk()
+            ->assertSee('data-document-results', false)
+            ->assertSee('data-document-grid', false)
+            ->assertSee('CFIM Budget', false)
+            ->assertDontSee('CHEAR Budget', false)
+            ->assertDontSee('adminDocFiltersLabel', false);
+    }
+
+    public function test_member_document_fragment_remains_committee_scoped(): void
+    {
+        $cfimMember = $this->member('cfim');
+        $chearMember = $this->member('chear');
+        $this->uploadAs($cfimMember, 'cfim')->update(['title' => 'Visible CFIM File']);
+        $this->uploadAs($chearMember, 'chear')->update(['title' => 'Private CHEAR File']);
+
+        $response = $this->actingAs($cfimMember)
+            ->withHeader('X-UIM-Fragment', 'document-results')
+            ->get('/member/documents?tab=owned');
+
+        $response->assertOk()
+            ->assertSee('data-document-results', false)
+            ->assertSee('Visible CFIM File', false)
+            ->assertDontSee('Private CHEAR File', false)
+            ->assertDontSee('memberDocFiltersLabel', false);
+    }
+
     public function test_member_listing_empty_state_hides_the_table(): void
     {
         $member = $this->member('cfim');

@@ -95,6 +95,11 @@
     try {
       var url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
+      var documentFilter = document.querySelector('[data-document-filter]');
+      if (documentFilter && (a.hasAttribute('data-document-reset') || a.closest('[data-document-results]'))) {
+        var filterUrl = new URL(documentFilter.action, window.location.href);
+        if (url.pathname === filterUrl.pathname) return;
+      }
     } catch (err) {
       return;
     }
@@ -109,7 +114,7 @@
      XHR uploader run later at the form and inherit the marked state. */
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (!form || form.tagName !== 'FORM' || e.defaultPrevented) return;
+    if (!form || form.tagName !== 'FORM' || e.defaultPrevented || form.hasAttribute('data-document-filter')) return;
     if (form.dataset.uiBusy) {
       e.preventDefault();
       return;
@@ -293,6 +298,8 @@
     if (document.querySelector('[data-auto-submit]')) loadModule('auto-submit.js');
     if (document.getElementById('dropzone')) loadModule('upload.js');
     if (document.getElementById('member-rows')) loadModule('committee-rows.js');
+    if (document.querySelector('[data-document-filter]')) loadModule('document-filter.js');
+    if (document.querySelector('[data-doc-tabs]')) loadModule('document-tabs.js');
   }
 
   paintImages(document);

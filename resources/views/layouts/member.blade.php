@@ -27,15 +27,17 @@
     $activeMemberCommittee = \App\Services\CommitteeContext::current(request(), auth()->user());
   @endphp
   @if($memberCommitteeOptions->count() > 1)
-    <form method="POST" action="{{ route('member.committee-context.update') }}" class="member-context-switcher" aria-label="Active committee">
-      @csrf
-      <label for="active-committee">Working committee</label>
-      <select id="active-committee" name="committee_key" onchange="this.form.submit()">
-        @foreach($memberCommitteeOptions as $key => $committee)
-          <option value="{{ $key }}" {{ $activeMemberCommittee === $key ? 'selected' : '' }}>{{ $committee['abbr'] }} · {{ $committee['name'] }}</option>
-        @endforeach
-      </select>
-    </form>
+    <x-slot:topbar-context>
+      <form method="POST" action="{{ route('member.committee-context.update') }}" class="topbar-committee" aria-label="Active committee">
+        @csrf
+        <label for="active-committee">Committee</label>
+        <select id="active-committee" name="committee_key" onchange="this.form.submit()">
+          @foreach($memberCommitteeOptions as $key => $committee)
+            <option value="{{ $key }}" {{ $activeMemberCommittee === $key ? 'selected' : '' }}>{{ $committee['abbr'] }}</option>
+          @endforeach
+        </select>
+      </form>
+    </x-slot:topbar-context>
   @endif
   @yield('content')
 </x-app-shell>

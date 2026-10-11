@@ -1,184 +1,167 @@
 {{--
-  Document detail modal. Variables:
-    $doc, $prefix ('member'|'admin'), $canShare, $canEdit, $canDelete,
-    $showActivity (admins + owning committee only),
-    $shareOptions ([id => label], excludes the owning committee),
-    $committeeAbbr ([id => abbr]).
-  Direct member sharing was removed: cross-committee access flows only
-  through requests / offers / admin Send. The share forms below render
-  for the admin prefix only.
+  Shared document detail dialog. Authorization decisions are supplied by the
+  parent view; this partial only changes presentation and keeps route behavior.
 --}}
-<x-modal id="docModal-{{ $doc->id }}" title="{{ $doc->title }}" wide="true">
-  <p style="margin-bottom:.5rem">
-    <span class="badge">{{ strtoupper($doc->extension()) }}</span>
-    <span class="badge badge-muted">{{ $doc->formatted_size }}</span>
-    <span class="badge badge-muted">{{ $committeeAbbr[$doc->committee_key] ?? $doc->committee_key }}</span>
-  </p>
-  @if($doc->description)
-    <p class="muted" style="margin-bottom:1rem">{{ $doc->description }}</p>
-  @endif
-  <dl class="muted" style="font-size:.85rem;display:grid;gap:.25rem;margin-bottom:1rem">
-    <div>Uploaded by
-      <span style="display:inline-flex;gap:.4rem;align-items:center;vertical-align:middle">
-        @if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif
-        <strong>{{ $doc->uploaderName() }}</strong>
-      </span>
-      · {{ $doc->created_at->diffForHumans() }}
-    </div>
-    <div>File: {{ $doc->original_name }} ({{ $doc->mime_type }})</div>
-  </dl>
-
-  <div class="actions" style="margin-top:0;margin-bottom:1rem">
-    <a class="btn btn-primary" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
-  </div>
-
-  @if($canEdit)
-    <form method="POST" action="{{ route($prefix.'.documents.update', $doc) }}" style="border-top:1px solid var(--line);padding-top:1rem"
-      data-confirm
-      data-confirm-title="Save document details?"
-      data-confirm-message="The title and description are updated for everyone who can see this file."
-      data-confirm-action="Save details"
-      data-confirm-variant="default">
-      @csrf
-      @method('PUT')
-      <div class="field">
-        <label for="t-{{ $doc->id }}">Title</label>
-        <input id="t-{{ $doc->id }}" type="text" name="title" value="{{ $doc->title }}" required maxlength="160" />
+<x-modal id="docModal-{{ $doc->id }}" title="Document details" wide="true" panel-class="document-modal-panel">
+  <div class="document-modal" data-doc-tabs>
+    <header class="document-modal-summary">
+      <div class="document-file document-file-large" aria-hidden="true"><x-icon name="file" /><span>{{ strtoupper($doc->extension()) }}</span></div>
+      <div>
+        <h3>{{ $doc->title }}</h3>
+        <p>{{ $doc->original_name }} · {{ $doc->formatted_size }}</p>
       </div>
-      <div class="field">
-        <label for="d-{{ $doc->id }}">Description</label>
-        <textarea id="d-{{ $doc->id }}" name="description" maxlength="2000">{{ $doc->description }}</textarea>
-      </div>
-      @if($prefix === 'admin')
-        <div class="field">
-          <label for="r-{{ $doc->id }}" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0">
-            <input type="hidden" name="restricted" value="0" />
-            <input id="r-{{ $doc->id }}" type="checkbox" name="restricted" value="1" {{ $doc->restricted ? 'checked' : '' }} /> Restricted (admin Send only)
-          </label>
-        </div>
+      <a class="btn btn-small btn-primary" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
+    </header>
+
+    <div class="document-modal-tabs" role="tablist" aria-label="Document information">
+      <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-details" aria-selected="true" aria-controls="doc-{{ $doc->id }}-details" data-doc-tab="details">Details</button>
+      <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-sharing" aria-selected="false" aria-controls="doc-{{ $doc->id }}-sharing" tabindex="-1" data-doc-tab="sharing">
+        Sharing
+        @if($doc->shares->count())<span>{{ $doc->shares->count() }}</span>@endif
+      </button>
+      @if($showActivity)
+        <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-activity" aria-selected="false" aria-controls="doc-{{ $doc->id }}-activity" tabindex="-1" data-doc-tab="activity">Activity</button>
       @endif
-      <div class="actions" style="margin-top:0">
-        <button class="btn btn-outline" type="submit">Save details</button>
-      </div>
-    </form>
-  @endif
+    </div>
 
-  @if($prefix === 'member' && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted)
-    <form method="POST" action="{{ route('member.offers.store', $doc) }}" style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem"
-      data-confirm
-      data-confirm-title="Offer this document?"
-      data-confirm-message="The target committee can accept or decline. Access is shared only on accept."
-      data-confirm-action="Send offer"
-      data-confirm-variant="default">
-      @csrf
-      <div class="field">
-        <label for="o-{{ $doc->id }}">Offer to committee</label>
-        <select id="o-{{ $doc->id }}" name="to_committee_key" required>
-          <option value="">Select a committee</option>
-          @foreach($shareOptions as $id => $label)
-            <option value="{{ $id }}">{{ $label }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="field">
-        <label for="on-{{ $doc->id }}">Note (optional)</label>
-        <input id="on-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why would they want this?" />
-      </div>
-      <div class="actions" style="margin-top:0">
-        <button class="btn btn-outline" type="submit"><x-icon name="share" />Offer document</button>
-      </div>
-    </form>
-  @endif
+    <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-details" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-details" data-doc-panel="details">
+      <div class="document-section-head"><div><span>File information</span><h4>Details</h4></div></div>
+      <dl class="document-detail-grid">
+        <div><dt>Committee</dt><dd><span class="document-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span></dd></div>
+        <div><dt>Uploader</dt><dd class="document-detail-user">@if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif{{ $doc->uploaderName() }}</dd></div>
+        <div><dt>Uploaded</dt><dd>{{ $doc->created_at->format('M j, Y') }} · {{ $doc->created_at->diffForHumans() }}</dd></div>
+        <div><dt>File type</dt><dd>{{ $doc->mime_type }}</dd></div>
+        <div><dt>Access</dt><dd>{{ $doc->restricted ? 'Restricted' : 'Standard committee access' }}</dd></div>
+        <div><dt>Shared with</dt><dd>{{ $doc->shares->count() }} {{ \Illuminate\Support\Str::plural('committee', $doc->shares->count()) }}</dd></div>
+      </dl>
 
-  <div style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem">
-    <h3 style="font-size:1rem;margin-bottom:.5rem">Shared with</h3>
-    @forelse($doc->shares as $share)
-      <div class="share-row" style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem 0;border-top:1px solid var(--line-soft)">
-        <div>
-          <span class="badge">{{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }}</span>
-          @if($share->note)<span class="muted" style="font-size:.82rem"> — {{ $share->note }}</span>@endif
-        </div>
-        @if($prefix === 'admin')
-          <form method="POST" action="{{ route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
-            data-confirm
-            data-confirm-title="Revoke share?"
-            data-confirm-message="The {{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }} committee loses access immediately."
-            data-confirm-action="Revoke share"
-            data-confirm-variant="danger">
-            @csrf
-            @method('DELETE')
-            <button class="btn btn-danger btn-small btn" type="submit">Revoke</button>
-          </form>
-        @endif
-      </div>
-    @empty
-      <p class="muted" style="font-size:.85rem">Not shared with any other committee.</p>
-    @endforelse
+      @if($canEdit)
+        <form method="POST" action="{{ route($prefix.'.documents.update', $doc) }}" class="document-edit-form"
+          data-confirm
+          data-confirm-title="Save document details?"
+          data-confirm-message="The title and description are updated for everyone who can see this file."
+          data-confirm-action="Save details"
+          data-confirm-variant="default">
+          @csrf
+          @method('PUT')
+          <div class="field">
+            <label for="t-{{ $doc->id }}">Title</label>
+            <input id="t-{{ $doc->id }}" type="text" name="title" value="{{ $doc->title }}" required maxlength="160" />
+          </div>
+          <div class="field">
+            <label for="d-{{ $doc->id }}">Description</label>
+            <textarea id="d-{{ $doc->id }}" name="description" maxlength="2000">{{ $doc->description }}</textarea>
+          </div>
+          @if($prefix === 'admin')
+            <label for="r-{{ $doc->id }}" class="document-check">
+              <input type="hidden" name="restricted" value="0" />
+              <input id="r-{{ $doc->id }}" type="checkbox" name="restricted" value="1" {{ $doc->restricted ? 'checked' : '' }} />
+              <span><strong>Restricted document</strong><small>Only administrators can send this file to another committee.</small></span>
+            </label>
+          @endif
+          <div class="document-form-actions"><button class="btn btn-outline" type="submit">Save details</button></div>
+        </form>
+      @elseif($doc->description)
+        <div class="document-description-block"><span>Description</span><p>{{ $doc->description }}</p></div>
+      @endif
 
-    @if($prefix === 'admin' && count($shareOptions) > 0)
-      <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" style="margin-top:.75rem"
-        data-confirm
-        data-confirm-title="Send document?"
-        data-confirm-message="Recipients can view and download, but cannot re-share, edit, or delete."
-        data-confirm-action="Send"
-        data-confirm-variant="default">
-        @csrf
-        <div class="field">
-          <label>Send to committees</label>
-          <div style="display:grid;gap:.35rem;max-height:10rem;overflow:auto;border:1px solid var(--line);border-radius:3px;padding:.6rem .8rem">
+      @if($canDelete)
+        <details class="document-danger">
+          <summary>Danger zone</summary>
+          <div>
+            <p>Deleting this document removes it for every committee and cannot be undone.</p>
+            <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}"
+              data-confirm
+              data-confirm-title="Delete document?"
+              data-confirm-message="“{{ str_replace('"', '', $doc->title) }}” is removed for every committee. This cannot be undone."
+              data-confirm-action="Delete document"
+              data-confirm-variant="danger">
+              @csrf
+              @method('DELETE')
+              <button class="btn btn-small btn-danger" type="submit"><x-icon name="trash" />Delete document</button>
+            </form>
+          </div>
+        </details>
+      @endif
+    </section>
+
+    <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-sharing" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-sharing" data-doc-panel="sharing">
+      <div class="document-section-head"><div><span>Committee access</span><h4>Sharing</h4></div><p>Control which committees can view and download this file.</p></div>
+
+      <div class="document-share-list">
+        @forelse($doc->shares as $share)
+          <div class="document-share-row">
+            <div><span class="document-committee">{{ $committeeAbbr[$share->committee_key] ?? strtoupper($share->committee_key) }}</span><p>{{ $share->note ?: 'No note provided' }} · {{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
+            @if($prefix === 'admin')
+              <form method="POST" action="{{ route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
+                data-confirm
+                data-confirm-title="Revoke share?"
+                data-confirm-message="The {{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }} committee loses access immediately."
+                data-confirm-action="Revoke share"
+                data-confirm-variant="danger">
+                @csrf
+                @method('DELETE')
+                <button class="document-text-danger" type="submit">Revoke</button>
+              </form>
+            @endif
+          </div>
+        @empty
+          <div class="document-empty-section">Not shared with another committee.</div>
+        @endforelse
+      </div>
+
+      @if($prefix === 'member' && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted)
+        <form method="POST" action="{{ route('member.offers.store', $doc) }}" class="document-sharing-form"
+          data-confirm
+          data-confirm-title="Offer this document?"
+          data-confirm-message="The target committee can accept or decline. Access is shared only on accept."
+          data-confirm-action="Send offer"
+          data-confirm-variant="default">
+          @csrf
+          <h5>Offer to a committee</h5>
+          <div class="grid2">
+            <div class="field"><label for="o-{{ $doc->id }}">Committee</label><select id="o-{{ $doc->id }}" name="to_committee_key" required><option value="">Select a committee</option>@foreach($shareOptions as $id => $label)<option value="{{ $id }}">{{ $label }}</option>@endforeach</select></div>
+            <div class="field"><label for="on-{{ $doc->id }}">Note (optional)</label><input id="on-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why would they want this?" /></div>
+          </div>
+          <div class="document-form-actions"><button class="btn btn-outline" type="submit"><x-icon name="share" />Offer document</button></div>
+        </form>
+      @endif
+
+      @if($prefix === 'admin' && count($shareOptions) > 0)
+        <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" class="document-sharing-form"
+          data-confirm
+          data-confirm-title="Send document?"
+          data-confirm-message="Recipients can view and download, but cannot re-share, edit, or delete."
+          data-confirm-action="Send"
+          data-confirm-variant="default">
+          @csrf
+          <h5>Send to committees</h5>
+          <div class="document-committee-options">
             @foreach($shareOptions as $id => $label)
-              <label style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0">
-                <input type="checkbox" name="committees[]" value="{{ $id }}" /> {{ $label }}
-              </label>
+              <label><input type="checkbox" name="committees[]" value="{{ $id }}" /><span>{{ $label }}</span></label>
             @endforeach
           </div>
-        </div>
-        <div class="field">
-          <label for="n-{{ $doc->id }}">Note (optional)</label>
-          <input id="n-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why is this relevant to them?" />
-        </div>
-        <div class="grid2">
-          <div class="field">
-            <label for="e-{{ $doc->id }}">Expiry date (default 7 days)</label>
-            <input id="e-{{ $doc->id }}" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" />
+          <div class="field"><label for="n-{{ $doc->id }}">Note (optional)</label><input id="n-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why is this relevant to them?" /></div>
+          <div class="grid2">
+            <div class="field"><label for="e-{{ $doc->id }}">Expiry date</label><input id="e-{{ $doc->id }}" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" /><p class="field-hint">Defaults to seven days.</p></div>
+            <label for="ne-{{ $doc->id }}" class="document-check document-check-compact"><input id="ne-{{ $doc->id }}" type="checkbox" name="no_expiry" value="1" /><span><strong>No expiry</strong><small>Keep access active until revoked.</small></span></label>
           </div>
-          <div class="field">
-            <label for="ne-{{ $doc->id }}" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0;min-height:2.75rem">
-              <input id="ne-{{ $doc->id }}" type="checkbox" name="no_expiry" value="1" /> No expiry
-            </label>
-          </div>
-        </div>
-        <div class="actions" style="margin-top:0">
-          <button class="btn btn-outline" type="submit"><x-icon name="share" />Send</button>
-        </div>
-      </form>
+          <div class="document-form-actions"><button class="btn btn-primary" type="submit"><x-icon name="share" />Send document</button></div>
+        </form>
+      @endif
+    </section>
+
+    @if($showActivity)
+      <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-activity" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-activity" data-doc-panel="activity">
+        <div class="document-section-head"><div><span>Audit trail</span><h4>Activity</h4></div></div>
+        <ol class="document-activity-list">
+          @forelse($doc->activities as $act)
+            <li><span class="document-activity-marker" aria-hidden="true"></span><div><strong>{{ ucfirst($act->action) }}</strong><p>By {{ $act->actorName() }} · {{ $act->created_at->diffForHumans() }}@if($act->action === 'shared' && !empty($act->meta['to'])) · To {{ $committeeAbbr[$act->meta['to']] ?? strtoupper($act->meta['to']) }}@endif</p></div></li>
+          @empty
+            <li class="document-empty-section">No activity recorded.</li>
+          @endforelse
+        </ol>
+      </section>
     @endif
   </div>
-
-  @if($showActivity)
-    <div style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem">
-      <h3 style="font-size:1rem;margin-bottom:.5rem">Activity</h3>
-      @forelse($doc->activities as $act)
-        <div class="muted" style="font-size:.82rem;padding:.3rem 0">
-          <strong>{{ ucfirst($act->action) }}</strong> by {{ $act->actorName() }} · {{ $act->created_at->diffForHumans() }}
-          @if($act->action === 'shared' && !empty($act->meta['to']))→ {{ $committeeAbbr[$act->meta['to']] ?? $act->meta['to'] }}@endif
-        </div>
-      @empty
-        <p class="muted" style="font-size:.82rem">No activity recorded.</p>
-      @endforelse
-    </div>
-  @endif
-
-  @if($canDelete)
-    <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}" style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem"
-      data-confirm
-      data-confirm-title="Delete document?"
-      data-confirm-message="“{{ $doc->title }}” is removed for every committee. This cannot be undone."
-      data-confirm-action="Delete document"
-      data-confirm-variant="danger">
-      @csrf
-      @method('DELETE')
-      <button class="btn btn-danger" type="submit"><x-icon name="trash" />Delete document</button>
-    </form>
-  @endif
 </x-modal>
