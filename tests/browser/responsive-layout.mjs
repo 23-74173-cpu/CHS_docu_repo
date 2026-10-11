@@ -100,6 +100,7 @@ try {
         portraitRatio,
         panelGeometry,
         headGeometry,
+        leaders: document.querySelectorAll('#adviserBlock .leader-card, #execList .leader-card').length,
         modalWidth: document.querySelector('.panel')?.getBoundingClientRect().width || 0,
       };
     });
@@ -107,6 +108,7 @@ try {
     check(geometry.scrollWidth <= geometry.clientWidth + 1, `[${label}] landing has horizontal overflow: ${geometry.scrollWidth}/${geometry.clientWidth}`);
     check(geometry.overflowing.length === 0, `[${label}] elements extend beyond viewport: ${geometry.overflowing.join(', ')}`);
     check(geometry.memberCards > 0, `[${label}] committee member cards rendered`);
+    check(geometry.leaders === 4, `[${label}] adviser and executive profiles render consistently`);
     check(geometry.lazyPending === 0, `[${label}] lazy sections finish hydration (${geometry.lazyPending} pending)`);
     if (geometry.memberCards > 0) check(Math.abs(geometry.portraitRatio - 0.75) < 0.03, `[${label}] portrait ratio remains 3:4 (${geometry.portraitRatio.toFixed(3)})`);
     geometry.panelGeometry.forEach((panel, index) => {
