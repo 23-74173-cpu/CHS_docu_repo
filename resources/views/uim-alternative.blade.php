@@ -614,36 +614,39 @@ const FALLBACK_DATA = {
     email: "conahssc.nasugbu@g.batstate-u.edu.ph"
   },
   leaders: [
-    { role: "Adviser", name: "Adviser Name", photo: "/assets/people/adviser.webp" },
-    { role: "Higher Executive", name: "Higher Executive Name", photo: "/assets/people/exec-1.webp" },
-    { role: "Higher Executive", name: "Higher Executive Name", photo: "/assets/people/exec-2.webp" }
+    { role: "Adviser", name: "Mr. Marwin Paul B. Balboa", photo: "" },
+    { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "", email: "24-79599@g.batstate-u.edu.ph" },
+    { role: "Vice President for Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "", email: "24-71097@g.batstate-u.edu.ph" },
+    { role: "Vice President for External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "", email: "23-74803@g.batstate-u.edu.ph" }
   ],
   committees: [
     { id: "cfim", abbr: "CFIM", name: "Committee on Financial Integrity and Management", logo: "/assets/logos/cfim.svg", blurb: "Fund requests and financial support documents.", form: "funds",
-      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/cfim-eo.webp", email: "eo.cfim@g.batstate-u.edu.ph" },
+      head: { name: "Panganiban, Reychelle Claire, Sobrevilla", position: "CFIM Head", photo: "" },
       members: [
-        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.cfim@g.batstate-u.edu.ph" },
-        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.cfim@g.batstate-u.edu.ph" },
-        { name: "Treasurer Name", position: "Treasurer", rank: 4, photo: "", email: "treas.cfim@g.batstate-u.edu.ph" },
-        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.cfim@g.batstate-u.edu.ph" },
-        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2.cfim@g.batstate-u.edu.ph" }
+        { name: "De Ocampo, Alliah Jeanne, Espiritu", position: "Finance Officer", rank: 1, photo: "" },
+        { name: "Sanchez, Riane Myles, Vivas", position: "Deputy Finance Officer", rank: 1, photo: "" },
+        { name: "Binauhan, Lhenjamin, Pangindian", position: "Auditor", rank: 1, photo: "" },
+        { name: "Tabiolo, Jean Clouie, Mendoza", position: "CFIM Member", rank: 5, photo: "" },
+        { name: "Macalalad, Sairylle, Pedraza", position: "CFIM Member", rank: 5, photo: "" },
+        { name: "Banaag, Precious, Macalindong", position: "CFIM Member", rank: 5, photo: "" }
       ] },
     { id: "chear", abbr: "CHEAR", name: "Committee on Honing and Enhancing Artistry and Representation", logo: "/assets/logos/chear.svg", blurb: "Assistance requests.", form: "assistance",
-      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/chear-eo.webp", email: "eo.chear@g.batstate-u.edu.ph" },
+      head: { name: "Caponpon, Janher, Bartolome", position: "CHEAR Head", photo: "" },
       members: [
-        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.chear@g.batstate-u.edu.ph" },
-        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.chear@g.batstate-u.edu.ph" },
-        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.chear@g.batstate-u.edu.ph" },
-        { name: "Member Two", position: "Member", rank: 5, photo: "", email: "m2.chear@g.batstate-u.edu.ph" }
+        { name: "Villacrusis, JC Zylene, Castillo", position: "Vice President for Internal Affairs", rank: 1, photo: "", email: "24-71097@g.batstate-u.edu.ph" },
+        { name: "Bachillar, Carl David, Magsino", position: "CHEAR Member", rank: 5, photo: "" },
+        { name: "Panaligan, Alliyah Carla, Busalla", position: "CHEAR Member", rank: 5, photo: "" },
+        { name: "Ellao, Florencio Cyner, Macalindong", position: "CHEAR Member", rank: 5, photo: "" }
       ] },
     { id: "cads", abbr: "CADS", name: "Committee on Academic Documents and Support", logo: "/assets/logos/cads.svg", blurb: "Document tracking.", form: "tracking",
-      head: { name: "Executive Officer Name", position: "Executive Officer", photo: "/assets/people/cads-eo.webp", email: "eo.cads@g.batstate-u.edu.ph" },
+      head: { name: "Griño, Alliah Mie, Abiado", position: "CADS Head", photo: "" },
       members: [
-        { name: "Deputy Name", position: "Deputy Officer", rank: 2, photo: "", email: "deputy.cads@g.batstate-u.edu.ph" },
-        { name: "Secretary Name", position: "Secretary", rank: 3, photo: "", email: "sec.cads@g.batstate-u.edu.ph" },
-        { name: "Archivist Name", position: "Archivist", rank: 4, photo: "", email: "arch.cads@g.batstate-u.edu.ph" },
-        { name: "Member One", position: "Member", rank: 5, photo: "", email: "m1.cads@g.batstate-u.edu.ph" }
-      ] },
+        { name: "Balondo, Lance Josef, Carumba", position: "Secretary General", rank: 1, photo: "" },
+        { name: "Emam, Rania, Maruhom", position: "Deputy Secretary", rank: 1, photo: "" },
+        { name: "Dabu, Latria-Nicole, Landicho", position: "CADS Member", rank: 5, photo: "" },
+        { name: "Pantoja, Rhain Huone, Diaz", position: "CADS Member", rank: 5, photo: "" },
+        { name: "Mendoza, Krizel Ann, Miranda", position: "CADS Member", rank: 5, photo: "" }
+      ] }
   ]
 };
 const SERVER_DATA = @json($uim ?? null);
