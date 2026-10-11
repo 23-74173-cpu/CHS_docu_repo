@@ -129,6 +129,8 @@ body .table-scroll{overscroll-behavior-x:contain}
 @media(max-width:639px){
   body .uim-modal{align-items:flex-end;padding:.75rem calc(.75rem + var(--sar)) calc(.75rem + var(--sab)) calc(.75rem + var(--sal))}
   body .uim-modal-panel{max-width:100%;border-radius:12px 12px 0 0;max-height:92dvh}
+  body .share-row{align-items:flex-start;flex-direction:column}
+  body .share-row form,body .share-row form .btn{width:100%}
 }
 /* Cards/alerts: never fixed-width, always shrink-safe */
 body .card,body .section-card,body .toast,body .alert,
@@ -137,7 +139,7 @@ body .notice-banner,body .notice-warning,body .notice-bar{min-width:0}
 @media(max-width:399px){
   body .topbar-main{gap:.5rem;padding:.5rem .5rem .5rem .25rem}
   body .topbar-right{gap:.5rem}
-  body .notif-panel{position:fixed;left:.75rem;right:.75rem;top:auto;width:auto;max-width:none}
+  body .notif-panel{position:fixed;left:.75rem;right:.75rem;top:3.75rem;width:auto;max-width:none}
 }
 /* Fixed drawer/sidebar respect notches */
 body .sidebar{padding-bottom:calc(1.5rem + var(--sab))}

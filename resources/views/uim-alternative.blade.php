@@ -204,6 +204,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .committee-index li{border-bottom:1px solid var(--line)}
 .dir-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:.5rem .75rem;align-items:center;padding:1.05rem .25rem;width:100%;text-align:left}
 @media(min-width:640px){.dir-row{grid-template-columns:3rem 7rem minmax(0,1fr) auto 2rem}}
+@media(max-width:399px){.dir-row{grid-template-columns:1.75rem auto minmax(0,1fr) 1.25rem;gap:.4rem .5rem}.dir-abbr{padding-inline:.35rem;font-size:.7rem}.dir-name{font-size:.9rem}.dir-name small{font-size:.75rem}}
 .dir-num{font-size:.85rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .dir-abbr{white-space:nowrap;flex:none;border:1px solid var(--line);border-radius:3px;padding:.15rem .5rem;font-size:.75rem;font-weight:600;letter-spacing:.06em;color:var(--pine);background:#FFFDF7}
 .dir-name{font-weight:500;line-height:1.45;min-width:0;overflow-wrap:anywhere}
@@ -216,32 +217,38 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .dir-row:hover .dir-name{text-decoration:underline;text-decoration-color:var(--lime-deep);text-underline-offset:4px}
 .no-results{display:none;padding:1.5rem .25rem;color:var(--ink-soft)}
 .no-results.show{display:block}
-/* Committee detail: header, roster card grid, side column (head + request).
-   Mobile order is head, request, roster; desktop keeps head + request in a
-   right rail (the roster is small — max 6 cards — so the rail always fits). */
+ /* Committee detail: editorial member directory, side column (head + request).
+    Mobile order is head, request, roster; desktop keeps head + request in a
+    right rail while the main column reads like a compact staff directory. */
 .committee-detail{border-top:2px solid var(--ink);padding-block:2.5rem;margin-top:2.5rem}
 .committee-detail:first-of-type{margin-top:3rem}
 .comm-head-block h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);line-height:1.15;margin-top:.7rem;max-width:24ch}
 .comm-grid{display:grid;gap:1.5rem;margin-top:1.5rem}
-.comm-roster{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));align-content:start}
-.member-card{background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:.75rem;display:flex;flex-direction:column;min-width:0}
-.member-card .member-photo{width:100%;font-size:1.4rem}
-.member-card .mn{font-weight:600;font-size:.92rem;line-height:1.4;overflow-wrap:anywhere;margin-top:.6rem}
-.member-card .mp{font-size:.8rem;color:var(--ink-soft);margin-top:.1rem}
-.member-card .btn{margin-top:.6rem;align-self:flex-start}
-.member-card a.btn[href^="mailto:"]{align-self:stretch;overflow-wrap:anywhere;font-size:.75rem}
+.comm-roster{display:grid;align-content:start;border-top:1px solid var(--line)}
+.member-card{display:grid;grid-template-columns:3.25rem minmax(0,1fr) auto;gap:.9rem;align-items:center;min-width:0;padding:.8rem .25rem;border-bottom:1px solid var(--line);transition:background .18s ease,padding .18s ease}
+.member-card:hover{background:#FFFDF7;padding-inline:.65rem}
+.member-card .member-photo{width:3.25rem;font-size:1.15rem}
+.member-card .member-info{min-width:0}
+.member-card .mn{font-weight:600;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+.member-card .mp{font-size:.8rem;line-height:1.35;color:var(--ink-soft);margin-top:.15rem;overflow-wrap:anywhere}
+.member-card .btn{justify-self:end;min-width:5.5rem;white-space:nowrap}
+.member-card a.btn[href^="mailto:"]{overflow-wrap:anywhere;font-size:.75rem}
 .comm-side{display:contents}
-.comm-head-card{order:1;background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:1rem;display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:1rem;align-items:start}
+.comm-head-card{order:1;background:var(--paper-2);border-left:3px solid var(--pine);padding:.8rem;display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:.85rem;align-items:center}
 .comm-head-card .comm-head-photo{width:100%;font-size:1.6rem}
 .comm-head-card .nm{font-weight:600;overflow-wrap:anywhere}
 .comm-head-card .ps{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
-.comm-head-card .btn{margin-top:.7rem}
+.comm-head-card .btn{margin-top:.55rem;padding:.55rem .75rem;font-size:.8rem}
+@media(max-width:479px){.member-card{grid-template-columns:3rem minmax(0,1fr);gap:.7rem}.member-card .member-photo{width:3rem}.member-card .btn{grid-column:2;justify-self:start;margin-top:.35rem}.comm-head-card{grid-template-columns:4.25rem minmax(0,1fr);gap:.7rem;padding:.7rem}.comm-head-card .comm-head-photo{width:4.25rem}.comm-head-card .btn{width:auto;justify-content:center}}
 .request-strip{order:2}
 .comm-roster{order:3}
 @media(min-width:900px){
-  .comm-grid{grid-template-columns:minmax(0,1fr) 20rem;gap:2.5rem;align-items:start}
-  .comm-side{display:grid;gap:1.5rem;align-content:start}
-  .comm-head-card{grid-template-columns:10rem minmax(0,1fr)}
+  .comm-grid{grid-template-columns:minmax(0,1fr) minmax(17rem,20rem);gap:2.5rem;align-items:start;container-type:inline-size}
+  .comm-side{display:grid;gap:1.25rem;align-content:start;container:comm-side / inline-size}
+  .comm-head-card{grid-template-columns:3.75rem minmax(0,1fr);padding:.7rem;gap:.7rem}
+  .comm-head-card .comm-head-photo{font-size:1.25rem}
+  .comm-head-card .nm{font-size:.9rem;line-height:1.3}
+  .comm-head-card .ps{font-size:.75rem}
   .comm-head-card,.request-strip,.comm-roster{order:0}
 }
 .comm-blurb{color:var(--ink-soft);margin-top:.75rem;max-width:var(--measure)}
@@ -260,8 +267,21 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @media(min-width:640px){.request-strip{flex-direction:row;align-items:center;justify-content:space-between}}
 .request-strip h4{font-size:.98rem;font-weight:600;overflow-wrap:anywhere}
 .request-strip p{font-size:.85rem;color:var(--ink-soft);margin-top:.2rem}
-.request-strip .btn{white-space:nowrap;justify-content:center}
-@media(max-width:639px){.request-strip .btn{width:100%}}
+.request-strip>div:first-child{min-width:0}
+.request-strip>div:last-child{flex:none}
+.request-strip .btn{white-space:normal;justify-content:center}
+@media(max-width:639px){.request-strip .btn{width:auto}}
+@media(min-width:640px) and (max-width:799px){.request-strip{flex-direction:column;align-items:flex-start}.request-strip>div:last-child{width:auto}.request-strip .btn{width:auto}}
+@container comm-side (max-width:24rem){
+  .request-strip{flex-direction:column;align-items:flex-start;gap:.6rem;padding:.9rem 1rem}
+  .request-strip>div:last-child{width:auto}
+  .request-strip .btn{width:auto;align-self:flex-start;padding:.6rem .8rem;font-size:.8rem}
+  .comm-head-card{grid-template-columns:3.25rem minmax(0,1fr);gap:.6rem;padding:.65rem}
+  .comm-head-card .comm-head-photo{width:3.25rem}
+  .comm-head-card .nm{font-size:.85rem}
+  .comm-head-card .ps{font-size:.72rem}
+  .comm-head-card .btn{margin-top:.4rem;padding:.45rem .65rem;font-size:.75rem}
+}
 /* Leadership: the one meaningful dark section */
 .dark{background:var(--pine-deep);color:var(--paper-on-dark)}
 .dark .section-head .standfirst,.dark .leader-role,.dark .leader-note{color:var(--muted-on-dark)}
@@ -331,6 +351,7 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 .panel{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;max-width:32rem;width:100%;padding:1.75rem;max-height:90svh;overflow:auto}
 @media(min-width:640px){.panel{padding:2.25rem}}
 .panel h3{font-family:var(--font-display);font-size:1.45rem;font-weight:500;margin:.6rem 0 1.1rem;line-height:1.2}
+.panel .btn{max-width:100%}
 .field{display:grid;gap:.35rem;margin-bottom:1rem}
 .field label{font-size:.82rem;font-weight:600}
 .field input,.field select,.field textarea{background:#FFFDF7;border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%}
@@ -436,7 +457,6 @@ address a{overflow-wrap:anywhere;word-break:break-word}
         <x-ui.img id="heroImg" src="/assets/hero/hero-council.webp" alt="CHS Student Council gathering" :priority="true" :width="800" :height="1000">
           <x-slot:fallback>
             <div class="hero-fallback hero-brand" id="heroFallback">
-              <x-brand-logo size="xl" />
               <p class="hero-motto" id="heroFallbackMotto">UIM</p>
             </div>
           </x-slot:fallback>
@@ -812,7 +832,7 @@ function renderDetails(){
       const contact = (SHOW_MEMBER_EMAILS && m.email)
         ? '<a class="btn btn-secondary" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
         : '<button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
-      return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div>'+contact+'</div>';
+      return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="member-info"><div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div></div>'+contact+'</div>';
     }).join("");
     const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])

@@ -163,16 +163,6 @@
   ])
 @endforeach
 
-@foreach($requests as $req)
-  @include('requests._detail-modal', [
-    'req' => $req,
-    'prefix' => 'member',
-    'canDecide' => auth()->user()->can('decide', $req),
-    'approveDocs' => $ownDocs,
-    'committeeAbbr' => $committeeAbbr,
-  ])
-@endforeach
-
 <x-modal id="newRequestModal" title="New request" wide="true">
   <p class="muted" style="margin-bottom:1rem">Ask another committee for document access. They choose what to share, if anything.</p>
   <form method="POST" action="{{ route('member.requests.store') }}"
