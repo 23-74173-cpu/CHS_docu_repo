@@ -13,7 +13,7 @@
   <a class="auth-back" href="/">← Back to site</a>
   <div class="auth-page">
   <div class="auth-card">
-    <a class="auth-brand-link" href="/" aria-label="Back to the public site"><span class="auth-brand"><x-ui.logo :size="40" :priority="true" /> CHS SC · UIM</span></a>
+    <a class="auth-brand-link" href="/" aria-label="Back to the public site"><span class="auth-brand"><x-brand-logo size="md" :priority="true" /> CHS SC · UIM</span></a>
     <h1>{{ $portalHeading }}</h1>
     @if($errors->any())
       @if(str_contains($errors->first('email') ?? '', 'another device'))

@@ -19,7 +19,7 @@
 --}}
 <div class="layout">
   <aside class="sidebar" id="appSidebar" aria-label="{{ $navLabel }}">
-    <div class="brand"><x-ui.logo :size="32" /><span class="brand-full">{{ $brand }}</span></div>
+    <div class="brand"><x-brand-logo size="sm" /><span class="brand-full">{{ $brand }}</span></div>
     <nav class="side-links" aria-label="{{ $navLabel }} sections">
       @foreach($sections ?: [['label' => null, 'items' => $links]] as $section)
         @if(!empty($section['label']))

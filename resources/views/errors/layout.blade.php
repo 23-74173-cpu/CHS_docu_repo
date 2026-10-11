@@ -47,7 +47,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
 </head>
 <body>
 <main class="err-wrap">
-  <x-ui.logo :size="48" />
+  <x-brand-logo size="lg" />
   <p class="err-code">Error {{ $code }}</p>
   <h1>{{ $title }}</h1>
   <p class="err-explain">{{ $explanation }}</p>
