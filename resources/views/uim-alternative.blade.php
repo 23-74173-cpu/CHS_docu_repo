@@ -198,11 +198,11 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .directory-count{font-size:.85rem;color:var(--ink-soft)}
 .committee-index{list-style:none;border-top:1px solid var(--ink);margin-top:1rem}
 .committee-index li{border-bottom:1px solid var(--line)}
-.dir-row{display:grid;grid-template-columns:2.5rem 1fr auto;gap:.75rem 1rem;align-items:baseline;padding:1.05rem .25rem;width:100%;text-align:left}
-@media(min-width:640px){.dir-row{grid-template-columns:3rem 7rem 1fr auto 2rem}}
+.dir-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:.5rem .75rem;align-items:center;padding:1.05rem .25rem;width:100%;text-align:left}
+@media(min-width:640px){.dir-row{grid-template-columns:3rem 7rem minmax(0,1fr) auto 2rem}}
 .dir-num{font-size:.85rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.dir-abbr{font-size:.8rem;font-weight:600;letter-spacing:.06em;color:var(--pine)}
-.dir-name{font-weight:500;line-height:1.45}
+.dir-abbr{white-space:nowrap;flex:none;border:1px solid var(--line);border-radius:3px;padding:.15rem .5rem;font-size:.75rem;font-weight:600;letter-spacing:.06em;color:var(--pine);background:#FFFDF7}
+.dir-name{font-weight:500;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .dir-name small{display:block;font-weight:400;font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
 .dir-meta{font-size:.8rem;color:var(--ink-soft);display:none}
 @media(min-width:640px){.dir-meta{display:block;text-align:right}}
@@ -212,22 +212,38 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .dir-row:hover .dir-name{text-decoration:underline;text-decoration-color:var(--lime-deep);text-underline-offset:4px}
 .no-results{display:none;padding:1.5rem .25rem;color:var(--ink-soft)}
 .no-results.show{display:block}
-/* Committee detail: compact editorial, one hairline container each */
+/* Committee detail: header, roster card grid, side column (head + request).
+   Mobile order is head, request, roster; desktop keeps head + request in a
+   right rail (the roster is small — max 6 cards — so the rail always fits). */
 .committee-detail{border-top:2px solid var(--ink);padding-block:2.5rem;margin-top:2.5rem}
 .committee-detail:first-of-type{margin-top:3rem}
-.comm-top{display:grid;gap:1.5rem}
-@media(min-width:900px){.comm-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:3rem}}
-.comm-top h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);line-height:1.15;margin-top:.7rem;max-width:24ch}
+.comm-head-block h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);line-height:1.15;margin-top:.7rem;max-width:24ch}
+.comm-grid{display:grid;gap:1.5rem;margin-top:1.5rem}
+.comm-roster{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));align-content:start}
+.member-card{background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:.75rem;display:flex;flex-direction:column;min-width:0}
+.member-card .member-photo{width:100%;font-size:1.4rem}
+.member-card .mn{font-weight:600;font-size:.92rem;line-height:1.4;overflow-wrap:anywhere;margin-top:.6rem}
+.member-card .mp{font-size:.8rem;color:var(--ink-soft);margin-top:.1rem}
+.member-card .btn{margin-top:.6rem;align-self:flex-start}
+.member-card a.btn[href^="mailto:"]{align-self:stretch;overflow-wrap:anywhere;font-size:.75rem}
+.comm-side{display:contents}
+.comm-head-card{order:1;background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:1rem;display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:1rem;align-items:start}
+.comm-head-card .comm-head-photo{width:100%;font-size:1.6rem}
+.comm-head-card .nm{font-weight:600;overflow-wrap:anywhere}
+.comm-head-card .ps{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
+.comm-head-card .btn{margin-top:.7rem}
+.request-strip{order:2}
+.comm-roster{order:3}
+@media(min-width:900px){
+  .comm-grid{grid-template-columns:minmax(0,1fr) 20rem;gap:2.5rem;align-items:start}
+  .comm-side{display:grid;gap:1.5rem;align-content:start}
+  .comm-head-card{grid-template-columns:10rem minmax(0,1fr)}
+  .comm-head-card,.request-strip,.comm-roster{order:0}
+}
 .comm-blurb{color:var(--ink-soft);margin-top:.75rem;max-width:var(--measure)}
 .comm-facts{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin-top:1rem;font-size:.83rem;color:var(--ink-soft)}
 .comm-facts strong{color:var(--ink);font-weight:600}
-.roster{border-top:1px solid var(--line);margin-top:1.5rem}
-.roster-row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--line-soft)}
-.roster-row .who strong{display:block;font-weight:500;font-size:.95rem}
-.roster-row .who span{font-size:.82rem;color:var(--ink-soft)}
-.roster-contact{flex:none;font-size:.85rem;color:var(--pine);text-decoration:underline;text-underline-offset:3px}
-.roster-contact:hover{color:var(--pine-hover)}
-.eo-block{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;align-items:start;background:#FFFDF7;border:1px solid var(--line);border-radius:var(--radius);padding:1rem}
+.comm-blurb{color:var(--ink-soft);margin-top:.75rem;max-width:var(--measure)}
 /* Portraits: the FRAME owns the fixed 3:4 ratio — never the <img> — so no
    source can stretch. Photos cover the frame with faces kept (center 20%).
    width/height attributes (600x800) match the ratio: no layout shift. */
@@ -236,14 +252,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .portrait-fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--font-display);color:var(--pine)}
 .portrait-frame.portrait-dark{background:#1B2F27;border-color:var(--hairline-dark);color:var(--paper-on-dark)}
 .portrait-frame.portrait-dark .portrait-fallback{color:var(--paper-on-dark)}
-.eo-photo{width:5.5rem;font-size:1.8rem}
-.eo-block .nm{font-weight:600}
-.eo-block .ps{font-size:.83rem;color:var(--ink-soft)}
-.eo-block .btn{margin-top:.7rem}
-.request-strip{margin-top:1.5rem;padding:1.1rem 1.25rem;background:var(--paper-2);border-left:4px solid var(--pine);display:flex;flex-direction:column;gap:.8rem}
+.request-strip{margin-top:0;padding:1.1rem 1.25rem;background:var(--paper-2);border-left:4px solid var(--pine);display:flex;flex-direction:column;gap:.8rem}
 @media(min-width:640px){.request-strip{flex-direction:row;align-items:center;justify-content:space-between}}
-.request-strip h4{font-size:.98rem;font-weight:600}
+.request-strip h4{font-size:.98rem;font-weight:600;overflow-wrap:anywhere}
 .request-strip p{font-size:.85rem;color:var(--ink-soft);margin-top:.2rem}
+.request-strip .btn{white-space:nowrap;justify-content:center}
+@media(max-width:639px){.request-strip .btn{width:100%}}
 /* Leadership: the one meaningful dark section */
 .dark{background:var(--pine-deep);color:var(--paper-on-dark)}
 .dark .section-head .standfirst,.dark .leader-role,.dark .leader-note{color:var(--muted-on-dark)}
@@ -783,23 +797,23 @@ function renderDetails(){
     sec.setAttribute("aria-label", c.name);
     const num = String(i+1).padStart(2,"0");
     const sorted = (c.members||[]).slice().sort(function(a,b){ return a.rank-b.rank; });
-    let rows = sorted.map(function(m){
+    let cards = sorted.map(function(m){
       const contact = (SHOW_MEMBER_EMAILS && m.email)
-        ? '<a class="roster-contact" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
-        : '<button class="roster-contact" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
-      return '<div class="roster-row"><div class="who"><strong>'+esc(m.name)+'</strong><span>'+esc(m.position)+'</span></div>'+contact+'</div>';
+        ? '<a class="btn btn-secondary btn-small" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
+        : '<button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
+      return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div>'+contact+'</div>';
     }).join("");
+    const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary btn-small" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Start request →</button></div></div>'
       : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
     sec.innerHTML =
       '<p class="kicker">'+esc(c.abbr)+' · '+num+' / '+String(DATA.committees.length).padStart(2,"0")+'</p>'+
-      '<div class="comm-top"><div><h3>'+esc(c.name)+'</h3>'+
+      '<div class="comm-head-block"><h3>'+esc(c.name)+'</h3>'+
       (c.blurb ? '<p class="comm-blurb">'+esc(c.blurb)+'</p>' : "")+
-      '<div class="comm-facts"><span><strong>'+(sorted.length+1)+'</strong> members</span><span>'+esc(formLabel(c.form))+'</span></div>'+
-      '<div class="roster" aria-label="Roster for '+esc(c.name)+'">'+rows+'</div></div>'+
-      '<div><div class="eo-block"><div>'+photoOrInitial(c.head, "eo-photo")+'</div><div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>'+
-      formBlock+'</div></div>';
+      '<div class="comm-facts"><span><strong>'+(sorted.length+1)+'</strong> members</span><span>'+esc(formLabel(c.form))+'</span></div></div>'+
+      '<div class="comm-grid"><div class="comm-roster" aria-label="Roster for '+esc(c.name)+'">'+cards+'</div>'+
+      '<div class="comm-side">'+headCard+formBlock+'</div></div>';
     detailsEl.appendChild(sec);
   });
 }
