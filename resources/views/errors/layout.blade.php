@@ -33,11 +33,11 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased}
 :focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
 .err-wrap{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem;gap:0}
 .err-code{margin-top:1.25rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
-.err-wrap h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.01em;margin-top:.5rem;max-width:20ch;text-wrap:balance}
+.err-wrap h1{font-family:var(--font-display);font-weight:500;font-size:clamp(1.75rem,1rem + 4.4vw,3rem);line-height:1.1;letter-spacing:-.01em;margin-top:.5rem;max-width:20ch;text-wrap:balance}
 .err-explain{margin-top:.9rem;color:var(--ink-soft);max-width:52ch}
 .err-ref{margin-top:1rem;font-size:.82rem;color:var(--ink-soft)}
 .err-ref code{font-family:ui-monospace,monospace;background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:.1rem .45rem}
