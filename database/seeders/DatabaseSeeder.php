@@ -23,5 +23,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(SiteContentSeeder::class);
+        $this->call(CouncilContactSeeder::class);
     }
 }

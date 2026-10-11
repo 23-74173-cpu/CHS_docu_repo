@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PublishController;
 use App\Http\Controllers\Admin\RequestController as AdminRequestController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
 
 // Single sign-in: members and administrators use one page and are routed
 // by account role. The retired portal login URLs below redirect here so old
@@ -105,6 +107,6 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
 // unconditionally, carries no data.
 if (app()->environment('testing')) {
     Route::get('/_test/boom', function () {
-        throw new \RuntimeException('browser-check-boom');
+        throw new RuntimeException('browser-check-boom');
     });
 }

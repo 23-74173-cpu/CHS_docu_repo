@@ -74,6 +74,7 @@ try {
       const firstMember = document.querySelector('.member-card');
       const portrait = firstMember?.querySelector('.portrait-frame');
       const portraitRatio = portrait ? portrait.getBoundingClientRect().width / portrait.getBoundingClientRect().height : 0;
+      const memberPortraitWidth = portrait?.getBoundingClientRect().width || 0;
       const panelGeometry = [...document.querySelectorAll('.request-strip')].map((panel) => {
         const title = panel.querySelector('h4')?.getBoundingClientRect();
         const button = panel.querySelector('.btn')?.getBoundingClientRect();
@@ -87,9 +88,17 @@ try {
         };
       });
       const headGeometry = [...document.querySelectorAll('.comm-head-card')].map((card) => {
+        const portrait = card.querySelector('.comm-head-photo');
         const button = card.querySelector('.btn')?.getBoundingClientRect();
         const rect = card.getBoundingClientRect();
-        return { height: rect.height, buttonRight: button?.right || 0, cardRight: rect.right };
+        const portraitRect = portrait?.getBoundingClientRect();
+        return {
+          height: rect.height,
+          buttonRight: button?.right || 0,
+          cardRight: rect.right,
+          portraitWidth: portraitRect?.width || 0,
+          portraitRatio: portraitRect ? portraitRect.width / portraitRect.height : 0,
+        };
       });
       return {
         scrollWidth: document.documentElement.scrollWidth,
@@ -98,6 +107,8 @@ try {
         memberCards: document.querySelectorAll('.member-card').length,
         lazyPending: document.querySelectorAll('[data-lazy-section][aria-busy="true"]').length,
         portraitRatio,
+        portraitWidth: portrait?.getBoundingClientRect().width || 0,
+        memberPortraitWidth,
         panelGeometry,
         headGeometry,
         leaders: document.querySelectorAll('#adviserBlock .leader-card, #execList .leader-card').length,
@@ -111,12 +122,15 @@ try {
     check(geometry.leaders === 4, `[${label}] adviser and executive profiles render consistently`);
     check(geometry.lazyPending === 0, `[${label}] lazy sections finish hydration (${geometry.lazyPending} pending)`);
     if (geometry.memberCards > 0) check(Math.abs(geometry.portraitRatio - 0.75) < 0.03, `[${label}] portrait ratio remains 3:4 (${geometry.portraitRatio.toFixed(3)})`);
+    if (geometry.memberCards > 0) check(geometry.portraitWidth >= (width < 480 ? 79 : 87), `[${label}] member portraits match the leadership visual weight (${geometry.portraitWidth.toFixed(1)}px)`);
     geometry.panelGeometry.forEach((panel, index) => {
       check(panel.buttonRight <= panel.panelRight + 1, `[${label}] request panel ${index + 1} button stays inside its container`);
       if (panel.width < 384) check(panel.buttonTop >= panel.titleBottom - 1, `[${label}] request panel ${index + 1} stacks its action below its title`);
     });
     geometry.headGeometry.forEach((head, index) => {
       check(head.buttonRight <= head.cardRight + 1, `[${label}] committee head ${index + 1} action stays inside its card`);
+      check(Math.abs(head.portraitRatio - 0.75) < 0.03, `[${label}] committee head ${index + 1} portrait remains 3:4 (${head.portraitRatio.toFixed(3)})`);
+      check(Math.abs(head.portraitWidth - geometry.memberPortraitWidth) <= 1, `[${label}] committee head ${index + 1} portrait matches member width (${head.portraitWidth.toFixed(1)}/${geometry.memberPortraitWidth.toFixed(1)}px)`);
     });
     const expectedMissingAssets = failedResources.filter((url) => !/\/assets\/(hero\/hero-council|fonts\/)|\/images\/chs-sc-logo-128\.png/.test(url));
     check(runtimeErrors.length === 0, `[${label}] runtime errors: ${runtimeErrors.join(' | ')}`);

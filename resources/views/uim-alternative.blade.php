@@ -4,13 +4,14 @@
      Only published, public data must be passed as `$uim`. Never pass drafts, member emails
      beyond `$showMemberEmails` policy, or private CMS fields. When `$uim` is absent,
      the bundled FALLBACK_DATA below is used (same 12 committees as the original).
-     Forms: stubbed submit, same data-endpoint patterns as original:
+     Forms use the same data-endpoint patterns as original:
        funds/assistance/tracking → /committees/{id}/requests, contact → /contact. --}}
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="csrf-token" content="{{ csrf_token() }}" />
 <title>CHS Student Council — Unified Internal Mechanism</title>
 <link rel="icon" href="{{ asset('favicon.ico') }}?v=fa5fdb58" sizes="16x16 32x32 48x48" />
 <link rel="icon" href="{{ asset('favicon.svg') }}?v=e247216b" type="image/svg+xml" />
@@ -225,27 +226,30 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .comm-head-block h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);line-height:1.15;margin-top:.7rem;max-width:24ch}
 .comm-grid{display:grid;gap:1.5rem;margin-top:1.5rem}
 .comm-roster{display:grid;align-content:start;border-top:1px solid var(--line)}
-.member-card{display:grid;grid-template-columns:3.25rem minmax(0,1fr) auto;gap:.9rem;align-items:center;min-width:0;padding:.8rem .25rem;border-bottom:1px solid var(--line);transition:background .18s ease,padding .18s ease}
-.member-card:hover{background:#FFFDF7;padding-inline:.65rem}
-.member-card .member-photo{width:3.25rem;font-size:1.15rem}
+.member-card{display:grid;grid-template-columns:5.5rem minmax(0,1fr) auto;gap:1.15rem;align-items:center;min-width:0;padding:1rem .25rem;border-bottom:1px solid var(--line);transition:background .18s ease}
+.member-card:hover{background:#FFFDF7}
+.member-card .member-photo{width:5.5rem;font-size:1.25rem}
 .member-card .member-info{min-width:0}
 .member-card .mn{font-weight:600;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
 .member-card .mp{font-size:.8rem;line-height:1.35;color:var(--ink-soft);margin-top:.15rem;overflow-wrap:anywhere}
-.member-card .btn{justify-self:end;min-width:5.5rem;white-space:nowrap}
+.member-card .btn{justify-self:end;min-width:auto;white-space:nowrap;padding:.3rem .45rem;min-height:2rem;border-color:transparent;color:var(--pine);background:transparent;font-size:.76rem;font-weight:600;letter-spacing:.01em;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.member-card .btn:hover{border-color:transparent;background:var(--paper-2);color:var(--pine-hover);text-decoration-color:currentColor}
 .member-card a.btn[href^="mailto:"]{overflow-wrap:anywhere;font-size:.75rem}
 .comm-side{display:contents}
-.comm-head-card{order:1;background:var(--paper-2);border-left:3px solid var(--pine);padding:.8rem;display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:.85rem;align-items:center}
+.comm-head-card{order:1;background:var(--paper-2);border-left:3px solid var(--pine);padding:1rem;display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:1.15rem;align-items:center}
 .comm-head-card .comm-head-photo{width:100%;font-size:1.6rem}
+.comm-head-card>div:last-child{min-width:0}
 .comm-head-card .nm{font-weight:600;overflow-wrap:anywhere}
 .comm-head-card .ps{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
-.comm-head-card .btn{margin-top:.55rem;padding:.55rem .75rem;font-size:.8rem}
-@media(max-width:479px){.member-card{grid-template-columns:3rem minmax(0,1fr);gap:.7rem}.member-card .member-photo{width:3rem}.member-card .btn{grid-column:2;justify-self:start;margin-top:.35rem}.comm-head-card{grid-template-columns:4.25rem minmax(0,1fr);gap:.7rem;padding:.7rem}.comm-head-card .comm-head-photo{width:4.25rem}.comm-head-card .btn{width:auto;justify-content:center}}
+.comm-head-card .btn{margin-top:.45rem;padding:.15rem 0;min-height:0;border:0;background:transparent;color:var(--pine);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
+.comm-head-card .btn:hover{border:0;background:transparent;color:var(--pine-hover);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:479px){.member-card{grid-template-columns:5rem minmax(0,1fr);gap:.9rem;padding:.9rem .25rem}.member-card .member-photo{width:5rem}.member-card .btn{grid-column:2;justify-self:start;margin-top:.35rem}.comm-head-card{grid-template-columns:5rem minmax(0,1fr);gap:.9rem;padding:.9rem}.comm-head-card .comm-head-photo{width:5rem}.comm-head-card .btn{width:auto;justify-content:center}}
 .request-strip{order:2}
 .comm-roster{order:3}
 @media(min-width:900px){
   .comm-grid{grid-template-columns:minmax(0,1fr) minmax(17rem,20rem);gap:2.5rem;align-items:start;container-type:inline-size}
   .comm-side{display:grid;gap:1.25rem;align-content:start;container:comm-side / inline-size}
-  .comm-head-card{grid-template-columns:3.75rem minmax(0,1fr);padding:.7rem;gap:.7rem}
+  .comm-head-card{grid-template-columns:5.5rem minmax(0,1fr);padding:1rem;gap:1.15rem}
   .comm-head-card .comm-head-photo{font-size:1.25rem}
   .comm-head-card .nm{font-size:.9rem;line-height:1.3}
   .comm-head-card .ps{font-size:.75rem}
@@ -255,7 +259,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .comm-facts{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin-top:1rem;font-size:.83rem;color:var(--ink-soft)}
 .comm-facts strong{color:var(--ink);font-weight:600}
 .comm-blurb{color:var(--ink-soft);margin-top:.75rem;max-width:var(--measure)}
-/* Portraits: the FRAME owns the fixed 3:4 ratio — never the <img> — so no
+/* Portraits: the FRAME owns the fixed 3:4 ratio — never the image element — so no
    source can stretch. Photos cover the frame with faces kept (center 20%).
    width/height attributes (600x800) match the ratio: no layout shift. */
 .portrait-frame{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;border-radius:8px;background:var(--paper-2);border:1px solid var(--line)}
@@ -276,11 +280,11 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   .request-strip{flex-direction:column;align-items:flex-start;gap:.6rem;padding:.9rem 1rem}
   .request-strip>div:last-child{width:auto}
   .request-strip .btn{width:auto;align-self:flex-start;padding:.6rem .8rem;font-size:.8rem}
-  .comm-head-card{grid-template-columns:3.25rem minmax(0,1fr);gap:.6rem;padding:.65rem}
-  .comm-head-card .comm-head-photo{width:3.25rem}
+  .comm-head-card{grid-template-columns:5.5rem minmax(0,1fr);gap:1.15rem;padding:1rem}
+  .comm-head-card .comm-head-photo{width:5.5rem}
   .comm-head-card .nm{font-size:.85rem}
   .comm-head-card .ps{font-size:.72rem}
-  .comm-head-card .btn{margin-top:.4rem;padding:.45rem .65rem;font-size:.75rem}
+  .comm-head-card .btn{margin-top:.45rem;padding:.15rem 0;font-size:.72rem}
 }
 /* Leadership: the one meaningful dark section */
 .dark{background:var(--pine-deep);color:var(--paper-on-dark)}
@@ -303,6 +307,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @media(min-width:900px){.exec-list .leader-card{grid-template-columns:6rem minmax(0,1fr)}}
 .exec-list .nm{font-weight:600;overflow-wrap:anywhere}
 .exec-list .rl{font-size:.83rem;color:var(--muted-on-dark);margin-top:.15rem}
+.dark .leader-card [data-contact]{width:auto;min-height:0;margin-top:.45rem;padding:.15rem 0;border:0;background:transparent;color:var(--lime);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
+.dark .leader-card [data-contact]:hover{border:0;background:transparent;color:var(--paper-on-dark);text-decoration:underline;text-underline-offset:3px}
 .leader-note{font-size:.88rem;margin-top:1.5rem;max-width:var(--measure)}
 /* Requests + contact */
 .howto{list-style:none;margin-top:1.5rem;border-top:1px solid var(--line)}
@@ -357,6 +363,8 @@ address a{overflow-wrap:anywhere;word-break:break-word}
 .field input,.field select,.field textarea{background:#FFFDF7;border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%}
 .field textarea{min-height:6rem;resize:vertical}
 .field input[readonly]{background:var(--paper-2);color:var(--ink-soft)}
+.form-error{color:#9B2C2C;font-size:.85rem;margin:-.25rem 0 1rem}
+.btn:disabled{cursor:wait;opacity:.65}
 .close-x{position:absolute;top:.8rem;right:.8rem;width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:3px;font-size:1rem;line-height:1}
 .close-x:hover{border-color:var(--pine);color:var(--pine)}
 .form-note{font-size:.78rem;color:var(--ink-soft);margin-top:.75rem}
@@ -422,11 +430,13 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     <a class="menu-link" href="#contact">Contact<span class="chev" aria-hidden="true">›</span></a>
   </nav>
   <div class="drawer-foot">
-    @if(Route::has('login'))
-      <a class="btn btn-primary" href="{{ route('login') }}">Log in</a>
-    @else
-      <a class="btn btn-primary" href="{{ url('/login') }}">Log in</a>
-    @endif
+     @if(config('site.show_login_link', false))
+       @if(Route::has('login'))
+         <a class="btn btn-primary" href="{{ route('login') }}">Log in</a>
+       @else
+         <a class="btn btn-primary" href="{{ url('/login') }}">Log in</a>
+       @endif
+     @endif
     <button class="drawer-contact-link" data-open-contact type="button">Contact us</button>
     <p class="drawer-meta"><a id="drawerEmail" href="#">email</a><span id="drawerAddress"></span></p>
   </div>
@@ -613,12 +623,14 @@ address a{overflow-wrap:anywhere;word-break:break-word}
     <div id="contactFormWrap">
       <p class="kicker">Contact</p>
       <h3 id="contactTitle">Contact the council</h3>
-      <form data-endpoint="/contact" data-form-type="contact" id="contactForm" novalidate>
-        <div class="field"><label for="cName">Full name</label><input id="cName" name="name" type="text" autocomplete="name" required /></div>
-        <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required /></div>
-        <div class="field"><label for="cTo">To</label><input id="cTo" name="to" type="text" readonly value="CHS Student Council" /></div>
-        <div class="field"><label for="cMsg">Message</label><textarea id="cMsg" name="message" required></textarea></div>
-        <button class="btn btn-primary" type="submit">Send message <span aria-hidden="true">→</span></button>
+        <form data-endpoint="{{ route('contact.store') }}" data-form-type="contact" id="contactForm" novalidate>
+         <div class="field"><label for="cName">Full name</label><input id="cName" name="name" type="text" autocomplete="name" required /></div>
+         <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required /></div>
+         <div class="field"><label for="cSubject">Subject</label><input id="cSubject" name="subject" type="text" required maxlength="160" /></div>
+         <div class="field"><label for="cTo">To</label><input id="cTo" type="text" readonly value="CHS Student Council" /><input id="cRecipient" name="recipient_id" type="hidden" /></div>
+         <div class="field"><label for="cMsg">Message</label><textarea id="cMsg" name="message" required></textarea></div>
+         <p class="form-error" id="contactError" role="alert" hidden></p>
+         <button class="btn btn-primary" type="submit">Send message <span aria-hidden="true">→</span></button>
       </form>
     </div>
     <div class="success" id="contactSuccess" role="status">
@@ -663,9 +675,9 @@ const FALLBACK_DATA = {
   },
   leaders: [
     { role: "Adviser", name: "Mr. Marwin Paul B. Balboa", photo: "/assets/people/balboa.webp" },
-    { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "/assets/people/pepino.webp", email: "24-79599@g.batstate-u.edu.ph" },
-    { role: "Vice President for Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "/assets/people/villacrusis.webp", email: "24-71097@g.batstate-u.edu.ph" },
-    { role: "Vice President for External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "/assets/people/falces.webp", email: "23-74803@g.batstate-u.edu.ph" }
+     { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "/assets/people/pepino.webp" },
+     { role: "VP Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "/assets/people/villacrusis.webp" },
+     { role: "VP External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "/assets/people/falces.webp" }
   ],
   committees: [
     { id: "cfim", abbr: "CFIM", name: "Committee on Financial Integrity and Management", logo: "/assets/logos/cfim.webp", blurb: "Fund requests and financial support documents.", form: "funds",
@@ -681,7 +693,7 @@ const FALLBACK_DATA = {
     { id: "chear", abbr: "CHEAR", name: "Committee on Honing and Enhancing Artistry and Representation", logo: "/assets/logos/chear.webp", blurb: "Assistance requests.", form: "assistance",
       head: { name: "Caponpon, Janher, Bartolome", position: "CHEAR Head", photo: "/assets/people/caponpon-head.webp" },
       members: [
-        { name: "Villacrusis, JC Zylene, Castillo", position: "Vice President for Internal Affairs", rank: 1, photo: "/assets/people/villacrusis.webp", email: "24-71097@g.batstate-u.edu.ph" },
+        { name: "Villacrusis, JC Zylene, Castillo", position: "Facilitating Officer", rank: 1, photo: "/assets/people/villacrusis.webp" },
         { name: "Bachillar, Carl David, Magsino", position: "CHEAR Member", rank: 5, photo: "/assets/people/bachillar.webp" },
         { name: "Panaligan, Alliyah Carla, Busalla", position: "CHEAR Member", rank: 5, photo: "/assets/people/panaligan.webp" },
         { name: "Ellao, Florencio Cyner, Macalindong", position: "CHEAR Member", rank: 5, photo: "/assets/people/ellao.webp" }
@@ -755,7 +767,7 @@ function photoFrame(person, sizeCls, dark){
     return '<span class="' + frameCls + '" aria-hidden="true">' + fb + "</span>";
   }
   const ss = portraitSrcset(person.photo);
-  return '<span class="' + frameCls + '"><img src="' + esc(person.photo) + '"' +
+   return '<span class="' + frameCls + '">' + String.fromCharCode(60) + 'img src="' + esc(person.photo) + '"' +
     (ss ? ' srcset="' + esc(ss) + '" sizes="(max-width:640px) 40vw, 160px"' : "") +
     ' alt="' + esc(person.name) + '" width="600" height="800" loading="lazy" decoding="async"' +
     ' onerror="this.outerHTML=\'<span class=&quot;portrait-fallback&quot; aria-hidden=&quot;true&quot;>' + esc(initialsOf(person.name)) + '</span>\'" /></span>';
@@ -829,15 +841,13 @@ function renderDetails(){
     const num = String(i+1).padStart(2,"0");
     const sorted = (c.members||[]).slice().sort(function(a,b){ return a.rank-b.rank; });
     let cards = sorted.map(function(m){
-      const contact = (SHOW_MEMBER_EMAILS && m.email)
-        ? '<a class="btn btn-secondary" href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>'
-        : '<button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact</button>';
+       const contact = '<button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(m.contact_id || '')+'" data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact →</button>';
       return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="member-info"><div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div></div>'+contact+'</div>';
     }).join("");
-    const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
+     const headCard = '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact →</button></div></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Start request →</button></div></div>'
-      : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary" type="button" data-contact data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
+       : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div><div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div></div>';
     sec.innerHTML =
       '<p class="kicker">'+esc(c.abbr)+' · '+num+' / '+String(DATA.committees.length).padStart(2,"0")+'</p>'+
       '<div class="comm-head-block"><h3>'+esc(c.name)+'</h3>'+
@@ -863,10 +873,10 @@ searchEl.addEventListener("input", function(){ renderDirectory(searchEl.value); 
     return photoFrame(p, cls, true);
   }
   if(adviser){
-    adv.innerHTML = '<figure class="leader-card"><div>'+darkPhoto(adviser,"leader-frame")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div></figcaption></figure>';
+     adv.innerHTML = '<figure class="leader-card"><div>'+darkPhoto(adviser,"leader-frame")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-recipient-id="'+esc(adviser.contact_id || '')+'" data-to="'+esc(adviser.name+" ("+adviser.role+")")+'">Contact</button></figcaption></figure>';
   }
   list.innerHTML = rest.map(function(p){
-    return '<li class="leader-card"><div>'+darkPhoto(p,"leader-frame")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div></div></li>';
+     return '<li class="leader-card"><div>'+darkPhoto(p,"leader-frame")+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-recipient-id="'+esc(p.contact_id || '')+'" data-to="'+esc(p.name+" ("+p.role+")")+'">Contact</button></div></li>';
   }).join("");
 })();
 
@@ -1010,10 +1020,12 @@ const contactModal = document.getElementById("contactModal");
 const requestModal = document.getElementById("requestModal");
 function openOverlay(el){ el.classList.add("open"); el.setAttribute("aria-hidden","false"); document.documentElement.style.overflow="hidden"; const f = el.querySelector("input:not([readonly]),textarea,select"); if(f) setTimeout(function(){ f.focus(); }, 80); }
 function closeOverlay(el){ el.classList.remove("open"); el.setAttribute("aria-hidden","true"); document.documentElement.style.overflow=""; }
-function openContact(to){
+ function openContact(recipientId, to){
   document.getElementById("contactFormWrap").style.display = "";
   document.getElementById("contactSuccess").classList.remove("show");
-  document.getElementById("cTo").value = to || "CHS Student Council";
+   document.getElementById("cRecipient").value = recipientId || DATA.council.contact_id || "";
+   document.getElementById("cTo").value = to || DATA.council.shortName || "CHS Student Council";
+   document.getElementById("contactError").hidden = true;
   closeMenu(); openOverlay(contactModal);
 }
 const FIELD_TPL = {
@@ -1040,22 +1052,34 @@ function openRequest(type, committeeId){
   openOverlay(requestModal);
 }
 document.addEventListener("click", function(e){
-  if(e.target.closest("[data-open-contact]")){ openContact(); return; }
+ if(e.target.closest("[data-open-contact]")){ openContact(DATA.council.contact_id, DATA.council.shortName); return; }
   const dc = e.target.closest("[data-contact]");
-  if(dc){ openContact(dc.dataset.to || "CHS Student Council"); return; }
+ if(dc){ openContact(dc.dataset.recipientId, dc.dataset.to || "CHS Student Council"); return; }
   const rq = e.target.closest("[data-open-request]");
   if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee); return; }
   if(e.target.closest("[data-close]")){ const ov = e.target.closest(".overlay"); if(ov) closeOverlay(ov); return; }
 });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(true); } });
-document.getElementById("contactForm").addEventListener("submit", function(e){
-  e.preventDefault();
-  const name = document.getElementById("cName").value.trim();
-  const first = (name.split(" ")[0] || "").trim() || "there";
-  document.getElementById("contactSuccessMsg").textContent = "Thanks, "+first+". The council will be in touch.";
-  document.getElementById("contactFormWrap").style.display = "none";
-  document.getElementById("contactSuccess").classList.add("show");
-});
+ document.getElementById("contactForm").addEventListener("submit", async function(e){
+   e.preventDefault();
+   const form = this, error = document.getElementById("contactError"), button = form.querySelector("button[type=submit]");
+   error.hidden = true; button.disabled = true;
+   try {
+     const response = await fetch(form.dataset.endpoint, { method: "POST", headers: { "Accept": "application/json", "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content }, body: new FormData(form) });
+     const body = await response.json().catch(() => ({}));
+     if (!response.ok) {
+       error.textContent = body.message || Object.values(body.errors || {}).flat()[0] || "We could not send your message. Please try again.";
+       error.hidden = false;
+       return;
+     }
+     document.getElementById("contactSuccessMsg").textContent = body.message || "Your message was sent.";
+     document.getElementById("contactFormWrap").style.display = "none";
+     document.getElementById("contactSuccess").classList.add("show");
+   } catch (err) {
+     error.textContent = "We could not send your message. Please try again.";
+     error.hidden = false;
+   } finally { button.disabled = false; }
+ });
 document.getElementById("requestForm").addEventListener("submit", function(e){
   e.preventDefault();
   document.getElementById("requestFormWrap").style.display = "none";

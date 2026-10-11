@@ -447,9 +447,9 @@ const FALLBACK_DATA = {
   ],
   leaders: [
     { role: "Adviser", name: "Mr. Marwin Paul B. Balboa", photo: "/assets/people/balboa.webp" },
-    { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "/assets/people/pepino.webp", email: "24-79599@g.batstate-u.edu.ph" },
-    { role: "Vice President for Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "/assets/people/villacrusis.webp", email: "24-71097@g.batstate-u.edu.ph" },
-    { role: "Vice President for External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "/assets/people/falces.webp", email: "23-74803@g.batstate-u.edu.ph" }
+     { role: "President", name: "Pepino, Carl Steven, Tengco", photo: "/assets/people/pepino.webp" },
+     { role: "VP Internal Affairs", name: "Villacrusis, JC Zylene, Castillo", photo: "/assets/people/villacrusis.webp" },
+     { role: "VP External Affairs", name: "Falces, Robbie Andrei, Del Valle", photo: "/assets/people/falces.webp" }
   ],
   committees: [
     { id: "cfim", abbr: "CFIM", name: "Committee on Financial Integrity and Management", logo: "/assets/logos/cfim.webp", blurb: "Fund requests and financial support documents.", form: "funds",
@@ -465,7 +465,7 @@ const FALLBACK_DATA = {
     { id: "chear", abbr: "CHEAR", name: "Committee on Honing and Enhancing Artistry and Representation", logo: "/assets/logos/chear.webp", blurb: "Assistance requests.", form: "assistance",
       head: { name: "Caponpon, Janher, Bartolome", position: "CHEAR Head", photo: "/assets/people/caponpon-head.webp" },
       members: [
-        { name: "Villacrusis, JC Zylene, Castillo", position: "Vice President for Internal Affairs", rank: 1, photo: "/assets/people/villacrusis.webp", email: "24-71097@g.batstate-u.edu.ph" },
+         { name: "Villacrusis, JC Zylene, Castillo", position: "Facilitating Officer", rank: 1, photo: "/assets/people/villacrusis.webp" },
         { name: "Bachillar, Carl David, Magsino", position: "CHEAR Member", rank: 5, photo: "/assets/people/bachillar.webp" },
         { name: "Panaligan, Alliyah Carla, Busalla", position: "CHEAR Member", rank: 5, photo: "/assets/people/panaligan.webp" },
         { name: "Ellao, Florencio Cyner, Macalindong", position: "CHEAR Member", rank: 5, photo: "/assets/people/ellao.webp" }
@@ -473,7 +473,7 @@ const FALLBACK_DATA = {
     { id: "cads", abbr: "CADS", name: "Committee on Academic Documents and Support", logo: "/assets/logos/cads.webp", blurb: "Document tracking.", form: "tracking",
       head: { name: "Griño, Alliah Mie, Abiado", position: "CADS Head", photo: "/assets/people/grino-head.webp" },
       members: [
-        { name: "Balondo, Lance Josef, Carumba", position: "Secretary General", rank: 1, photo: "/assets/people/balondo.webp" },
+         { name: "Balondo, Lance Josef, Carumba", position: "Secretary General / Facilitating Officer", rank: 1, photo: "/assets/people/balondo.webp" },
         { name: "Emam, Rania, Maruhom", position: "Deputy Secretary", rank: 1, photo: "/assets/people/emam.webp" },
         { name: "Dabu, Latria-Nicole, Landicho", position: "CADS Member", rank: 5, photo: "/assets/people/dabu.webp" },
         { name: "Pantoja, Rhain Huone, Diaz", position: "CADS Member", rank: 5, photo: "/assets/people/pantoja.webp" },
