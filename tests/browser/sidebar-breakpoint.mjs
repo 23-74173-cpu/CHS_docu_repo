@@ -23,10 +23,10 @@
 //
 // Prerequisites: PHP 8.5 with pdo_sqlite, node 18+, and a resolvable
 // `playwright` package plus installed chromium browsers:
-//   npm i --no-save playwright && npx playwright install chromium
+//   npm install && npx playwright install chromium
 // Run: npm run test:browser  (or: node tests/browser/sidebar-breakpoint.mjs)
 
-import { bootApp, checkCollector, importPlaywright } from './lib/app-server.mjs';
+import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const WIDTHS = [1023, 1024, 1025];
 const REPEATS = 5;
@@ -56,7 +56,7 @@ const { base, stop } = await bootApp({
 // ----------------------------------------------------------------- checks ---
 
 const chromium = await importPlaywright();
-const browser = await chromium.launch();
+const browser = await launchBrowser(chromium);
 
 async function loginContext(width) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });

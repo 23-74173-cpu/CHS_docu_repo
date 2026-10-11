@@ -18,7 +18,7 @@
 // README.md. Run: npm run test:browser
 // (or: node tests/browser/loading-errors.mjs)
 
-import { bootApp, checkCollector, importPlaywright } from './lib/app-server.mjs';
+import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const { ok, finish } = checkCollector();
 const { base, stop, artisan } = await bootApp({
@@ -28,7 +28,7 @@ const { base, stop, artisan } = await bootApp({
   ],
 });
 const chromium = await importPlaywright();
-const browser = await chromium.launch();
+const browser = await launchBrowser(chromium);
 
 async function login(page, email, password, dashboardPath) {
   await page.goto(`${base}/login`);
