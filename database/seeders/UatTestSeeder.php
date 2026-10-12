@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\DocumentShare;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
+use App\Notifications\CommitteeRequestUpdated;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +138,36 @@ class UatTestSeeder extends Seeder
                 'committee_request_id' => $committeeRequest->id,
                 'action' => CommitteeRequest::ACTION_SUBMITTED,
             ], ['user_id' => $accounts['cfim']->id, 'meta' => ['source' => 'uat-fixture']]);
+
+            foreach (['executive', 'vp_internal', 'vp_external'] as $index => $key) {
+                $assignedRequest = $committeeRequest;
+                if ($key !== 'executive') {
+                    $assignedRequest = CommitteeRequest::updateOrCreate(
+                        ['submission_key' => sprintf('00000000-0000-4000-8000-%012d', $index + 1)],
+                        [
+                            'committee_key' => 'cads',
+                            'kind' => CommitteeRequest::KIND_TRACKING,
+                            'created_by' => $accounts['cfim']->id,
+                            'assigned_to' => $accounts[$key]->id,
+                            'subject' => 'UAT '.$accounts[$key]->administrativeTitle().' assigned request',
+                            'payload' => $committeeRequest->payload,
+                            'status' => CommitteeRequest::STATUS_PENDING,
+                            'decided_by' => null,
+                            'decided_at' => null,
+                            'response_note' => null,
+                            'completed_at' => null,
+                            'resolution_notes' => null,
+                        ],
+                    );
+                    CommitteeRequestActivity::firstOrCreate([
+                        'committee_request_id' => $assignedRequest->id,
+                        'action' => CommitteeRequest::ACTION_SUBMITTED,
+                    ], ['user_id' => $accounts['cfim']->id, 'meta' => ['source' => 'uat-fixture']]);
+                }
+                if (! $accounts[$key]->notifications()->where('data->committee_request_id', $assignedRequest->id)->exists()) {
+                    $accounts[$key]->notify(new CommitteeRequestUpdated($assignedRequest->id, $assignedRequest->subject, 'assigned', 'Fictional UAT fixture.'));
+                }
+            }
         });
     }
 }
