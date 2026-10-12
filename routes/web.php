@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AdministratorController;
+use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeRequestController as AdminCommitteeRequestController;
 use App\Http\Controllers\Admin\ContentController;
@@ -79,6 +81,10 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
     Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
     Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');
     Route::post('/committee-requests/{committeeRequest}/decide', [MemberCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
+    Route::put('/committee-requests/{committeeRequest}/assignment', [MemberCommitteeRequestController::class, 'updateAssignment'])->name('committee-requests.assignment.update');
+    Route::put('/committee-requests/{committeeRequest}/deadline', [MemberCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
+    Route::post('/committee-requests/{committeeRequest}/comments', [MemberCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
+    Route::post('/committee-requests/{committeeRequest}/complete', [MemberCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
     Route::get('/committee-requests/{committeeRequest}/attachment', [MemberCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
     Route::put('/committee-requests/{committeeRequest}/remarks', [MemberCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
@@ -88,6 +94,7 @@ Route::post('/admin/logout', [LoginController::class, 'destroy'])->middleware('a
 
 Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
     Route::get('/content', [ContentController::class, 'edit'])->name('content');
     Route::put('/content', [ContentController::class, 'update'])->name('content.update');
     Route::get('/committees', [CommitteeController::class, 'index'])->name('committees');
@@ -103,6 +110,8 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/members/{member}/edit', [MemberAccountController::class, 'edit'])->name('members.edit');
     Route::put('/members/{member}/edit', [MemberAccountController::class, 'update'])->name('members.update');
     Route::delete('/members/{member}', [MemberAccountController::class, 'destroy'])->name('members.destroy');
+    Route::get('/administrators', [AdministratorController::class, 'index'])->name('administrators');
+    Route::put('/administrators/{administrator}/scope', [AdministratorController::class, 'updateScope'])->name('administrators.scope.update');
     Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents');
     Route::post('/documents', [AdminDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
@@ -110,6 +119,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/documents/{document}', [AdminDocumentController::class, 'destroy'])->name('documents.destroy');
     Route::post('/documents/{document}/shares', [AdminDocumentController::class, 'share'])->name('documents.shares.store');
     Route::delete('/documents/{document}/shares/{committee}', [AdminDocumentController::class, 'revoke'])->name('documents.shares.destroy');
+    Route::delete('/documents/{document}/shares/user/{user}', [AdminDocumentController::class, 'revokeUser'])->name('documents.shares.user.destroy');
     Route::post('/documents/{document}/shares/{committee}/extend', [AdminDocumentController::class, 'extend'])->name('documents.shares.extend');
 
     Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
@@ -117,6 +127,10 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
     Route::get('/committee-requests', [AdminCommitteeRequestController::class, 'index'])->name('committee-requests');
     Route::post('/committee-requests/{committeeRequest}/decide', [AdminCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
+    Route::put('/committee-requests/{committeeRequest}/assignment', [AdminCommitteeRequestController::class, 'updateAssignment'])->name('committee-requests.assignment.update');
+    Route::put('/committee-requests/{committeeRequest}/deadline', [AdminCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
+    Route::post('/committee-requests/{committeeRequest}/comments', [AdminCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
+    Route::post('/committee-requests/{committeeRequest}/complete', [AdminCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
     Route::get('/committee-requests/{committeeRequest}/attachment', [AdminCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
     Route::put('/committee-requests/{committeeRequest}/remarks', [AdminCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });

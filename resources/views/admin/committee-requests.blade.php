@@ -12,6 +12,7 @@
   $chips = [];
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
+  if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
   if (request()->filled('committee')) $chips[] = ['label' => $committeeAbbr[request('committee')] ?? strtoupper(request('committee')), 'url' => $baseQuery('committee')];
   $hasFilters = $chips !== [];
 @endphp
@@ -35,6 +36,7 @@
           @endforeach
         </select>
       </div>
+      <label class="check-field"><input type="checkbox" name="overdue" value="1" {{ request()->boolean('overdue') ? 'checked' : '' }} /> <span>Overdue only</span></label>
       <div class="field">
         <label for="committee">Committee</label>
         <select id="committee" name="committee">

@@ -12,7 +12,7 @@ class AuthPortalsTest extends TestCase
 
     private function member(): User
     {
-        $user = new User();
+        $user = new User;
         $user->name = 'Dana Member';
         $user->email = 'dana@g.batstate-u.edu.ph';
         $user->password = 'member-pass-1';
@@ -26,7 +26,7 @@ class AuthPortalsTest extends TestCase
 
     private function admin(): User
     {
-        $user = new User();
+        $user = new User;
         $user->name = 'Ari Admin';
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
@@ -90,13 +90,13 @@ class AuthPortalsTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_logout_from_either_portal_lands_on_the_single_login(): void
+    public function test_logout_from_either_portal_lands_on_the_public_site(): void
     {
         $member = $this->member();
         $admin = $this->admin();
 
-        $this->actingAs($member)->post(route('member.logout'))->assertRedirect('/login');
-        $this->actingAs($admin)->post(route('admin.logout'))->assertRedirect('/login');
+        $this->actingAs($member)->post(route('member.logout'))->assertRedirect(route('home'));
+        $this->actingAs($admin)->post(route('admin.logout'))->assertRedirect(route('home'));
     }
 
     public function test_cross_role_dashboard_access_is_forbidden(): void

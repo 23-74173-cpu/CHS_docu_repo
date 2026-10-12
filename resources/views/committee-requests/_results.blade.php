@@ -24,8 +24,9 @@
         @foreach($requests as $request)
           @include('committee-requests._card', [
             'req' => $request,
-            'prefix' => $prefix,
-            'committeeAbbr' => $committeeAbbr,
+             'prefix' => $prefix,
+             'committeeAbbr' => $committeeAbbr,
+             'assigneeOptions' => $assigneeOptions,
           ])
         @endforeach
       </div>

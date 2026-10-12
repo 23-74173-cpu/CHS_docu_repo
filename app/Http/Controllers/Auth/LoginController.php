@@ -48,8 +48,7 @@ class LoginController extends Controller
     }
 
     /**
-     * One logout for both portals: every sign-out lands on /login, fixing
-     * the old quirk where each portal bounced to its own login page.
+     * One logout for both portals: every sign-out returns to the public site.
      */
     public function destroy(Request $request): RedirectResponse
     {
@@ -57,7 +56,7 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('home');
     }
 
     private function dashboardUrl(User $user): string

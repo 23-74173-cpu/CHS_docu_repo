@@ -7,6 +7,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CommitteeRequestActivity extends Model
 {
+    public const ACTION_SUBMITTED = 'submitted';
+
+    public const ACTION_STATUS_CHANGED = 'status_changed';
+
+    public const ACTION_REMARKS_UPDATED = 'remarks_updated';
+
+    public const ACTION_ASSIGNED = 'assigned';
+
+    public const ACTION_DEADLINE_UPDATED = 'deadline_updated';
+
+    public const ACTION_COMMENT_ADDED = 'comment_added';
+
+    public const ACTION_CLARIFICATION_REQUESTED = 'clarification_requested';
+
+    public const ACTION_COMPLETED = 'completed';
+
     protected $fillable = [
         'committee_request_id',
         'user_id',

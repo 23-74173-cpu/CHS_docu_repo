@@ -58,10 +58,11 @@
       'canEdit' => $prefix === 'admin' || auth()->user()->can('update', $doc),
       'canDelete' => $prefix === 'admin' || auth()->user()->can('delete', $doc),
       'showActivity' => $prefix === 'admin' || $doc->committee_key === $activeCommittee,
-      'shareOptions' => $prefix === 'admin'
-        ? collect($otherCommittees)->reject(fn ($label, $id) => $id === $doc->committee_key)->all()
-        : $otherCommittees,
-      'committeeAbbr' => $committeeAbbr,
+       'shareOptions' => $prefix === 'admin'
+         ? collect($otherCommittees)->reject(fn ($label, $id) => $id === $doc->committee_key)->all()
+         : $otherCommittees,
+       'executives' => $executives ?? collect(),
+       'committeeAbbr' => $committeeAbbr,
     ])
   @endforeach
 </section>

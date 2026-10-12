@@ -8,6 +8,7 @@
   :sections="[
     ['label' => 'Workspace', 'items' => [
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
+      ['label' => 'Analytics', 'icon' => 'dashboard', 'url' => route('admin.analytics'), 'active' => request()->routeIs('admin.analytics')],
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*')],
       ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0],
       ['label' => 'Committee submissions', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*', 'member.committee-requests.create')],
@@ -19,6 +20,7 @@
     ]],
     ['label' => 'People', 'items' => [
       ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*')],
+      ['label' => 'Administrator access', 'icon' => 'profile', 'url' => route('admin.administrators'), 'active' => request()->routeIs('admin.administrators*')],
     ]],
   ]"
   :logout-action="route('admin.logout')"

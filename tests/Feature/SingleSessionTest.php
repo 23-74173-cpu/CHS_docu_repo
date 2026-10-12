@@ -50,6 +50,19 @@ class SingleSessionTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
+    public function test_password_login_regenerates_the_session_id(): void
+    {
+        $user = $this->member();
+        $oldSessionId = $this->app['session']->getId();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'member-pass-1',
+        ])->assertRedirect('/member/dashboard');
+
+        $this->assertNotSame($oldSessionId, $this->app['session']->getId());
+    }
+
     public function test_google_login_replaces_the_existing_session(): void
     {
         $user = $this->member();
@@ -71,6 +84,17 @@ class SingleSessionTest extends TestCase
             ->get('/member/dashboard')
             ->assertRedirect('/login')
             ->assertSessionHasErrors('email');
+    }
+
+    public function test_google_login_regenerates_the_session_id(): void
+    {
+        $user = $this->member();
+        $oldSessionId = $this->app['session']->getId();
+
+        $this->mockGoogleCallback($user->email);
+        $this->get('/auth/google/callback')->assertRedirect('/member/dashboard');
+
+        $this->assertNotSame($oldSessionId, $this->app['session']->getId());
     }
 
     public function test_logout_clears_the_active_session_marker(): void

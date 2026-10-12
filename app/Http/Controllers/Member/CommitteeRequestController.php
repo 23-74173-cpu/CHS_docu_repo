@@ -9,6 +9,7 @@ use App\Services\CommitteeRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -23,7 +24,7 @@ class CommitteeRequestController extends Controller
 
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
-        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'activities.user']);
+        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'activities.user']);
 
         if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
             $query->where('status', $request->query('status'));
@@ -32,6 +33,10 @@ class CommitteeRequestController extends Controller
         if ($request->filled('q')) {
             $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
             $query->where('subject', 'like', $q);
+        }
+
+        if ($request->boolean('overdue')) {
+            $query->overdue();
         }
 
         $columns = ['date' => 'created_at', 'created_at' => 'created_at', 'subject' => 'subject'];
@@ -46,6 +51,7 @@ class CommitteeRequestController extends Controller
             'requests' => $requests,
             'statuses' => $statuses,
             'committeeAbbr' => $this->committeeAbbr(),
+            'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee($user->committeeKeys()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
     }
 
@@ -83,8 +89,9 @@ class CommitteeRequestController extends Controller
         );
     }
 
-    public function decide(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    public function decide(Request $request, int $committeeRequest): RedirectResponse
     {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
         $this->authorize('decide', $committeeRequest);
         $data = $request->validate([
             'status' => ['required', 'in:approved,declined'],
@@ -101,8 +108,9 @@ class CommitteeRequestController extends Controller
         return back()->with('status', 'Request status updated.');
     }
 
-    public function download(CommitteeRequest $committeeRequest): StreamedResponse
+    public function download(Request $request, int $committeeRequest): StreamedResponse
     {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
         $this->authorize('view', $committeeRequest);
         $attachment = $committeeRequest->payload['attachment'] ?? null;
         abort_unless(is_array($attachment) && isset($attachment['path']), 404);
@@ -114,8 +122,9 @@ class CommitteeRequestController extends Controller
         );
     }
 
-    public function updateRemarks(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    public function updateRemarks(Request $request, int $committeeRequest): RedirectResponse
     {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
         $this->authorize('updateRemarks', $committeeRequest);
         $data = $request->validate(['secretariat_remarks' => ['nullable', 'string', 'max:5000']]);
 
@@ -126,5 +135,60 @@ class CommitteeRequestController extends Controller
         );
 
         return back()->with('status', 'Secretariat remarks updated.');
+    }
+
+    public function updateAssignment(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('manageWorkflow', $committeeRequest);
+        $data = $request->validate(['assigned_to' => ['nullable', 'integer']]);
+
+        CommitteeRequests::assign($committeeRequest, $request->user(), isset($data['assigned_to']) ? (int) $data['assigned_to'] : null);
+
+        return back()->with('status', 'Request assignment updated.');
+    }
+
+    public function updateDeadline(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('manageWorkflow', $committeeRequest);
+        $data = $request->validate(['due_at' => ['nullable', 'date_format:Y-m-d\\TH:i']]);
+        $dueAt = isset($data['due_at'])
+            ? Carbon::createFromFormat('Y-m-d\\TH:i', $data['due_at'], config('app.timezone'))
+            : null;
+
+        CommitteeRequests::updateDeadline($committeeRequest, $request->user(), $dueAt);
+
+        return back()->with('status', 'Request deadline updated.');
+    }
+
+    public function storeComment(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $data = $request->validate([
+            'kind' => ['required', 'in:comment,clarification'],
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
+        $this->authorize($data['kind'] === 'clarification' ? 'requestClarification' : 'comment', $committeeRequest);
+
+        CommitteeRequests::addComment($committeeRequest, $request->user(), $data['body'], $data['kind']);
+
+        return back()->with('status', $data['kind'] === 'clarification' ? 'Clarification requested.' : 'Comment added.');
+    }
+
+    public function complete(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('complete', $committeeRequest);
+        $data = $request->validate(['resolution_notes' => ['nullable', 'string', 'max:5000']]);
+
+        CommitteeRequests::complete($committeeRequest, $request->user(), $data['resolution_notes'] ?? null);
+
+        return back()->with('status', 'Request marked as completed.');
+    }
+
+    private function findVisible(Request $request, int $committeeRequest): CommitteeRequest
+    {
+        return CommitteeRequest::visibleTo($request->user())->findOrFail($committeeRequest);
     }
 }

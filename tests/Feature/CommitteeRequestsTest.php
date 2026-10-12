@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeRequest;
+use App\Models\CommitteeRequestActivity;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -32,6 +34,16 @@ class CommitteeRequestsTest extends TestCase
             'email' => 'admin@g.batstate-u.edu.ph',
             'password' => 'admin-pass-1',
             'role' => User::ROLE_ADMIN,
+        ]);
+    }
+
+    private function assign(User $user, string $committee, string $position = 'Member'): void
+    {
+        UserCommitteeAssignment::create([
+            'user_id' => $user->id,
+            'committee_key' => $committee,
+            'position' => $position,
+            'active' => true,
         ]);
     }
 
@@ -172,13 +184,211 @@ class CommitteeRequestsTest extends TestCase
         ])->assertRedirect();
         $request = CommitteeRequest::firstOrFail();
 
-        $this->actingAs($wrongCommittee)->post(route('member.committee-requests.decide', $request), [
+        $this->actingAs($submitter)->post(route('member.committee-requests.decide', $request), [
             'status' => 'approved',
         ])->assertForbidden();
+
+        $this->actingAs($wrongCommittee)->post(route('member.committee-requests.decide', $request), [
+            'status' => 'approved',
+        ])->assertNotFound();
         $this->actingAs($target)->post(route('member.committee-requests.decide', $request), [
             'status' => 'approved',
         ])->assertRedirect();
         $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
+        $this->assertSame(1, $submitter->notifications()->count());
+    }
+
+    public function test_member_cannot_probe_another_committee_request_by_id(): void
+    {
+        $submitter = $this->member('cfim');
+        $request = $this->submission($submitter, 'cfim', 'Private request');
+        $outsider = $this->member('chear', '-outsider');
+
+        $this->actingAs($outsider)
+            ->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])
+            ->assertNotFound();
+    }
+
+    public function test_destination_member_can_assign_an_eligible_officer_and_reassignment_is_logged(): void
+    {
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $firstAssignee = $this->member('cads', '-first');
+        $secondAssignee = $this->member('cads', '-second');
+        $this->assign($reviewer, 'cads', 'CADS reviewer');
+        $this->assign($firstAssignee, 'cads', 'CADS officer');
+        $this->assign($secondAssignee, 'cads', 'CADS officer');
+        $request = $this->submission($submitter, 'cads', 'Assignable request');
+
+        $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
+            'assigned_to' => $firstAssignee->id,
+        ])->assertRedirect();
+
+        $this->assertSame($firstAssignee->id, $request->refresh()->assigned_to);
+        $this->assertDatabaseHas('committee_request_activities', [
+            'committee_request_id' => $request->id,
+            'action' => CommitteeRequestActivity::ACTION_ASSIGNED,
+        ]);
+        $this->assertSame(1, $firstAssignee->notifications()->count());
+
+        $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
+            'assigned_to' => $secondAssignee->id,
+        ])->assertRedirect();
+
+        $this->assertSame($secondAssignee->id, $request->refresh()->assigned_to);
+        $this->assertSame(1, $secondAssignee->notifications()->count());
+    }
+
+    public function test_assignment_requires_destination_committee_authority_and_eligible_assignee(): void
+    {
+        $submitter = $this->member('cfim');
+        $wrongCommittee = $this->member('chear', '-wrong');
+        $notAssigned = $this->member('chear', '-not-assigned');
+        $request = $this->submission($submitter, 'cads', 'Protected assignment');
+
+        $this->actingAs($wrongCommittee)
+            ->put(route('member.committee-requests.assignment.update', $request), ['assigned_to' => $notAssigned->id])
+            ->assertNotFound();
+
+        $this->actingAs($this->member('cads', '-reviewer'))
+            ->put(route('member.committee-requests.assignment.update', $request), ['assigned_to' => $notAssigned->id])
+            ->assertUnprocessable();
+
+        $this->assertNull($request->refresh()->assigned_to);
+    }
+
+    public function test_multi_committee_member_can_be_assigned_for_the_matching_destination(): void
+    {
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $multiCommittee = $this->member('chear', '-multi');
+        $this->assign($reviewer, 'cads');
+        $this->assign($multiCommittee, 'chear');
+        $this->assign($multiCommittee, 'cads');
+        $request = $this->submission($submitter, 'cads', 'Multi-committee assignment');
+
+        $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
+            'assigned_to' => $multiCommittee->id,
+        ])->assertRedirect();
+
+        $this->assertSame($multiCommittee->id, $request->refresh()->assigned_to);
+    }
+
+    public function test_administrator_can_assign_an_eligible_destination_officer(): void
+    {
+        $submitter = $this->member('cfim');
+        $assignee = $this->member('cads', '-admin-assignee');
+        $this->assign($assignee, 'cads', 'CADS officer');
+        $request = $this->submission($submitter, 'cads', 'Admin assignment');
+
+        $this->actingAs($this->admin())->put(route('admin.committee-requests.assignment.update', $request), [
+            'assigned_to' => $assignee->id,
+        ])->assertRedirect();
+
+        $this->assertSame($assignee->id, $request->refresh()->assigned_to);
+    }
+
+    public function test_due_dates_are_logged_and_overdue_filter_only_returns_pending_requests(): void
+    {
+        $this->travelTo('2026-10-11 12:00:00');
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $this->assign($reviewer, 'cads');
+        $overdue = $this->submission($submitter, 'cads', 'Overdue request');
+        $upcoming = $this->submission($submitter, 'cads', 'Upcoming request');
+
+        $this->actingAs($reviewer)->put(route('member.committee-requests.deadline.update', $overdue), [
+            'due_at' => '2026-10-10T12:00',
+        ])->assertRedirect();
+        $this->actingAs($reviewer)->put(route('member.committee-requests.deadline.update', $upcoming), [
+            'due_at' => '2026-10-12T12:00',
+        ])->assertRedirect();
+        $upcoming->update(['status' => CommitteeRequest::STATUS_APPROVED]);
+
+        $response = $this->actingAs($reviewer)->get('/member/committee-requests?overdue=1');
+
+        $response->assertOk()->assertSee('Overdue request', false)->assertDontSee('Upcoming request', false);
+        $this->assertNotNull($overdue->refresh()->due_at);
+        $this->assertDatabaseHas('committee_request_activities', [
+            'committee_request_id' => $overdue->id,
+            'action' => CommitteeRequestActivity::ACTION_DEADLINE_UPDATED,
+        ]);
+        $this->assertSame(2, $submitter->notifications()->count());
+        $this->travelBack();
+    }
+
+    public function test_participants_can_comment_and_request_clarification_but_outsiders_cannot(): void
+    {
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $outsider = $this->member('chear', '-outsider');
+        $this->assign($reviewer, 'cads');
+        $request = $this->submission($submitter, 'cads', 'Discussion request');
+
+        $this->actingAs($reviewer)->post(route('member.committee-requests.comments.store', $request), [
+            'kind' => 'clarification',
+            'body' => 'Please provide the final reference number.',
+        ])->assertRedirect();
+        $this->actingAs($submitter)->post(route('member.committee-requests.comments.store', $request), [
+            'kind' => 'comment',
+            'body' => 'The final reference number is REF-42.',
+        ])->assertRedirect();
+
+        $this->assertSame(1, $submitter->notifications()->count());
+        $this->assertSame(1, $reviewer->notifications()->count());
+
+        $this->actingAs($outsider)
+            ->post(route('member.committee-requests.comments.store', $request), ['kind' => 'comment', 'body' => 'No access'])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('committee_request_activities', [
+            'committee_request_id' => $request->id,
+            'action' => CommitteeRequestActivity::ACTION_CLARIFICATION_REQUESTED,
+        ]);
+        $this->assertDatabaseHas('committee_request_activities', [
+            'committee_request_id' => $request->id,
+            'action' => CommitteeRequestActivity::ACTION_COMMENT_ADDED,
+        ]);
+        $this->assertSame(2, $request->activities()->count());
+    }
+
+    public function test_approved_request_can_be_completed_by_destination_member_without_changing_decision(): void
+    {
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $this->assign($reviewer, 'cads');
+        $request = $this->submission($submitter, 'cads', 'Completable request');
+        $request->update([
+            'status' => CommitteeRequest::STATUS_APPROVED,
+            'decided_by' => $reviewer->id,
+            'decided_at' => now(),
+        ]);
+
+        $this->actingAs($reviewer)->post(route('member.committee-requests.complete', $request), [
+            'resolution_notes' => 'Work completed and archived.',
+        ])->assertRedirect();
+
+        $request->refresh();
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->status);
+        $this->assertNotNull($request->completed_at);
+        $this->assertSame('Work completed and archived.', $request->resolution_notes);
+        $this->assertSame(1, $submitter->notifications()->count());
+        $this->assertDatabaseHas('committee_request_activities', [
+            'committee_request_id' => $request->id,
+            'action' => CommitteeRequestActivity::ACTION_COMPLETED,
+        ]);
+    }
+
+    public function test_pending_request_cannot_be_completed(): void
+    {
+        $submitter = $this->member('cfim');
+        $reviewer = $this->member('cads', '-reviewer');
+        $this->assign($reviewer, 'cads');
+        $request = $this->submission($submitter, 'cads', 'Pending request');
+
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.complete', $request), ['resolution_notes' => 'Too soon'])
+            ->assertForbidden();
     }
 
     private function submission(User $creator, string $committee, string $subject): CommitteeRequest

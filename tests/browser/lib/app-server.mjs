@@ -12,7 +12,7 @@
 //   await stop();
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -132,7 +132,7 @@ export function checkCollector() {
 const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 
 // seeds: [{ name, email, password, role, committee?, position?, assignments? }]
-export async function bootApp({ seeds = [] } = {}) {
+export async function bootApp({ seeds = [], uatPassword = null } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   const database = process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
   if (database !== 'chs_uim_test') {
@@ -195,6 +195,24 @@ export async function bootApp({ seeds = [] } = {}) {
   };
   if (process.env.BROWSER_DB_USERNAME) serveEnv.DB_USERNAME = process.env.BROWSER_DB_USERNAME;
   if (process.env.BROWSER_DB_PASSWORD) serveEnv.DB_PASSWORD = process.env.BROWSER_DB_PASSWORD;
+
+  if (uatPassword !== null) {
+    const storage = path.join(REPO, 'storage', 'uat');
+    for (const directory of ['framework/cache/data', 'framework/sessions', 'framework/views', 'logs', 'app/private/documents']) {
+      mkdirSync(path.join(storage, directory), { recursive: true, mode: 0o700 });
+    }
+    Object.assign(serveEnv, {
+      UAT_PASSWORD: uatPassword,
+      LARAVEL_STORAGE_PATH: storage,
+      DOCUMENTS_DISK: 'local',
+      VIEW_COMPILED_PATH: path.join(storage, 'framework/views'),
+      APP_CONFIG_CACHE: path.join(scratch, 'config.php'),
+      APP_ROUTES_CACHE: path.join(scratch, 'routes.php'),
+      APP_EVENTS_CACHE: path.join(scratch, 'events.php'),
+      APP_SERVICES_CACHE: path.join(scratch, 'services.php'),
+      APP_PACKAGES_CACHE: path.join(scratch, 'packages.php'),
+    });
+  }
 
   artisan(['migrate:fresh', '--force'], serveEnv);
   for (const s of seeds) {

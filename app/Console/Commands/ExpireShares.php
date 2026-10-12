@@ -25,7 +25,7 @@ class ExpireShares extends Command
         $expired = 0;
 
         // Remind holders of shares expiring within the next 24 hours.
-        $dueSoon = DocumentShare::with('document')
+        $dueSoon = DocumentShare::with(['document', 'recipient'])
             ->whereNotNull('expires_at')
             ->where('expires_at', '>', now())
             ->where('expires_at', '<=', now()->addDay())
@@ -40,10 +40,14 @@ class ExpireShares extends Command
                 continue;
             }
 
-            DocumentRequests::notifyCommittee(
-                $share->committee_key,
-                new ShareExpiring($share->document->title)
-            );
+            if ($share->isDirect()) {
+                $share->recipient?->notify(new ShareExpiring($share->document->title));
+            } else {
+                DocumentRequests::notifyCommittee(
+                    $share->committee_key,
+                    new ShareExpiring($share->document->title)
+                );
+            }
             DocumentActivity::create([
                 'document_id' => $share->document_id,
                 'user_id' => null,

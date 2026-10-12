@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
-use App\Models\Document;
 use App\Services\CommitteeContext;
+use App\Services\DashboardMetrics;
 use App\Services\UimContent;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -29,32 +29,7 @@ class DashboardController extends Controller
             }
         }
 
-        $recentDocuments = collect();
-        $sharedDocuments = collect();
-        $ownedCount = 0;
-        $sharedCount = 0;
-        $myUploads = 0;
-        try {
-            $ownedQuery = Document::visibleTo($user)
-                ->where('committee_key', $activeCommitteeKey);
-            $ownedStats = (clone $ownedQuery)
-                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN uploaded_by = ? THEN 1 ELSE 0 END) as uploads', [$user->id])
-                ->first();
-            $ownedCount = (int) ($ownedStats?->total ?? 0);
-            $myUploads = (int) ($ownedStats?->uploads ?? 0);
-            $recentDocuments = (clone $ownedQuery)
-                ->with('uploader')
-                ->orderByDesc('created_at')
-                ->limit(5)
-                ->get();
-            $sharedQuery = Document::visibleTo($user)
-                ->where('committee_key', '!=', $activeCommitteeKey)
-                ->whereHas('shares', fn ($s) => $s->where('committee_key', $activeCommitteeKey));
-            $sharedCount = (clone $sharedQuery)->count();
-            $sharedDocuments = $sharedQuery->orderByDesc('created_at')->limit(5)->get();
-        } catch (\Throwable) {
-            // Documents tables may not be migrated yet; dashboard still renders.
-        }
+        $metrics = DashboardMetrics::member($user, $activeCommitteeKey);
 
         $hour = (int) now()->hour;
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
@@ -75,11 +50,7 @@ class DashboardController extends Controller
             'fellows' => $fellows,
             'greeting' => $greeting,
             'firstName' => Str::before($user->name, ' ') ?: $user->name,
-            'recentDocuments' => $recentDocuments,
-            'sharedDocuments' => $sharedDocuments,
-            'ownedCount' => $ownedCount,
-            'sharedCount' => $sharedCount,
-            'myUploads' => $myUploads,
+            ...$metrics,
             'councilEmail' => $councilEmail ?? 'conahssc.nasugbu@g.batstate-u.edu.ph',
         ]);
     }

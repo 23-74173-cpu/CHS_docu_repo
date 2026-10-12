@@ -2,15 +2,16 @@
 // Run with: node tests/browser/uat-roles.mjs
 
 import fs from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
-const { base, stop, artisan } = await bootApp();
+const password = randomBytes(24).toString('hex');
+const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const browser = await launchBrowser(chromium);
 const screenshotDir = '/tmp/uim-uat';
-const password = 'UatPass!2026';
 fs.mkdirSync(screenshotDir, { recursive: true });
 
 artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
@@ -22,6 +23,8 @@ const roles = [
   { key: 'multi', email: 'uat.multi.committee@example.test', width: 1280, height: 900 },
   { key: 'secretariat', email: 'uat.cads.secretariat@example.test', width: 1280, height: 900 },
   { key: 'executive', email: 'uat.higher.executive@example.test', width: 1440, height: 900, portal: 'admin' },
+  { key: 'vp_internal', email: 'uat.vp.internal@example.test', width: 1280, height: 900, portal: 'admin' },
+  { key: 'vp_external', email: 'uat.vp.external@example.test', width: 1440, height: 900, portal: 'admin' },
   { key: 'adviser', email: 'uat.adviser@example.test', width: 1920, height: 1080, portal: 'admin' },
   { key: 'unassigned', email: 'uat.unassigned@example.test', width: 390, height: 844 },
 ];
@@ -32,6 +35,15 @@ async function login(page, account) {
   await page.fill('#password', password);
   await page.locator('button[type=submit]').click();
   await page.waitForURL((url) => url.pathname.startsWith(`/${account.portal || 'member'}/`));
+}
+
+async function checkRoute(page, account, route, status, heading) {
+  const response = await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
+  ok(response?.status() === status, `${account.key} receives HTTP ${status} for ${route} (actual: ${response?.status()})`);
+  ok(new URL(page.url()).pathname === new URL(route, base).pathname, `${account.key} stays on ${route}`);
+  ok(await page.getByRole('heading', { level: 1, name: status === 403 ? 'Not allowed here' : heading, exact: true }).count() === 1,
+    `${account.key} sees ${status === 403 ? 'denial' : 'page'} content for ${route}`);
+  return page.locator('body').textContent();
 }
 
 async function checkNoBrowserErrors(page, key) {
@@ -48,22 +60,33 @@ try {
   for (const account of roles) {
     const page = await browser.newPage({ viewport: { width: account.width, height: account.height } });
     await login(page, account);
+    const dashboard = await checkRoute(page, account, `/${account.portal || 'member'}/dashboard`, 200,
+      account.portal === 'admin' ? 'Admin workspace' : /UAT/);
+    if (account.portal === 'admin' && account.key !== 'adviser') {
+      ok(dashboard.includes('UAT CFIM Budget Document') === (account.key === 'executive'), `${account.key} dashboard respects direct document access`);
+    }
     await checkNoBrowserErrors(page, account.key);
     await page.screenshot({ path: path.join(screenshotDir, `${account.key}-dashboard.png`), fullPage: true });
 
     if (account.portal === 'admin') {
-      for (const route of ['/admin/members', '/admin/content', '/admin/documents', '/admin/committee-requests']) {
-        await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
-        ok(new URL(page.url()).pathname === route, `${account.key} can access ${route}`);
+      for (const [route, heading] of [['/admin/members', 'Member accounts'], ['/admin/content', 'Site content'], ['/admin/documents', 'Documents']]) {
+        await checkRoute(page, account, route, account.key === 'adviser' ? 200 : 403, heading);
       }
+      const requests = await checkRoute(page, account, '/admin/committee-requests', 200, 'Committee requests');
+      ok(requests.includes('UAT document tracking request') === ['executive', 'adviser'].includes(account.key), `${account.key} sees only authorized committee requests`);
     } else {
-      for (const route of ['/member/documents', '/member/requests', '/member/committee-requests']) {
-        await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
-        const pathname = new URL(page.url()).pathname;
-        ok(pathname === route || (account.key === 'unassigned' && pathname === '/member/committee-requests'), `${account.key} reaches ${route}`);
+      const documents = await checkRoute(page, account, '/member/documents', 200, 'Documents');
+      ok(documents.includes('UAT CFIM Budget Document') === ['cfim', 'multi'].includes(account.key), `${account.key} sees only its committee's owned documents`);
+      if (account.key === 'chear') {
+        const shared = await checkRoute(page, account, '/member/documents?tab=shared', 200, 'Documents');
+        ok(shared.includes('UAT CFIM Budget Document'), 'CHEAR sees the document shared with its committee');
       }
-      await page.goto(`${base}/admin/dashboard`, { waitUntil: 'networkidle' });
-      ok((await page.locator('body').textContent()).includes('403'), `${account.key} is denied admin direct URL access`);
+      await checkRoute(page, account, '/member/requests', 200, 'Requests');
+      const requests = await checkRoute(page, account, '/member/committee-requests', account.key === 'unassigned' ? 403 : 200, 'Committee requests');
+      ok(requests.includes('UAT document tracking request') === ['cfim', 'cads', 'multi', 'secretariat'].includes(account.key), `${account.key} sees only authorized committee requests`);
+      for (const route of ['/admin/dashboard', '/admin/members', '/admin/content', '/admin/documents', '/admin/committee-requests']) {
+        await checkRoute(page, account, route, 403);
+      }
     }
 
     await page.close();

@@ -2,15 +2,16 @@
 // Run with: node tests/browser/layout-audit.mjs
 
 import fs from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
-const { base, stop, artisan } = await bootApp();
+const password = randomBytes(24).toString('hex');
+const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const browser = await launchBrowser(chromium);
 const screenshotDir = '/tmp/uim-layout-audit';
-const password = 'UatPass!2026';
 const viewports = [
   ['320', 320, 568],
   ['375', 375, 667],

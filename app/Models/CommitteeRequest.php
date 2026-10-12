@@ -34,6 +34,7 @@ class CommitteeRequest extends Model
         'kind',
         'submission_key',
         'created_by',
+        'assigned_to',
         'subject',
         'payload',
         'status',
@@ -41,6 +42,9 @@ class CommitteeRequest extends Model
         'decided_at',
         'response_note',
         'secretariat_remarks',
+        'due_at',
+        'completed_at',
+        'resolution_notes',
     ];
 
     protected function casts(): array
@@ -48,6 +52,8 @@ class CommitteeRequest extends Model
         return [
             'payload' => 'array',
             'decided_at' => 'datetime',
+            'due_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 
@@ -61,6 +67,11 @@ class CommitteeRequest extends Model
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
     public function activities(): HasMany
     {
         return $this->hasMany(CommitteeRequestActivity::class);
@@ -68,8 +79,16 @@ class CommitteeRequest extends Model
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return $query;
+        }
+
+        if ($user->isExecutiveAdmin()) {
+            return $query->where(function (Builder $visible) use ($user): void {
+                $visible->where('assigned_to', $user->id)
+                    ->orWhere('created_by', $user->id)
+                    ->orWhere('decided_by', $user->id);
+            });
         }
 
         if (! $user->isMember() || $user->committeeKeys() === []) {
@@ -85,5 +104,24 @@ class CommitteeRequest extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isOpenForWorkflow(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_APPROVED], true)
+            && $this->completed_at === null;
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->status === self::STATUS_PENDING
+            && $this->due_at?->isPast() === true;
+    }
+
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_PENDING)
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', now());
     }
 }

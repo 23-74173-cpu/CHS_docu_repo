@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Database\Seeders\UatTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UatAuthorizationTest extends TestCase
@@ -17,18 +19,26 @@ class UatAuthorizationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        app()->useStoragePath(base_path('storage/uat'));
+        config([
+            'uat.password' => Str::random(48),
+            'filesystems.disks.documents.driver' => 'local',
+            'filesystems.disks.documents.root' => storage_path('app/private/documents'),
+        ]);
+        Storage::forgetDisk('documents');
         $this->seed(UatTestSeeder::class);
     }
 
     public function test_uat_fixture_is_deterministic_and_isolated(): void
     {
-        $this->assertSame(8, User::count());
-        $this->assertSame(2, User::where('role', User::ROLE_ADMIN)->count());
+        $this->assertSame(10, User::count());
+        $this->assertSame(4, User::where('role', User::ROLE_ADMIN)->count());
         $this->assertSame(6, User::where('role', User::ROLE_MEMBER)->count());
         $this->assertSame(7, UserCommitteeAssignment::where('active', true)->count());
         $this->assertSame('chs_uim_test', config('database.connections.mysql.database'));
         $this->assertSame(1, Document::count());
         $this->assertSame(1, CommitteeRequest::count());
+        Storage::disk('documents')->assertExists(Document::firstOrFail()->stored_path);
         $this->assertDatabaseMissing('users', ['email' => 'uat.real.member@g.batstate-u.edu.ph']);
     }
 
@@ -41,14 +51,16 @@ class UatAuthorizationTest extends TestCase
             'uat.multi.committee@example.test',
             'uat.cads.secretariat@example.test',
             'uat.higher.executive@example.test',
+            'uat.vp.internal@example.test',
+            'uat.vp.external@example.test',
             'uat.adviser@example.test',
             'uat.unassigned@example.test',
         ];
 
         foreach ($emails as $email) {
-            $this->post('/login', ['email' => $email, 'password' => UatTestSeeder::PASSWORD])->assertRedirect();
+            $this->post('/login', ['email' => $email, 'password' => config('uat.password')])->assertRedirect();
             $this->assertAuthenticatedAs(User::where('email', $email)->firstOrFail());
-            $this->post('/member/logout')->assertRedirect('/login');
+            $this->post('/member/logout')->assertRedirect(route('home'));
         }
     }
 
@@ -97,13 +109,33 @@ class UatAuthorizationTest extends TestCase
 
     public function test_admin_fixtures_can_access_administration_and_cms(): void
     {
-        foreach (['uat.higher.executive@example.test', 'uat.adviser@example.test'] as $email) {
-            $admin = User::where('email', $email)->firstOrFail();
-            $this->actingAs($admin)->get('/admin/dashboard')->assertOk();
-            $this->actingAs($admin)->get('/admin/members')->assertOk();
-            $this->actingAs($admin)->get('/admin/content')->assertOk();
-            $this->actingAs($admin)->get('/admin/documents')->assertOk();
-            $this->actingAs($admin)->get('/admin/committee-requests')->assertOk();
+        $adviser = User::where('email', 'uat.adviser@example.test')->firstOrFail();
+        foreach (['/admin/dashboard', '/admin/members', '/admin/content', '/admin/documents', '/admin/committee-requests'] as $path) {
+            $this->actingAs($adviser)->get($path)->assertOk();
         }
+
+        $executive = User::where('email', 'uat.higher.executive@example.test')->firstOrFail();
+        $this->actingAs($executive)->get('/admin/dashboard')->assertOk();
+        $this->actingAs($executive)->get('/admin/committee-requests')->assertOk();
+        $this->actingAs($executive)->get('/admin/members')->assertForbidden();
+        $this->actingAs($executive)->get('/admin/content')->assertForbidden();
+        $this->actingAs($executive)->get('/admin/documents')->assertForbidden();
+
+        foreach (['uat.vp.internal@example.test', 'uat.vp.external@example.test'] as $email) {
+            $vicePresident = User::where('email', $email)->firstOrFail();
+            $this->actingAs($vicePresident)->get('/admin/dashboard')->assertOk();
+            $this->actingAs($vicePresident)->get('/admin/members')->assertForbidden();
+            $this->actingAs($vicePresident)->get('/admin/content')->assertForbidden();
+            $this->actingAs($vicePresident)->get('/admin/documents')->assertForbidden();
+        }
+
+        $president = User::where('email', 'uat.higher.executive@example.test')->firstOrFail();
+        $vpInternal = User::where('email', 'uat.vp.internal@example.test')->firstOrFail();
+        $document = Document::firstOrFail();
+        $this->assertTrue(Document::visibleTo($president)->whereKey($document->id)->exists());
+        $this->assertFalse(Document::visibleTo($vpInternal)->whereKey($document->id)->exists());
+        $this->actingAs($president)->get('/admin/dashboard')->assertOk()->assertSee($document->title)->assertSee(route('admin.documents.download', $document));
+        $this->actingAs($vpInternal)->get('/admin/dashboard')->assertOk()->assertDontSee($document->title);
+        $this->actingAs($president)->get(route('admin.documents.download', $document))->assertOk()->assertDownload('uat-cfim-budget.txt');
     }
 }

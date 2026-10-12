@@ -21,7 +21,7 @@
   </div>
 @endif
 
-<div class="section-card">
+    <div class="section-card">
   <div class="profile-hero">
     <x-avatar :user="$member" size="lg" />
     <div style="min-width:0">
@@ -43,13 +43,28 @@
       <a class="btn btn-outline" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
     </div>
   </div>
-</div>
+ </div>
 
 @if($assigned)
+  <div class="section-card">
+    <div class="card-header"><div><span class="section-kicker">Needs attention</span><h2 style="margin:0">Current responsibilities</h2></div><a class="muted" href="{{ route('member.committee-requests', ['status' => 'pending']) }}">View requests</a></div>
+    @if($attentionRequests->count())
+      <ul class="dashboard-queue">
+        @foreach($attentionRequests as $request)
+          <li><div><strong>{{ $request->subject }}</strong><span class="muted">{{ $request->assigned_to === auth()->id() ? 'Assigned to you' : ($request->isOverdue() ? 'Overdue' : 'Committee queue') }} · {{ $request->updated_at->diffForHumans() }}</span></div>@if($request->isOverdue())<span class="pill pill-danger">Overdue</span>@elseif($request->due_at)<span class="muted">Due {{ $request->due_at->timezone(config('app.timezone'))->format('M j') }}</span>@endif</li>
+        @endforeach
+      </ul>
+    @else
+      <div class="empty" style="margin-top:.75rem">No requests need your attention right now.</div>
+    @endif
+  </div>
+
   <div class="stat-grid" aria-label="Committee at a glance">
     <a class="stat-tile" href="{{ route('member.documents', ['tab' => 'owned']) }}"><strong>{{ $ownedCount }}</strong><span>Committee documents</span></a>
     <a class="stat-tile" href="{{ route('member.documents', ['tab' => 'shared']) }}"><strong>{{ $sharedCount }}</strong><span>Shared with us</span></a>
     <a class="stat-tile" href="{{ route('member.documents', ['tab' => 'owned']) }}"><strong>{{ $myUploads }}</strong><span>My uploads</span></a>
+    <a class="stat-tile" href="{{ route('member.committee-requests', ['status' => 'pending']) }}"><strong>{{ $pendingAssignedCount }}</strong><span>Assigned to me</span></a>
+    <a class="stat-tile" href="{{ route('member.committee-requests', ['status' => 'pending']) }}"><strong>{{ $overdueCount }}</strong><span>Overdue requests</span></a>
   </div>
 
    <div class="quick-actions" aria-label="Quick actions">
@@ -67,8 +82,8 @@
     @if($recentDocuments->count())
       <ul class="doc-list">
         @foreach($recentDocuments as $doc)
-          <li>
-            <strong>{{ $doc->title }}</strong>
+           <li>
+             <a href="{{ route('member.documents.download', $doc) }}"><strong>{{ $doc->title }}</strong></a>
             <span class="muted">{{ $doc->formatted_size }} · {{ $doc->created_at->diffForHumans() }}</span>
           </li>
         @endforeach
@@ -91,8 +106,8 @@
     @if($sharedDocuments->count())
       <ul class="doc-list">
         @foreach($sharedDocuments as $doc)
-          <li>
-            <strong>{{ $doc->title }}</strong>
+           <li>
+             <a href="{{ route('member.documents.download', $doc) }}"><strong>{{ $doc->title }}</strong></a>
             <span class="muted">from {{ $doc->committee_key }} · {{ $doc->created_at->diffForHumans() }}</span>
           </li>
         @endforeach
@@ -103,9 +118,25 @@
   </x-ui.lazy-section>
   </div>
 
-   <div class="section-card">
-     <div class="card-header">
-      <h2 style="margin:0">Committee roster</h2>
+    <div class="section-card">
+      <div class="card-header"><div><span class="section-kicker">Recent activity</span><h2 style="margin:0">What changed</h2></div></div>
+      @if($recentRequestActivity->count() || $recentDocumentActivity->count())
+        <ul class="dashboard-activity">
+          @foreach($recentRequestActivity as $activity)
+            <li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->request?->subject ?? 'Committee request' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>
+          @endforeach
+          @foreach($recentDocumentActivity as $activity)
+            <li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->document?->title ?? 'Document' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>
+          @endforeach
+        </ul>
+      @else
+        <div class="empty" style="margin-top:.75rem">Activity will appear here as your committee works.</div>
+      @endif
+    </div>
+
+    <div class="section-card">
+      <div class="card-header">
+       <h2 style="margin:0">Committee roster</h2>
       @if($committee)
         <a class="muted" href="{{ url('/#committee-'.$committee['id']) }}">View full roster</a>
       @endif

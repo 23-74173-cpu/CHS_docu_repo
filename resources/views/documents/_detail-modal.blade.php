@@ -86,17 +86,17 @@
     </section>
 
     <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-sharing" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-sharing" data-doc-panel="sharing">
-      <div class="document-section-head"><div><span>Committee access</span><h4>Sharing</h4></div><p>Control which committees can view and download this file.</p></div>
+      <div class="document-section-head"><div><span>Authorized access</span><h4>Sharing</h4></div><p>Control which committees or executive accounts can view and download this file.</p></div>
 
       <div class="document-share-list">
         @forelse($doc->shares as $share)
           <div class="document-share-row">
-            <div><span class="document-committee">{{ $committeeAbbr[$share->committee_key] ?? strtoupper($share->committee_key) }}</span><p>{{ $share->note ?: 'No note provided' }} · {{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
+            <div><span class="document-committee">{{ $share->recipient?->name ?? ($committeeAbbr[$share->committee_key] ?? strtoupper((string) $share->committee_key)) }}</span><p>{{ $share->note ?: 'No note provided' }} · {{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
             @if($prefix === 'admin')
-              <form method="POST" action="{{ route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
+              <form method="POST" action="{{ $share->isDirect() ? route($prefix.'.documents.shares.user.destroy', [$doc, $share->recipient_user_id]) : route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
                 data-confirm
                 data-confirm-title="Revoke share?"
-                data-confirm-message="The {{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }} committee loses access immediately."
+                 data-confirm-message="This authorized recipient loses access immediately."
                 data-confirm-action="Revoke share"
                 data-confirm-variant="danger">
                 @csrf
@@ -106,7 +106,7 @@
             @endif
           </div>
         @empty
-          <div class="document-empty-section">Not shared with another committee.</div>
+           <div class="document-empty-section">No direct or committee shares.</div>
         @endforelse
       </div>
 
@@ -127,7 +127,7 @@
         </form>
       @endif
 
-      @if($prefix === 'admin' && count($shareOptions) > 0)
+      @if($prefix === 'admin' && (count($shareOptions) > 0 || $executives->count() > 0))
         <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" class="document-sharing-form"
           data-confirm
           data-confirm-title="Send document?"
@@ -135,12 +135,17 @@
           data-confirm-action="Send"
           data-confirm-variant="default">
           @csrf
-          <h5>Send to committees</h5>
-          <div class="document-committee-options">
-            @foreach($shareOptions as $id => $label)
-              <label><input type="checkbox" name="committees[]" value="{{ $id }}" /><span>{{ $label }}</span></label>
-            @endforeach
-          </div>
+           <h5>Send to authorized recipients</h5>
+           @if(count($shareOptions) > 0)<p class="field-hint">Committees</p><div class="document-committee-options">
+             @foreach($shareOptions as $id => $label)
+               <label><input type="checkbox" name="committees[]" value="{{ $id }}" /><span>{{ $label }}</span></label>
+             @endforeach
+           </div>@endif
+           @if($executives->count() > 0)<p class="field-hint">Executive accounts</p><div class="document-committee-options">
+             @foreach($executives as $executive)
+               <label><input type="checkbox" name="users[]" value="{{ $executive->id }}" /><span>{{ $executive->name }} ({{ $executive->administrativeTitle() }})</span></label>
+             @endforeach
+           </div>@endif
           <div class="field"><label for="n-{{ $doc->id }}">Note (optional)</label><input id="n-{{ $doc->id }}" type="text" name="note" maxlength="500" placeholder="Why is this relevant to them?" /></div>
           <div class="grid2">
             <div class="field"><label for="e-{{ $doc->id }}">Expiry date</label><input id="e-{{ $doc->id }}" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" /><p class="field-hint">Defaults to seven days.</p></div>
