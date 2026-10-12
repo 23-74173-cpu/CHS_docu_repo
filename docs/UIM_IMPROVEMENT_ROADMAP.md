@@ -6,8 +6,8 @@
 |---|---|---|
 | Phase 1 — Security and Reliability | Complete | Session rotation, request visibility, self-approval protection, decision locking, canonical assignment targeting |
 | Phase 2 — Committee Request Workflow | Complete | Assignment, deadlines, overdue filtering, activity timeline, comments, clarifications, completion tracking, notifications |
-| Phase 3 — Dashboards and Analytics | In progress | Member/admin dashboard attention queues, operational workload metrics, and secured filtered analytics are implemented; authenticated browser verification remains pending |
-| Phase 3A — Leadership Authorization | In progress | Explicit Adviser, Executive, and legacy-admin scopes; executive request visibility; administrator scope management; and isolated UAT fixtures are implemented; authenticated browser verification remains pending |
+| Phase 3 — Dashboards and Analytics | Complete | Member/admin dashboard attention queues, operational workload metrics, and secured filtered analytics are implemented; authenticated browser verification passed 2026-10-12 for all 10 fictional accounts |
+| Phase 3A — Leadership Authorization | Complete | Explicit Adviser, Executive, and legacy-admin scopes; executive request visibility; administrator scope management with last-Adviser and session-revocation safeguards; and isolated UAT fixtures are implemented; automated (26 safeguard tests) and authenticated browser verification passed 2026-10-12 |
 | Phase 4 — Academic-Year Management | Deferred | Requires a council-term and historical-content policy before schema work |
 | Phase 5 — Document Management | Deferred | Versioning and archive semantics need a storage-retention decision |
 | Phase 6 — Contextual FABs | Deferred | Reuse Phase 2 UI patterns after operational pages stabilize |
@@ -27,6 +27,6 @@
 - Phase 2 has focused feature-test coverage and does not include a true multi-process concurrency test.
 - The request card is the current request detail surface; no separate detail route was introduced.
 - Notification delivery still depends on the application's configured queue worker in production.
-- Phase 3 implementation and focused authorization/metric coverage are complete; authenticated browser checks for dashboards remain pending and must be run against port 8001 after seeding the isolated UAT database.
-- Leadership authorization currently preserves legacy admin access, gives Advisers full sensitive administration access, and limits Executives to assigned request records, uploader-owned documents, active direct document grants, and aggregate workload metrics. The administrative-scope and direct-recipient migrations are applied in isolated UAT only.
-- UAT readiness is not complete until all ten fictional accounts pass real browser login, role-boundary, workflow, session, and responsive checks. See `docs/UAT_ENVIRONMENT_GUIDE.md` for safe setup and current limitations.
+- Phase 3 implementation, focused authorization/metric coverage, and authenticated browser checks for dashboards are complete: 2026-10-12 Chromium sessions on port 8001 verified login (~0.3s each), dashboards, and role boundaries for all ten fictional accounts.
+- Leadership authorization currently preserves legacy admin access, gives Advisers full sensitive administration access, and limits Executives to assigned request records, uploader-owned documents, active direct document grants, and aggregate workload metrics. The administrative-scope and direct-recipient migrations are applied in isolated UAT only. Safeguards (bootstrap, scope assignment/removal, escalation denial, last-Adviser protection, session revocation, executive denial matrix, CSRF) are covered by `tests/Feature/AdministratorSafeguardsTest.php` (26 tests, all passing).
+- UAT readiness: automated suite 250 tests / 248 passed / 2 pre-existing skips / 1,318 assertions, plus full browser, workflow, session, and responsive verification, all passing 2026-10-12. Remaining before sign-off: supervised client UAT, including a content-changing CMS publish walkthrough and real-user acceptance.
