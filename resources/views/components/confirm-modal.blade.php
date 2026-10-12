@@ -17,9 +17,6 @@
   <div class="uim-modal-panel uim-modal-narrow" role="document" aria-describedby="uimConfirmMessage">
     <div class="uim-modal-head">
       <h2 class="uim-modal-title" id="uimConfirmTitle">Are you sure?</h2>
-      <button type="button" class="uim-modal-x" data-close-modal aria-label="Cancel and close dialog">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
     </div>
     <div class="uim-modal-body">
       <p class="uim-confirm-message" id="uimConfirmMessage"></p>

@@ -42,7 +42,7 @@ class LandingLoginVisibilityTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('Log in', false)
-            ->assertSee('Member Portal')
+            ->assertSee('class="login-btn"', false)
             ->assertDontSee('Admin Login');
     }
 }

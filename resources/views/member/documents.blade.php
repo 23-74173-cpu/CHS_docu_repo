@@ -53,12 +53,14 @@
     </form>
   </div>
 
-  @fragment('document-results')
-    @include('documents._results', [
-      'prefix' => 'member',
-      'resetUrl' => route('member.documents', ['tab' => $tab]),
-    ])
-  @endfragment
+  <x-ui.lazy-section label="Document list" minHeight="18rem">
+    @fragment('document-results')
+      @include('documents._results', [
+        'prefix' => 'member',
+        'resetUrl' => route('member.documents', ['tab' => $tab]),
+      ])
+    @endfragment
+  </x-ui.lazy-section>
 </div>
 
   @include('documents._upload-modal', [
