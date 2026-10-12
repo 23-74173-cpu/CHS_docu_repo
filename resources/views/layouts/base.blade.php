@@ -101,8 +101,6 @@ body.uim-locked{overflow:hidden}
 .uim-modal.is-open .uim-modal-panel{opacity:1;transform:none}
 .uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
 .uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
-.uim-modal-x{flex:none;width:2.25rem;height:2.25rem;border:1px solid var(--line);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft)}
-.uim-modal-x:hover{border-color:var(--pine);color:var(--pine)}
 .uim-modal-body{margin-top:1rem}
 .uim-modal-foot{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
 .uim-modal-foot .btn{margin:0}

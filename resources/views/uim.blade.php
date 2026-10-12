@@ -246,8 +246,6 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 .field input,.field select,.field textarea{background:var(--bg-raised);border:1px solid var(--hairline);border-radius:.5rem;color:var(--ink);padding:.8rem 1rem;font:inherit;font-size:.875rem;width:100%}
 .field textarea{min-height:6rem;resize:vertical}
 .field input[readonly]{opacity:.75}
-.close-x{position:absolute;top:1rem;right:1rem;width:2.5rem;height:2.5rem;border-radius:.5rem;border:1px solid var(--hairline);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
-.close-x:hover{color:var(--accent);border-color:var(--accent)}
 .form-note{font-size:.75rem;color:var(--ink-soft);margin-top:.75rem}
 .success{display:none;text-align:center;padding:1rem 0}
 .success.show{display:block}
@@ -364,7 +362,6 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 <div class="overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="panel" data-panel>
-    <button class="close-x" data-close type="button" aria-label="Close">✕</button>
     <div id="contactFormWrap">
       <p class="eyebrow">Contact</p>
       <h3 id="contactTitle">Contact the council</h3>
@@ -389,7 +386,6 @@ body.ready #heroTitle{opacity:1;transform:none;transition:opacity .6s var(--ease
 <div class="overlay" id="requestModal" role="dialog" aria-modal="true" aria-labelledby="requestTitle" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="panel" data-panel>
-    <button class="close-x" data-close type="button" aria-label="Close">✕</button>
     <div id="requestFormWrap">
       <p class="eyebrow">Request</p>
       <h3 id="requestTitle">Request</h3>

@@ -68,14 +68,16 @@
   </form>
 </div>
 
-@fragment('request-results')
-  @include('requests._results', [
-    'prefix' => 'admin',
-    'tab' => null,
-    'resetUrl' => route('admin.requests'),
-    'committeeAbbr' => collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all(),
-  ])
-@endfragment
+<x-ui.lazy-section label="Request list" minHeight="18rem">
+  @fragment('request-results')
+    @include('requests._results', [
+      'prefix' => 'admin',
+      'tab' => null,
+      'resetUrl' => route('admin.requests'),
+      'committeeAbbr' => collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all(),
+    ])
+  @endfragment
+</x-ui.lazy-section>
 </div>
 
 @endsection

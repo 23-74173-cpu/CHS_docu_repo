@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use InvalidArgumentException;
@@ -67,16 +68,14 @@ class LazyLoadingTest extends TestCase
         $this->assertStringContainsString('aria-busy="true"', $html);
     }
 
-    public function test_landing_has_single_priority_hero_and_lazy_sections(): void
+    public function test_landing_has_logo_carousel_and_lazy_sections(): void
     {
         $response = $this->get('/')->assertOk();
         $content = $response->getContent();
 
-        // Exactly one priority image (the hero): eager with high fetch priority.
-        $this->assertSame(1, substr_count($content, 'fetchpriority="high"'));
-        $this->assertStringContainsString('loading="eager"', $content);
-        // Hero reserves space (no layout shift) and degrades gracefully.
-        $this->assertMatchesRegularExpression('/<img[^>]*id="heroImg"[^>]*width="800"[^>]*height="1000"/', $content);
+        // The current landing hero is a server-rendered logo carousel.
+        $this->assertStringContainsString('data-logo-carousel', $content);
+        $this->assertStringContainsString('aria-label="Student council and department logos"', $content);
         // Shared runtime is wired.
         $this->assertStringContainsString('css/ui.css', $content);
         $this->assertStringContainsString('js/ui.js', $content);
@@ -89,7 +88,7 @@ class LazyLoadingTest extends TestCase
 
     public function test_portal_lists_render_skeletons_over_server_tables(): void
     {
-        $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)->get('/admin/documents')->assertOk();
         // Skeleton + hidden pre-rendered table: server pagination untouched.

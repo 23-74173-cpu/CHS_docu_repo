@@ -42,7 +42,7 @@
     @else
       <p class="picker-empty" data-picker-empty><x-icon :name="$icon" /><span>No image</span></p>
     @endif
-    <img data-picker-preview hidden alt="" />
+    <img data-picker-preview hidden alt="" loading="lazy" width="300" height="400" />
   </div>
   <div class="picker-body">
     <form class="picker-form" method="POST" action="{{ $action }}" enctype="multipart/form-data"

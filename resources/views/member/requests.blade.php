@@ -77,13 +77,15 @@
   </form>
 </div>
 
-@fragment('request-results')
-  @include('requests._results', [
-    'prefix' => 'member',
-    'tab' => $tab,
-    'resetUrl' => route('member.requests', ['tab' => $tab]),
-  ])
-@endfragment
+<x-ui.lazy-section label="Request list" minHeight="18rem">
+  @fragment('request-results')
+    @include('requests._results', [
+      'prefix' => 'member',
+      'tab' => $tab,
+      'resetUrl' => route('member.requests', ['tab' => $tab]),
+    ])
+  @endfragment
+</x-ui.lazy-section>
 </div>
 
 <x-modal id="newRequestModal" title="New request" wide="true">
