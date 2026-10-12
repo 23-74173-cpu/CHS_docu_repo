@@ -37,9 +37,23 @@ class UatAuthorizationTest extends TestCase
         $this->assertSame(7, UserCommitteeAssignment::where('active', true)->count());
         $this->assertSame('chs_uim_test', config('database.connections.mysql.database'));
         $this->assertSame(1, Document::count());
-        $this->assertSame(1, CommitteeRequest::count());
+        $this->assertSame(3, CommitteeRequest::count());
         Storage::disk('documents')->assertExists(Document::firstOrFail()->stored_path);
         $this->assertDatabaseMissing('users', ['email' => 'uat.real.member@g.batstate-u.edu.ph']);
+    }
+
+    public function test_each_executive_has_only_its_assigned_fixture_and_a_notification_after_reseeding(): void
+    {
+        $this->seed(UatTestSeeder::class);
+
+        foreach (['uat.higher.executive@example.test', 'uat.vp.internal@example.test', 'uat.vp.external@example.test'] as $email) {
+            $executive = User::where('email', $email)->firstOrFail();
+            $request = CommitteeRequest::visibleTo($executive)->sole();
+            $this->assertSame($executive->id, $request->assigned_to);
+            $this->assertSame(1, $executive->notifications()->count());
+            $this->assertSame($request->id, $executive->notifications()->firstOrFail()->data['committee_request_id']);
+            $this->actingAs($executive)->get('/admin/committee-requests')->assertOk()->assertSee($request->subject);
+        }
     }
 
     public function test_each_fixture_can_authenticate_with_its_test_password(): void
