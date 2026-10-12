@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -104,5 +106,84 @@ class MemberDashboardTest extends TestCase
         $this->actingAs($recipient)->get('/member/dashboard')->assertOk()
             ->assertSee('Shared Budget', false)
             ->assertSee('cfim', false);
+    }
+
+    public function test_dashboard_surfaces_scoped_request_attention_and_actionable_documents(): void
+    {
+        Storage::fake('documents');
+        $member = $this->member('Dana Member', 'cfim');
+        $other = $this->member('Eli Member', 'chear');
+        $document = $this->uploadAs($member, 'Actionable Budget');
+        $this->uploadAs($other, 'Foreign Budget');
+        CommitteeRequest::create([
+            'committee_key' => 'cfim',
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => 'dashboard-attention-1',
+            'created_by' => $other->id,
+            'assigned_to' => $member->id,
+            'subject' => 'Budget approval needed',
+            'payload' => ['description' => 'Review this budget.'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+            'due_at' => now()->subDay(),
+        ]);
+        CommitteeRequest::create([
+            'committee_key' => 'chear',
+            'kind' => CommitteeRequest::KIND_ASSISTANCE,
+            'submission_key' => 'dashboard-attention-2',
+            'created_by' => $other->id,
+            'subject' => 'Foreign request',
+            'payload' => ['description' => 'Do not show this.'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($member)->get('/member/dashboard')->assertOk();
+
+        $response->assertSee('Needs attention', false)
+            ->assertSee('Budget approval needed', false)
+            ->assertDontSee('Foreign request', false)
+            ->assertSee(route('member.documents.download', $document), false)
+            ->assertSee('Overdue', false);
+    }
+
+    public function test_multi_committee_dashboard_follows_active_committee_context(): void
+    {
+        $member = $this->member('Multi Member', 'cfim');
+        UserCommitteeAssignment::create([
+            'user_id' => $member->id,
+            'committee_key' => 'cfim',
+            'position' => 'Member',
+            'active' => true,
+        ]);
+        UserCommitteeAssignment::create([
+            'user_id' => $member->id,
+            'committee_key' => 'chear',
+            'position' => 'Member',
+            'active' => true,
+        ]);
+        CommitteeRequest::create([
+            'committee_key' => 'cfim',
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => 'dashboard-context-1',
+            'created_by' => $member->id,
+            'subject' => 'CFIM context item',
+            'payload' => [],
+            'status' => CommitteeRequest::STATUS_PENDING,
+        ]);
+        CommitteeRequest::create([
+            'committee_key' => 'chear',
+            'kind' => CommitteeRequest::KIND_ASSISTANCE,
+            'submission_key' => 'dashboard-context-2',
+            'created_by' => $member->id,
+            'subject' => 'CHEAR context item',
+            'payload' => [],
+            'status' => CommitteeRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($member)->post('/member/committee-context', ['committee_key' => 'chear'])->assertRedirect();
+
+        $this->get('/member/dashboard')
+            ->assertOk()
+            ->assertSee('CHEAR context item', false)
+            ->assertDontSee('CFIM context item', false);
     }
 }

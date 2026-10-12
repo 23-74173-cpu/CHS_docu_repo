@@ -12,25 +12,41 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use LogicException;
 
 class UatTestSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    public const PASSWORD = 'UatPass!2026';
-
     /**
      * Seed deterministic, fictional accounts for local UAT only.
      */
     public function run(): void
     {
-        $database = (string) DB::connection()->getDatabaseName();
-        if (app()->environment() !== 'testing' || $database !== 'chs_uim_test') {
+        if (! app()->environment('testing')
+            || config('database.default') !== 'mysql'
+            || config('database.connections.mysql.database') !== 'chs_uim_test'
+            || DB::connection()->getDriverName() !== 'mysql'
+            || DB::connection()->getDatabaseName() !== 'chs_uim_test'
+            || DB::selectOne('SELECT DATABASE() AS name')->name !== 'chs_uim_test') {
             throw new LogicException('UAT fixtures may only seed the testing environment and chs_uim_test.');
         }
 
-        DB::transaction(function (): void {
+        $password = config('uat.password');
+        if (! is_string($password) || strlen($password) < 16) {
+            throw new LogicException('Configure a private UAT_PASSWORD of at least 16 characters before seeding.');
+        }
+
+        if (storage_path() !== base_path('storage/uat')
+            || config('filesystems.disks.documents.driver') !== 'local'
+            || config('filesystems.disks.documents.root') !== storage_path('app/private/documents')
+            || (Storage::disk('documents')->getConfig()['driver'] ?? null) !== 'local'
+            || rtrim(Storage::disk('documents')->path(''), DIRECTORY_SEPARATOR) !== storage_path('app/private/documents')) {
+            throw new LogicException('UAT document fixtures require isolated local storage. Use php scripts/uat.php seed.');
+        }
+
+        DB::transaction(function () use ($password): void {
             $users = [
                 'cfim' => ['name' => 'UAT CFIM Member', 'email' => 'uat.cfim.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'CFIM Member']]],
                 'chear' => ['name' => 'UAT CHEAR Member', 'email' => 'uat.chear.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'CHEAR Member']]],
@@ -41,8 +57,10 @@ class UatTestSeeder extends Seeder
                     ['committee_key' => 'cads', 'position' => 'CADS Member'],
                 ]],
                 'secretariat' => ['name' => 'UAT CADS Secretariat', 'email' => 'uat.cads.secretariat@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Secretary General / Facilitating Officer']]],
-                'executive' => ['name' => 'UAT Higher Executive', 'email' => 'uat.higher.executive@example.test', 'role' => User::ROLE_ADMIN, 'assignments' => []],
-                'adviser' => ['name' => 'UAT Adviser', 'email' => 'uat.adviser@example.test', 'role' => User::ROLE_ADMIN, 'assignments' => []],
+                'executive' => ['name' => 'UAT Higher Executive', 'email' => 'uat.higher.executive@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_PRESIDENT, 'assignments' => []],
+                'vp_internal' => ['name' => 'UAT VP Internal', 'email' => 'uat.vp.internal@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_VP_INTERNAL, 'assignments' => []],
+                'vp_external' => ['name' => 'UAT VP External', 'email' => 'uat.vp.external@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_VP_EXTERNAL, 'assignments' => []],
+                'adviser' => ['name' => 'UAT Adviser', 'email' => 'uat.adviser@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_ADVISER, 'admin_position' => null, 'assignments' => []],
                 'unassigned' => ['name' => 'UAT Unassigned User', 'email' => 'uat.unassigned@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => []],
             ];
 
@@ -52,8 +70,10 @@ class UatTestSeeder extends Seeder
                     ['email' => $definition['email']],
                     [
                         'name' => $definition['name'],
-                        'password' => Hash::make(self::PASSWORD),
+                        'password' => Hash::make($password),
                         'role' => $definition['role'],
+                        'admin_role' => $definition['admin_role'] ?? null,
+                        'admin_position' => $definition['admin_position'] ?? null,
                         'committee_key' => $definition['assignments'][0]['committee_key'] ?? null,
                         'position' => $definition['assignments'][0]['position'] ?? null,
                     ],
@@ -68,6 +88,10 @@ class UatTestSeeder extends Seeder
                 $accounts[$key] = $user;
             }
 
+            $content = "Fictional UAT CFIM budget document. No real council data.\n";
+            if (! Storage::disk('documents')->put('uat/uat-cfim-budget.txt', $content)) {
+                throw new LogicException('Unable to write the fictional UAT document fixture.');
+            }
             $document = Document::withTrashed()->updateOrCreate(
                 ['hash' => hash('sha256', 'uat-cfim-document')],
                 [
@@ -75,10 +99,10 @@ class UatTestSeeder extends Seeder
                     'uploaded_by' => $accounts['executive']->id,
                     'title' => 'UAT CFIM Budget Document',
                     'description' => 'Fictional document used for UAT visibility and sharing checks.',
-                    'original_name' => 'uat-cfim-budget.pdf',
-                    'stored_path' => 'uat/uat-cfim-budget.pdf',
-                    'mime_type' => 'application/pdf',
-                    'size' => 1024,
+                    'original_name' => 'uat-cfim-budget.txt',
+                    'stored_path' => 'uat/uat-cfim-budget.txt',
+                    'mime_type' => 'text/plain',
+                    'size' => strlen($content),
                     'restricted' => false,
                     'deleted_at' => null,
                 ],
@@ -88,6 +112,10 @@ class UatTestSeeder extends Seeder
                 ['document_id' => $document->id, 'committee_key' => 'chear'],
                 ['shared_by' => $accounts['executive']->id, 'note' => 'UAT active share', 'source' => DocumentShare::SOURCE_ADMIN, 'request_id' => null, 'expires_at' => null],
             );
+            DocumentShare::updateOrCreate(
+                ['document_id' => $document->id, 'recipient_user_id' => $accounts['executive']->id],
+                ['committee_key' => null, 'shared_by' => $accounts['adviser']->id, 'note' => 'UAT direct executive share', 'source' => DocumentShare::SOURCE_ADMIN, 'request_id' => null, 'expires_at' => null],
+            );
 
             $committeeRequest = CommitteeRequest::updateOrCreate(
                 ['submission_key' => '00000000-0000-4000-8000-000000000001'],
@@ -95,6 +123,7 @@ class UatTestSeeder extends Seeder
                     'committee_key' => 'cads',
                     'kind' => CommitteeRequest::KIND_TRACKING,
                     'created_by' => $accounts['cfim']->id,
+                    'assigned_to' => $accounts['executive']->id,
                     'subject' => 'UAT document tracking request',
                     'payload' => ['requesting_officer' => $accounts['cfim']->name, 'document_type' => 'Memo', 'document_link' => 'https://example.test/uat-document', 'project_title' => 'UAT workflow', 'position_category' => 'Student organization', 'specified_position' => 'Officer', 'finalization_status' => 'Draft'],
                     'status' => CommitteeRequest::STATUS_PENDING,

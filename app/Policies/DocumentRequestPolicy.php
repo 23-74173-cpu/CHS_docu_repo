@@ -18,8 +18,13 @@ class DocumentRequestPolicy
     /** Can the user see this request at all? */
     public function view(User $user, DocumentRequest $request): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return true;
+        }
+
+        if ($user->isExecutiveAdmin()) {
+            return (int) $request->created_by === (int) $user->id
+                || (int) $request->decided_by === (int) $user->id;
         }
 
         if (! $user->isMember() || $user->committeeKeys() === []) {
@@ -53,7 +58,7 @@ class DocumentRequestPolicy
             return false;
         }
 
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return true;
         }
 
@@ -75,7 +80,7 @@ class DocumentRequestPolicy
             return false;
         }
 
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return true;
         }
 

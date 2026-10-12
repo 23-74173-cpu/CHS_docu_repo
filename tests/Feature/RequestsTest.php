@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Document;
+use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
+use App\Notifications\AdminSendReceived;
 use App\Notifications\ShareExpiring;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -35,6 +39,20 @@ class RequestsTest extends TestCase
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
         $user->role = User::ROLE_ADMIN;
+        $user->save();
+
+        return $user;
+    }
+
+    private function executive(string $suffix = ''): User
+    {
+        $user = new User;
+        $user->name = 'Executive'.$suffix;
+        $user->email = 'executive'.$suffix.'@g.batstate-u.edu.ph';
+        $user->password = 'executive-pass-1';
+        $user->role = User::ROLE_ADMIN;
+        $user->admin_role = User::ADMIN_ROLE_EXECUTIVE;
+        $user->admin_position = User::ADMIN_POSITION_PRESIDENT;
         $user->save();
 
         return $user;
@@ -210,6 +228,17 @@ class RequestsTest extends TestCase
         $this->assertSame('approved', $req2->fresh()->status);
     }
 
+    public function test_decision_rechecks_pending_state_inside_the_transaction(): void
+    {
+        $requester = $this->member('cfim');
+        $req = $this->fileRequest($requester, 'chear');
+        $req->update(['status' => DocumentRequest::STATUS_APPROVED]);
+
+        $this->actingAs($this->admin())
+            ->post("/admin/requests/{$req->id}/decide", ['decision' => 'decline'])
+            ->assertStatus(409);
+    }
+
     public function test_own_committee_and_duplicate_requests_rejected(): void
     {
         $requester = $this->member('cfim');
@@ -303,6 +332,30 @@ class RequestsTest extends TestCase
         ])->assertNotFound();
     }
 
+    public function test_admin_can_share_a_document_directly_with_one_executive_without_cross_account_visibility(): void
+    {
+        Storage::fake('documents');
+        Notification::fake();
+        $admin = $this->admin();
+        $president = $this->executive('-president');
+        $vicePresident = $this->executive('-vp');
+        $owner = $this->member('cfim', '-direct-share');
+        $document = $this->uploadAs($owner, 'Executive briefing');
+
+        $this->actingAs($admin)->post('/admin/documents/'.$document->id.'/shares', [
+            'users' => [$president->id],
+            'note' => 'Presidential review',
+            'no_expiry' => true,
+        ])->assertRedirect();
+
+        $this->assertTrue(Document::visibleTo($president)->whereKey($document->id)->exists());
+        $this->assertFalse(Document::visibleTo($vicePresident)->whereKey($document->id)->exists());
+        $this->actingAs($president)->get('/admin/documents/'.$document->id.'/download')->assertOk();
+        $this->actingAs($vicePresident)->get('/admin/documents/'.$document->id.'/download')->assertForbidden();
+        Notification::assertSentTo($president, AdminSendReceived::class);
+        Notification::assertNotSentTo($vicePresident, AdminSendReceived::class);
+    }
+
     public function test_document_updates_preserve_restricted_state_when_flag_is_not_submitted(): void
     {
         Storage::fake('documents');
@@ -321,6 +374,98 @@ class RequestsTest extends TestCase
         ])->assertRedirect();
 
         $this->assertTrue($doc->refresh()->restricted);
+    }
+
+    public function test_expired_direct_shares_do_not_grant_executives_access_through_historical_requests(): void
+    {
+        Storage::fake('documents');
+        $this->freezeTime();
+        $owner = $this->member('cfim');
+        $creator = $this->executive('-creator');
+        $decider = $this->executive('-decider');
+        $document = $this->uploadAs($owner, 'Expired executive briefing');
+        $request = $this->fileRequest($owner);
+        $request->update([
+            'document_id' => $document->id,
+            'created_by' => $creator->id,
+            'decided_by' => $decider->id,
+            'status' => DocumentRequest::STATUS_APPROVED,
+        ]);
+
+        foreach ([$creator, $decider] as $executive) {
+            $document->shares()->create([
+                'recipient_user_id' => $executive->id,
+                'shared_by' => $owner->id,
+                'expires_at' => now()->subHour(),
+            ]);
+        }
+
+        foreach ([$creator, $decider] as $executive) {
+            $this->assertFalse($executive->can('view', $document));
+            $this->assertFalse(Document::visibleTo($executive)->whereKey($document->id)->exists());
+            $this->actingAs($executive)->get('/admin/documents/'.$document->id.'/download')->assertForbidden();
+        }
+    }
+
+    public function test_revoked_direct_shares_do_not_grant_executives_access_through_historical_requests(): void
+    {
+        Storage::fake('documents');
+        $owner = $this->member('cfim');
+        $creator = $this->executive('-creator');
+        $decider = $this->executive('-decider');
+        $document = $this->uploadAs($owner, 'Revoked executive briefing');
+        $request = $this->fileRequest($owner);
+        $request->update([
+            'document_id' => $document->id,
+            'created_by' => $creator->id,
+            'decided_by' => $decider->id,
+            'status' => DocumentRequest::STATUS_APPROVED,
+        ]);
+
+        foreach ([$creator, $decider] as $executive) {
+            $share = $document->shares()->create([
+                'recipient_user_id' => $executive->id,
+                'shared_by' => $owner->id,
+            ]);
+            $this->assertTrue($executive->can('view', $document));
+            $share->delete();
+        }
+
+        foreach ([$creator, $decider] as $executive) {
+            $this->assertFalse($executive->can('view', $document));
+            $this->assertFalse(Document::visibleTo($executive)->whereKey($document->id)->exists());
+        }
+    }
+
+    public function test_lapsed_direct_grants_preserve_executive_uploader_and_other_active_recipients(): void
+    {
+        Storage::fake('documents');
+        $this->freezeTime();
+        $owner = $this->member('cfim');
+        $uploader = $this->executive('-uploader');
+        $recipient = $this->executive('-active');
+        $document = $this->uploadAs($owner, 'Independent executive grants');
+        $document->update(['uploaded_by' => $uploader->id]);
+        $document->shares()->create([
+            'recipient_user_id' => $uploader->id,
+            'shared_by' => $owner->id,
+            'expires_at' => now()->subHour(),
+        ]);
+        $document->shares()->create([
+            'recipient_user_id' => $recipient->id,
+            'shared_by' => $owner->id,
+            'expires_at' => now()->addDay(),
+        ]);
+
+        foreach ([$uploader, $recipient] as $executive) {
+            $this->assertTrue($executive->can('view', $document));
+            $this->assertTrue(Document::visibleTo($executive)->whereKey($document->id)->exists());
+            $this->actingAs($executive)->get('/admin/documents/'.$document->id.'/download')->assertOk();
+        }
+
+        $document->shares()->where('recipient_user_id', $uploader->id)->delete();
+        $this->assertTrue($uploader->can('view', $document));
+        $this->assertTrue($recipient->can('view', $document));
     }
 
     public function test_member_request_filters_can_return_only_the_results_fragment(): void
@@ -401,6 +546,25 @@ class RequestsTest extends TestCase
         $this->assertSame(0, $stranger->notifications()->count());
     }
 
+    public function test_active_assignments_override_legacy_committee_notification_targeting(): void
+    {
+        $staleLegacyMember = $this->member('cfim', '-stale');
+        UserCommitteeAssignment::create([
+            'user_id' => $staleLegacyMember->id,
+            'committee_key' => 'chear',
+            'position' => 'Member',
+            'active' => true,
+        ]);
+
+        $requester = $this->member('cfim');
+        $this->fileRequest($requester, 'chear');
+        $this->assertSame(1, $staleLegacyMember->notifications()->count());
+
+        $otherRequester = $this->member('chear', '-other');
+        $this->fileRequest($otherRequester, 'cfim');
+        $this->assertSame(1, $staleLegacyMember->notifications()->count());
+    }
+
     public function test_expiry_command_reminds_once_and_access_lapses(): void
     {
         Storage::fake('documents');
@@ -419,6 +583,9 @@ class RequestsTest extends TestCase
         // Exactly one reminder despite two runs (plus the admin-send notice).
         $this->assertSame(1, $target->notifications()->where('type', ShareExpiring::class)->count());
         $this->assertSame(2, $target->notifications()->count());
+        $reminder = $target->notifications()->where('type', ShareExpiring::class)->firstOrFail();
+        $this->assertSame(route('member.documents', ['tab' => 'shared']), $reminder->data['url']);
+        $this->assertSame(0, $owner->notifications()->where('type', ShareExpiring::class)->count());
 
         // Still accessible before expiry…
         $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
@@ -428,6 +595,42 @@ class RequestsTest extends TestCase
 
         // …and gone after.
         $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->travelBack();
+    }
+
+    public function test_direct_share_expiry_reminds_only_the_recipient_once_with_an_executive_url(): void
+    {
+        Storage::fake('documents');
+        $this->freezeTime();
+        $owner = $this->member('cfim');
+        $recipient = $this->executive('-recipient');
+        $otherExecutive = $this->executive('-other');
+        $otherMember = $this->member('chear');
+        $document = $this->uploadAs($owner, 'Direct expiry briefing');
+        $share = $document->shares()->create([
+            'recipient_user_id' => $recipient->id,
+            'shared_by' => $owner->id,
+            'expires_at' => now()->addHours(12),
+        ]);
+        Notification::fake();
+
+        $this->artisan('shares:expire')->assertSuccessful();
+        $this->artisan('shares:expire')->assertSuccessful();
+
+        Notification::assertSentTo($recipient, ShareExpiring::class, function (ShareExpiring $notification) use ($recipient, $document): bool {
+            return $notification->documentTitle === $document->title
+                && $notification->toDatabase($recipient)['url'] === route('admin.dashboard');
+        });
+        Notification::assertNotSentTo([$owner, $otherExecutive, $otherMember], ShareExpiring::class);
+        Notification::assertCount(1);
+        $this->assertSame(1, $document->activities()->where('action', DocumentActivity::EXPIRY_REMINDED)->where('meta->share_id', $share->id)->count());
+
+        $this->travel(13)->hours();
+        $this->artisan('shares:expire')->assertSuccessful();
+        $this->artisan('shares:expire')->assertSuccessful();
+
+        Notification::assertCount(1);
+        $this->assertSame(1, $document->activities()->where('action', DocumentActivity::EXPIRED)->where('meta->share_id', $share->id)->count());
         $this->travelBack();
     }
 }

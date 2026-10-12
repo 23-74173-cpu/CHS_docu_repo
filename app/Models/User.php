@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'committee_key', 'position', 'photo_path', 'google_id', 'avatar'])]
+#[Fillable(['name', 'email', 'password', 'role', 'admin_role', 'admin_position', 'committee_key', 'position', 'photo_path', 'google_id', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -20,12 +20,63 @@ class User extends Authenticatable
 
     public const ROLE_MEMBER = 'member';
 
+    public const ADMIN_ROLE_ADVISER = 'adviser';
+
+    public const ADMIN_ROLE_EXECUTIVE = 'executive';
+
+    public const ADMIN_POSITION_PRESIDENT = 'president';
+
+    public const ADMIN_POSITION_VP_INTERNAL = 'vp_internal';
+
+    public const ADMIN_POSITION_VP_EXTERNAL = 'vp_external';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->isAdmin() && $this->admin_role === self::ADMIN_ROLE_ADVISER;
+    }
+
+    public function isExecutiveAdmin(): bool
+    {
+        return $this->isAdmin() && $this->admin_role === self::ADMIN_ROLE_EXECUTIVE;
+    }
+
+    /** Legacy admins remain operational during the explicit transition period. */
+    public function isLegacyAdmin(): bool
+    {
+        return $this->isAdmin() && $this->admin_role === null;
+    }
+
+    public function canManageSensitiveAdministration(): bool
+    {
+        return $this->isSuperAdmin() || $this->isLegacyAdmin();
+    }
+
+    public function canBypassCommitteeScope(): bool
+    {
+        return $this->canManageSensitiveAdministration();
+    }
+
+    public function isExecutivePosition(string $position): bool
+    {
+        return $this->isExecutiveAdmin() && $this->admin_position === $position;
+    }
+
+    public function administrativeTitle(): ?string
+    {
+        return match ($this->admin_position) {
+            self::ADMIN_POSITION_PRESIDENT => 'President',
+            self::ADMIN_POSITION_VP_INTERNAL => 'Vice President for Internal Affairs',
+            self::ADMIN_POSITION_VP_EXTERNAL => 'Vice President for External Affairs',
+            default => $this->isSuperAdmin() ? 'Adviser' : null,
+        };
     }
 
     public function isMember(): bool

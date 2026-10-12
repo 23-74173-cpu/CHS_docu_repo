@@ -23,8 +23,13 @@ class DocumentPolicy
     /** Can the user view/download this document at all? */
     public function view(User $user, Document $document): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return true;
+        }
+
+        if ($user->isExecutiveAdmin()) {
+            return (int) $document->uploaded_by === (int) $user->id
+                || $document->shares()->active()->where('recipient_user_id', $user->id)->exists();
         }
 
         return $this->committeeCanSee($user, $document);
@@ -33,7 +38,7 @@ class DocumentPolicy
     /** Can the user upload into the given committee key? */
     public function upload(User $user, ?string $committeeKey = null): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return $committeeKey === null || UimContent::isKnownCommitteeKey($committeeKey);
         }
 
@@ -56,19 +61,19 @@ class DocumentPolicy
      */
     public function share(User $user, Document $document): bool
     {
-        return $user->isAdmin();
+        return $user->canBypassCommitteeScope();
     }
 
     /** Revoking or extending a share: admin-only, same as sharing. */
     public function revoke(User $user, Document $document): bool
     {
-        return $user->isAdmin();
+        return $user->canBypassCommitteeScope();
     }
 
     /** Can the user edit metadata (title/description)? */
     public function update(User $user, Document $document): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return true;
         }
 

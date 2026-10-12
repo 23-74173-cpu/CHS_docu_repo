@@ -1,0 +1,252 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CommitteeRequest;
+use App\Models\Document;
+use App\Models\DocumentActivity;
+use App\Models\User;
+use App\Services\DashboardMetrics;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class AdminAnalyticsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::create([
+            'name' => 'Ari Admin',
+            'email' => 'ari-analytics@g.batstate-u.edu.ph',
+            'password' => 'admin-pass-1',
+            'role' => User::ROLE_ADMIN,
+        ]);
+    }
+
+    private function executive(string $suffix = ''): User
+    {
+        return User::create([
+            'name' => 'Executive'.$suffix,
+            'email' => 'executive'.$suffix.'@g.batstate-u.edu.ph',
+            'password' => 'executive-pass-1',
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+            'admin_position' => User::ADMIN_POSITION_PRESIDENT,
+        ]);
+    }
+
+    private function member(string $committee, string $suffix = ''): User
+    {
+        return User::create([
+            'name' => 'Member '.$committee.$suffix,
+            'email' => 'analytics.'.$committee.$suffix.'@g.batstate-u.edu.ph',
+            'password' => 'member-pass-1',
+            'role' => User::ROLE_MEMBER,
+            'committee_key' => $committee,
+        ]);
+    }
+
+    private function committeeRequest(User $creator, string $committee, string $key, string $status): CommitteeRequest
+    {
+        return CommitteeRequest::create([
+            'committee_key' => $committee,
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => $key,
+            'created_by' => $creator->id,
+            'subject' => $key,
+            'payload' => [],
+            'status' => $status,
+            'created_at' => now()->subDays(3),
+            'updated_at' => now()->subDay(),
+        ]);
+    }
+
+    public function test_admin_dashboard_and_analytics_use_real_operational_metrics(): void
+    {
+        $admin = $this->admin();
+        $cfim = $this->member('cfim');
+        $chear = $this->member('chear');
+        Document::create([
+            'committee_key' => 'cfim',
+            'uploaded_by' => $cfim->id,
+            'title' => 'CFIM report',
+            'original_name' => 'report.pdf',
+            'stored_path' => 'report.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 100,
+            'hash' => str_repeat('a', 64),
+        ]);
+        $this->committeeRequest($cfim, 'cfim', 'CFIM pending', CommitteeRequest::STATUS_PENDING);
+        $approved = $this->committeeRequest($chear, 'chear', 'CHEAR completed', CommitteeRequest::STATUS_APPROVED);
+        $approved->update([
+            'decided_at' => now()->subDay(),
+            'completed_at' => now()->subHours(2),
+        ]);
+
+        $this->actingAs($admin)->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('Pending committee requests', false)
+            ->assertSee('1', false);
+
+        $this->get('/admin/analytics?range=30&committee=cfim')
+            ->assertOk()
+            ->assertSee('Analytics', false)
+            ->assertSee('CFIM pending', false)
+            ->assertSee('Documents by committee', false)
+            ->assertSee('1', false);
+    }
+
+    public function test_admin_analytics_rejects_directory_only_committee_filters(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics?committee=directory-01')
+            ->assertRedirect()
+            ->assertSessionHasErrors('committee');
+    }
+
+    public function test_member_cannot_access_admin_analytics(): void
+    {
+        $member = $this->member('cfim', '-unauthorized');
+
+        $this->actingAs($member)
+            ->get('/admin/analytics')
+            ->assertForbidden();
+    }
+
+    public function test_executive_dashboard_only_surfaces_assigned_request_details(): void
+    {
+        $executive = $this->executive();
+        $creator = $this->member('cfim', '-executive-scope');
+        $assigned = $this->committeeRequest($creator, 'cfim', 'Assigned executive request', CommitteeRequest::STATUS_PENDING);
+        $assigned->update(['assigned_to' => $executive->id]);
+        $this->committeeRequest($creator, 'chear', 'Unassigned executive request', CommitteeRequest::STATUS_PENDING);
+
+        $this->actingAs($executive)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('Assigned executive request', false)
+            ->assertDontSee('Unassigned executive request', false)
+            ->assertSee('Assigned to you', false)
+            ->assertDontSee('Release desk', false);
+    }
+
+    public function test_executive_cannot_view_unassigned_request_details(): void
+    {
+        $executive = $this->executive('-policy');
+        $creator = $this->member('cfim', '-policy');
+        $request = $this->committeeRequest($creator, 'cfim', 'Private executive request', CommitteeRequest::STATUS_PENDING);
+
+        $this->actingAs($executive)
+            ->get('/admin/committee-requests')
+            ->assertOk()
+            ->assertDontSee('Private executive request', false);
+
+        $this->actingAs($executive)
+            ->post('/admin/committee-requests/'.$request->id.'/decide', [
+                'status' => CommitteeRequest::STATUS_APPROVED,
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_assigned_executive_cannot_read_secretariat_remarks_in_page_or_fragment(): void
+    {
+        $executive = $this->executive('-remarks');
+        $creator = $this->member('cfim', '-remarks');
+        $request = $this->committeeRequest($creator, 'cads', 'Executive review', CommitteeRequest::STATUS_PENDING);
+        $request->update(['assigned_to' => $executive->id, 'secretariat_remarks' => 'Private secretariat note']);
+
+        $this->actingAs($executive)->get('/admin/committee-requests')
+            ->assertOk()->assertSee('Executive review')->assertDontSee('Private secretariat note');
+        $this->withHeader('X-UIM-Fragment', 'committee-request-results')->get('/admin/committee-requests')
+            ->assertOk()->assertSee('Executive review')->assertDontSee('Private secretariat note');
+    }
+
+    public function test_request_metrics_keep_approval_and_completion_separate_and_respect_date_filters(): void
+    {
+        $member = $this->member('cfim', '-metrics');
+        $completed = $this->committeeRequest($member, 'cfim', 'Completed in range', CommitteeRequest::STATUS_APPROVED);
+        $completed->update([
+            'decided_at' => now()->subDays(2),
+            'completed_at' => now()->subDay(),
+        ]);
+        $awaiting = $this->committeeRequest($member, 'cfim', 'Awaiting completion', CommitteeRequest::STATUS_APPROVED);
+        $awaiting->update(['decided_at' => now()->subDay()]);
+        $old = $this->committeeRequest($member, 'cfim', 'Outside range', CommitteeRequest::STATUS_PENDING);
+        $old->created_at = now()->subDays(40);
+        $old->save();
+
+        $metrics = DashboardMetrics::analytics(
+            Carbon::now()->subDays(7)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            'cfim',
+        );
+
+        $this->assertSame(2, $metrics['requestTotal']);
+        $this->assertSame(1, $metrics['completedCount']);
+        $this->assertSame(1, $metrics['awaitingCompletionCount']);
+        $this->assertNotNull($metrics['averageDecisionSeconds']);
+        $this->assertNotNull($metrics['averageCompletionSeconds']);
+        $this->assertArrayNotHasKey('chear', $metrics['requestsByCommittee']->all());
+    }
+
+    public function test_empty_analytics_return_zero_counts_and_meaningful_duration_labels(): void
+    {
+        $metrics = DashboardMetrics::analytics(
+            Carbon::now()->subDays(7)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            'cads',
+        );
+
+        $this->assertSame(0, $metrics['requestTotal']);
+        $this->assertSame(0, $metrics['documentTotal']);
+        $this->assertNull($metrics['averageDecisionSeconds']);
+        $this->assertSame('Not enough data', DashboardMetrics::formatDuration($metrics['averageDecisionSeconds']));
+    }
+
+    public function test_soft_deleted_documents_are_excluded_from_totals_but_recorded_activity_remains_auditable(): void
+    {
+        $member = $this->member('cfim', '-deleted');
+        $document = Document::create([
+            'committee_key' => 'cfim',
+            'uploaded_by' => $member->id,
+            'title' => 'Archived report',
+            'original_name' => 'archived.pdf',
+            'stored_path' => 'archived.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 100,
+            'hash' => str_repeat('b', 64),
+        ]);
+        DocumentActivity::create([
+            'document_id' => $document->id,
+            'user_id' => $member->id,
+            'action' => DocumentActivity::DELETED,
+        ]);
+        $document->delete();
+
+        $metrics = DashboardMetrics::analytics(
+            Carbon::now()->subDays(7)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            'cfim',
+        );
+
+        $this->assertSame(0, $metrics['documentTotal']);
+        $this->assertSame(1, $metrics['documentActivityCount']);
+    }
+
+    public function test_analytics_rejects_reversed_and_excessively_wide_date_ranges(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->get('/admin/analytics?from=2026-01-02&to=2026-01-01')
+            ->assertRedirect()
+            ->assertSessionHasErrors('from');
+
+        $this->actingAs($admin)
+            ->get('/admin/analytics?from=2024-01-01&to=2026-01-01')
+            ->assertRedirect()
+            ->assertSessionHasErrors('to');
+    }
+}

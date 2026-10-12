@@ -17,6 +17,7 @@ class DocumentShare extends Model
     protected $fillable = [
         'document_id',
         'committee_key',
+        'recipient_user_id',
         'shared_by',
         'note',
         'expires_at',
@@ -52,5 +53,15 @@ class DocumentShare extends Model
     public function sharer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'shared_by');
+    }
+
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_user_id');
+    }
+
+    public function isDirect(): bool
+    {
+        return $this->recipient_user_id !== null;
     }
 }

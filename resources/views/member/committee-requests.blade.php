@@ -12,6 +12,7 @@
   $chips = [];
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
+  if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack">
@@ -39,6 +40,7 @@
           @endforeach
         </select>
       </div>
+      <label class="check-field"><input type="checkbox" name="overdue" value="1" {{ request()->boolean('overdue') ? 'checked' : '' }} /> <span>Overdue only</span></label>
       <div class="filter-actions">
         <a class="btn btn-quiet" href="{{ route('member.committee-requests') }}" data-async-reset>Reset</a>
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>

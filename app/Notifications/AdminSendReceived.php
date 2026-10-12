@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -31,8 +32,12 @@ class AdminSendReceived extends Notification implements ShouldQueue
     {
         return [
             'title' => 'New documents from your administrator',
-            'body' => "{$this->sharedCount} document(s) shared with your committee.",
-            'url' => route('member.documents', ['tab' => 'shared']),
+            'body' => $notifiable instanceof User && $notifiable->isExecutiveAdmin()
+                ? "{$this->sharedCount} document(s) were shared directly with you."
+                : "{$this->sharedCount} document(s) shared with your committee.",
+            'url' => $notifiable instanceof User && $notifiable->isExecutiveAdmin()
+                ? route('admin.dashboard')
+                : route('member.documents', ['tab' => 'shared']),
         ];
     }
 }

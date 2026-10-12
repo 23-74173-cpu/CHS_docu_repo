@@ -31,7 +31,7 @@ class DocumentController extends MemberDocumentController
     {
         $this->authorize('manageMembers', User::class);
 
-        $query = Document::with(['uploader', 'shares']);
+        $query = Document::with(['uploader', 'shares.recipient']);
 
         if ($request->filled('committee')) {
             $query->where('committee_key', $request->query('committee'));
@@ -70,6 +70,7 @@ class DocumentController extends MemberDocumentController
             'uploaders' => User::orderBy('name')->limit(100)->get(['id', 'name']),
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->committeeOptions(),
+            'executives' => User::query()->where('role', User::ROLE_ADMIN)->where('admin_role', User::ADMIN_ROLE_EXECUTIVE)->orderBy('name')->get(['id', 'name', 'admin_position']),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
@@ -160,7 +161,7 @@ class DocumentController extends MemberDocumentController
             ? null
             : ($request->date('expires_at') ?? DocumentRequests::defaultExpiry());
 
-        $targets = collect($request->input('committees'))
+        $targets = collect($request->input('committees', []))
             ->reject(fn ($key) => $key === $doc->committee_key)
             ->filter(fn ($key) => UimContent::isKnownCommitteeKey($key))
             ->unique();
@@ -180,7 +181,29 @@ class DocumentController extends MemberDocumentController
             DocumentRequests::notifyCommittee($key, new AdminSendReceived(1));
         }
 
-        return back()->with('status', $targets->isEmpty() ? 'Nothing new to share.' : 'Document sent to '.$targets->count().' committee(s).');
+        $executives = User::query()
+            ->whereIn('id', $request->input('users', []))
+            ->where('role', User::ROLE_ADMIN)
+            ->where('admin_role', User::ADMIN_ROLE_EXECUTIVE)
+            ->get();
+        foreach ($executives as $executive) {
+            DocumentRequests::grantUserShare($doc, $executive, $request->user()->id, [
+                'note' => $request->input('note'),
+                'source' => DocumentShare::SOURCE_ADMIN,
+                'expires_at' => $expiresAt,
+            ]);
+            DocumentActivity::create([
+                'document_id' => $doc->id,
+                'user_id' => $request->user()->id,
+                'action' => DocumentActivity::SHARED,
+                'meta' => ['to_user_id' => $executive->id, 'to_name' => $executive->name, 'note' => $request->input('note')],
+            ]);
+            $executive->notify(new AdminSendReceived(1));
+        }
+
+        $recipientCount = $targets->count() + $executives->count();
+
+        return back()->with('status', $recipientCount === 0 ? 'Nothing new to share.' : 'Document sent to '.$recipientCount.' recipient(s).');
     }
 
     public function revoke(Request $request, int $document, string $committee): RedirectResponse
@@ -198,6 +221,23 @@ class DocumentController extends MemberDocumentController
         ]);
 
         return back()->with('status', 'Share revoked.');
+    }
+
+    public function revokeUser(Request $request, int $document, User $user): RedirectResponse
+    {
+        $doc = Document::findOrFail($document);
+        $this->authorize('revoke', $doc);
+
+        $doc->shares()->where('recipient_user_id', $user->id)->firstOrFail()->delete();
+
+        DocumentActivity::create([
+            'document_id' => $doc->id,
+            'user_id' => $request->user()->id,
+            'action' => DocumentActivity::UNSHARED,
+            'meta' => ['to_user_id' => $user->id, 'to_name' => $user->name],
+        ]);
+
+        return back()->with('status', 'Direct share revoked.');
     }
 
     /** Extend (or remove the expiry of) any share. */

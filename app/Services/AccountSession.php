@@ -20,6 +20,7 @@ class AccountSession
 
             $authenticated = $user->fresh();
             Auth::login($authenticated, $remember);
+            request()->session()->regenerate();
 
             $sessionId = request()->session()->getId();
             $authenticated->forceFill(['active_session_id' => $sessionId])->save();

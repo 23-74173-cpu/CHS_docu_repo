@@ -77,8 +77,15 @@ class DocumentRequest extends Model
     /** Rows visible to a user: own committee is either side, or admin. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return $query;
+        }
+
+        if ($user->isExecutiveAdmin()) {
+            return $query->where(function (Builder $visible) use ($user): void {
+                $visible->where('created_by', $user->id)
+                    ->orWhere('decided_by', $user->id);
+            });
         }
 
         $keys = $user->committeeKeys();

@@ -9,6 +9,6 @@ class SiteContentPolicy
 {
     public function manage(User $user, ?SiteContent $content = null): bool
     {
-        return $user->isAdmin();
+        return $user->canManageSensitiveAdministration();
     }
 }

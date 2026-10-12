@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Document;
 use App\Models\SiteContent;
 use App\Models\User;
+use App\Services\DashboardMetrics;
 use App\Services\UimContent;
+use Carbon\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -36,6 +38,9 @@ class DashboardController extends Controller
         }
 
         $changed = count(array_filter($rows, fn ($r) => $r['status'] === 'changed'));
+        $metrics = auth()->user()->isExecutiveAdmin()
+            ? DashboardMetrics::executive(auth()->user())
+            : DashboardMetrics::admin(now()->subDays(30)->startOfDay(), now()->endOfDay());
 
         return view('admin.dashboard', [
             'rows' => $rows,
@@ -43,6 +48,10 @@ class DashboardController extends Controller
             'documentCount' => Document::count(),
             'memberCount' => User::where('role', User::ROLE_MEMBER)->count(),
             'committeeCount' => count(UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? []),
+            ...$metrics,
+            'unpublishedCmsSections' => count(array_filter($rows, fn (array $row): bool => $row['status'] !== 'published')),
+            'analyticsFrom' => Carbon::now()->subDays(30),
+            'analyticsTo' => Carbon::now(),
         ]);
     }
 }

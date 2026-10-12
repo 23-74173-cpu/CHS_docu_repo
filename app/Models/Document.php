@@ -49,15 +49,22 @@ class Document extends Model
     }
 
     /**
-     * Documents visible to a user. Admins see everything; members see
+     * Documents visible to a user. Advisers and legacy admins see everything; members see
      * their own committee's documents plus ACTIVE shares only (expired
      * or revoked shares grant nothing). Unknown/null committee keys
      * match nothing (fail closed).
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->canBypassCommitteeScope()) {
             return $query;
+        }
+
+        if ($user->isExecutiveAdmin()) {
+            return $query->where(function (Builder $visible) use ($user): void {
+                $visible->where('uploaded_by', $user->id)
+                    ->orWhereHas('shares', fn (Builder $shares) => $shares->active()->where('recipient_user_id', $user->id));
+            });
         }
 
         $keys = $user->committeeKeys();

@@ -1,32 +1,36 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveSession;
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\HttpResponseException;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-         $middleware->alias([
-             'role' => \App\Http\Middleware\EnsureRole::class,
-             'active.session' => \App\Http\Middleware\EnsureActiveSession::class,
-         ]);
+        $middleware->alias([
+            'role' => EnsureRole::class,
+            'active.session' => EnsureActiveSession::class,
+        ]);
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('admin/*') || $request->is('member/*')) {
                 return route('login');
             }
+
             return '/';
         });
         $middleware->redirectUsersTo(function (Request $request) {
@@ -44,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // default Whoops/verbose pages stay untouched; in production every
         // known status renders a plain-language page with a support reference
         // ID, and JSON callers get the same message + ID as JSON.
-        $exceptions->render(function (\Throwable $e, Request $request) {
+        $exceptions->render(function (Throwable $e, Request $request) {
             if (config('app.debug')) {
                 return null;
             }
@@ -83,7 +87,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($code >= 500) {
                 try {
                     Log::error("HTTP {$code}: ".$e->getMessage(), ['ref' => $ref, 'exception' => $e]);
-                } catch (\Throwable) {
+                } catch (Throwable) {
                     // Error rendering must survive a broken log channel.
                 }
             }
@@ -96,7 +100,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // any failure degrades to the guest link. No database calls here.
             try {
                 $role = auth()->user()?->role;
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $role = null;
             }
             try {
@@ -105,7 +109,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'member' => [route('member.dashboard', [], false), 'Go to member dashboard'],
                     default => ['/', 'Back to home'],
                 };
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 [$homeUrl, $homeLabel] = ['/', 'Back to home'];
             }
 
@@ -121,7 +125,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 try {
                     $request->session()->put('url.intended', '/'.ltrim($request->path(), '/'));
                     $intendedPreserved = true;
-                } catch (\Throwable) {
+                } catch (Throwable) {
                     // Session may be down; plain sign-in still works.
                 }
             }
@@ -148,3 +152,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ], $code);
         });
     })->create();
+
+// PHP's built-in server omits inherited variables from $_SERVER with GPCS.
+$storagePath = Env::get('LARAVEL_STORAGE_PATH');
+if (is_string($storagePath) && $storagePath !== '') {
+    $app->useStoragePath($storagePath);
+}
+
+return $app;
