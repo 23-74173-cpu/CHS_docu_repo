@@ -27,13 +27,13 @@
     root.dataset.pickerReady = '1';
 
     var input = root.querySelector('input[type="file"]');
-    var form = root.querySelector('.picker-form');
+     var form = root.querySelector('.picker-form');
     var status = root.querySelector('[data-picker-status]');
     var feedback = root.querySelector('[data-picker-feedback]');
     var clearBtn = root.querySelector('[data-picker-clear]');
     var submitBtn = root.querySelector('[data-picker-submit]');
     var previewWrap = root.querySelector('[data-picker-preview-wrap]');
-    if (!input || !form) return;
+     if (!input) return;
 
     var previewImg = previewWrap ? previewWrap.querySelector('[data-picker-preview]') : null;
     var currentUrl = null;
@@ -142,7 +142,7 @@
         clear('cleared');
       });
     }
-    form.addEventListener('submit', revoke);
+     if (form) form.addEventListener('submit', revoke);
     window.addEventListener('pagehide', revoke);
 
     // Start with submit disabled until a valid file is chosen.

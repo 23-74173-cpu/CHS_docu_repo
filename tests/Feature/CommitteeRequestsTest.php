@@ -106,6 +106,7 @@ class CommitteeRequestsTest extends TestCase
     {
         Storage::fake('documents');
         $member = $this->member('cfim');
+        $this->configureAuthorities('cfim');
         $submissionKey = '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a1';
         $data = [
             'submission_key' => $submissionKey,
@@ -138,6 +139,7 @@ class CommitteeRequestsTest extends TestCase
         $submitter = $this->member('cfim');
         $cadsMember = $this->member('cads', '-member');
         $secretariat = $this->member('cads', '-secretariat', 'Secretary General / Facilitating Officer');
+        $this->configureAuthorities('cads');
 
         $data = [
             'submission_key' => '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a2',
@@ -170,19 +172,19 @@ class CommitteeRequestsTest extends TestCase
     {
         $submitter = $this->member('cfim');
         $wrongCommittee = $this->member('chear', '-wrong');
-        $target = $this->member('cads', '-target');
+        $target = $this->member('cads', '-target', 'Facilitating Officer');
+        $reviewer = $this->member('cads', '-reviewer', 'Project Head');
+        $this->configureAuthorities('cads', $reviewer, $target);
 
-        $this->actingAs($submitter)->post(route('member.committee-requests.store', 'cads'), [
-            'submission_key' => '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a3',
-            'document_type' => 'Memo',
-            'document_link' => 'https://example.test/memo.pdf',
-            'project_title' => 'Memo project',
-            'position_category' => 'Student organization',
-            'specified_position' => 'Officer',
-            'finalization_status' => 'Draft',
-            'consent' => '1',
-        ])->assertRedirect();
-        $request = CommitteeRequest::firstOrFail();
+        $request = $this->submission($submitter, 'cads', 'Protected decision');
+        $assignment = UserCommitteeAssignment::query()->where('user_id', $target->id)->where('committee_key', 'cads')->firstOrFail();
+        $request->update([
+            'workflow_stage' => CommitteeRequest::STAGE_APPROVAL,
+            'approval_assignee_id' => $target->id,
+            'approval_assignment_id' => $assignment->id,
+            'approval_position_snapshot' => 'Facilitating Officer',
+            'approval_assigned_at' => now(),
+        ]);
 
         $this->actingAs($submitter)->post(route('member.committee-requests.decide', $request), [
             'status' => 'approved',
@@ -209,34 +211,20 @@ class CommitteeRequestsTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_destination_member_can_assign_an_eligible_officer_and_reassignment_is_logged(): void
+    public function test_destination_member_cannot_assign_an_unconfigured_reviewer(): void
     {
         $submitter = $this->member('cfim');
         $reviewer = $this->member('cads', '-reviewer');
         $firstAssignee = $this->member('cads', '-first');
-        $secondAssignee = $this->member('cads', '-second');
         $this->assign($reviewer, 'cads', 'CADS reviewer');
         $this->assign($firstAssignee, 'cads', 'CADS officer');
-        $this->assign($secondAssignee, 'cads', 'CADS officer');
         $request = $this->submission($submitter, 'cads', 'Assignable request');
 
         $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
             'assigned_to' => $firstAssignee->id,
-        ])->assertRedirect();
+        ])->assertUnprocessable();
 
-        $this->assertSame($firstAssignee->id, $request->refresh()->assigned_to);
-        $this->assertDatabaseHas('committee_request_activities', [
-            'committee_request_id' => $request->id,
-            'action' => CommitteeRequestActivity::ACTION_ASSIGNED,
-        ]);
-        $this->assertSame(1, $firstAssignee->notifications()->count());
-
-        $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
-            'assigned_to' => $secondAssignee->id,
-        ])->assertRedirect();
-
-        $this->assertSame($secondAssignee->id, $request->refresh()->assigned_to);
-        $this->assertSame(1, $secondAssignee->notifications()->count());
+        $this->assertNull($request->refresh()->assigned_to);
     }
 
     public function test_assignment_requires_destination_committee_authority_and_eligible_assignee(): void
@@ -257,7 +245,7 @@ class CommitteeRequestsTest extends TestCase
         $this->assertNull($request->refresh()->assigned_to);
     }
 
-    public function test_multi_committee_member_can_be_assigned_for_the_matching_destination(): void
+    public function test_multi_committee_member_without_project_head_authority_cannot_be_assigned(): void
     {
         $submitter = $this->member('cfim');
         $reviewer = $this->member('cads', '-reviewer');
@@ -269,12 +257,12 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
             'assigned_to' => $multiCommittee->id,
-        ])->assertRedirect();
+        ])->assertUnprocessable();
 
-        $this->assertSame($multiCommittee->id, $request->refresh()->assigned_to);
+        $this->assertNull($request->refresh()->assigned_to);
     }
 
-    public function test_administrator_can_assign_an_eligible_destination_officer(): void
+    public function test_administrator_cannot_assign_an_unconfigured_destination_member(): void
     {
         $submitter = $this->member('cfim');
         $assignee = $this->member('cads', '-admin-assignee');
@@ -283,9 +271,9 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($this->admin())->put(route('admin.committee-requests.assignment.update', $request), [
             'assigned_to' => $assignee->id,
-        ])->assertRedirect();
+        ])->assertUnprocessable();
 
-        $this->assertSame($assignee->id, $request->refresh()->assigned_to);
+        $this->assertNull($request->refresh()->assigned_to);
     }
 
     public function test_due_dates_are_logged_and_overdue_filter_only_returns_pending_requests(): void
@@ -320,10 +308,14 @@ class CommitteeRequestsTest extends TestCase
     public function test_participants_can_comment_and_request_clarification_but_outsiders_cannot(): void
     {
         $submitter = $this->member('cfim');
-        $reviewer = $this->member('cads', '-reviewer');
+        $reviewer = $this->member('cads', '-reviewer', 'Project Head');
         $outsider = $this->member('chear', '-outsider');
-        $this->assign($reviewer, 'cads');
+        $this->configureAuthorities('cads', $reviewer);
         $request = $this->submission($submitter, 'cads', 'Discussion request');
+        $request->update([
+            'workflow_stage' => CommitteeRequest::STAGE_REVIEW,
+            'assigned_to' => $reviewer->id,
+        ]);
 
         $this->actingAs($reviewer)->post(route('member.committee-requests.comments.store', $request), [
             'kind' => 'clarification',
@@ -389,6 +381,29 @@ class CommitteeRequestsTest extends TestCase
         $this->actingAs($reviewer)
             ->post(route('member.committee-requests.complete', $request), ['resolution_notes' => 'Too soon'])
             ->assertForbidden();
+    }
+
+    private function configureAuthorities(string $committee, ?User $reviewer = null, ?User $approver = null): void
+    {
+        $reviewer ??= $this->member($committee, '-configured-reviewer', 'Project Head');
+        $approver ??= $this->member($committee, '-configured-approver', 'Facilitating Officer');
+        $this->assign($reviewer, $committee, 'Project Head');
+        $this->assign($approver, $committee, 'Facilitating Officer');
+        $adviser = User::create([
+            'name' => 'Phase 3B Adviser',
+            'email' => 'phase3b-adviser-'.$committee.'@g.batstate-u.edu.ph',
+            'password' => 'admin-pass-1',
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+
+        $this->actingAs($adviser)
+            ->put(route('admin.committee-workflow-authorities.update'), [
+                'committee_key' => $committee,
+                'reviewer_ids' => [$reviewer->id],
+                'approver_ids' => [$approver->id],
+            ])
+            ->assertRedirect();
     }
 
     private function submission(User $creator, string $committee, string $subject): CommitteeRequest

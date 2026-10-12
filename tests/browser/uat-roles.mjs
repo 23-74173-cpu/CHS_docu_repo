@@ -75,6 +75,12 @@ try {
       const requests = await checkRoute(page, account, '/admin/committee-requests', 200, 'Committee requests');
       ok(requests.includes('UAT document tracking request') === ['executive', 'adviser'].includes(account.key), `${account.key} sees only authorized committee requests`);
     } else {
+      if (account.key === 'multi') {
+        ok(await page.locator('#active-committee').count() === 1, 'multi-committee account exposes its active committee selector');
+        await page.selectOption('#active-committee', 'cfim');
+        await page.waitForLoadState('networkidle');
+        ok(await page.locator('#active-committee').inputValue() === 'cfim', 'multi-committee account activates CFIM before document checks');
+      }
       const documents = await checkRoute(page, account, '/member/documents', 200, 'Documents');
       ok(documents.includes('UAT CFIM Budget Document') === ['cfim', 'multi'].includes(account.key), `${account.key} sees only its committee's owned documents`);
       if (account.key === 'chear') {

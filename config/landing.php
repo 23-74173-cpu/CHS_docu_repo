@@ -2,35 +2,36 @@
 
 return [
 
+    'show_directory' => false,
+
     /*
     |--------------------------------------------------------------------------
     | Hero logo carousel
     |--------------------------------------------------------------------------
     |
-    | Placeholder entries for the council seal and department logos shown in
-    | the landing-page hero. Each slide needs a stable id, a display name, an
-    | optional logo image path, a display order, and a visibility flag.
-    |
-    | To publish an official logo later, set "image" to the uploaded asset
-    | path (e.g. "/storage/uim/logos/department-01.webp") — no component
-    | changes are needed. Entries with visible=false are never rendered.
-    | A future CMS can replace this file as the data source without
+    | Official council and committee logos shown in the landing-page hero.
+    | Each slide needs a stable id, a display name, a logo image path under
+    | /assets/logos, a display order, and a visibility flag. Entries with
+    | visible=false are never rendered. Committee slides use the file-derived
+    | short names; the CMS directory records stay provisional until the
+    | council confirms the directory-01..07 mapping — no mapping is invented
+    | here. A future CMS can replace this file as the data source without
     | touching the carousel markup, styles, or script.
     |
     */
 
     'logo_carousel' => [
-        ['id' => 'student-council', 'name' => 'Student Council', 'image' => null, 'order' => 1, 'visible' => true],
-        ['id' => 'department-01', 'name' => 'Department Logo 01', 'image' => null, 'order' => 2, 'visible' => true],
-        ['id' => 'department-02', 'name' => 'Department Logo 02', 'image' => null, 'order' => 3, 'visible' => true],
-        ['id' => 'department-03', 'name' => 'Department Logo 03', 'image' => null, 'order' => 4, 'visible' => true],
-        ['id' => 'department-04', 'name' => 'Department Logo 04', 'image' => null, 'order' => 5, 'visible' => true],
-        ['id' => 'department-05', 'name' => 'Department Logo 05', 'image' => null, 'order' => 6, 'visible' => true],
-        ['id' => 'department-06', 'name' => 'Department Logo 06', 'image' => null, 'order' => 7, 'visible' => true],
-        ['id' => 'department-07', 'name' => 'Department Logo 07', 'image' => null, 'order' => 8, 'visible' => true],
-        ['id' => 'department-08', 'name' => 'Department Logo 08', 'image' => null, 'order' => 9, 'visible' => true],
-        ['id' => 'department-09', 'name' => 'Department Logo 09', 'image' => null, 'order' => 10, 'visible' => true],
-        ['id' => 'department-10', 'name' => 'Department Logo 10', 'image' => null, 'order' => 11, 'visible' => true],
+        ['id' => 'student-council', 'name' => 'CHS Student Council', 'image' => '/assets/logos/chs-sc-logo-128.png', 'order' => 1, 'visible' => true],
+        ['id' => 'cfim', 'name' => 'CFIM', 'image' => '/assets/logos/cfim.webp', 'order' => 2, 'visible' => true],
+        ['id' => 'chear', 'name' => 'CHEAR', 'image' => '/assets/logos/chear.webp', 'order' => 3, 'visible' => true],
+        ['id' => 'cads', 'name' => 'CADS', 'image' => '/assets/logos/cads.webp', 'order' => 4, 'visible' => true],
+        ['id' => 'cams', 'name' => 'CAMS', 'image' => '/assets/logos/cams.jpeg', 'order' => 5, 'visible' => true],
+        ['id' => 'caress', 'name' => 'CARESS', 'image' => '/assets/logos/caress.jpeg', 'order' => 6, 'visible' => true],
+        ['id' => 'cast', 'name' => 'CAST', 'image' => '/assets/logos/cast.jpeg', 'order' => 7, 'visible' => true],
+        ['id' => 'ccape', 'name' => 'CCAPE', 'image' => '/assets/logos/ccape.jpeg', 'order' => 8, 'visible' => true],
+        ['id' => 'cdrrm', 'name' => 'CDRRM', 'image' => '/assets/logos/cdrrm.jpeg', 'order' => 9, 'visible' => true],
+        ['id' => 'core', 'name' => 'CORE', 'image' => '/assets/logos/core.jpeg', 'order' => 10, 'visible' => true],
+        ['id' => 'csdg', 'name' => 'CSDG', 'image' => '/assets/logos/csdg.jpeg', 'order' => 11, 'visible' => true],
     ],
 
 ];

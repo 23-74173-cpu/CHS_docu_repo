@@ -70,6 +70,7 @@ class LazyLoadingTest extends TestCase
 
     public function test_landing_has_logo_carousel_and_lazy_sections(): void
     {
+        config(['landing.show_directory' => true]);
         $response = $this->get('/')->assertOk();
         $content = $response->getContent();
 

@@ -5,13 +5,18 @@ namespace App\Services;
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
+use App\Models\CommitteeWorkflowAuthority;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use App\Notifications\CommitteeRequestUpdated;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class CommitteeRequests
 {
@@ -21,47 +26,69 @@ class CommitteeRequests
         $attachment = $request->file('attachment');
         $committee = (string) $request->route('committee');
 
-        return DB::transaction(function () use ($user, $validated, $attachment, $committee): CommitteeRequest {
-            $existing = CommitteeRequest::query()
-                ->where('submission_key', $validated['submission_key'])
-                ->first();
+        self::assertSubmissionAvailable($committee);
 
-            if ($existing) {
+        $storedPath = null;
+
+        try {
+            return DB::transaction(function () use ($user, $validated, $attachment, $committee, &$storedPath): CommitteeRequest {
+                self::assertSubmissionAvailable($committee);
+                $existing = CommitteeRequest::query()
+                    ->where('submission_key', $validated['submission_key'])
+                    ->first();
+
+                if ($existing) {
+                    abort_unless((int) $existing->created_by === (int) $user->id, 409, 'This submission key belongs to another account.');
+
+                    return $existing;
+                }
+
+                $payload = self::payload($user, $validated);
+                if ($attachment instanceof UploadedFile) {
+                    $path = $attachment->store('committee-requests', 'documents');
+                    $storedPath = $path;
+                    $payload['attachment'] = [
+                        'path' => $path,
+                        'name' => $attachment->getClientOriginalName(),
+                        'mime' => $attachment->getMimeType(),
+                        'size' => $attachment->getSize(),
+                    ];
+                }
+
+                $committeeRequest = CommitteeRequest::create([
+                    'committee_key' => $committee,
+                    'kind' => $validated['kind'],
+                    'submission_key' => $validated['submission_key'],
+                    'created_by' => $user->id,
+                    'subject' => self::subject($validated),
+                    'payload' => $payload,
+                    'status' => CommitteeRequest::STATUS_PENDING,
+                    'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
+                ]);
+
+                CommitteeRequestActivity::create([
+                    'committee_request_id' => $committeeRequest->id,
+                    'user_id' => $user->id,
+                    'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
+                    'meta' => ['committee_key' => $committeeRequest->committee_key, 'kind' => $committeeRequest->kind],
+                ]);
+
+                return $committeeRequest;
+            });
+        } catch (QueryException $exception) {
+            if ($storedPath !== null) {
+                Storage::disk('documents')->delete($storedPath);
+            }
+
+            $existing = CommitteeRequest::query()->where('submission_key', $validated['submission_key'])->first();
+            if ($existing !== null) {
                 abort_unless((int) $existing->created_by === (int) $user->id, 409, 'This submission key belongs to another account.');
 
                 return $existing;
             }
 
-            $payload = self::payload($user, $validated);
-            if ($attachment instanceof UploadedFile) {
-                $path = $attachment->store('committee-requests', 'documents');
-                $payload['attachment'] = [
-                    'path' => $path,
-                    'name' => $attachment->getClientOriginalName(),
-                    'mime' => $attachment->getMimeType(),
-                    'size' => $attachment->getSize(),
-                ];
-            }
-
-            $committeeRequest = CommitteeRequest::create([
-                'committee_key' => $committee,
-                'kind' => $validated['kind'],
-                'submission_key' => $validated['submission_key'],
-                'created_by' => $user->id,
-                'subject' => self::subject($validated),
-                'payload' => $payload,
-                'status' => CommitteeRequest::STATUS_PENDING,
-            ]);
-
-            CommitteeRequestActivity::create([
-                'committee_request_id' => $committeeRequest->id,
-                'user_id' => $user->id,
-                'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
-                'meta' => ['committee_key' => $committeeRequest->committee_key, 'kind' => $committeeRequest->kind],
-            ]);
-
-            return $committeeRequest;
-        });
+            throw $exception;
+        }
     }
 
     /** @return array<string, mixed> */
@@ -99,28 +126,142 @@ class CommitteeRequests
         };
     }
 
+    public static function assertSubmissionAvailable(string $committeeKey): void
+    {
+        abort_unless(CommitteeWorkflowAuthorities::isOperationalCommittee($committeeKey), 404);
+
+        if (! CommitteeWorkflowAuthorities::hasConfiguredAuthorities($committeeKey)) {
+            throw ValidationException::withMessages([
+                'committee' => 'This committee is not accepting new submissions because its Project Head reviewer and Facilitating Officer approver are not fully configured.',
+            ]);
+        }
+    }
+
     public static function recordStatusChange(CommitteeRequest $request, User $user, string $status, ?string $note = null): CommitteeRequest
+    {
+        if (in_array($status, [CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED], true)) {
+            return self::recordFinalDecision($request, $user, $status, $note);
+        }
+
+        return self::cancel($request, $user, $note);
+    }
+
+    public static function claimReview(CommitteeRequest $request, User $actor): CommitteeRequest
     {
         $requestId = $request->getKey();
 
-        return DB::transaction(function () use ($requestId, $user, $status, $note): CommitteeRequest {
+        return DB::transaction(function () use ($requestId, $actor): CommitteeRequest {
             $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
-            abort_unless($request->isPending(), 409, 'This request is no longer pending.');
+            abort_unless($request->isInStage(CommitteeRequest::STAGE_SUBMITTED), 409, 'This submission is no longer awaiting review.');
+            abort_if((int) $request->created_by === (int) $actor->id, 403, 'You cannot review your own submission.');
+            abort_unless($request->assigned_to === null, 409, 'This submission has already been claimed.');
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $request->committee_key), 403, 'You are not an authorized Project Head reviewer for this committee.');
+
+            $request->update([
+                'assigned_to' => $actor->id,
+                'workflow_stage' => CommitteeRequest::STAGE_REVIEW,
+            ]);
+
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_REVIEW_STARTED,
+                'meta' => ['from_stage' => CommitteeRequest::STAGE_SUBMITTED, 'to_stage' => CommitteeRequest::STAGE_REVIEW],
+            ]);
+
+            self::notifyParticipants($request, $actor, new CommitteeRequestUpdated(
+                $request->id,
+                $request->subject,
+                'review_started',
+                'A Project Head reviewer claimed this submission.',
+            ));
+
+            return $request->fresh();
+        }, attempts: 3);
+    }
+
+    public static function completeReview(CommitteeRequest $request, User $actor, int $approverId, ?string $reviewNote, ?string $recommendation): CommitteeRequest
+    {
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $approverId, $reviewNote, $recommendation): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isInStage(CommitteeRequest::STAGE_REVIEW), 409, 'This submission is not in review.');
+            abort_unless((int) $request->assigned_to === (int) $actor->id, 403, 'Only the assigned reviewer can complete this review.');
+            abort_if((int) $request->created_by === (int) $actor->id, 403, 'You cannot review your own submission.');
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $request->committee_key), 403, 'You are not an authorized Project Head reviewer for this committee.');
+
+            $approver = User::query()->findOrFail($approverId);
+            abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
+            $assignment = $approver->activeCommitteeAssignments()
+                ->where('committee_key', $request->committee_key)
+                ->whereRaw('LOWER(TRIM(position)) = ?', ['facilitating officer'])
+                ->firstOrFail();
+
+            $request->update([
+                'workflow_stage' => CommitteeRequest::STAGE_APPROVAL,
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+                'review_note' => self::reviewNote($reviewNote, $recommendation),
+                'approval_assignee_id' => $approver->id,
+                'approval_assignment_id' => $assignment->id,
+                'approval_position_snapshot' => trim((string) $assignment->position),
+                'approval_assigned_at' => now(),
+            ]);
+
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_REVIEW_COMPLETED,
+                'meta' => [
+                    'from_stage' => CommitteeRequest::STAGE_REVIEW,
+                    'to_stage' => CommitteeRequest::STAGE_APPROVAL,
+                    'approval_assignee_id' => $approver->id,
+                    'approval_assignment_id' => $assignment->id,
+                    'recommendation' => $recommendation,
+                ],
+            ]);
+
+            self::notifyUsers($request, $actor, [$request->created_by, $approver->id], new CommitteeRequestUpdated(
+                $request->id,
+                $request->subject,
+                'approval_assigned',
+                'Your submission is awaiting final approval.',
+            ));
+
+            return $request->fresh();
+        }, attempts: 3);
+    }
+
+    public static function recordFinalDecision(CommitteeRequest $request, User $actor, string $status, ?string $note = null): CommitteeRequest
+    {
+        abort_unless(in_array($status, [CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED], true), 422);
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $status, $note): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isInStage(CommitteeRequest::STAGE_APPROVAL), 409, 'This submission is not awaiting final approval.');
+            abort_if((int) $request->created_by === (int) $actor->id, 403, 'The submitter cannot make the final decision.');
+            abort_unless((int) $request->approval_assignee_id === (int) $actor->id, 403, 'You are not the assigned final approver.');
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleApproverForAssignment($actor, $request->committee_key, $request->approval_assignment_id), 403, 'You are no longer an eligible Facilitating Officer approver.');
+
             $request->update([
                 'status' => $status,
-                'decided_by' => $user->id,
+                'workflow_stage' => null,
+                'decided_by' => $actor->id,
                 'decided_at' => now(),
                 'response_note' => $note,
             ]);
 
             CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
-                'user_id' => $user->id,
+                'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_STATUS_CHANGED,
-                'meta' => ['status' => $status, 'note' => $note],
+                'meta' => ['status' => $status, 'note' => $note, 'authority_source' => 'configured'],
             ]);
 
-            self::notifyParticipants($request, $user, new CommitteeRequestUpdated(
+            self::notifyParticipants($request, $actor, new CommitteeRequestUpdated(
                 $request->id,
                 $request->subject,
                 'decision',
@@ -128,7 +269,129 @@ class CommitteeRequests
             ));
 
             return $request->fresh();
-        });
+        }, attempts: 3);
+    }
+
+    public static function reassignApprovalAuthority(CommitteeRequest $request, User $actor, int $approverId, string $reason): CommitteeRequest
+    {
+        abort_unless($actor->isSuperAdmin(), 403);
+        abort_unless(trim($reason) !== '', 422, 'A reassignment reason is required.');
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $approverId, $reason): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isInStage(CommitteeRequest::STAGE_APPROVAL), 409, 'Only approval-stage submissions can be reassigned.');
+            $approver = User::query()->findOrFail($approverId);
+            abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
+            $assignment = $approver->activeCommitteeAssignments()
+                ->where('committee_key', $request->committee_key)
+                ->whereRaw('LOWER(TRIM(position)) = ?', ['facilitating officer'])
+                ->firstOrFail();
+
+            $previousApproverId = $request->approval_assignee_id;
+            $request->update([
+                'approval_assignee_id' => $approver->id,
+                'approval_assignment_id' => $assignment->id,
+                'approval_position_snapshot' => trim((string) $assignment->position),
+                'approval_assigned_at' => now(),
+                'approval_reassigned_by' => $actor->id,
+                'approval_reassignment_reason' => $reason,
+            ]);
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_APPROVAL_REASSIGNED,
+                'meta' => [
+                    'from_user_id' => $previousApproverId,
+                    'to_user_id' => $approver->id,
+                    'reason' => $reason,
+                ],
+            ]);
+            self::notifyUsers($request, $actor, [$previousApproverId, $approver->id], new CommitteeRequestUpdated(
+                $request->id,
+                $request->subject,
+                'approval_assigned',
+                'The final approver assignment changed.',
+            ));
+
+            return $request->fresh();
+        }, attempts: 3);
+    }
+
+    public static function emergencyOverride(CommitteeRequest $request, User $actor, string $status, string $reason, bool $confirmed): CommitteeRequest
+    {
+        abort_unless($actor->isSuperAdmin(), 403);
+        abort_unless($confirmed, 422, 'Confirm the emergency override before continuing.');
+        abort_unless(trim($reason) !== '', 422, 'An emergency override reason is required.');
+        abort_unless(in_array($status, [CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED], true), 422);
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $status, $reason): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isPending(), 409, 'Only pending submissions can receive an emergency override.');
+            $previousStage = $request->workflow_stage;
+            $request->update([
+                'status' => $status,
+                'workflow_stage' => null,
+                'decided_by' => $actor->id,
+                'decided_at' => now(),
+                'response_note' => $reason,
+            ]);
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_APPROVAL_OVERRIDE,
+                'meta' => [
+                    'from_stage' => $previousStage,
+                    'status' => $status,
+                    'reason' => $reason,
+                    'authority_source' => 'override',
+                ],
+            ]);
+            self::notifyParticipants($request, $actor, new CommitteeRequestUpdated(
+                $request->id,
+                $request->subject,
+                'decision',
+                ucfirst($status).'.',
+            ));
+
+            return $request->fresh();
+        }, attempts: 3);
+    }
+
+    public static function cancel(CommitteeRequest $request, User $actor, ?string $note = null): CommitteeRequest
+    {
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $note): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isPending(), 409, 'This submission is no longer pending.');
+            abort_unless((int) $request->created_by === (int) $actor->id || $actor->isSuperAdmin(), 403);
+            $request->update([
+                'status' => CommitteeRequest::STATUS_CANCELLED,
+                'workflow_stage' => null,
+                'decided_by' => $actor->id,
+                'decided_at' => now(),
+                'response_note' => $note,
+            ]);
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_STATUS_CHANGED,
+                'meta' => ['status' => CommitteeRequest::STATUS_CANCELLED, 'note' => $note],
+            ]);
+
+            return $request->fresh();
+        }, attempts: 3);
+    }
+
+    private static function reviewNote(?string $reviewNote, ?string $recommendation): ?string
+    {
+        $recommendationText = $recommendation === null ? null : 'Recommendation: '.ucfirst($recommendation).'.';
+        $parts = array_filter([$reviewNote, $recommendationText], fn (?string $part): bool => $part !== null && trim($part) !== '');
+
+        return $parts === [] ? null : implode("\n\n", $parts);
     }
 
     public static function updateSecretariatRemarks(CommitteeRequest $request, User $user, ?string $remarks): CommitteeRequest
@@ -147,54 +410,40 @@ class CommitteeRequests
     public static function eligibleAssigneesByCommittee(array $committeeKeys): array
     {
         $committeeKeys = array_values(array_unique(array_filter($committeeKeys)));
-        if ($committeeKeys === []) {
-            return [];
+        $options = [];
+        foreach ($committeeKeys as $key) {
+            $options[$key] = CommitteeWorkflowAuthorities::activeAuthorities($key, CommitteeWorkflowAuthority::STAGE_REVIEW)
+                ->filter(fn (CommitteeWorkflowAuthority $authority): bool => $authority->user !== null)
+                ->map(fn (CommitteeWorkflowAuthority $authority): array => [
+                    'id' => (int) $authority->user_id,
+                    'name' => (string) $authority->user->name,
+                    'position' => 'Project Head',
+                ])
+                ->values()
+                ->all();
         }
 
-        $users = User::query()
-            ->where(function (Builder $query) use ($committeeKeys): void {
-                $query->where(function (Builder $members) use ($committeeKeys): void {
-                    $members->where('role', User::ROLE_MEMBER)
-                        ->where(function (Builder $scoped) use ($committeeKeys): void {
-                            $scoped->whereHas('activeCommitteeAssignments', fn (Builder $assignments) => $assignments->whereIn('committee_key', $committeeKeys))
-                                ->orWhere(function (Builder $legacy) use ($committeeKeys): void {
-                                    $legacy->whereDoesntHave('committeeAssignments')
-                                        ->whereIn('committee_key', $committeeKeys);
-                                });
-                        });
-                })->orWhere(fn (Builder $executives) => $executives->where('role', User::ROLE_ADMIN)->where('admin_role', User::ADMIN_ROLE_EXECUTIVE));
-            })
-            ->with('activeCommitteeAssignments')
-            ->orderBy('name')
-            ->get();
+        return $options;
+    }
 
+    /** @return array<string, array<int, array{id: int, name: string, position: string}>> */
+    public static function eligibleApproversByCommittee(array $committeeKeys): array
+    {
         $options = [];
-        foreach ($users as $user) {
-            if ($user->isExecutiveAdmin()) {
-                foreach ($committeeKeys as $key) {
-                    $options[$key][] = [
-                        'id' => (int) $user->id,
-                        'name' => (string) $user->name,
-                        'position' => $user->administrativeTitle(),
-                    ];
-                }
-
-                continue;
-            }
-
-            $keys = $user->activeCommitteeAssignments->pluck('committee_key')->intersect($committeeKeys)->values()->all();
-            if ($keys === [] && in_array($user->committee_key, $committeeKeys, true)) {
-                $keys = [(string) $user->committee_key];
-            }
-
-            foreach ($keys as $key) {
-                $options[$key][] = [
-                    'id' => (int) $user->id,
-                    'name' => (string) $user->name,
-                    'position' => $user->activeCommitteeAssignments->firstWhere('committee_key', $key)?->position
-                        ?? $user->position,
-                ];
-            }
+        foreach (array_values(array_unique(array_filter($committeeKeys))) as $key) {
+            $options[$key] = CommitteeWorkflowAuthorities::activeAuthorities($key, CommitteeWorkflowAuthority::STAGE_APPROVAL)
+                ->filter(fn (CommitteeWorkflowAuthority $authority): bool => $authority->user !== null
+                    && $authority->user->isMember()
+                    && $authority->user->activeCommitteeAssignments->contains(fn (UserCommitteeAssignment $assignment): bool => $assignment->committee_key === $key
+                        && $assignment->active
+                        && strcasecmp(trim((string) $assignment->position), 'Facilitating Officer') === 0))
+                ->map(fn (CommitteeWorkflowAuthority $authority): array => [
+                    'id' => (int) $authority->user_id,
+                    'name' => (string) $authority->user->name,
+                    'position' => 'Facilitating Officer',
+                ])
+                ->values()
+                ->all();
         }
 
         return $options;
@@ -211,7 +460,7 @@ class CommitteeRequests
             $assignee = null;
             if ($assigneeId !== null) {
                 $assignee = self::eligibleAssignee($request->committee_key, $assigneeId);
-                abort_unless($assignee !== null, 422, 'Choose an active member of the destination committee.');
+                abort_unless($assignee !== null, 422, 'Choose an active configured Project Head reviewer for the destination committee.');
             }
 
             $oldAssigneeId = $request->assigned_to;
@@ -286,11 +535,28 @@ class CommitteeRequests
                 : CommitteeRequestActivity::ACTION_COMMENT_ADDED;
             abort_unless($request->isOpenForWorkflow(), 409, 'This request is no longer open for discussion.');
 
+            if ($kind === 'clarification' && $request->isInStage(CommitteeRequest::STAGE_APPROVAL)) {
+                $request->update([
+                    'workflow_stage' => CommitteeRequest::STAGE_REVIEW,
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'review_note' => null,
+                    'approval_assignee_id' => null,
+                    'approval_assignment_id' => null,
+                    'approval_position_snapshot' => null,
+                    'approval_assigned_at' => null,
+                ]);
+            }
+
             CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => $action,
-                'meta' => ['kind' => $kind, 'body' => $body],
+                'meta' => [
+                    'kind' => $kind,
+                    'body' => $body,
+                    'to_stage' => $request->workflow_stage,
+                ],
             ]);
 
             self::notifyParticipants($request, $actor, new CommitteeRequestUpdated(
@@ -334,21 +600,11 @@ class CommitteeRequests
 
     private static function eligibleAssignee(string $committeeKey, int $userId): ?User
     {
-        return User::query()
-            ->whereKey($userId)
-            ->where(function (Builder $query) use ($committeeKey): void {
-                $query->where(function (Builder $members) use ($committeeKey): void {
-                    $members->where('role', User::ROLE_MEMBER)
-                        ->where(function (Builder $scoped) use ($committeeKey): void {
-                            $scoped->whereHas('activeCommitteeAssignments', fn (Builder $assignments) => $assignments->where('committee_key', $committeeKey))
-                                ->orWhere(function (Builder $legacy) use ($committeeKey): void {
-                                    $legacy->whereDoesntHave('committeeAssignments')
-                                        ->where('committee_key', $committeeKey);
-                                });
-                        });
-                })->orWhere(fn (Builder $executives) => $executives->where('role', User::ROLE_ADMIN)->where('admin_role', User::ADMIN_ROLE_EXECUTIVE));
-            })
-            ->first();
+        $user = User::query()->find($userId);
+
+        return $user !== null && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $committeeKey)
+            ? $user
+            : null;
     }
 
     private static function notifyParticipants(CommitteeRequest $request, User $actor, Notification $notification): void
@@ -358,6 +614,14 @@ class CommitteeRequests
 
     /** @param array<int|string|null> $userIds */
     private static function notifyUsers(CommitteeRequest $request, User $actor, array $userIds, Notification $notification): void
+    {
+        DB::afterCommit(function () use ($request, $actor, $userIds, $notification): void {
+            self::notifyUsersNow($request, $actor, $userIds, $notification);
+        });
+    }
+
+    /** @param array<int|string|null> $userIds */
+    private static function notifyUsersNow(CommitteeRequest $request, User $actor, array $userIds, Notification $notification): void
     {
         $ids = collect($userIds)
             ->filter()

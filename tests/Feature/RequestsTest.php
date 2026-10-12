@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\AdminSendReceived;
 use App\Notifications\ShareExpiring;
+use App\Services\UimContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -145,6 +146,55 @@ class RequestsTest extends TestCase
         $this->actingAs($requester)->get("/member/documents/{$doc->id}/download")->assertNotFound();
     }
 
+    public function test_approving_without_documents_returns_validation_error_and_keeps_request_pending(): void
+    {
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $req = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+        ])->assertRedirect()->assertSessionHasErrors('document_ids');
+
+        $this->assertSame(DocumentRequest::STATUS_PENDING, $req->fresh()->status);
+    }
+
+    public function test_admin_approving_without_documents_returns_validation_error(): void
+    {
+        $requester = $this->member('cfim');
+        $req = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($this->admin())->post("/admin/requests/{$req->id}/decide", [
+            'decision' => 'approve',
+        ])->assertRedirect()->assertSessionHasErrors('document_ids');
+
+        $this->assertSame(DocumentRequest::STATUS_PENDING, $req->fresh()->status);
+    }
+
+    public function test_approval_is_not_actionable_when_no_documents_are_eligible(): void
+    {
+        $requester = $this->member('cfim');
+        $approver = $this->member('chear');
+        $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($approver)->get('/member/requests?tab=incoming')->assertOk()
+            ->assertSee('No eligible documents are available from this committee.', false)
+            ->assertDontSee('Approve and share', false);
+    }
+
+    public function test_submitter_is_prompted_to_use_my_requests_for_outgoing_requests(): void
+    {
+        $requester = $this->member('cfim');
+        $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($requester)->get('/member/requests')->assertOk()
+            ->assertSee('My requests', false)
+            ->assertSee('Outgoing', false);
+
+        $this->actingAs($requester)->get('/member/requests?tab=outgoing')->assertOk()
+            ->assertSee('Need figures', false);
+    }
+
     public function test_approver_can_only_pick_own_committee_documents(): void
     {
         Storage::fake('documents');
@@ -262,6 +312,90 @@ class RequestsTest extends TestCase
         ])->assertSessionHasErrors('subject');
 
         $this->assertSame(1, DocumentRequest::count());
+    }
+
+    public function test_structured_request_type_is_selected_from_the_target_committee_form(): void
+    {
+        $requester = $this->member('chear');
+        $recipient = $this->member('cfim', '-recipient');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'cfim',
+            'type' => 'funds',
+            'subject' => 'Funding form',
+            'purpose' => 'Request the published funding form.',
+        ])->assertRedirect();
+
+        $request = DocumentRequest::firstOrFail();
+
+        $this->assertSame('funds', $request->type);
+        $this->assertNull($request->requested_item);
+        $this->assertSame('Funds', $recipient->notifications()->firstOrFail()->data['requested_item']);
+
+        $this->actingAs($recipient)->get('/member/requests')->assertOk()
+            ->assertSee('Funds', false);
+    }
+
+    public function test_other_request_type_requires_a_custom_requested_item(): void
+    {
+        $requester = $this->member('chear');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'cfim',
+            'type' => 'other',
+            'subject' => 'Custom request',
+            'purpose' => 'Something outside the listed form.',
+        ])->assertSessionHasErrors('requested_item');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'cfim',
+            'type' => 'other',
+            'requested_item' => 'Historical budget schedule',
+            'subject' => 'Custom request',
+            'purpose' => 'Something outside the listed form.',
+        ])->assertRedirect();
+
+        $request = DocumentRequest::firstOrFail();
+
+        $this->assertSame('other', $request->type);
+        $this->assertSame('Historical budget schedule', $request->requested_item);
+    }
+
+    public function test_request_type_must_be_published_for_the_selected_target_committee(): void
+    {
+        $requester = $this->member('cfim');
+
+        $this->actingAs($requester)->post('/member/requests', [
+            'to_committee_key' => 'chear',
+            'type' => 'funds',
+            'subject' => 'Wrong form',
+            'purpose' => 'This form belongs to another committee.',
+        ])->assertSessionHasErrors('type');
+
+        $this->assertSame(0, DocumentRequest::count());
+    }
+
+    public function test_request_type_uses_published_content_not_a_draft_form_definition(): void
+    {
+        $admin = $this->admin();
+        $committees = UimContent::defaultCommittees();
+        $committees[0]['form'] = 'published-funds';
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, $committees, $admin);
+
+        $requester = $this->member('chear');
+        $payload = [
+            'to_committee_key' => 'cfim',
+            'type' => 'published-funds',
+            'subject' => 'Published form',
+            'purpose' => 'Use the published definition only.',
+        ];
+
+        $this->actingAs($requester)->post('/member/requests', $payload)->assertSessionHasErrors('type');
+
+        UimContent::publishAll($admin);
+
+        $this->actingAs($requester)->post('/member/requests', $payload)->assertRedirect();
+        $this->assertSame('published-funds', DocumentRequest::firstOrFail()->type);
     }
 
     public function test_offer_accept_shares_and_decline_does_not(): void

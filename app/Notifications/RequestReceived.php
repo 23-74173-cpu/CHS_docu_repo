@@ -23,6 +23,7 @@ class RequestReceived extends Notification implements ShouldQueue
         public readonly int $requestId,
         public readonly string $fromAbbr,
         public readonly string $subject,
+        public readonly string $requestedItem = 'General document access',
     ) {
         $this->onQueue('notifications');
     }
@@ -36,7 +37,8 @@ class RequestReceived extends Notification implements ShouldQueue
     {
         return [
             'title' => "New document request from {$this->fromAbbr}",
-            'body' => "“{$this->subject}” — open Requests to review.",
+            'body' => "“{$this->subject}” ({$this->requestedItem}) — open Requests to review.",
+            'requested_item' => $this->requestedItem,
             'url' => route('member.requests', ['tab' => 'incoming']),
             'request_id' => $this->requestId,
         ];

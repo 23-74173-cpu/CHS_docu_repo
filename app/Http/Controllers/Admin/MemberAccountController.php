@@ -85,7 +85,9 @@ class MemberAccountController extends Controller
             'position' => ['nullable', 'string', 'max:120'],
             'assignments' => ['nullable', 'array', 'max:20'],
             'assignments.*.committee_key' => ['required', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
-            'assignments.*.position' => ['required', 'string', 'max:120'],
+            'assignments.*.position' => ['nullable', 'string', 'max:120'],
+            'assignments.*.position_preset' => ['nullable', 'string', Rule::in([...$this->positionChoices(), 'Other'])],
+            'assignments.*.position_other' => ['nullable', 'string', 'max:120'],
             'assignments.*.active' => ['nullable', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
@@ -131,7 +133,9 @@ class MemberAccountController extends Controller
             'position' => ['nullable', 'string', 'max:120'],
             'assignments' => ['nullable', 'array', 'max:20'],
             'assignments.*.committee_key' => ['required', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
-            'assignments.*.position' => ['required', 'string', 'max:120'],
+            'assignments.*.position' => ['nullable', 'string', 'max:120'],
+            'assignments.*.position_preset' => ['nullable', 'string', Rule::in([...$this->positionChoices(), 'Other'])],
+            'assignments.*.position_other' => ['nullable', 'string', 'max:120'],
             'assignments.*.active' => ['nullable', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
@@ -191,11 +195,23 @@ class MemberAccountController extends Controller
             ]];
         }
 
-        $normalized = collect($assignments)->map(fn (array $assignment): array => [
-            'committee_key' => $assignment['committee_key'],
-            'position' => trim($assignment['position']),
-            'active' => (bool) ($assignment['active'] ?? true),
-        ])->filter(fn (array $assignment): bool => $assignment['active'])->values()->all();
+        $normalized = collect($assignments)->map(function (array $assignment): array {
+            $preset = trim((string) ($assignment['position_preset'] ?? ''));
+            $custom = trim((string) ($assignment['position_other'] ?? ''));
+            $position = $preset === 'Other'
+                ? $custom
+                : ($preset !== '' ? $preset : trim((string) ($assignment['position'] ?? '')));
+
+            if ($preset === 'Other' && $position === '') {
+                throw ValidationException::withMessages(['assignments' => 'Enter a custom position when Other is selected.']);
+            }
+
+            return [
+                'committee_key' => $assignment['committee_key'],
+                'position' => $position,
+                'active' => (bool) ($assignment['active'] ?? true),
+            ];
+        })->filter(fn (array $assignment): bool => $assignment['active'])->values()->all();
 
         $duplicates = collect($normalized)->map(fn (array $assignment): string => $assignment['committee_key'].'|'.strtolower($assignment['position']))->duplicates();
         if ($duplicates->isNotEmpty()) {
@@ -230,6 +246,12 @@ class MemberAccountController extends Controller
     private function committeeOptions(): array
     {
         return UimContent::operationalCommitteeOptions();
+    }
+
+    /** @return array<int, string> */
+    private function positionChoices(): array
+    {
+        return config('committees.member_positions', []);
     }
 
     private function committeeAbbr(): array

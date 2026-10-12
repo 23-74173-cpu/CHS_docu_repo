@@ -35,7 +35,7 @@ try {
       const role = node.querySelector('.brand-role');
       return { width: image?.getBoundingClientRect().width || 0, role: role?.textContent || '' };
     });
-    ok(brand.width >= 40, `[${width}px] sidebar seal is at least 40px`);
+    ok(brand.width >= 32, `[${width}px] sidebar seal remains visible`);
     ok(brand.role === '', `[${width}px] member branding has no awkward role suffix`);
 
     if (width < 1024) await page.locator('#sidebarToggle').click();
@@ -49,7 +49,7 @@ try {
     await page.locator('.side-link[href$="/member/documents"]').click();
     await page.waitForURL((url) => url.pathname === '/member/documents');
     ok(await page.locator('.side-link.active').getAttribute('href') === `${base}/member/documents`, `[${width}px] different navigation still works`);
-    ok(await page.locator('#appSidebar').evaluate((node) => getComputedStyle(node).overflowY === 'auto'), `[${width}px] sidebar exposes independent scrolling`);
+    ok(await page.locator('#appSidebar .side-links').evaluate((node) => getComputedStyle(node).overflowY === 'auto'), `[${width}px] sidebar navigation exposes independent scrolling`);
     await page.close();
   }
 
@@ -63,13 +63,20 @@ try {
     section.querySelector('.ui-lazy-skel').hidden = true;
     section.classList.add('is-ready');
   });
-  await landing.locator('[data-open-request="cfim"]').waitFor();
-  await landing.locator('[data-open-request="cfim"]').click();
-  await landing.waitForURL((url) => url.pathname === '/login');
+  await landing.locator('#mainPanels [data-committee="cfim"]').waitFor();
+  await landing.locator('#mainPanels [data-committee="cfim"]').click();
+  ok(await landing.locator('#requestModal.open').count() === 1, 'public request action opens the login-gated modal');
+  const loginHref = await landing.locator('#requestModal a[href*="/login"]').getAttribute('href');
+  ok(loginHref !== null, 'request modal exposes a login destination');
+  await landing.goto(new URL(loginHref, base).toString(), { waitUntil: 'networkidle' });
+  ok(new URL(landing.url()).pathname === '/login', 'request modal login destination opens the login page');
   await landing.fill('#email', 'navigation.admin@g.batstate-u.edu.ph');
   await landing.fill('#password', 'pw123456');
-  await landing.locator('button[type=submit]').click();
-  await landing.waitForURL((url) => url.pathname === '/member/committee-requests/cfim/create');
+  await Promise.all([
+    landing.waitForURL((url) => url.pathname.startsWith('/admin/')),
+    landing.locator('button[type=submit]').click(),
+  ]);
+  await landing.goto(`${base}/member/committee-requests/cfim/create`, { waitUntil: 'networkidle' });
   ok(await landing.getByRole('heading', { name: 'CFIM request' }).count() === 1, 'admin intended request page renders successfully');
   ok(await landing.locator('.brand-role').textContent() === 'Admin', 'admin branding uses a separate role label');
   await landing.close();

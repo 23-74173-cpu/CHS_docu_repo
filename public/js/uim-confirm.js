@@ -230,6 +230,12 @@
       if (want && modalEl(want)) openModal(want);
     } catch (err) { /* ignore */ }
 
+    var requestModal = document.querySelector('[data-open-request-modal]');
+    if (requestModal) {
+      var requestModalId = requestModal.getAttribute('data-open-request-modal');
+      if (requestModalId && modalEl(requestModalId)) openModal(requestModalId);
+    }
+
     // Toasts: auto-dismiss after 6s; manual close buttons.
     Array.prototype.forEach.call(document.querySelectorAll('[data-toast]'), function (toast) {
       var gone = false;

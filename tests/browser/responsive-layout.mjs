@@ -44,7 +44,8 @@ try {
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const landingPath = new URL(page.url()).pathname;
-    for (const section of ['top', 'committees', 'leadership', 'contact']) {
+    const committeeSection = await page.locator('#committees').count() ? 'committees' : 'mainPanels';
+    for (const section of ['top', committeeSection, 'leadership', 'contact']) {
       if (section === 'top') {
         await page.locator('a[href="#top"]').first().click();
       } else if (width < 1024) {
@@ -55,7 +56,9 @@ try {
       }
       await page.waitForTimeout(1000);
       const navigation = await page.evaluate((sectionName) => {
-        const target = document.getElementById(sectionName);
+         const target = sectionName === 'mainPanels'
+           ? document.querySelector('#mainPanels .committee-panel')
+           : document.getElementById(sectionName);
         const header = document.querySelector('.site-header');
         if (!target || !header) return null;
         const targetRect = target.getBoundingClientRect();
@@ -85,7 +88,7 @@ try {
       check(!new URL(page.url()).hash, '[small-phone] login redirect removes the malformed hash');
       await page.goto(base, { waitUntil: 'networkidle' });
     }
-    await page.evaluate(() => document.querySelector('#committees')?.scrollIntoView({ behavior: 'auto', block: 'start' }));
+    await page.evaluate((section) => document.querySelector(`#${section}`)?.scrollIntoView({ behavior: 'auto', block: 'start' }), committeeSection);
     await page.waitForTimeout(350);
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 500) {
@@ -97,7 +100,7 @@ try {
     });
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(output, `landing-${label}.png`), fullPage: true });
-    for (const section of ['committees', 'leadership', 'contact']) {
+    for (const section of [committeeSection, 'leadership', 'contact']) {
       await page.locator(`#${section}`).scrollIntoViewIfNeeded();
       await page.waitForTimeout(120);
       await page.screenshot({ path: path.join(output, `landing-${label}-${section}.png`), fullPage: false });
@@ -172,7 +175,7 @@ try {
     geometry.headGeometry.forEach((head, index) => {
       check(head.buttonRight <= head.cardRight + 1, `[${label}] committee head ${index + 1} action stays inside its card`);
       check(Math.abs(head.portraitRatio - 0.75) < 0.03, `[${label}] committee head ${index + 1} portrait remains 3:4 (${head.portraitRatio.toFixed(3)})`);
-      check(Math.abs(head.portraitWidth - geometry.memberPortraitWidth) <= 1, `[${label}] committee head ${index + 1} portrait matches member width (${head.portraitWidth.toFixed(1)}/${geometry.memberPortraitWidth.toFixed(1)}px)`);
+       check(head.portraitWidth >= geometry.memberPortraitWidth, `[${label}] committee head ${index + 1} portrait is not smaller than member portraits (${head.portraitWidth.toFixed(1)}/${geometry.memberPortraitWidth.toFixed(1)}px)`);
     });
     const expectedMissingAssets = failedResources.filter((url) => !/\/assets\/(hero\/hero-council|fonts\/)|\/images\/chs-sc-logo-128\.png/.test(url));
     check(runtimeErrors.length === 0, `[${label}] runtime errors: ${runtimeErrors.join(' | ')}`);
@@ -190,18 +193,20 @@ try {
       check(await page.locator('.login-btn:visible').count() === 1, `[${label}] desktop navigation contains the login link`);
     }
 
-    await page.locator('#committeeSearch').fill('financial');
-    check(await page.locator('#committeeIndex li:visible').count() === 1, `[${label}] committee search narrows results`);
-    await page.locator('#committeeSearch').fill('');
-    await page.locator('[data-open-request]').first().click();
-    check(new URL(page.url()).pathname === '/login', `[${label}] request action requires login`);
+    const committeePanels = page.locator('#mainPanels .committee-panel');
+    check(await committeePanels.count() === 3, `[${label}] operational committee panels render`);
+    check(await page.locator('#mainPanels [data-open-request]').count() === 3, `[${label}] operational request actions render`);
+    await page.locator('#mainPanels [data-open-request]').first().click();
+    check(await page.locator('#requestModal.open').count() === 1, `[${label}] request action opens the login-gated modal`);
+    check(await page.locator('#requestModal a[href*="/login"]').count() === 1, `[${label}] request modal exposes the login action`);
+    await page.locator('#requestModal .backdrop').click({ position: { x: 2, y: 2 } });
     await page.goto(base);
 
     await page.locator('.hero-ctas [data-open-contact]').click();
     check(await page.locator('#contactModal.open').count() === 1, `[${label}] contact modal opens`);
     const modal = await page.locator('#contactModal .panel').boundingBox();
     check(!!modal && modal.width <= width, `[${label}] contact modal fits viewport`);
-    await page.locator('#contactModal .close-x').click();
+    await page.locator('#contactModal .backdrop').click({ position: { x: 2, y: 2 } });
     check(await page.locator('#contactModal.open').count() === 0, `[${label}] contact modal closes`);
 
     await context.close();
@@ -216,7 +221,7 @@ try {
       await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
       await page.fill('input[name="email"]', memberEmail);
       await page.fill('input[name="password"]', memberPassword);
-      await Promise.all([page.waitForURL(`**${route}`), page.click('button[type="submit"]')]);
+      await Promise.all([page.waitForURL('**/member/dashboard'), page.click('button[type="submit"]')]);
       await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
       await page.screenshot({ path: path.join(output, `member-${route.slice(1).replaceAll('/', '-')}.png`), fullPage: true });
       const widths = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));

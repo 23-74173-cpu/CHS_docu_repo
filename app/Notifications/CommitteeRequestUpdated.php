@@ -18,6 +18,7 @@ class CommitteeRequestUpdated extends Notification implements ShouldQueue
         public readonly ?string $detail = null,
     ) {
         $this->onQueue('notifications');
+        $this->afterCommit();
     }
 
     public function backoff(): array

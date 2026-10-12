@@ -47,7 +47,7 @@ class LogoTest extends TestCase
 
         $response
             ->assertSee('alt="CHS Student Council logo"', false)
-            ->assertSee('src="/images/chs-sc-logo-128.png"', false)
+            ->assertSee('src="/assets/logos/chs-sc-logo-128.png"', false)
             ->assertSee('width="112"', false)
             ->assertSee('height="112"', false);
         $this->assertSame(1, substr_count($response->getContent(), 'fetchpriority="high"'));
@@ -91,9 +91,22 @@ class LogoTest extends TestCase
     public function test_logo_and_icon_files_exist(): void
     {
         foreach ([
-            'public/images/chs-sc-logo.png',
-            'public/images/chs-sc-logo.webp',
-            'public/images/chs-sc-logo-128.png',
+            'public/assets/logos/chs-sc-logo.png',
+            'public/assets/logos/chs-sc-logo.webp',
+            'public/assets/logos/chs-sc-logo-128.png',
+            'public/assets/logos/cfim.webp',
+            'public/assets/logos/chear.webp',
+            'public/assets/logos/cads.webp',
+            'public/assets/logos/cfim.jpeg',
+            'public/assets/logos/chear.jpeg',
+            'public/assets/logos/cads.jpeg',
+            'public/assets/logos/cams.jpeg',
+            'public/assets/logos/caress.jpeg',
+            'public/assets/logos/cast.jpeg',
+            'public/assets/logos/ccape.jpeg',
+            'public/assets/logos/cdrrm.jpeg',
+            'public/assets/logos/core.jpeg',
+            'public/assets/logos/csdg.jpeg',
             'public/images/icon-192.png',
             'public/apple-touch-icon.png',
             'public/favicon-32x32.png',
@@ -102,7 +115,7 @@ class LogoTest extends TestCase
             $this->assertGreaterThan(0, filesize(base_path($file)), "empty {$file}");
         }
 
-        [$w, $h] = getimagesize(base_path('public/images/chs-sc-logo-128.png'));
+        [$w, $h] = getimagesize(base_path('public/assets/logos/chs-sc-logo-128.png'));
         $this->assertSame(128, $w);
         $this->assertSame(128, $h);
     }

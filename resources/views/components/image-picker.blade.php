@@ -34,8 +34,9 @@
     'removeConfirmMessage' => 'The image is cleared from the draft immediately. A neutral placeholder is shown instead.',
     'removeConfirmAction' => 'Remove image',
     'icon' => 'file',
+    'inline' => false,
 ])
-<div class="image-picker image-picker-{{ $aspect }}" data-image-picker data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
+<div class="image-picker image-picker-{{ $aspect }}{{ $inline ? ' image-picker-inline' : '' }}" data-image-picker @if($inline) data-inline-image-picker @endif data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
   <div class="picker-preview" data-picker-preview-wrap>
     @if(!empty($current))
       <x-ui.img :src="$current" :alt="$currentAlt" :width="$aspect === 'wide' ? 320 : 300" :height="$aspect === 'wide' ? 176 : 400" class="picker-current" />
@@ -45,6 +46,19 @@
     <img data-picker-preview hidden alt="" loading="lazy" width="300" height="400" />
   </div>
   <div class="picker-body">
+    @if($inline)
+      <span class="picker-field-label" id="{{ $pickerId }}-label">{{ $label }}</span>
+      <p class="picker-status" data-picker-status role="status">No file selected.</p>
+      <div class="picker-controls">
+        <label class="btn btn-outline btn-small picker-browse" for="{{ $pickerId }}-input">{{ $browseLabel }}</label>
+        <input class="picker-native" id="{{ $pickerId }}-input" type="file" name="{{ $field }}" accept="{{ $accept }}" aria-labelledby="{{ $pickerId }}-label" />
+        <button type="button" class="btn btn-quiet btn-small picker-clear" data-picker-clear hidden>Clear selection</button>
+      </div>
+      <p class="picker-feedback" data-picker-feedback hidden></p>
+      @if($hint !== '')
+        <p class="muted picker-hint">{{ $hint }}</p>
+      @endif
+    @else
     <form class="picker-form" method="POST" action="{{ $action }}" enctype="multipart/form-data"
       data-confirm
       data-confirm-title="{{ $confirmTitle }}"
@@ -67,7 +81,7 @@
       @if($hint !== '')
         <p class="muted picker-hint">{{ $hint }}</p>
       @endif
-    </form>
+      </form>
     @if($removeAction !== null && !empty($current))
       <form class="picker-remove" method="POST" action="{{ $removeAction }}"
         data-confirm
@@ -82,6 +96,7 @@
         @endif
         <button class="btn btn-quiet btn-small" type="submit">{{ $removeLabel }}</button>
       </form>
+    @endif
     @endif
   </div>
 </div>

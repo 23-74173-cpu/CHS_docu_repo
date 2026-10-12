@@ -27,9 +27,10 @@
 
 <nav class="actions" aria-label="Request tabs" style="margin-top:0;margin-bottom:0">
   <a class="btn {{ $tab === 'incoming' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('incoming') }}">Incoming</a>
-  <a class="btn {{ $tab === 'outgoing' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('outgoing') }}">Outgoing</a>
+  <a class="btn {{ $tab === 'outgoing' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('outgoing') }}" aria-label="My requests (Outgoing)">My requests <span aria-hidden="true">(Outgoing)</span></a>
   <a class="btn {{ $tab === 'offers' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('offers') }}">Offers</a>
 </nav>
+<p class="muted" style="margin:0">Incoming requests are for your committee to review. My requests shows the requests submitted by your committee.</p>
 
 <div class="card">
   <span class="filters-label" id="reqFiltersLabel">Filters</span>
@@ -103,6 +104,25 @@
       </select>
     </div>
     <div class="field">
+      <label for="nr-type">Requested item</label>
+      <select id="nr-type" name="type" required data-request-type>
+        <option value="document_access" {{ old('type', 'document_access') === 'document_access' ? 'selected' : '' }}>General document access</option>
+        @foreach($requestTypes as $committeeKey => $options)
+          @foreach($options as $type => $label)
+            @if(!in_array($type, ['document_access', 'other'], true))
+              <option value="{{ $type }}" data-target-committee="{{ $committeeKey }}" hidden disabled {{ old('type') === $type ? 'selected' : '' }}>{{ $label }}</option>
+            @endif
+          @endforeach
+        @endforeach
+        <option value="other" {{ old('type') === 'other' ? 'selected' : '' }}>Other</option>
+      </select>
+    </div>
+    <div class="field" data-request-other hidden>
+      <label for="nr-requested-item">Requested item description</label>
+      <input id="nr-requested-item" type="text" name="requested_item" value="{{ old('requested_item') }}" maxlength="160" placeholder="Describe the document or form" />
+      @error('requested_item')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
+    </div>
+    <div class="field">
       <label for="nr-subject">Subject</label>
       <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" placeholder="Q3 budget figures" />
     </div>
@@ -120,5 +140,34 @@
     </div>
   </form>
 </x-modal>
+
+<script>
+(() => {
+  const target = document.getElementById('nr-to');
+  const type = document.querySelector('[data-request-type]');
+  const other = document.querySelector('[data-request-other]');
+  const custom = document.getElementById('nr-requested-item');
+  if (!target || !type || !other || !custom) return;
+  const sync = () => {
+    const targetKey = target.value;
+    let selectedVisible = false;
+    type.querySelectorAll('[data-target-committee]').forEach((option) => {
+      const visible = option.dataset.targetCommittee === targetKey;
+      option.hidden = !visible;
+      option.disabled = !visible;
+      if (visible && option.selected) selectedVisible = true;
+    });
+    if (!selectedVisible && type.value !== 'document_access' && type.value !== 'other') {
+      type.value = 'document_access';
+    }
+    const isOther = type.value === 'other';
+    other.hidden = !isOther;
+    custom.required = isOther;
+  };
+  target.addEventListener('change', sync);
+  type.addEventListener('change', sync);
+  sync();
+})();
+</script>
 
 @endsection

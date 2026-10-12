@@ -56,4 +56,17 @@ class ProfilePhotoTest extends TestCase
         $this->actingAs($member)->delete(route('member.profile.photo.destroy'))->assertRedirect();
         $this->assertNull($member->refresh()->photo_path);
     }
+
+    public function test_invalid_profile_photo_is_rejected_without_changing_the_saved_photo(): void
+    {
+        $member = $this->member();
+        $member->photo_path = '/storage/uim/profiles/existing.jpg';
+        $member->save();
+
+        $this->actingAs($member)->from('/member/profile')->post(route('member.profile.photo.update'), [
+            'photo' => UploadedFile::fake()->create('not-an-image.txt', 10, 'text/plain'),
+        ])->assertRedirect('/member/profile')->assertSessionHasErrors('photo');
+
+        $this->assertSame('/storage/uim/profiles/existing.jpg', $member->refresh()->photo_path);
+    }
 }

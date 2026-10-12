@@ -35,7 +35,12 @@ return new class extends Migration
             $table->dropIndex('notifications_owner_read_index');
         });
         Schema::table('document_activities', function (Blueprint $table) {
+            $table->dropForeign(['user_id']);
+        });
+        Schema::table('document_activities', function (Blueprint $table) {
             $table->dropIndex('activities_user_action_created_index');
+            $table->index('user_id', 'document_activities_user_id_foreign');
+            $table->foreign('user_id')->references('id')->on('users')->nullOnDelete();
         });
         Schema::table('document_requests', function (Blueprint $table) {
             $table->dropIndex('requests_kind_status_index');

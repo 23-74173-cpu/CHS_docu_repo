@@ -25,6 +25,7 @@ class RequestDecided extends Notification implements ShouldQueue
         public readonly string $decision,
         public readonly ?string $note = null,
         public readonly int $sharedCount = 0,
+        public readonly string $requestedItem = 'General document access',
     ) {
         $this->onQueue('notifications');
     }
@@ -37,8 +38,8 @@ class RequestDecided extends Notification implements ShouldQueue
     public function toDatabase(object $notifiable): array
     {
         $body = $this->decision === 'approved'
-            ? "“{$this->subject}” was approved — {$this->sharedCount} document(s) shared."
-            : "“{$this->subject}” was declined.";
+            ? "“{$this->subject}” ({$this->requestedItem}) was approved — {$this->sharedCount} document(s) shared."
+            : "“{$this->subject}” ({$this->requestedItem}) was declined.";
         if ($this->note) {
             $body .= " Note: {$this->note}";
         }
@@ -46,6 +47,7 @@ class RequestDecided extends Notification implements ShouldQueue
         return [
             'title' => $this->decision === 'approved' ? 'Request approved' : 'Request declined',
             'body' => $body,
+            'requested_item' => $this->requestedItem,
             'url' => route('member.requests', ['tab' => 'outgoing']),
             'request_id' => $this->requestId,
         ];

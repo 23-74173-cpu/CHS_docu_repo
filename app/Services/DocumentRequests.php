@@ -30,7 +30,8 @@ class DocumentRequests
 
         $request = DocumentRequest::create([
             'kind' => DocumentRequest::KIND_REQUEST,
-            'type' => 'document_access',
+            'type' => $data['type'] ?? DocumentRequest::TYPE_DOCUMENT_ACCESS,
+            'requested_item' => $data['requested_item'] ?? null,
             'from_committee_key' => $fromCommittee,
             'to_committee_key' => $data['to_committee_key'],
             'created_by' => $user->id,
@@ -49,7 +50,7 @@ class DocumentRequests
 
         self::notifyCommittee(
             $request->to_committee_key,
-            new RequestReceived($request->id, self::abbr($request->from_committee_key), $request->subject)
+            new RequestReceived($request->id, self::abbr($request->from_committee_key), $request->subject, $request->requestedItemLabel())
         );
 
         return $request;
@@ -147,7 +148,7 @@ class DocumentRequests
             ]);
 
             self::notifyCreator($request, new RequestDecided(
-                $request->id, $request->subject, 'approved', $note, $documents->count()
+                $request->id, $request->subject, 'approved', $note, $documents->count(), $request->requestedItemLabel()
             ));
 
             return $request->fresh();
@@ -195,7 +196,7 @@ class DocumentRequests
             ]);
 
             self::notifyCreator($request, new RequestDecided(
-                $request->id, $request->subject, 'approved', $note, 1
+                $request->id, $request->subject, 'approved', $note, 1, $request->requestedItemLabel()
             ));
 
             return $request->fresh();
@@ -226,7 +227,7 @@ class DocumentRequests
             ]);
 
             self::notifyCreator($request, new RequestDecided(
-                $request->id, $request->subject, 'declined', $note
+                $request->id, $request->subject, 'declined', $note, 0, $request->requestedItemLabel()
             ));
 
             return $request->fresh();
