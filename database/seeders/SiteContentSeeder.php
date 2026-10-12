@@ -15,10 +15,17 @@ class SiteContentSeeder extends Seeder
     public function run(): void
     {
         foreach (UimContent::keys() as $key => $label) {
-            SiteContent::updateOrCreate(
-                ['key' => $key],
-                ['draft' => UimContent::defaultFor($key), 'published' => UimContent::defaultFor($key)]
-            );
+            $row = SiteContent::firstOrNew(['key' => $key]);
+            $defaults = UimContent::defaultFor($key);
+
+            if ($row->draft === null) {
+                $row->draft = $defaults;
+            }
+            if ($row->published === null) {
+                $row->published = $defaults;
+            }
+
+            $row->save();
         }
     }
 }

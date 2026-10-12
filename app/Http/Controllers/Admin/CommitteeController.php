@@ -43,22 +43,30 @@ class CommitteeController extends Controller
         $current['abbr'] = $data['abbr'];
         $current['name'] = $data['name'];
         $current['blurb'] = $data['blurb'] ?? '';
-        $current['form'] = $data['form'] ?? null;
-        $current['head'] = [
-            'name' => $data['head']['name'],
-            'position' => $data['head']['position'],
-            'photo' => $current['head']['photo'] ?? '',
-        ];
+        $current['display_order'] = (int) ($data['display_order'] ?? $current['display_order'] ?? ($idx + 1));
+        $current['form'] = ($current['directory_only'] ?? false) ? null : ($data['form'] ?? null);
+        $current['head'] = filled($data['head']['name'] ?? null) || filled($data['head']['position'] ?? null)
+            ? [
+                'name' => $data['head']['name'] ?? '',
+                'position' => $data['head']['position'] ?? '',
+                'photo' => $current['head']['photo'] ?? '',
+            ]
+            : null;
+        $existingMembers = collect($current['members'] ?? [])->keyBy(
+            fn (array $member): string => UimContent::memberPhotoId($id, $member),
+        );
         $members = [];
         foreach (array_values($data['members'] ?? []) as $i => $m) {
+            if (! filled($m['name'] ?? null) && ! filled($m['position'] ?? null)) {
+                continue;
+            }
+
             $memberId = $m['member_id'] ?? bin2hex(random_bytes(8));
-            $existing = collect($current['members'] ?? [])->first(
-                fn (array $member): bool => UimContent::memberPhotoId($id, $member) === $memberId,
-            );
+            $existing = $existingMembers->get($memberId, []);
             $members[] = [
                 'member_id' => $memberId,
-                'name' => $m['name'],
-                'position' => $m['position'],
+                'name' => $m['name'] ?? '',
+                'position' => $m['position'] ?? '',
                 'rank' => (int) ($m['rank'] ?? 5),
                 'photo' => $existing['photo'] ?? '',
             ];

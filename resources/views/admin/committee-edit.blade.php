@@ -12,7 +12,7 @@
     return $words !== [] ? implode(' ', array_slice($words, 0, 2)) : 'New member';
   };
 @endphp
-<x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="Identifier {{ $committee['id'] }} cannot be changed. Everything below saves to the draft together." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
+<x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="{{ ($committee['directory_only'] ?? false) ? 'Directory-only committee. No operational workspace or request form is available.' : 'Operational committee access is preserved by its stable identifier.' }} Everything below saves to the draft together." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
 
 <form method="POST" action="{{ route('admin.committees.update', $committee['id']) }}" id="committee-form" data-track-dirty
   data-confirm
@@ -41,12 +41,16 @@
         </div>
         <div class="field">
           <label for="form">Request form</label>
-          <select id="form" form="committee-form" name="form">
+          <select id="form" form="committee-form" name="form" {{ ($committee['directory_only'] ?? false) ? 'disabled' : '' }}>
             <option value="">None</option>
             <option value="funds" {{ old('form', $committee['form']) === 'funds' ? 'selected' : '' }}>Funds</option>
             <option value="assistance" {{ old('form', $committee['form']) === 'assistance' ? 'selected' : '' }}>Assistance</option>
             <option value="tracking" {{ old('form', $committee['form']) === 'tracking' ? 'selected' : '' }}>Tracking</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="display-order">Display Order</label>
+          <input id="display-order" form="committee-form" type="number" name="display_order" value="{{ old('display_order', $committee['display_order'] ?? 99) }}" required min="1" max="99" />
         </div>
       </div>
       <div class="field">
@@ -61,6 +65,7 @@
 
     <div class="card">
       <h2 style="margin-top:0">Executive officer</h2>
+      @if(!empty($committee['head']))
       <div class="member-panel-grid">
         <x-image-picker
           picker-id="head-photo-{{ $committee['id'] }}"
@@ -91,6 +96,13 @@
           </div>
         </div>
       </div>
+      @else
+        <p class="muted">No committee head is assigned. Add the name and position below when confirmed.</p>
+        <div class="grid2">
+          <div class="field"><label for="head-name">Name</label><input id="head-name" form="committee-form" type="text" name="head[name]" value="{{ old('head.name') }}" maxlength="120" /></div>
+          <div class="field"><label for="head-position">Position</label><input id="head-position" form="committee-form" type="text" name="head[position]" value="{{ old('head.position') }}" maxlength="120" /></div>
+        </div>
+      @endif
     </div>
   </section>
 
