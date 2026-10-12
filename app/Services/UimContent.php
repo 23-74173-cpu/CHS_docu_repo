@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\DocumentRequest;
 use App\Models\SiteContent;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Draft/published store for the public landing page.
@@ -74,6 +76,33 @@ class UimContent
     public static function isKnownCommitteeKey(?string $key): bool
     {
         return is_string($key) && $key !== '' && in_array($key, self::knownCommitteeIds(), true);
+    }
+
+    /** @return array<string, string> */
+    public static function requestTypeOptions(?string $committeeKey): array
+    {
+        $options = [
+            DocumentRequest::TYPE_DOCUMENT_ACCESS => 'General document access',
+        ];
+        $committee = collect(self::publishedOf(self::KEY_COMMITTEES))->firstWhere('id', $committeeKey);
+        $form = is_array($committee) ? ($committee['form'] ?? null) : null;
+
+        if (is_string($form) && $form !== '' && ! isset($options[$form]) && $form !== DocumentRequest::TYPE_OTHER) {
+            $options[$form] = self::requestTypeLabel($form);
+        }
+
+        $options[DocumentRequest::TYPE_OTHER] = 'Other';
+
+        return $options;
+    }
+
+    public static function requestTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            null, '', DocumentRequest::TYPE_DOCUMENT_ACCESS => 'General document access',
+            DocumentRequest::TYPE_OTHER => 'Other',
+            default => Str::headline($type),
+        };
     }
 
     /** Seed-parity defaults (must match the Blade FALLBACK_DATA). */
@@ -185,23 +214,35 @@ class UimContent
     }
 
     /**
-     * The council directory names have not been verified in project data.
-     * Keep these records visibly provisional and editable rather than inventing
-     * official abbreviations, descriptions, portraits, or logos.
+     * Directory committee identities (abbreviation + logo) confirmed against
+     * the official logo files; full names stay provisional until the council
+     * verifies them. Keep these records editable rather than inventing
+     * official descriptions, portraits, or additional metadata.
      *
      * @return array<int, array<string, mixed>>
      */
     public static function provisionalDirectoryCommittees(): array
     {
-        return collect(range(1, 7))->map(function (int $number): array {
+        $identities = [
+            ['abbr' => 'CAMS', 'logo' => '/assets/logos/cams.jpeg'],
+            ['abbr' => 'CARESS', 'logo' => '/assets/logos/caress.jpeg'],
+            ['abbr' => 'CAST', 'logo' => '/assets/logos/cast.jpeg'],
+            ['abbr' => 'CCAPE', 'logo' => '/assets/logos/ccape.jpeg'],
+            ['abbr' => 'CDRRM', 'logo' => '/assets/logos/cdrrm.jpeg'],
+            ['abbr' => 'CORE', 'logo' => '/assets/logos/core.jpeg'],
+            ['abbr' => 'CSDG', 'logo' => '/assets/logos/csdg.jpeg'],
+        ];
+
+        return collect(range(1, 7))->map(function (int $number) use ($identities): array {
             $suffix = str_pad((string) $number, 2, '0', STR_PAD_LEFT);
+            $identity = $identities[$number - 1];
 
             return [
                 'id' => 'directory-'.$suffix,
-                'abbr' => 'Directory '.$suffix,
+                'abbr' => $identity['abbr'],
                 'name' => 'Council Directory Committee '.$suffix,
                 'blurb' => '',
-                'logo' => '',
+                'logo' => $identity['logo'],
                 'form' => null,
                 'directory_only' => true,
                 'provisional' => true,

@@ -71,6 +71,9 @@ class RequestController extends Controller
             'tab' => $tab,
             'statuses' => $statuses,
             'committees' => $this->committeeOptions($user->committeeKeys()),
+            'requestTypes' => collect($this->committeeOptions($user->committeeKeys()))
+                ->mapWithKeys(fn ($label, $key): array => [$key => UimContent::requestTypeOptions($key)])
+                ->all(),
             'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
                 ->where('restricted', false)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
@@ -84,7 +87,7 @@ class RequestController extends Controller
         $this->authorize('createRequest', DocumentRequest::class);
 
         DocumentRequests::createRequest($user, $request->only([
-            'to_committee_key', 'subject', 'purpose', 'reference_no',
+            'to_committee_key', 'type', 'requested_item', 'subject', 'purpose', 'reference_no',
         ]));
 
         return redirect()->route('member.requests')->with('status', 'Request sent.');

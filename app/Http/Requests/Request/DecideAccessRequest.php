@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Request;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Deciding a request/offer: approve (with documents, requests only),
@@ -19,9 +20,23 @@ class DecideAccessRequest extends FormRequest
     {
         return [
             'decision' => ['required', 'string', 'in:approve,accept,decline'],
-            'document_ids' => ['nullable', 'array', 'max:50'],
+            'document_ids' => [
+                Rule::when(
+                    $this->input('decision') === 'approve',
+                    ['required', 'array', 'min:1', 'max:50'],
+                    ['nullable', 'array', 'max:50'],
+                ),
+            ],
             'document_ids.*' => ['integer', 'exists:documents,id'],
             'response_note' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'document_ids.required' => 'Choose at least one eligible document before approving.',
+            'document_ids.min' => 'Choose at least one eligible document before approving.',
         ];
     }
 }

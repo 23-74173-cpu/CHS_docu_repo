@@ -1,4 +1,4 @@
-<section class="request-results" id="requestResults" data-request-results aria-busy="false" tabindex="-1">
+<section class="request-results" id="requestResults" data-request-results aria-busy="false" tabindex="-1" @if($errors->has('document_ids') && old('request_id')) data-open-request-modal="reqModal-{{ (int) old('request_id') }}" @endif>
   <div class="request-results-progress" data-request-progress aria-hidden="true"><span></span></div>
 
   @if($hasFilters)

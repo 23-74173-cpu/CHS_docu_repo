@@ -19,6 +19,7 @@
     <div class="document-labels">
       <span class="document-committee">{{ $otherSide }}</span>
       @if($req->reference_no)<span class="document-status">Ref {{ $req->reference_no }}</span>@endif
+      @if(!$req->isOffer())<span class="document-status">{{ $req->requestedItemLabel() }}</span>@endif
     </div>
   </div>
 

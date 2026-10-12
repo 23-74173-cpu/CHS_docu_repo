@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\CommitteeRequest;
 use App\Models\User;
+use App\Services\CommitteeWorkflowAuthorities;
 
 class CommitteeRequestPolicy
 {
@@ -39,10 +40,59 @@ class CommitteeRequestPolicy
 
     public function decide(User $user, CommitteeRequest $committeeRequest): bool
     {
+        return false;
+    }
+
+    public function startReview(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isInStage(CommitteeRequest::STAGE_SUBMITTED)
+            && $user->isMember()
+            && (int) $committeeRequest->created_by !== (int) $user->id
+            && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $committeeRequest->committee_key);
+    }
+
+    public function completeReview(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isInStage(CommitteeRequest::STAGE_REVIEW)
+            && $user->isMember()
+            && (int) $committeeRequest->assigned_to === (int) $user->id
+            && (int) $committeeRequest->created_by !== (int) $user->id
+            && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $committeeRequest->committee_key);
+    }
+
+    public function approve(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isInStage(CommitteeRequest::STAGE_APPROVAL)
+            && CommitteeWorkflowAuthorities::isEligibleApproverForAssignment($user, $committeeRequest->committee_key, $committeeRequest->approval_assignment_id)
+            && (int) $committeeRequest->approval_assignee_id === (int) $user->id
+            && (int) $committeeRequest->created_by !== (int) $user->id;
+    }
+
+    public function decline(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $this->approve($user, $committeeRequest);
+    }
+
+    public function cancel(User $user, CommitteeRequest $committeeRequest): bool
+    {
         return $committeeRequest->isPending()
-            && ($user->canBypassCommitteeScope() || ($user->isExecutiveAdmin() && (int) $committeeRequest->assigned_to === (int) $user->id) || ($user->isMember()
-                && (int) $committeeRequest->created_by !== (int) $user->id
-                && $user->belongsToCommittee($committeeRequest->committee_key)));
+            && ((int) $committeeRequest->created_by === (int) $user->id || $user->isSuperAdmin());
+    }
+
+    public function assignReviewer(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isPending()
+            && $user->isSuperAdmin();
+    }
+
+    public function emergencyOverride(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isPending() && $user->isSuperAdmin();
+    }
+
+    public function reassignApproval(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isInStage(CommitteeRequest::STAGE_APPROVAL) && $user->isSuperAdmin();
     }
 
     public function updateRemarks(User $user, CommitteeRequest $committeeRequest): bool
@@ -65,7 +115,12 @@ class CommitteeRequestPolicy
     public function requestClarification(User $user, CommitteeRequest $committeeRequest): bool
     {
         return $committeeRequest->isPending()
-            && ($user->canBypassCommitteeScope() || ($user->isExecutiveAdmin() && (int) $committeeRequest->assigned_to === (int) $user->id) || ($user->isMember() && $user->belongsToCommittee($committeeRequest->committee_key)));
+            && ((int) $committeeRequest->created_by === (int) $user->id
+                || $this->completeReview($user, $committeeRequest)
+                || ($committeeRequest->isInStage(CommitteeRequest::STAGE_APPROVAL)
+                    && (int) $committeeRequest->approval_assignee_id === (int) $user->id
+                    && CommitteeWorkflowAuthorities::isEligibleApprover($user, $committeeRequest->committee_key))
+                || $user->isSuperAdmin());
     }
 
     public function complete(User $user, CommitteeRequest $committeeRequest): bool

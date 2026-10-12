@@ -40,6 +40,7 @@ class CommitteeRequestController extends Controller
             'committees' => UimContent::knownCommitteeIds(),
             'committeeAbbr' => $this->committeeAbbr(),
             'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee(UimContent::knownCommitteeIds()),
+            'approverOptions' => CommitteeRequests::eligibleApproversByCommittee(UimContent::knownCommitteeIds()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
     }
 
@@ -60,11 +61,16 @@ class CommitteeRequestController extends Controller
 
     public function decide(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
     {
-        $this->authorize('decide', $committeeRequest);
         $data = $request->validate([
             'status' => ['required', 'in:approved,declined,cancelled'],
             'response_note' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $this->authorize(match ($data['status']) {
+            'approved' => 'approve',
+            'declined' => 'decline',
+            default => 'cancel',
+        }, $committeeRequest);
 
         CommitteeRequests::recordStatusChange(
             $committeeRequest,
@@ -74,6 +80,72 @@ class CommitteeRequestController extends Controller
         );
 
         return back()->with('status', 'Request status updated.');
+    }
+
+    public function claim(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        $this->authorize('startReview', $committeeRequest);
+        CommitteeRequests::claimReview($committeeRequest, $request->user());
+
+        return back()->with('status', 'Submission claimed for review.');
+    }
+
+    public function completeReview(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        $this->authorize('completeReview', $committeeRequest);
+        $data = $request->validate([
+            'approval_assignee_id' => ['required', 'integer'],
+            'review_note' => ['nullable', 'string', 'max:5000'],
+            'recommendation' => ['nullable', 'in:approve,decline'],
+        ]);
+
+        CommitteeRequests::completeReview(
+            $committeeRequest,
+            $request->user(),
+            (int) $data['approval_assignee_id'],
+            $data['review_note'] ?? null,
+            $data['recommendation'] ?? null,
+        );
+
+        return back()->with('status', 'Review completed and sent for final approval.');
+    }
+
+    public function override(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        $this->authorize('emergencyOverride', $committeeRequest);
+        $data = $request->validate([
+            'status' => ['required', 'in:approved,declined'],
+            'reason' => ['required', 'string', 'min:10', 'max:5000'],
+            'confirmed' => ['accepted'],
+        ]);
+
+        CommitteeRequests::emergencyOverride(
+            $committeeRequest,
+            $request->user(),
+            $data['status'],
+            $data['reason'],
+            true,
+        );
+
+        return back()->with('status', 'Emergency override recorded.');
+    }
+
+    public function reassignApproval(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        $this->authorize('reassignApproval', $committeeRequest);
+        $data = $request->validate([
+            'approval_assignee_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        CommitteeRequests::reassignApprovalAuthority(
+            $committeeRequest,
+            $request->user(),
+            (int) $data['approval_assignee_id'],
+            $data['reason'],
+        );
+
+        return back()->with('status', 'Final approver reassigned.');
     }
 
     public function updateRemarks(Request $request, CommitteeRequest $committeeRequest): RedirectResponse

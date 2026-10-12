@@ -52,6 +52,7 @@ class CommitteeRequestController extends Controller
             'statuses' => $statuses,
             'committeeAbbr' => $this->committeeAbbr(),
             'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee($user->committeeKeys()),
+            'approverOptions' => CommitteeRequests::eligibleApproversByCommittee($user->committeeKeys()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
     }
 
@@ -92,11 +93,16 @@ class CommitteeRequestController extends Controller
     public function decide(Request $request, int $committeeRequest): RedirectResponse
     {
         $committeeRequest = $this->findVisible($request, $committeeRequest);
-        $this->authorize('decide', $committeeRequest);
         $data = $request->validate([
-            'status' => ['required', 'in:approved,declined'],
+            'status' => ['required', 'in:approved,declined,cancelled'],
             'response_note' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $this->authorize(match ($data['status']) {
+            'approved' => 'approve',
+            'declined' => 'decline',
+            default => 'cancel',
+        }, $committeeRequest);
 
         CommitteeRequests::recordStatusChange(
             $committeeRequest,
@@ -106,6 +112,36 @@ class CommitteeRequestController extends Controller
         );
 
         return back()->with('status', 'Request status updated.');
+    }
+
+    public function claim(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('startReview', $committeeRequest);
+        CommitteeRequests::claimReview($committeeRequest, $request->user());
+
+        return back()->with('status', 'Submission claimed for review.');
+    }
+
+    public function completeReview(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('completeReview', $committeeRequest);
+        $data = $request->validate([
+            'approval_assignee_id' => ['required', 'integer'],
+            'review_note' => ['nullable', 'string', 'max:5000'],
+            'recommendation' => ['nullable', 'in:approve,decline'],
+        ]);
+
+        CommitteeRequests::completeReview(
+            $committeeRequest,
+            $request->user(),
+            (int) $data['approval_assignee_id'],
+            $data['review_note'] ?? null,
+            $data['recommendation'] ?? null,
+        );
+
+        return back()->with('status', 'Review completed and sent for final approval.');
     }
 
     public function download(Request $request, int $committeeRequest): StreamedResponse

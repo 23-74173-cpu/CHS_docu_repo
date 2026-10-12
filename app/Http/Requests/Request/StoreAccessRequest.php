@@ -35,6 +35,8 @@ class StoreAccessRequest extends FormRequest
                     }
                 },
             ],
+            'type' => ['nullable', 'string', 'max:40'],
+            'requested_item' => ['nullable', 'string', 'max:160'],
             'subject' => ['required', 'string', 'max:160'],
             'purpose' => ['required', 'string', 'max:2000'],
             'reference_no' => ['nullable', 'string', 'max:60'],
@@ -47,6 +49,25 @@ class StoreAccessRequest extends FormRequest
             if ($validator->errors()->any()) {
                 return;
             }
+
+            $type = (string) ($this->input('type') ?: DocumentRequest::TYPE_DOCUMENT_ACCESS);
+            $options = UimContent::requestTypeOptions($this->input('to_committee_key'));
+            if (! array_key_exists($type, $options)) {
+                $validator->errors()->add('type', 'Choose a published request type for the selected committee.');
+            }
+
+            if ($type === DocumentRequest::TYPE_OTHER && ! $this->filled('requested_item')) {
+                $validator->errors()->add('requested_item', 'Describe the requested item when choosing Other.');
+            }
+
+            if ($type !== DocumentRequest::TYPE_OTHER && $this->filled('requested_item')) {
+                $validator->errors()->add('requested_item', 'This field is only used when choosing Other.');
+            }
+
+            if ($validator->errors()->any()) {
+                return;
+            }
+
             $user = $this->user();
             $duplicate = DocumentRequest::where('kind', DocumentRequest::KIND_REQUEST)
                 ->where('status', DocumentRequest::STATUS_PENDING)

@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'member_positions' => [
+        'Member',
+        'Officer',
+        'Auditor',
+        'Project Head',
+        'Facilitating Officer',
+        'Secretary General',
+        'Secretariat',
+    ],
+
     'operational' => [
         'cfim' => [
             'abbr' => 'CFIM',

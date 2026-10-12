@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeRequestController as AdminCommitteeRequestController;
+use App\Http\Controllers\Admin\CommitteeWorkflowAuthorityController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
@@ -80,6 +81,8 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
     Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
     Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
     Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');
+    Route::post('/committee-requests/{committeeRequest}/claim', [MemberCommitteeRequestController::class, 'claim'])->name('committee-requests.claim');
+    Route::post('/committee-requests/{committeeRequest}/review/complete', [MemberCommitteeRequestController::class, 'completeReview'])->name('committee-requests.review.complete');
     Route::post('/committee-requests/{committeeRequest}/decide', [MemberCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
     Route::put('/committee-requests/{committeeRequest}/assignment', [MemberCommitteeRequestController::class, 'updateAssignment'])->name('committee-requests.assignment.update');
     Route::put('/committee-requests/{committeeRequest}/deadline', [MemberCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
@@ -112,6 +115,8 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/members/{member}', [MemberAccountController::class, 'destroy'])->name('members.destroy');
     Route::get('/administrators', [AdministratorController::class, 'index'])->name('administrators');
     Route::put('/administrators/{administrator}/scope', [AdministratorController::class, 'updateScope'])->name('administrators.scope.update');
+    Route::get('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'index'])->name('committee-workflow-authorities');
+    Route::put('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'update'])->name('committee-workflow-authorities.update');
     Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents');
     Route::post('/documents', [AdminDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
@@ -126,7 +131,11 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
     Route::get('/committee-requests', [AdminCommitteeRequestController::class, 'index'])->name('committee-requests');
+    Route::post('/committee-requests/{committeeRequest}/claim', [AdminCommitteeRequestController::class, 'claim'])->name('committee-requests.claim');
+    Route::post('/committee-requests/{committeeRequest}/review/complete', [AdminCommitteeRequestController::class, 'completeReview'])->name('committee-requests.review.complete');
     Route::post('/committee-requests/{committeeRequest}/decide', [AdminCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
+    Route::post('/committee-requests/{committeeRequest}/override', [AdminCommitteeRequestController::class, 'override'])->name('committee-requests.override');
+    Route::put('/committee-requests/{committeeRequest}/approval-assignee', [AdminCommitteeRequestController::class, 'reassignApproval'])->name('committee-requests.approval-assignee.update');
     Route::put('/committee-requests/{committeeRequest}/assignment', [AdminCommitteeRequestController::class, 'updateAssignment'])->name('committee-requests.assignment.update');
     Route::put('/committee-requests/{committeeRequest}/deadline', [AdminCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
     Route::post('/committee-requests/{committeeRequest}/comments', [AdminCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');

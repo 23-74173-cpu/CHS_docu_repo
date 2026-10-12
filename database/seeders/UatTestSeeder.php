@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
+use App\Models\CommitteeWorkflowAuthority;
 use App\Models\Document;
 use App\Models\DocumentShare;
 use App\Models\User;
@@ -51,11 +52,11 @@ class UatTestSeeder extends Seeder
             $users = [
                 'cfim' => ['name' => 'UAT CFIM Member', 'email' => 'uat.cfim.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'CFIM Member']]],
                 'chear' => ['name' => 'UAT CHEAR Member', 'email' => 'uat.chear.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'CHEAR Member']]],
-                'cads' => ['name' => 'UAT CADS Member', 'email' => 'uat.cads.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'CADS Member']]],
+                'cads' => ['name' => 'UAT CADS Member', 'email' => 'uat.cads.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Facilitating Officer']]],
                 'multi' => ['name' => 'UAT Multi Committee Member', 'email' => 'uat.multi.committee@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [
                     ['committee_key' => 'cfim', 'position' => 'Auditor'],
                     ['committee_key' => 'chear', 'position' => 'Facilitating Officer'],
-                    ['committee_key' => 'cads', 'position' => 'CADS Member'],
+                    ['committee_key' => 'cads', 'position' => 'Project Head'],
                 ]],
                 'secretariat' => ['name' => 'UAT CADS Secretariat', 'email' => 'uat.cads.secretariat@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Secretary General / Facilitating Officer']]],
                 'executive' => ['name' => 'UAT Higher Executive', 'email' => 'uat.higher.executive@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_PRESIDENT, 'assignments' => []],
@@ -113,6 +114,15 @@ class UatTestSeeder extends Seeder
                 ['document_id' => $document->id, 'committee_key' => 'chear'],
                 ['shared_by' => $accounts['executive']->id, 'note' => 'UAT active share', 'source' => DocumentShare::SOURCE_ADMIN, 'request_id' => null, 'expires_at' => null],
             );
+
+            CommitteeWorkflowAuthority::updateOrCreate(
+                ['committee_key' => 'cads', 'stage' => CommitteeWorkflowAuthority::STAGE_REVIEW, 'user_id' => $accounts['multi']->id],
+                ['active' => true],
+            );
+            CommitteeWorkflowAuthority::updateOrCreate(
+                ['committee_key' => 'cads', 'stage' => CommitteeWorkflowAuthority::STAGE_APPROVAL, 'user_id' => $accounts['cads']->id],
+                ['active' => true],
+            );
             DocumentShare::updateOrCreate(
                 ['document_id' => $document->id, 'recipient_user_id' => $accounts['executive']->id],
                 ['committee_key' => null, 'shared_by' => $accounts['adviser']->id, 'note' => 'UAT direct executive share', 'source' => DocumentShare::SOURCE_ADMIN, 'request_id' => null, 'expires_at' => null],
@@ -125,6 +135,19 @@ class UatTestSeeder extends Seeder
                     'kind' => CommitteeRequest::KIND_TRACKING,
                     'created_by' => $accounts['cfim']->id,
                     'assigned_to' => $accounts['executive']->id,
+                    'workflow_stage' => CommitteeRequest::STAGE_APPROVAL,
+                    'reviewed_by' => $accounts['multi']->id,
+                    'reviewed_at' => now(),
+                    'review_note' => 'UAT fixture review completed.',
+                    'approval_assignee_id' => $accounts['cads']->id,
+                    'approval_assignment_id' => UserCommitteeAssignment::query()
+                        ->where('user_id', $accounts['cads']->id)
+                        ->where('committee_key', 'cads')
+                        ->where('active', true)
+                        ->firstOrFail()
+                        ->id,
+                    'approval_position_snapshot' => 'Facilitating Officer',
+                    'approval_assigned_at' => now(),
                     'subject' => 'UAT document tracking request',
                     'payload' => ['requesting_officer' => $accounts['cfim']->name, 'document_type' => 'Memo', 'document_link' => 'https://example.test/uat-document', 'project_title' => 'UAT workflow', 'position_category' => 'Student organization', 'specified_position' => 'Officer', 'finalization_status' => 'Draft'],
                     'status' => CommitteeRequest::STATUS_PENDING,
@@ -149,6 +172,7 @@ class UatTestSeeder extends Seeder
                             'kind' => CommitteeRequest::KIND_TRACKING,
                             'created_by' => $accounts['cfim']->id,
                             'assigned_to' => $accounts[$key]->id,
+                            'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
                             'subject' => 'UAT '.$accounts[$key]->administrativeTitle().' assigned request',
                             'payload' => $committeeRequest->payload,
                             'status' => CommitteeRequest::STATUS_PENDING,

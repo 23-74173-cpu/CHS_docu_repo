@@ -171,8 +171,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .logo-slide{grid-area:1/1;min-width:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
 .logo-slide.is-active{opacity:1;visibility:visible;transition:opacity .45s ease}
 .logo-slide[hidden]{display:none}
-.logo-stage{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(1.5rem,4vw,2.5rem);overflow:hidden}
-.logo-stage .ui-img{width:min(100%,15rem)}
+.logo-stage{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:0;padding:0;overflow:hidden}
+.logo-stage .ui-img{width:min(100%,18rem);aspect-ratio:1;border-radius:50%;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .logo-stage .ui-img-el{width:100%;height:100%;object-fit:contain}
 .logo-seal{display:block;width:min(100%,12rem);color:var(--pine)}
 .logo-seal svg{display:block;width:100%;height:auto}
@@ -275,6 +275,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
  .committee-detail{border-top:2px solid var(--ink);padding-block:2.5rem;margin-top:2.5rem}
 .committee-detail:first-of-type{margin-top:3rem}
 .comm-head-block h3{font-family:var(--font-display);font-weight:500;font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);line-height:1.15;margin-top:.7rem;max-width:24ch}
+.comm-title-row{display:flex;align-items:center;gap:.9rem;margin-top:.7rem}
+.comm-title-row h3{margin-top:0}
+.comm-logo{width:3.25rem;height:3.25rem;flex:none;object-fit:contain}
 .comm-grid{display:grid;gap:1.5rem;margin-top:1.5rem}
 .comm-roster{display:grid;align-content:start;border-top:1px solid var(--line)}
 .member-card{display:grid;grid-template-columns:5.5rem minmax(0,1fr) auto;gap:1.15rem;align-items:center;min-width:0;padding:1rem .25rem;border-bottom:1px solid var(--line);transition:background .18s ease}
@@ -448,7 +451,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
     </a>
     <nav class="nav-desktop" aria-label="Primary">
       <a href="#top">Home</a>
-      <a href="#committees">Committees</a>
+       <a href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Committees</a>
       <a href="#leadership">Leadership</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -474,7 +477,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   </div>
   <nav class="drawer-nav" aria-label="Primary">
     <a class="menu-link" href="#top">Home<span class="chev" aria-hidden="true">›</span></a>
-    <a class="menu-link" href="#committees">Committees<span class="chev" aria-hidden="true">›</span></a>
+     <a class="menu-link" href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Committees<span class="chev" aria-hidden="true">›</span></a>
     <a class="menu-link" href="#leadership">Leadership<span class="chev" aria-hidden="true">›</span></a>
     <a class="menu-link" href="#contact">Contact<span class="chev" aria-hidden="true">›</span></a>
   </nav>
@@ -502,7 +505,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
       <h1 id="heroTitle">Unified Internal Mechanism</h1>
       <p class="lede" id="heroLede"></p>
       <div class="hero-ctas">
-        <a class="btn btn-primary" href="#committees">Explore Committees <span aria-hidden="true">→</span></a>
+         <a class="btn btn-primary" href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Explore Committees <span aria-hidden="true">→</span></a>
         <button class="btn btn-secondary" data-open-contact type="button">Contact the council</button>
       </div>
       <div class="hero-meta" aria-label="Council at a glance">
@@ -561,6 +564,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <div id="mainPanels" aria-live="polite"></div>
 </div>
 
+@if(config('landing.show_directory', false))
 <!-- Inline council directory, between the operational committees and contact. -->
 <section class="directory-drawer" id="committees" aria-label="Other council committees">
   <div class="wrap">
@@ -579,6 +583,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
     </x-ui.lazy-section>
   </div>
 </section>
+@endif
 
 <!-- Requests + contact -->
 <section class="section" id="contact" aria-labelledby="contactH">
@@ -714,10 +719,20 @@ const FALLBACK_DATA = {
   ]
 };
 const SERVER_DATA = @json($uim ?? null);
+const DIRECTORY_IDENTITIES = [
+  { abbr: "CAMS", logo: "/assets/logos/cams.jpeg" },
+  { abbr: "CARESS", logo: "/assets/logos/caress.jpeg" },
+  { abbr: "CAST", logo: "/assets/logos/cast.jpeg" },
+  { abbr: "CCAPE", logo: "/assets/logos/ccape.jpeg" },
+  { abbr: "CDRRM", logo: "/assets/logos/cdrrm.jpeg" },
+  { abbr: "CORE", logo: "/assets/logos/core.jpeg" },
+  { abbr: "CSDG", logo: "/assets/logos/csdg.jpeg" },
+];
 const PROVISIONAL_DIRECTORY = Array.from({length: 7}, function(_, index){
   const suffix = String(index + 1).padStart(2, "0");
-  return { id: "directory-" + suffix, abbr: "Directory " + suffix, name: "Council Directory Committee " + suffix,
-    blurb: "", logo: "", form: null, directory_only: true, provisional: true, display_order: index + 4, head: null, members: [] };
+  const identity = DIRECTORY_IDENTITIES[index] || {};
+  return { id: "directory-" + suffix, abbr: identity.abbr || ("Directory " + suffix), name: "Council Directory Committee " + suffix, logo: identity.logo || "",
+    blurb: "", form: null, directory_only: true, provisional: true, display_order: index + 4, head: null, members: [] };
 });
 const DATA = SERVER_DATA ?? FALLBACK_DATA;
 const knownCommitteeIds = new Set((DATA.committees || []).map(function(c){ return c.id; }));
@@ -829,7 +844,7 @@ function renderCommitteeArticle(c, i, isMain){
        : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div>'+(c.head ? '<div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div>' : '')+'</div>';
     sec.innerHTML = '<div class="wrap">'+
       '<p class="kicker">'+esc(c.abbr)+'</p>'+
-      '<div class="comm-head-block"><h3>'+esc(c.name)+'</h3>'+
+      '<div class="comm-head-block">'+(c.logo ? '<div class="comm-title-row"><img class="comm-logo" src="'+esc(c.logo)+'" alt="'+esc(c.abbr)+' logo" loading="lazy" /><h3>'+esc(c.name)+'</h3></div>' : '<h3>'+esc(c.name)+'</h3>')+
       (c.blurb ? '<p class="comm-blurb">'+esc(c.blurb)+'</p>' : "")+
       '<div class="comm-facts">'+(c.head ? '<span><strong>Head</strong> assigned</span>' : '')+(sorted.length ? '<span><strong>'+sorted.length+'</strong> members</span>' : '')+'<span>'+esc(formLabel(c.form))+'</span></div></div>'+
       '<div class="comm-grid"><div class="comm-roster" aria-label="Roster for '+esc(c.name)+'">'+cards+'</div>' +
@@ -841,6 +856,7 @@ function renderMainPanels(){
   DATA.committees.filter(function(c){ return !c.directory_only && ["cfim", "chear", "cads"].includes(c.id); }).forEach(function(c, i){ mainPanelsEl.appendChild(renderCommitteeArticle(c, i, true)); });
 }
 function renderDirectory(filter){
+  if(!directoryCardsEl) return;
   const q = (filter || "").trim().toLowerCase();
   const committees = DATA.committees.filter(function(c){ return c.directory_only; });
   directoryCardsEl.innerHTML = committees.map(function(c){

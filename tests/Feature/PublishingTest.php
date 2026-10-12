@@ -57,6 +57,29 @@ class PublishingTest extends TestCase
         $this->assertNotNull($row->published_at);
     }
 
+    public function test_published_leadership_content_reaches_the_public_landing_page(): void
+    {
+        $admin = $this->admin();
+        $leaders = [
+            ['role' => 'Adviser', 'name' => 'Published Adviser Profile', 'photo' => '/assets/people/balboa.webp'],
+            ['role' => 'President', 'name' => 'Published President Profile', 'photo' => '/assets/people/pepino.webp'],
+            ['role' => 'VP Internal Affairs', 'name' => 'Published Internal Profile', 'photo' => '/assets/people/villacrusis.webp'],
+            ['role' => 'VP External Affairs', 'name' => 'Published External Profile', 'photo' => '/assets/people/falces.webp'],
+        ];
+
+        UimContent::saveDraft(UimContent::KEY_LEADERS, $leaders, $admin);
+
+        $this->get('/')->assertOk()->assertDontSee('Published Adviser Profile');
+
+        UimContent::publishAll($admin);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Published Adviser Profile')
+            ->assertSee('Published President Profile')
+            ->assertSee('Published Internal Profile')
+            ->assertSee('Published External Profile');
+    }
+
     public function test_member_cannot_publish_or_edit_content(): void
     {
         $member = new User;
@@ -215,7 +238,7 @@ class PublishingTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/preview')->assertOk()
             ->assertSee('data-logo-carousel', false)
-            ->assertSee('Department Logo 10', false);
+            ->assertSee('CSDG', false);
     }
 
     public function test_portrait_upload_for_unsaved_member_returns_a_validation_error(): void
@@ -272,6 +295,10 @@ class PublishingTest extends TestCase
         $this->assertSame(['cfim', 'chear', 'cads'], UimContent::knownCommitteeIds());
         $this->assertFalse(UimContent::isKnownCommitteeKey('directory-01'));
         $this->assertTrue(collect($committees)->firstWhere('id', 'directory-01')['directory_only']);
+        foreach ($committees as $committee) {
+            $this->assertNotEmpty($committee['logo'] ?? null, "committee {$committee['id']} must display its official logo");
+            $this->assertFileExists(public_path(ltrim($committee['logo'], '/')), "missing committee logo {$committee['logo']}");
+        }
     }
 
     public function test_directory_only_committee_can_save_without_head_or_members(): void
@@ -299,6 +326,7 @@ class PublishingTest extends TestCase
 
     public function test_landing_page_places_leadership_before_operational_panels_and_directory_control(): void
     {
+        config(['landing.show_directory' => true]);
         $response = $this->get('/')->assertOk();
         $content = $response->getContent();
 
@@ -314,5 +342,20 @@ class PublishingTest extends TestCase
         }
         $this->assertStringNotContainsString('gsap', strtolower($content));
         $this->assertStringNotContainsString('ScrollTrigger', $content);
+    }
+
+    public function test_directory_visibility_is_reversible_without_removing_directory_data(): void
+    {
+        config(['landing.show_directory' => false]);
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('id="directoryToggle"', false)
+            ->assertDontSee('class="directory-drawer"', false);
+
+        config(['landing.show_directory' => true]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Discover other committees', false)
+            ->assertSee('id="directoryToggle"', false);
     }
 }

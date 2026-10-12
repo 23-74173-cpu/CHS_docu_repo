@@ -23,6 +23,12 @@ class CommitteeRequest extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STAGE_SUBMITTED = 'submitted';
+
+    public const STAGE_REVIEW = 'review';
+
+    public const STAGE_APPROVAL = 'approval';
+
     public const ACTION_SUBMITTED = 'submitted';
 
     public const ACTION_STATUS_CHANGED = 'status_changed';
@@ -38,6 +44,16 @@ class CommitteeRequest extends Model
         'subject',
         'payload',
         'status',
+        'workflow_stage',
+        'reviewed_by',
+        'reviewed_at',
+        'review_note',
+        'approval_assignee_id',
+        'approval_assignment_id',
+        'approval_position_snapshot',
+        'approval_assigned_at',
+        'approval_reassigned_by',
+        'approval_reassignment_reason',
         'decided_by',
         'decided_at',
         'response_note',
@@ -52,6 +68,8 @@ class CommitteeRequest extends Model
         return [
             'payload' => 'array',
             'decided_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+            'approval_assigned_at' => 'datetime',
             'due_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
@@ -70,6 +88,31 @@ class CommitteeRequest extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function reviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function approvalAssignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approval_assignee_id');
+    }
+
+    public function approvalAssignment(): BelongsTo
+    {
+        return $this->belongsTo(UserCommitteeAssignment::class, 'approval_assignment_id');
+    }
+
+    public function approvalReassignedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approval_reassigned_by');
     }
 
     public function activities(): HasMany
@@ -104,6 +147,26 @@ class CommitteeRequest extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isInStage(string $stage): bool
+    {
+        return $this->isPending() && $this->workflow_stage === $stage;
+    }
+
+    public function stageLabel(): string
+    {
+        return match ($this->workflow_stage) {
+            self::STAGE_SUBMITTED => 'Submitted',
+            self::STAGE_REVIEW => 'In Review',
+            self::STAGE_APPROVAL => 'Awaiting Approval',
+            default => match ($this->status) {
+                self::STATUS_APPROVED => $this->completed_at ? 'Completed' : 'Approved',
+                self::STATUS_DECLINED => 'Declined',
+                self::STATUS_CANCELLED => 'Cancelled',
+                default => 'Submitted',
+            },
+        };
     }
 
     public function isOpenForWorkflow(): bool

@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class MemberAccountsTest extends TestCase
@@ -173,6 +174,69 @@ class MemberAccountsTest extends TestCase
         $this->assertCount(3, $member->committeeAssignments()->where('active', true)->get());
         $this->assertTrue($member->belongsToCommittee('chear'));
         $this->assertFalse($member->isAdmin());
+    }
+
+    public function test_other_position_is_saved_as_custom_text_without_granting_admin_access(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/members', [
+            'name' => 'Custom Position Member',
+            'email' => 'custom-position@g.batstate-u.edu.ph',
+            'password' => 'new-pass-12',
+            'password_confirmation' => 'new-pass-12',
+            'assignments' => [
+                ['committee_key' => 'cfim', 'position_preset' => 'Other', 'position_other' => 'Records Lead'],
+                ['committee_key' => 'chear', 'position_preset' => 'Member'],
+            ],
+        ])->assertRedirect('/admin/members');
+
+        $member = User::where('email', 'custom-position@g.batstate-u.edu.ph')->firstOrFail();
+
+        $this->assertSame('Records Lead', $member->committeeAssignments()->where('committee_key', 'cfim')->value('position'));
+        $this->assertSame('Member', $member->committeeAssignments()->where('committee_key', 'chear')->value('position'));
+        $this->assertFalse($member->isAdmin());
+    }
+
+    public function test_member_editor_restores_custom_positions_and_uses_the_standard_image_picker(): void
+    {
+        $this->actingAs($this->admin());
+        $member = $this->member('Custom Position Member');
+        $member->committeeAssignments()->create([
+            'committee_key' => 'cfim',
+            'position' => 'Records Lead',
+            'active' => true,
+        ]);
+        $member->committeeAssignments()->create([
+            'committee_key' => 'chear',
+            'position' => 'Auditor',
+            'active' => true,
+        ]);
+
+        $this->get('/admin/members?modal=memberModal&edit='.$member->id)->assertOk()
+            ->assertSee('name="assignments[0][position_preset]"', false)
+            ->assertSee('value="Records Lead"', false)
+            ->assertSee('value="Auditor" selected', false)
+            ->assertSee('data-image-picker', false)
+            ->assertSee('data-inline-image-picker', false)
+            ->assertSee('id="mm-photo-input"', false);
+    }
+
+    public function test_member_editor_rejects_invalid_profile_photo(): void
+    {
+        $this->actingAs($this->admin());
+        $member = $this->member('Photo Validation Member');
+
+        $this->from('/admin/members?modal=memberModal&edit='.$member->id)
+            ->put('/admin/members/'.$member->id.'/edit', [
+                'name' => $member->name,
+                'email' => $member->email,
+                'photo' => UploadedFile::fake()->create('not-an-image.txt', 10, 'text/plain'),
+            ])
+            ->assertRedirect('/admin/members?modal=memberModal&edit='.$member->id)
+            ->assertSessionHasErrors('photo');
+
+        $this->assertNull($member->refresh()->photo_path);
     }
 
     public function test_duplicate_committee_and_position_assignments_are_rejected(): void

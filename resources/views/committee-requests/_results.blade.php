@@ -26,7 +26,8 @@
             'req' => $request,
              'prefix' => $prefix,
              'committeeAbbr' => $committeeAbbr,
-             'assigneeOptions' => $assigneeOptions,
+              'assigneeOptions' => $assigneeOptions,
+              'approverOptions' => $approverOptions,
           ])
         @endforeach
       </div>

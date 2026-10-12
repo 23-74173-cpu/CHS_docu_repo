@@ -89,6 +89,11 @@ class User extends Authenticatable
         return $this->hasMany(UserCommitteeAssignment::class);
     }
 
+    public function workflowAuthorities(): HasMany
+    {
+        return $this->hasMany(CommitteeWorkflowAuthority::class);
+    }
+
     public function activeCommitteeAssignments(): HasMany
     {
         return $this->committeeAssignments()->where('active', true);

@@ -21,6 +21,16 @@ class CommitteeRequestActivity extends Model
 
     public const ACTION_CLARIFICATION_REQUESTED = 'clarification_requested';
 
+    public const ACTION_REVIEW_STARTED = 'review_started';
+
+    public const ACTION_REVIEW_COMPLETED = 'review_completed';
+
+    public const ACTION_APPROVAL_ASSIGNED = 'approval_assigned';
+
+    public const ACTION_APPROVAL_REASSIGNED = 'approval_reassigned';
+
+    public const ACTION_APPROVAL_OVERRIDE = 'approval_override';
+
     public const ACTION_COMPLETED = 'completed';
 
     protected $fillable = [

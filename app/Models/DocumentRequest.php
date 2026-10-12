@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\UimContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,10 @@ class DocumentRequest extends Model
     public const KIND_REQUEST = 'request';
 
     public const KIND_OFFER = 'offer';
+
+    public const TYPE_DOCUMENT_ACCESS = 'document_access';
+
+    public const TYPE_OTHER = 'other';
 
     public const STATUS_PENDING = 'pending';
 
@@ -24,6 +29,7 @@ class DocumentRequest extends Model
     protected $fillable = [
         'kind',
         'type',
+        'requested_item',
         'from_committee_key',
         'to_committee_key',
         'created_by',
@@ -72,6 +78,15 @@ class DocumentRequest extends Model
     public function isOffer(): bool
     {
         return $this->kind === self::KIND_OFFER;
+    }
+
+    public function requestedItemLabel(): string
+    {
+        if ($this->requested_item) {
+            return $this->requested_item;
+        }
+
+        return UimContent::requestTypeLabel($this->type);
     }
 
     /** Rows visible to a user: own committee is either side, or admin. */

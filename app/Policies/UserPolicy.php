@@ -16,4 +16,9 @@ class UserPolicy
     {
         return $user->canManageSensitiveAdministration();
     }
+
+    public function manageWorkflowAuthorities(User $user): bool
+    {
+        return $user->isSuperAdmin();
+    }
 }
