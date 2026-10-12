@@ -262,4 +262,57 @@ class PublishingTest extends TestCase
         $this->assertSame('/storage/uim/member-b.webp', $members[0]['photo']);
         $this->assertSame('/storage/uim/member-a.webp', $members[1]['photo']);
     }
+
+    public function test_uim_content_contains_ten_unique_committees_with_only_three_operational_keys(): void
+    {
+        $committees = UimContent::defaultCommittees();
+
+        $this->assertCount(10, $committees);
+        $this->assertCount(10, collect($committees)->pluck('id')->unique());
+        $this->assertSame(['cfim', 'chear', 'cads'], UimContent::knownCommitteeIds());
+        $this->assertFalse(UimContent::isKnownCommitteeKey('directory-01'));
+        $this->assertTrue(collect($committees)->firstWhere('id', 'directory-01')['directory_only']);
+    }
+
+    public function test_directory_only_committee_can_save_without_head_or_members(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultCommittees(), $admin);
+
+        $this->actingAs($admin)
+            ->put('/admin/committees/directory-01', [
+                'abbr' => 'Student Life',
+                'name' => 'Student Life Committee',
+                'display_order' => 4,
+                'blurb' => '',
+                'head' => [],
+                'members' => [],
+            ])
+            ->assertRedirect(route('admin.committees'));
+
+        $committee = collect(UimContent::draftOf(UimContent::KEY_COMMITTEES))->firstWhere('id', 'directory-01');
+        $this->assertSame('Student Life', $committee['abbr']);
+        $this->assertNull($committee['head']);
+        $this->assertSame([], $committee['members']);
+        $this->assertNull($committee['form']);
+    }
+
+    public function test_landing_page_places_leadership_before_operational_panels_and_directory_control(): void
+    {
+        $response = $this->get('/')->assertOk();
+        $content = $response->getContent();
+
+        $this->assertLessThan(strpos($content, 'id="committees"'), strpos($content, 'id="leadership"'));
+        $this->assertStringContainsString('Discover other committees', $content);
+        $this->assertStringContainsString('id="directoryToggle"', $content);
+        $this->assertStringContainsString('id="directoryPanel"', $content);
+        $directoryCommittees = collect(UimContent::publishedOf(UimContent::KEY_COMMITTEES))
+            ->filter(fn (array $committee): bool => ($committee['directory_only'] ?? false) === true);
+        $this->assertCount(7, $directoryCommittees);
+        foreach ($directoryCommittees as $committee) {
+            $this->assertStringContainsString($committee['id'], $content);
+        }
+        $this->assertStringNotContainsString('gsap', strtolower($content));
+        $this->assertStringNotContainsString('ScrollTrigger', $content);
+    }
 }

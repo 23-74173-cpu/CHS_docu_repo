@@ -18,7 +18,7 @@ class UimContentTest extends TestCase
     public function test_default_committees_preserve_order_and_hierarchy(): void
     {
         $committees = UimContent::defaultCommittees();
-        $this->assertCount(3, $committees);
+        $this->assertCount(10, $committees);
         $this->assertSame('cfim', $committees[0]['id']);
         $this->assertSame('funds', $committees[0]['form']);
         $this->assertSame('assistance', $committees[1]['form']);

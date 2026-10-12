@@ -117,6 +117,7 @@ class UimContent
             [
                 'id' => 'cfim', 'abbr' => 'CFIM',
                 'name' => 'Committee on Financial Integrity and Management',
+                'directory_only' => false, 'display_order' => 1,
                 'logo' => '/assets/logos/cfim.webp',
                 'blurb' => 'Fund requests and financial support documents.',
                 'form' => 'funds',
@@ -133,6 +134,7 @@ class UimContent
             [
                 'id' => 'chear', 'abbr' => 'CHEAR',
                 'name' => 'Committee on Honing and Enhancing Artistry and Representation',
+                'directory_only' => false, 'display_order' => 2,
                 'logo' => '/assets/logos/chear.webp',
                 'blurb' => 'Assistance requests.',
                 'form' => 'assistance',
@@ -147,6 +149,7 @@ class UimContent
             [
                 'id' => 'cads', 'abbr' => 'CADS',
                 'name' => 'Committee on Academic Documents and Support',
+                'directory_only' => false, 'display_order' => 3,
                 'logo' => '/assets/logos/cads.webp',
                 'blurb' => 'Document tracking.',
                 'form' => 'tracking',
@@ -161,8 +164,14 @@ class UimContent
             ],
         ];
 
+        foreach (self::provisionalDirectoryCommittees() as $committee) {
+            $committees[] = $committee;
+        }
+
         foreach ($committees as &$committee) {
-            $committee['head']['contact_key'] ??= ContactDirectory::keyForName($committee['head']['name'] ?? null);
+            if (is_array($committee['head'] ?? null)) {
+                $committee['head']['contact_key'] ??= ContactDirectory::keyForName($committee['head']['name'] ?? null);
+            }
 
             foreach ($committee['members'] as &$member) {
                 $member['member_id'] ??= self::memberPhotoId($committee['id'], $member);
@@ -172,7 +181,35 @@ class UimContent
         }
         unset($committee);
 
-        return $committees;
+        return collect($committees)->sortBy('display_order')->values()->all();
+    }
+
+    /**
+     * The council directory names have not been verified in project data.
+     * Keep these records visibly provisional and editable rather than inventing
+     * official abbreviations, descriptions, portraits, or logos.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function provisionalDirectoryCommittees(): array
+    {
+        return collect(range(1, 7))->map(function (int $number): array {
+            $suffix = str_pad((string) $number, 2, '0', STR_PAD_LEFT);
+
+            return [
+                'id' => 'directory-'.$suffix,
+                'abbr' => 'Directory '.$suffix,
+                'name' => 'Council Directory Committee '.$suffix,
+                'blurb' => '',
+                'logo' => '',
+                'form' => null,
+                'directory_only' => true,
+                'provisional' => true,
+                'display_order' => 3 + $number,
+                'head' => null,
+                'members' => [],
+            ];
+        })->all();
     }
 
     public static function get(string $key): ?SiteContent
