@@ -21,16 +21,17 @@
 </x-page-header>
 
 @if(!$activeCommittee)
-  <div class="empty">Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you.</div>
+  <x-ui.empty-state title="Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you." />
 @else
-<div class="stack">
-  <nav class="actions" aria-label="Document tabs" style="margin-top:0;margin-bottom:0">
-    <a class="btn {{ $tab === 'owned' ? 'btn-primary' : 'btn-quiet' }}" href="{{ route('member.documents', ['tab' => 'owned']) }}">My committee</a>
-    <a class="btn {{ $tab === 'shared' ? 'btn-primary' : 'btn-quiet' }}" href="{{ route('member.documents', ['tab' => 'shared']) }}">Shared with us</a>
-  </nav>
+<div class="stack ui-stack">
+<x-ui.connected label="Documents">
+  <x-ui.tabs label="Document tabs">
+    <x-ui.tab :href="route('member.documents', ['tab' => 'owned'])" :active="$tab === 'owned'">My committee</x-ui.tab>
+    <x-ui.tab :href="route('member.documents', ['tab' => 'shared'])" :active="$tab === 'shared'">Shared with us</x-ui.tab>
+  </x-ui.tabs>
 
-  <div class="card">
-    <span class="filters-label" id="memberDocFiltersLabel">Filters</span>
+  <x-ui.tab-panels>
+  <x-ui.filter-card label="Filters" label-id="memberDocFiltersLabel">
     <form method="GET" action="{{ route('member.documents') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberDocFiltersLabel" aria-controls="documentResults" data-document-filter>
       <input type="hidden" name="tab" value="{{ $tab }}" />
       <div class="field span-2">
@@ -51,9 +52,9 @@
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
       </div>
     </form>
-  </div>
+  </x-ui.filter-card>
 
-  <x-ui.lazy-section label="Document list" minHeight="18rem">
+  <x-ui.lazy-section label="Document list" minHeight="12rem">
     @fragment('document-results')
       @include('documents._results', [
         'prefix' => 'member',
@@ -61,6 +62,8 @@
       ])
     @endfragment
   </x-ui.lazy-section>
+  </x-ui.tab-panels>
+</x-ui.connected>
 </div>
 
   @include('documents._upload-modal', [

@@ -12,6 +12,7 @@
     return $words !== [] ? implode(' ', array_slice($words, 0, 2)) : 'New member';
   };
 @endphp
+<div class="admin-committee-edit admin-redesign ui-stack">
 <x-page-header title="Edit {{ $committee['abbr'] }}" subtitle="{{ ($committee['directory_only'] ?? false) ? 'Directory-only committee. No operational workspace or request form is available.' : 'Operational committee access is preserved by its stable identifier.' }} Everything below saves to the draft together." :crumbs="[['label' => 'Committees', 'url' => route('admin.committees')], ['label' => 'Edit '.$committee['abbr']]]" />
 
 <form method="POST" action="{{ route('admin.committees.update', $committee['id']) }}" id="committee-form" data-track-dirty
@@ -24,14 +25,15 @@
   @method('PUT')
 </form>
 
-<div class="member-tabs" role="tablist" aria-label="Committee sections" data-editor-tabs aria-controls="committee-editor-panels">
-  <button type="button" class="member-tab" role="tab" data-editor-tab="overview" aria-selected="true"><span>Overview</span></button>
-  <button type="button" class="member-tab" role="tab" data-editor-tab="members" aria-selected="false" tabindex="-1"><span>Members</span></button>
-  <button type="button" class="member-tab" role="tab" data-editor-tab="branding" aria-selected="false" tabindex="-1"><span>Branding</span></button>
-</div>
+<x-ui.connected label="Committee sections">
+<x-ui.tabs label="Committee sections" role="tablist" data-editor-tabs aria-controls="committee-editor-panels">
+  <x-ui.tab :active="true" data-editor-tab="overview"><span>Overview</span></x-ui.tab>
+  <x-ui.tab data-editor-tab="members"><span>Members</span></x-ui.tab>
+  <x-ui.tab data-editor-tab="branding"><span>Branding</span></x-ui.tab>
+</x-ui.tabs>
 
-<div id="committee-editor-panels">
-  <section data-editor-panel="overview" role="tabpanel" aria-label="Overview">
+<x-ui.tab-panels id="committee-editor-panels">
+  <section class="ui-connected__panel" data-editor-panel="overview" role="tabpanel" aria-label="Overview">
     <div class="card">
       <h2 style="margin-top:0">Committee details</h2>
       <div class="grid2">
@@ -68,18 +70,22 @@
       @if(!empty($committee['head']))
       <div class="member-panel-grid">
         <x-image-picker
+          variant="tile"
           picker-id="head-photo-{{ $committee['id'] }}"
           :action="route('admin.images.store')"
           image-slot="head:{{ $committee['id'] }}"
           :current="$committee['head']['photo'] ?? ''"
           current-alt="Executive officer portrait"
           label="Executive officer portrait"
+          :title="$committee['head']['name'] ?? 'Executive officer'"
+          :subtitle="$committee['head']['position'] ?? ''"
+          :meta="!empty($committee['head']['photo']) ? basename($committee['head']['photo']) : null"
+          :chip="!empty($committee['head']['photo']) ? 'Updated' : 'Draft only'"
           hint="Portrait, 3:4 works best (e.g. 600x800), face centered."
-          submit-label="Replace portrait"
           aspect="portrait"
           icon="members"
           :remove-action="route('admin.images.destroy')"
-          remove-label="Remove portrait"
+          remove-label="Remove"
           confirm-title="Replace portrait?"
           confirm-action="Upload portrait"
           remove-confirm-title="Remove portrait?"
@@ -106,7 +112,7 @@
     </div>
   </section>
 
-  <section data-editor-panel="members" role="tabpanel" aria-label="Members" hidden>
+  <section class="ui-connected__panel" data-editor-panel="members" role="tabpanel" aria-label="Members" hidden>
     <div class="card">
       <div class="section-head-row">
         <div>
@@ -127,18 +133,22 @@
           <div class="member-panel" data-member-panel="{{ $mid }}" role="tabpanel" hidden>
             <div class="member-panel-grid">
               <x-image-picker
+                variant="tile"
                 picker-id="member-photo-{{ $mid }}"
                 :action="route('admin.images.store')"
                 :image-slot="\App\Services\UimContent::memberPhotoSlot($committee['id'], is_array($m) ? $m : [])"
                 :current="is_array($m) ? ($m['photo'] ?? '') : ''"
                 :current-alt="'Portrait of '.(is_array($m) ? ($m['name'] ?? 'member') : 'member')"
                 :label="'Portrait: '.(is_array($m) && !empty($m['name']) ? $m['name'] : 'Member '.($i + 1))"
+                :title="is_array($m) ? ($m['name'] ?? 'Member '.($i + 1)) : 'Member '.($i + 1)"
+                :subtitle="is_array($m) ? ($m['position'] ?? '') : ''"
+                :meta="is_array($m) && !empty($m['photo']) ? basename($m['photo']) : null"
+                :chip="is_array($m) && !empty($m['photo']) ? 'Updated' : 'Draft only'"
                 hint="Portrait, 3:4 works best (e.g. 600x800), face centered."
-                submit-label="Replace portrait"
                 aspect="portrait"
                 icon="members"
                 :remove-action="route('admin.images.destroy')"
-                remove-label="Remove portrait"
+                remove-label="Remove"
                 confirm-title="Replace portrait?"
                 confirm-action="Upload portrait"
                 remove-confirm-title="Remove portrait?"
@@ -170,29 +180,36 @@
     </div>
   </section>
 
-  <section data-editor-panel="branding" role="tabpanel" aria-label="Branding" hidden>
+  <section class="ui-connected__panel" data-editor-panel="branding" role="tabpanel" aria-label="Branding" hidden>
     <div class="card">
       <h2 style="margin-top:0">Committee logo</h2>
       <p class="muted">Logos keep their original artwork and colors, shown with <code>object-fit: contain</code>. Related artwork lives under Site content → Logos &amp; branding.</p>
+      <div class="logo-grid">
       <x-image-picker
+        variant="tile"
         picker-id="branding-logo-{{ $committee['id'] }}"
         :action="route('admin.images.store')"
         image-slot="logo:{{ $committee['id'] }}"
         :current="$committee['logo'] ?? ''"
         :current-alt="$committee['abbr'].' logo'"
         :label="$committee['abbr'].' logo'"
-        hint="JPG, PNG, or WebP up to 4 MB."
-        submit-label="Replace logo"
+        :title="$committee['abbr'] ?? $committee['id']"
+        :subtitle="$committee['name'] ?? ''"
+        :meta="!empty($committee['logo']) ? basename($committee['logo']) : 'No logo yet'"
+        :chip="!empty($committee['logo']) ? 'Updated' : 'Draft only'"
+        hint="JPG, PNG, or WebP up to 4 MB. Shown with object-fit: contain."
         aspect="logo"
         :remove-action="route('admin.images.destroy')"
-        remove-label="Remove logo"
+        remove-label="Remove"
         confirm-title="Replace logo?"
         confirm-action="Upload logo"
         remove-confirm-title="Remove logo?"
         remove-confirm-action="Remove logo" />
+      </div>
     </div>
   </section>
-</div>
+</x-ui.tab-panels>
+</x-ui.connected>
 
 <div class="editor-savebar" role="group" aria-label="Save changes">
   <p class="savebar-status" data-unsaved-indicator hidden>Unsaved changes</p>
@@ -211,14 +228,16 @@
   <div class="member-panel" data-member-panel="__ID__" role="tabpanel" hidden>
     <div class="member-panel-grid">
       <x-image-picker
+        variant="tile"
         picker-id="member-photo-__ID__"
         :action="route('admin.images.store')"
         image-slot="member:{{ $committee['id'] }}:__ID__"
         current=""
         current-alt="Member portrait"
         label="Portrait: new member"
+        title="New member"
+        chip="Draft only"
         hint="Save the draft first, then return to upload this portrait. Portrait, 3:4 works best."
-        submit-label="Replace portrait"
         aspect="portrait"
         icon="members" />
       <div class="member-panel-fields">
@@ -243,4 +262,6 @@
     </div>
   </div>
 </template>
+@stack('picker-forms')
+  </div>
 @endsection

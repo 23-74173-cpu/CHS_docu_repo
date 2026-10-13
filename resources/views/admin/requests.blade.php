@@ -17,11 +17,10 @@
   if (request()->filled('date_from') || request()->filled('date_to')) $chips[] = ['label' => trim((request('date_from') ?? '…').' – '.(request('date_to') ?? '…')), 'url' => route('admin.requests', collect(request()->query())->except(['date_from', 'date_to'])->all())];
   $hasFilters = $chips !== [];
 @endphp
-<div class="stack">
+<div class="stack admin-requests admin-redesign ui-stack">
 <x-page-header title="Requests" subtitle="Cross-committee access requests and offers. Admins may override any decision." />
 
-<div class="card">
-  <span class="filters-label" id="adminReqFiltersLabel">Filters</span>
+<x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" role="search" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <div class="field span-2">
       <label for="q">Search subject or reference</label>
@@ -66,9 +65,9 @@
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>
-</div>
+</x-ui.filter-card>
 
-<x-ui.lazy-section label="Request list" minHeight="18rem">
+<x-ui.lazy-section label="Request list" minHeight="12rem">
   @fragment('request-results')
     @include('requests._results', [
       'prefix' => 'admin',

@@ -3,7 +3,7 @@
 @section('title', 'Submission workflow authorities')
 
 @section('content')
-<div class="stack">
+<div class="stack ui-stack">
   <x-page-header title="Submission workflow authorities" subtitle="Configure the Project Head reviewers and Facilitating Officer approvers for CFIM, CHEAR, and CADS." />
 
   @if(session('status'))
@@ -16,21 +16,17 @@
     </div>
   @endif
 
-  <div class="notice-banner" role="note">
-    <x-icon name="info" />
-    <div><strong>Eligibility is assignment-specific.</strong><p>Only active Member accounts with the matching active committee position can be configured. Authority changes are audited and apply to future workflow actions.</p></div>
-  </div>
+  <x-ui.card kicker="Notice" title="Eligibility is assignment-specific" subtitle="Only active Member accounts with the matching active committee position can be configured. Authority changes are audited and apply to future workflow actions." />
 
   @foreach($committees as $committee)
     @php
       $reviewAuthorityIds = $committee['reviewAuthorities']->pluck('user_id')->all();
       $approvalAuthorityIds = $committee['approvalAuthorities']->pluck('user_id')->all();
     @endphp
-    <section class="card" aria-labelledby="workflow-{{ $committee['key'] }}-title">
-      <div class="card-header">
-        <div><span class="section-kicker">{{ $committee['abbr'] }}</span><h2 id="workflow-{{ $committee['key'] }}-title">{{ $committee['name'] }}</h2></div>
+    <x-ui.card :kicker="$committee['abbr']" :title="$committee['name']">
+      <x-slot:actions>
         <span class="document-status">{{ $committee['configured'] ? 'Ready for new submissions' : 'Configuration incomplete' }}</span>
-      </div>
+      </x-slot:actions>
 
       <div class="stats-grid">
         <div><span class="muted">Submitted</span><strong>{{ $committee['pending']['submitted'] }}</strong></div>
@@ -61,9 +57,11 @@
             <span class="muted" id="approvers-help-{{ $committee['key'] }}">Select one or more active Facilitating Officer Members.</span>
           </div>
         </div>
-        <div class="uim-modal-foot"><button class="btn btn-primary" type="submit">Save {{ $committee['abbr'] }} authorities</button></div>
+        <x-ui.toolbar label="Save {{ $committee['abbr'] }} authorities">
+          <button class="btn btn-primary" type="submit">Save {{ $committee['abbr'] }} authorities</button>
+        </x-ui.toolbar>
       </form>
-    </section>
+    </x-ui.card>
   @endforeach
 </div>
 @endsection

@@ -1,5 +1,5 @@
 {{-- Member create/edit form rendered inside the member index modal. --}}
-<x-modal id="memberModal" title="{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}" wide="true">
+<x-modal id="memberModal" title="{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}" wide="true" panel-class="member-editor-modal">
   <p class="muted" style="margin-bottom:1rem">
     {{ $modalMode === 'edit' ? 'Changes apply immediately.' : 'New accounts sign in at the member portal. Passwords are stored hashed.' }}
   </p>

@@ -3,11 +3,10 @@
 @section('title', 'Profile')
 
 @section('content')
+<div class="ui-stack">
 <x-page-header title="Profile" subtitle="{{ $committeeName ?? 'No committee assigned yet' }}" />
 
-<div class="section-card">
-  <h2>Profile photo</h2>
-  <p class="section-sub">Shown beside your name in rosters and document lists. JPG, PNG, or WebP up to 4 MB.</p>
+<x-ui.card kicker="Account" title="Profile photo" subtitle="Shown beside your name in rosters and document lists. JPG, PNG, or WebP up to 4 MB.">
   <div class="photo-editor">
     <x-avatar :user="$member" size="lg" />
     <x-image-picker
@@ -31,11 +30,9 @@
       remove-confirm-message="Your initials are shown instead."
       remove-confirm-action="Remove photo" />
   </div>
-</div>
+</x-ui.card>
 
-<div class="section-card">
-  <h2>Personal information</h2>
-  <p class="section-sub">Your name and sign-in email. Your committee assignments and positions are managed by an administrator.</p>
+<x-ui.card kicker="Account" title="Personal information" subtitle="Your name and sign-in email. Your committee assignments and positions are managed by an administrator.">
   @if($assignments->isNotEmpty())
     <div class="chips" aria-label="Active committee assignments" style="margin-bottom:1rem">
       @foreach($assignments as $assignment)<span class="chip">{{ strtoupper($assignment->committee_key) }} · {{ $assignment->position }}</span>@endforeach
@@ -59,19 +56,16 @@
         <input id="email" type="email" name="email" value="{{ old('email', $member->email) }}" required maxlength="255" />
       </div>
     </div>
-    <div class="actions">
+    <x-ui.toolbar label="Save personal information">
       <button class="btn btn-primary" type="submit">Save changes</button>
-    </div>
+    </x-ui.toolbar>
   </form>
-</div>
+</x-ui.card>
 
-<div class="section-card">
-  <h2>Password</h2>
+<x-ui.card kicker="Security" title="Password" subtitle="{{ $member->password === null ? 'This account signs in with Google and has no password. Use “Continue with Google” on the login page.' : 'Leave nothing blank: all three fields are required to change your password.' }}">
   @if($member->password === null)
-    <p class="section-sub">This account signs in with Google and has no password. Use “Continue with Google” on the login page.</p>
-    <div class="empty">No password to change. Google-only accounts are managed through Google sign-in.</div>
+    <x-ui.empty-state title="No password to change. Google-only accounts are managed through Google sign-in." />
   @else
-    <p class="section-sub">Leave nothing blank: all three fields are required to change your password.</p>
     <form method="POST" action="{{ route('member.profile.password.update') }}"
       data-confirm
       data-confirm-title="Change password?"
@@ -94,10 +88,11 @@
           <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" />
         </div>
       </div>
-      <div class="actions">
+      <x-ui.toolbar label="Change password">
         <button class="btn btn-primary" type="submit">Change password</button>
-      </div>
+      </x-ui.toolbar>
     </form>
   @endif
+</x-ui.card>
 </div>
 @endsection

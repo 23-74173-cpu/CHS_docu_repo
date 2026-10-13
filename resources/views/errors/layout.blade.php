@@ -36,7 +36,7 @@
   --pine:#1E4E3C;--pine-hover:#163A2D;
   --danger:#B3261E;
   --radius-md:12px;
-  --font-display:"Batica","Mayonnaise",Georgia,serif;
+  --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}

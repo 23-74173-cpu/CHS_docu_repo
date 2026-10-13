@@ -47,11 +47,19 @@
     'meta' => null,
     'chip' => null,
 ])
+@php
+  // Aspect-correct dimensions: frame owns the ratio so sources never stretch.
+  // Portraits 3:4 cover, logos 1:1 contain, hero 16:9 cover.
+  $tilePreviewClass = $aspect === 'wide' ? ' tile-preview-wide' : ($aspect === 'portrait' ? ' tile-preview-portrait' : '');
+  $tileImgW = $aspect === 'wide' ? 640 : 300;
+  $tileImgH = $aspect === 'wide' ? 360 : ($aspect === 'portrait' ? 400 : 300);
+  $tileCompact = $aspect === 'logo' ? ' logo-compact' : '';
+@endphp
 @if($variant === 'tile')
-<article class="image-tile" data-image-picker data-tile data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
-  <div class="tile-preview{{ $aspect === 'wide' ? ' tile-preview-wide' : '' }}" data-picker-preview-wrap data-drop>
+<article class="image-tile{{ $tileCompact }}" data-image-picker data-tile data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}" {{ $attributes }}>
+  <div class="tile-preview{{ $tilePreviewClass }}" data-picker-preview-wrap data-drop>
     @if(!empty($current))
-      <x-ui.img :src="$current" :alt="$currentAlt" :width="$aspect === 'wide' ? 320 : 300" :height="$aspect === 'wide' ? 176 : 400" class="picker-current" />
+      <x-ui.img :src="$current" :alt="$currentAlt" :width="$tileImgW" :height="$tileImgH" class="picker-current" />
     @else
       @if($title !== null && $title !== '')
         <span class="tile-fallback" data-picker-fallback aria-hidden="true">{{ strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) $title), 0, 2) ?: '–') }}</span>
@@ -59,9 +67,10 @@
         <p class="picker-empty" data-picker-empty><x-icon :name="$icon" /><span>No image</span></p>
       @endif
     @endif
-    <img data-picker-preview hidden alt="" loading="lazy" width="300" height="400" />
+    <img data-picker-preview hidden alt="" loading="lazy" width="{{ $tileImgW }}" height="{{ $tileImgH }}" />
     @if($chip !== null && $chip !== '')<span class="tile-chip">{{ $chip }}</span>@endif
   </div>
+  <div class="tile-body">
   @if($title !== null && $title !== '')<h4 class="tile-title">{{ $title }}</h4>@endif
   @if($subtitle !== null && $subtitle !== '')<p class="tile-sub">{{ $subtitle }}</p>@endif
   <p class="picker-status" data-picker-status role="status">{{ $meta ?? 'No file selected.' }}</p>
@@ -70,16 +79,14 @@
   @if($hint !== '')
     <p class="muted picker-hint">{{ $hint }}</p>
   @endif
+  </div>
   <div class="tile-actions picker-controls">
     <label class="btn btn-outline btn-small picker-browse" for="{{ $pickerId }}-input">Replace</label>
     <input class="picker-native" id="{{ $pickerId }}-input" type="file" name="{{ $field }}" accept="{{ $accept }}" aria-label="{{ $label }}" form="{{ $pickerId }}-upload" />
     <button type="button" class="btn btn-quiet btn-small picker-clear" data-picker-clear hidden>Clear</button>
     <button class="btn btn-primary btn-small picker-submit" type="submit" form="{{ $pickerId }}-upload" data-picker-submit hidden>Upload</button>
     @if($removeAction !== null && !empty($current))
-      <div class="tile-menu-wrap">
-        <button class="btn btn-quiet btn-small" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for {{ $label }}">…</button>
-        <div class="tile-menu" role="menu" hidden><button type="submit" role="menuitem" form="{{ $pickerId }}-remove">{{ $removeLabel }}</button></div>
-      </div>
+      <button type="submit" class="btn btn-quiet btn-small" form="{{ $pickerId }}-remove">{{ $removeLabel }}</button>
     @endif
   </div>
   @push('picker-forms')
@@ -111,14 +118,18 @@
   @endpush
 </article>
 @else
+@php
+  $classicW = $aspect === 'wide' ? 640 : 300;
+  $classicH = $aspect === 'wide' ? 360 : ($aspect === 'portrait' ? 400 : 300);
+@endphp
 <div class="image-picker image-picker-{{ $aspect }}{{ $inline ? ' image-picker-inline' : '' }}" data-image-picker @if($inline) data-inline-image-picker @endif data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
   <div class="picker-preview" data-picker-preview-wrap>
     @if(!empty($current))
-      <x-ui.img :src="$current" :alt="$currentAlt" :width="$aspect === 'wide' ? 320 : 300" :height="$aspect === 'wide' ? 176 : 400" class="picker-current" />
+      <x-ui.img :src="$current" :alt="$currentAlt" :width="$classicW" :height="$classicH" class="picker-current" />
     @else
       <p class="picker-empty" data-picker-empty><x-icon :name="$icon" /><span>No image</span></p>
     @endif
-    <img data-picker-preview hidden alt="" loading="lazy" width="300" height="400" />
+    <img data-picker-preview hidden alt="" loading="lazy" width="{{ $classicW }}" height="{{ $classicH }}" />
   </div>
   <div class="picker-body">
     @if($inline)

@@ -7,3 +7,11 @@ storage/framework/cache
 storage/framework/sessions
 storage/framework/testing
 vendor
+tests
+docs
+mockups
+design-prototypes
+artifacts
+frontend-preview
+storage/uat
+.phpunit.result.cache

@@ -17,9 +17,7 @@
         - tracking   → data-endpoint="/committees/{id}/requests"  data-form-type="tracking"
       Contact form → data-endpoint="/contact" data-form-type="contact".
   (4) Font files expected in public/assets/fonts/:
-        - /assets/fonts/Batica.woff2      (Display, "Batica")
-        - /assets/fonts/Mayonnaise.woff2  (Display fallback, "Mayonnaise")
-      Body/UI uses Google Font "Onest" (400, 500, 600) via Google Fonts CDN.
+       Display/UI uses Google Font "Poppins" and body text uses "Onest" via Google Fonts CDN.
 -->
 <!-- TODO: confirm web-font license -->
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -36,13 +34,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <!-- Async font CSS: keeps first paint off the third-party critical path. -->
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
-@font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
-@font-face{font-family:"Mayonnaise";src:url("/assets/fonts/Mayonnaise.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
 :root{
 --bg:#001a22;
 --bg-raised:#00262f;
@@ -56,7 +52,7 @@
 --hairline:rgba(237,232,208,.14);
 --on-accent:#00262f;
 --radius-card:.75rem;--radius-card-lg:1rem;--radius-pill:62.5rem;
---font-display:"Batica","Mayonnaise",Georgia,serif;
+ --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
 --font-body:"Onest",system-ui,sans-serif;
 --text-xs:.75rem;--text-sm:.875rem;--text-base:1rem;--text-md:1.125rem;
 --ease-expo:cubic-bezier(.16,1,.3,1);
@@ -420,7 +416,7 @@ const SHOW_MEMBER_EMAILS = @json(($showMemberEmails ?? false));
 
 const ASSETS = {
   hero: "/assets/hero/hero-council.webp",
-  fonts: ["/assets/fonts/Batica.woff2", "/assets/fonts/Mayonnaise.woff2"]
+  fonts: ["Poppins"]
 };
 
 const FALLBACK_DATA = {

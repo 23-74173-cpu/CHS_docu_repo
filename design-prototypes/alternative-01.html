@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHS SC · UIM — Alternative 01 · Modern Institutional (Prototype)</title>
+<style>
+/* ============ ALTERNATIVE 01 — MODERN INSTITUTIONAL ============
+   Cream / off-white surfaces, pine-green accents, serif display type,
+   rounded cards, compact institutional navigation. Prototype only. */
+:root{
+  --bg:#f5f1e6;
+  --surface:#fffdf6;
+  --surface-2:#faf6ec;
+  --ink:#20261f;
+  --ink-soft:#4c554c;
+  --muted:#6f786f;
+  --pine:#1d4d3a;
+  --pine-deep:#123527;
+  --pine-soft:#e3ecdf;
+  --gold:#a67c2e;
+  --gold-soft:#f3e8cf;
+  --line:#e3dcc6;
+  --line-soft:#ece5d2;
+  --danger:#9c2f2f;
+  --danger-soft:#f6e3e1;
+  --warn:#8a5a17;
+  --warn-soft:#f5e7c8;
+  --ok:#2c6b45;
+  --ok-soft:#ddefe2;
+  --info:#2f5d7c;
+  --info-soft:#dfeaf2;
+  --r:14px;
+  --r-sm:9px;
+  --shadow:0 1px 2px rgba(28,40,30,.06),0 6px 18px -10px rgba(28,40,30,.18);
+  --font-body:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-display:Georgia,"Times New Roman",serif;
+  --gutter:clamp(1rem,.6rem + 2vw,2rem);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);
+  font-size:clamp(.9375rem,.9rem + .3vw,1.02rem);line-height:1.55;overflow-x:clip;min-height:100dvh}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.2;margin:0;letter-spacing:.002em}
+a{color:var(--pine)}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:60;background:var(--pine-deep);color:#f2eee1;
+  display:flex;align-items:center;gap:.75rem;padding:.55rem var(--gutter);min-height:60px}
+.topbar .brand{display:flex;align-items:center;gap:.65rem;min-width:0}
+.brand-mark{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--gold);color:#1c2420;
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
+  font-weight:700;font-size:1rem;flex:none}
+.brand-text{min-width:0}
+.brand-text strong{display:block;font-family:var(--font-display);font-size:1.02rem;letter-spacing:.01em;white-space:nowrap}
+.brand-text span{display:block;font-size:.72rem;color:#cfc9b4;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.topbar-spacer{flex:1}
+.role-switch{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:.3rem .6rem}
+.role-switch label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#d8d2bd}
+.role-switch select{background:#fffdf6;color:var(--ink);border:1px solid var(--line);
+  border-radius:7px;padding:.4rem .5rem;font-size:.85rem;max-width:13rem;min-height:2.4rem}
+.user-chip{display:flex;align-items:center;gap:.55rem}
+.avatar{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--gold-soft);color:var(--pine-deep);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;flex:none;border:2px solid rgba(255,255,255,.5)}
+.user-chip .who{min-width:0}
+.user-chip .who strong{display:block;font-size:.85rem;line-height:1.25;white-space:nowrap}
+.user-chip .who span{display:block;font-size:.72rem;color:#cfc9b4;white-space:nowrap}
+.hamburger{display:none;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;
+  border-radius:9px;padding:.5rem .65rem;font-size:1.1rem;cursor:pointer;min-height:2.6rem;min-width:2.6rem}
+
+/* ---------- shell ---------- */
+.shell{display:flex;align-items:stretch;max-width:110rem;margin:0 auto;min-height:calc(100dvh - 60px)}
+.sidebar{width:15.5rem;flex:none;background:var(--surface);border-right:1px solid var(--line);
+  padding:1rem .8rem;display:flex;flex-direction:column;gap:1rem;position:sticky;top:60px;
+  height:calc(100dvh - 60px);overflow-y:auto}
+.nav-group p{margin:.2rem .4rem .4rem;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.nav-link{display:flex;align-items:center;gap:.65rem;padding:.55rem .7rem;border-radius:10px;color:var(--ink);
+  text-decoration:none;font-size:.92rem;border:1px solid transparent;width:100%;background:none;cursor:pointer;text-align:left}
+.nav-link:hover{background:var(--surface-2);border-color:var(--line-soft)}
+.nav-link.active{background:var(--pine);color:#fff;font-weight:600}
+.nav-link .ico{width:1.4rem;text-align:center;flex:none}
+.nav-badge{margin-left:auto;background:var(--gold);color:#fff;font-size:.72rem;font-weight:700;
+  border-radius:99px;padding:.05rem .5rem;min-width:1.5rem;text-align:center}
+.nav-link.active .nav-badge{background:#fff;color:var(--pine-deep)}
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--line-soft);padding-top:.8rem}
+.prototype-note{font-size:.75rem;color:var(--muted);background:var(--surface-2);border:1px dashed var(--line);
+  border-radius:10px;padding:.55rem .7rem}
+.backdrop{display:none}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;padding:1.25rem var(--gutter) 3rem}
+.page-width{max-width:78rem;margin:0 auto;display:flex;flex-direction:column;gap:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:clamp(1rem,.8rem + 1vw,1.5rem)}
+.pagehead{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.pagehead .titles{flex:1;min-width:12rem}
+.kicker{display:inline-block;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--pine);font-weight:700;margin-bottom:.3rem}
+.fict-badge{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.06em;background:var(--gold-soft);
+  color:#6d4f14;border:1px solid #d9c48f;border-radius:99px;padding:.12rem .6rem;margin-left:.5rem;vertical-align:middle}
+.pagehead h1{font-size:clamp(1.5rem,1.1rem + 2vw,2.1rem)}
+.pagehead .sub{color:var(--ink-soft);margin:.35rem 0 0;font-size:.95rem;max-width:60rem}
+.actions-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.viewing-as{font-size:.8rem;color:var(--ink-soft);background:var(--pine-soft);border:1px solid #c6d4bd;
+  border-radius:9px;padding:.35rem .7rem}
+
+/* ---------- buttons / forms ---------- */
+.btn{display:inline-flex;align-items:center;gap:.45rem;border-radius:10px;border:1px solid transparent;
+  padding:.55rem 1rem;font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:none;
+  min-height:2.6rem;white-space:normal;text-align:center}
+.btn-primary{background:var(--pine);color:#fff}
+.btn-primary:hover{background:var(--pine-deep)}
+.btn-outline{background:transparent;border-color:var(--pine);color:var(--pine)}
+.btn-outline:hover{background:var(--pine-soft)}
+.btn-quiet{background:transparent;color:var(--ink-soft);border-color:var(--line)}
+.btn-quiet:hover{background:var(--surface-2)}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-small{min-height:2.2rem;padding:.35rem .7rem;font-size:.8rem}
+.field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.field label,.check-field{font-size:.82rem;font-weight:600;color:var(--ink-soft)}
+input[type=text],input[type=search],input[type=email],input[type=date],select,textarea{
+  font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);
+  border-radius:9px;padding:.55rem .7rem;min-height:2.6rem;width:100%}
+textarea{min-height:5.5rem;resize:vertical}
+.check-field{display:flex;align-items:center;gap:.5rem;font-weight:500}
+.check-field input{width:1.1rem;height:1.1rem;accent-color:var(--pine)}
+.filter-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:.75rem;align-items:end}
+.filter-grid .span-2{grid-column:span 2}.filter-grid .span-3{grid-column:span 3}
+.filter-grid .span-4{grid-column:span 4}.filter-grid .span-6{grid-column:span 6}
+.filter-actions{grid-column:span 2;display:flex;gap:.5rem;justify-content:flex-end}
+.filters-label{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.search-wrap{position:relative}
+.search-wrap .s-ico{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search-wrap input{padding-left:2.1rem}
+
+/* ---------- tabs / pills / badges ---------- */
+.tabs{display:flex;gap:.4rem;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);border-radius:99px;
+  padding:.42rem .95rem;font-size:.84rem;font-weight:600;cursor:pointer;min-height:2.4rem}
+.tab:hover{border-color:var(--pine)}
+.tab.active{background:var(--pine);border-color:var(--pine);color:#fff}
+.pill{display:inline-flex;align-items:center;font-size:.74rem;font-weight:700;border-radius:99px;
+  padding:.14rem .6rem;letter-spacing:.02em;white-space:nowrap}
+.pill-pending{background:var(--warn-soft);color:var(--warn)}
+.pill-approved,.pill-completed,.pill-published,.pill-active,.pill-shared{background:var(--ok-soft);color:var(--ok)}
+.pill-declined,.pill-overdue,.pill-rejected{background:var(--danger-soft);color:var(--danger)}
+.pill-review,.pill-assigned,.pill-draft{background:var(--info-soft);color:var(--info)}
+.pill-restricted{background:#e8e2d2;color:#5c5545}
+.pill-expired{background:#e5e5e5;color:#555}
+
+/* ---------- stats ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem}
+.stat-tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:.9rem 1rem;text-decoration:none;color:var(--ink);display:block}
+.stat-tile strong{display:block;font-family:var(--font-display);font-size:1.7rem;color:var(--pine-deep);line-height:1.1}
+.stat-tile span{font-size:.8rem;color:var(--ink-soft)}
+.stat-tile:hover{border-color:var(--pine)}
+.pending-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
+.pending-tile{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:.8rem .9rem;text-decoration:none;color:var(--ink);display:block}
+.pending-tile strong{display:block;font-family:var(--font-display);font-size:1.4rem;color:var(--pine-deep)}
+.pending-tile span{font-size:.78rem;color:var(--ink-soft)}
+.pending-tile:hover{border-color:var(--pine)}
+
+/* ---------- tables / lists ---------- */
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem}
+.card-header h2{font-size:1.25rem}
+.card-header .desc{color:var(--ink-soft);font-size:.86rem;margin:.25rem 0 0}
+.table-scroll{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r-sm)}
+table{width:100%;border-collapse:collapse;font-size:.87rem;min-width:38rem}
+th{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;
+  padding:.6rem .8rem;background:var(--surface-2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:.65rem .8rem;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fbf8ef}
+td .t-sub{display:block;font-size:.76rem;color:var(--muted)}
+.row-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.doc-list,.queue-list,.activity-list,.roster-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.doc-list li,.queue-list li{display:flex;gap:.7rem;align-items:center;justify-content:space-between;
+  padding:.6rem .2rem;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
+.doc-list li:last-child,.queue-list li:last-child{border-bottom:0}
+.doc-list .t{min-width:0}.doc-list .t strong{display:block;font-size:.9rem}
+.activity-list li{display:flex;justify-content:space-between;gap:.8rem;padding:.55rem .2rem;
+  border-bottom:1px solid var(--line-soft);font-size:.86rem;flex-wrap:wrap}
+.activity-list li:last-child{border-bottom:0}
+.activity-list time{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.roster-list li{display:flex;align-items:center;gap:.7rem;padding:.5rem .2rem;border-bottom:1px solid var(--line-soft)}
+.roster-list li:last-child{border-bottom:0}
+.mini-avatar{width:2.1rem;height:2.1rem;border-radius:50%;background:var(--pine-soft);color:var(--pine-deep);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;flex:none}
+.muted{color:var(--muted)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.empty{background:var(--surface-2);border:1px dashed var(--line);border-radius:var(--r-sm);
+  padding:1rem;text-align:center;color:var(--muted);font-size:.88rem}
+.notice{display:flex;gap:.7rem;background:var(--info-soft);border:1px solid #b9cfdf;border-radius:var(--r-sm);
+  padding:.7rem .9rem;font-size:.85rem}
+.metric-bars{display:flex;flex-direction:column;gap:.5rem}
+.metric-bar-row{display:grid;grid-template-columns:4.5rem 1fr 2rem;gap:.6rem;align-items:center;font-size:.82rem}
+.metric-bar-track{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:99px;height:.8rem;overflow:hidden}
+.metric-bar-track span{display:block;height:100%;background:var(--pine);border-radius:inherit}
+.metric-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem;font-size:.87rem}
+.metric-list li{display:flex;justify-content:space-between;background:var(--surface-2);
+  border:1px solid var(--line-soft);border-radius:8px;padding:.45rem .7rem}
+.committee-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.committee-card{border:1px solid var(--line);border-radius:var(--r-sm);padding:1rem;background:var(--surface-2)}
+.committee-card h3{font-size:1.05rem;color:var(--pine-deep)}
+.committee-card .abbr{font-family:var(--font-display);font-size:1.6rem;color:var(--gold);font-weight:700}
+
+/* ---------- modal / toast ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(18,30,24,.55);z-index:100;display:flex;
+  align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow-y:auto}
+.modal-backdrop[hidden]{display:none}
+.modal{background:var(--surface);border-radius:16px;max-width:42rem;width:100%;box-shadow:var(--shadow);
+  border:1px solid var(--line)}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;
+  padding:1.1rem 1.3rem;border-bottom:1px solid var(--line-soft)}
+.modal-head h2{font-size:1.3rem}
+.modal-body{padding:1.1rem 1.3rem;display:flex;flex-direction:column;gap:.9rem;font-size:.9rem}
+.modal-foot{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end;padding:1rem 1.3rem;
+  border-top:1px solid var(--line-soft)}
+.demo-note{font-size:.76rem;color:var(--warn);background:var(--warn-soft);border:1px solid #dcc48f;
+  border-radius:8px;padding:.45rem .7rem}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.timeline li{position:relative;padding:0 0 1rem 1.6rem;font-size:.86rem}
+.timeline li::before{content:"";position:absolute;left:.4rem;top:.35rem;width:.6rem;height:.6rem;
+  border-radius:50%;background:var(--pine)}
+.timeline li::after{content:"";position:absolute;left:.66rem;top:1.1rem;bottom:-.2rem;width:2px;background:var(--line)}
+.timeline li:last-child::after{display:none}
+.timeline li.done::before{background:var(--ok)}
+.timeline li.now::before{background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:200;background:var(--pine-deep);
+  color:#f4f1e4;border-radius:12px;padding:.7rem 1.1rem;font-size:.86rem;box-shadow:var(--shadow);
+  max-width:min(92vw,30rem)}
+.toast[hidden]{display:none}
+.kv{display:grid;grid-template-columns:11rem 1fr;gap:.3rem .8rem;font-size:.87rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+
+/* ---------- responsive ---------- */
+@media(max-width:1100px){
+  .stat-grid{grid-template-columns:repeat(3,1fr)}
+  .pending-grid{grid-template-columns:repeat(2,1fr)}
+  .committee-cards{grid-template-columns:1fr 1fr}
+  .two-col{grid-template-columns:1fr}
+}
+@media(max-width:1023px){
+  .hamburger{display:inline-flex}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:90;height:100dvh;border-radius:0 16px 16px 0;
+    transform:translateX(-105%);transition:transform .22s ease;width:min(19rem,86vw)}
+  body.nav-open .sidebar{transform:none}
+  body.nav-open .backdrop{display:block;position:fixed;inset:0;background:rgba(18,30,24,.5);z-index:80}
+  .user-chip .who{display:none}
+  .role-switch select{max-width:9rem}
+}
+@media(max-width:700px){
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .pending-grid{grid-template-columns:1fr 1fr}
+  .committee-cards{grid-template-columns:1fr}
+  .filter-grid .span-2,.filter-grid .span-3,.filter-grid .span-4,.filter-grid .span-6{grid-column:span 12}
+  .filter-actions{grid-column:span 12;justify-content:stretch}
+  .filter-actions .btn{flex:1}
+  .brand-text span{display:none}
+  .kv{grid-template-columns:1fr}
+  .role-switch label{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="hamburger" id="navToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">C</div>
+    <div class="brand-text"><strong>CHS SC · UIM</strong><span>Alternative 01 · Institutional</span></div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="role-switch">
+    <label for="roleSelect">View as</label>
+    <select id="roleSelect" aria-label="Switch preview role"></select>
+  </div>
+  <div class="user-chip"><div class="avatar" id="userInitials">A</div>
+    <div class="who"><strong id="userName">—</strong><span id="userScope">—</span></div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Prototype navigation">
+    <nav id="mainNav" aria-label="Sections"></nav>
+    <div class="sidebar-foot">
+      <div class="prototype-note"><strong>Design prototype.</strong> All people, files and numbers are fictional. Buttons demonstrate flow only; nothing is saved.</div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main" id="main"><div class="page-width" id="page"></div></main>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head"><div><span class="kicker">Prototype preview</span><h2 id="modalTitle">—</h2></div>
+      <button class="btn btn-quiet btn-small" data-close-modal aria-label="Close dialog">✕ Close</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ================= FICTIONAL DATA (prototype only) ================= */
+const COMMITTEES = {
+  cfim:{abbr:"CFIM", name:"Committee on Financial Integrity and Management"},
+  chear:{abbr:"CHEAR", name:"Committee on Honing and Enhancing Artistry and Representation"},
+  cads:{abbr:"CADS", name:"Committee on Academic Documents and Support"}
+};
+const MEMBERS = [
+  {name:"Maria Santos", email:"maria.santos@example.edu", committee:"cfim", position:"Project Head"},
+  {name:"Jose Dela Cruz", email:"jose.delacruz@example.edu", committee:"cfim", position:"Facilitating Officer"},
+  {name:"Ana Reyes", email:"ana.reyes@example.edu", committee:"cfim", position:"Auditor"},
+  {name:"Ramon Torres", email:"ramon.torres@example.edu", committee:"cfim", position:"Member"},
+  {name:"Liza Navarro", email:"liza.navarro@example.edu", committee:"chear", position:"Project Head"},
+  {name:"Mark Villanueva", email:"mark.villanueva@example.edu", committee:"chear", position:"Facilitating Officer"},
+  {name:"Paolo Gutierrez", email:"paolo.gutierrez@example.edu", committee:"chear", position:"Member"},
+  {name:"Katrina Uy", email:"katrina.uy@example.edu", committee:"chear", position:"Secretariat"},
+  {name:"Daniel Aquino", email:"daniel.aquino@example.edu", committee:"cads", position:"Project Head"},
+  {name:"Sofia Mendoza", email:"sofia.mendoza@example.edu", committee:"cads", position:"Facilitating Officer"},
+  {name:"Grace Lim", email:"grace.lim@example.edu", committee:"cads", position:"Secretariat"},
+  {name:"Enrico Ramos", email:"enrico.ramos@example.edu", committee:"cads", position:"Officer"}
+];
+const DOCUMENTS = [
+  {id:"D-101", title:"CFIM Q3 Budget Report", file:"cfim-q3-budget-2026.pdf", committee:"cfim", type:"PDF", size:"2.4 MB", updated:"2 hours ago", access:"owned", uploader:"Maria Santos", restricted:false},
+  {id:"D-102", title:"CFIM Liquidation Annex A", file:"cfim-liquidation-annex-a.xlsx", committee:"cfim", type:"Spreadsheet", size:"812 KB", updated:"Yesterday", access:"owned", uploader:"Ana Reyes", restricted:false},
+  {id:"D-103", title:"Council Constitution (2026)", file:"council-constitution-2026.pdf", committee:"cfim", type:"PDF", size:"1.1 MB", updated:"2 days ago", access:"shared", uploader:"Adviser Office", restricted:false},
+  {id:"D-104", title:"CHEAR Cultural Night Program", file:"chear-cultural-night-program.docx", committee:"chear", type:"Document", size:"640 KB", updated:"3 days ago", access:"owned", uploader:"Liza Navarro", restricted:false},
+  {id:"D-105", title:"CHEAR Props Inventory", file:"chear-props-inventory.xlsx", committee:"chear", type:"Spreadsheet", size:"388 KB", updated:"4 days ago", access:"shared", uploader:"Mark Villanueva", restricted:false},
+  {id:"D-106", title:"CADS Tutoring Schedule", file:"cads-tutoring-schedule-fall.xlsx", committee:"cads", type:"Spreadsheet", size:"512 KB", updated:"5 days ago", access:"owned", uploader:"Daniel Aquino", restricted:false},
+  {id:"D-107", title:"CADS Reviewer Drive Index", file:"cads-reviewer-index.pdf", committee:"cads", type:"PDF", size:"3.8 MB", updated:"Last week", access:"shared", uploader:"Sofia Mendoza", restricted:false},
+  {id:"D-108", title:"Joint Council Minutes · Oct 2026", file:"joint-council-minutes-oct.docx", committee:"cfim", type:"Document", size:"220 KB", updated:"Last week", access:"shared", uploader:"Grace Lim", restricted:false},
+  {id:"D-109", title:"Adviser Audit Working Papers", file:"adviser-audit-working-papers.zip", committee:"cfim", type:"Archive", size:"9.6 MB", updated:"2 weeks ago", access:"restricted", uploader:"Adviser Office", restricted:true}
+];
+const DOC_REQUESTS = [
+  {id:"R-201", kind:"request", doc:"CFIM Q3 Budget Report", from:"Paolo Gutierrez (CHEAR)", to:"CFIM", status:"pending", age:"3 hours ago", note:"Need figures for the joint intramurals booth costing."},
+  {id:"R-202", kind:"offer", doc:"CHEAR Props Inventory", from:"Mark Villanueva (CHEAR)", to:"CADS", status:"pending", age:"Yesterday", note:"Offering our props list for the CADS orientation exhibit."},
+  {id:"R-203", kind:"request", doc:"CADS Reviewer Drive Index", from:"Ana Reyes (CFIM)", to:"CADS", status:"approved", age:"2 days ago", note:"Approved · share expires in 5 days."},
+  {id:"R-204", kind:"request", doc:"CHEAR Cultural Night Program", from:"Grace Lim (CADS)", to:"CHEAR", status:"declined", age:"3 days ago", note:"Declined · draft still under choreography lock."},
+  {id:"R-205", kind:"offer", doc:"CFIM Liquidation Annex A", from:"Maria Santos (CFIM)", to:"CHEAR", status:"approved", age:"Last week", note:"Accepted · shared with CHEAR officers."},
+  {id:"R-206", kind:"request", doc:"Adviser Audit Working Papers", from:"Ramon Torres (CFIM)", to:"Adviser Office", status:"pending", age:"2 days ago", note:"Restricted file · requires Admin Send."}
+];
+const SUBMISSIONS = [
+  {id:"SUB-2026-041", subject:"Intramurals Booth Proposal — Joint CFIM × CHEAR", from:"Maria Santos (CFIM)", dest:"chear", status:"review", priority:"High", due:"Oct 20, 2026", reviewer:"Liza Navarro · Project Head", approver:"Mark Villanueva · Facilitating Officer", updated:"1 hour ago",
+   body:"Two-day booth selling council merchandise with proceeds split 60/40. Attached costing sheet and layout sketch. Requesting CHEAR performance slot on day two.",
+   timeline:[["Submitted by CFIM","Oct 11 · done"],["Project Head review (Liza Navarro)","In progress"],["Final approval · Facilitating Officer (Mark Villanueva)","Waiting"],["Completion & remarks","Waiting"]]},
+  {id:"SUB-2026-040", subject:"CADS Peer Tutoring Schedule · Final Term", from:"Daniel Aquino (CADS)", dest:"cads", status:"approval", priority:"Normal", due:"Oct 18, 2026", reviewer:"Daniel Aquino · Project Head", approver:"Sofia Mendoza · Facilitating Officer", updated:"4 hours ago",
+   body:"Final tutoring grid covering 6 subjects and 14 volunteers. Project Head review complete; awaiting Facilitating Officer sign-off before posting.",
+   timeline:[["Submitted by CADS","Oct 9 · done"],["Project Head review (Daniel Aquino)","Done Oct 10"],["Final approval · Facilitating Officer (Sofia Mendoza)","In progress"],["Completion & remarks","Waiting"]]},
+  {id:"SUB-2026-039", subject:"Cultural Night Venue Request — Gymnasium", from:"Liza Navarro (CHEAR)", dest:"cfim", status:"pending", priority:"High", due:"Oct 25, 2026", reviewer:"Maria Santos · Project Head", approver:"Jose Dela Cruz · Facilitating Officer", updated:"Yesterday",
+   body:"Requesting venue reservation support and a ₱18,500 production advance. Unassigned — waiting for CFIM claim.",
+   timeline:[["Submitted by CHEAR","Oct 10 · done"],["Project Head review","Unassigned"],["Final approval · Facilitating Officer","Waiting"],["Completion & remarks","Waiting"]]},
+  {id:"SUB-2026-038", subject:"Reviewer Drive Upload Batch 12", from:"Grace Lim (CADS)", dest:"cads", status:"completed", priority:"Low", due:"Oct 8, 2026", reviewer:"Daniel Aquino · Project Head", approver:"Sofia Mendoza · Facilitating Officer", updated:"2 days ago",
+   body:"42 reviewers indexed and published to the drive. Completion remarks recorded.",
+   timeline:[["Submitted by CADS","Oct 5 · done"],["Project Head review","Done Oct 6"],["Final approval","Done Oct 7"],["Completed","Done Oct 8"]]},
+  {id:"SUB-2026-037", subject:"Budget Realignment — Printing Overrun", from:"Ana Reyes (CFIM)", dest:"cfim", status:"overdue", priority:"Urgent", due:"Oct 6, 2026", reviewer:"Maria Santos · Project Head", approver:"Jose Dela Cruz · Facilitating Officer", updated:"3 days ago",
+   body:"₱4,200 printing overrun needs realignment before month-end close. Past due — needs officer action.",
+   timeline:[["Submitted by CFIM","Oct 2 · done"],["Project Head review","Done Oct 3"],["Final approval · Facilitating Officer","Overdue"],["Completion & remarks","Waiting"]]},
+  {id:"SUB-2026-036", subject:"Orientation Exhibit Loans", from:"Katrina Uy (CHEAR)", dest:"cads", status:"assigned", priority:"Normal", due:"Oct 22, 2026", reviewer:"Daniel Aquino · Project Head", approver:"Sofia Mendoza · Facilitating Officer", updated:"3 days ago",
+   body:"Loan of 8 display panels and 2 easels for freshman orientation week.",
+   timeline:[["Submitted by CHEAR","Oct 8 · done"],["Assigned to Daniel Aquino","Done Oct 9"],["Final approval","Waiting"],["Completion & remarks","Waiting"]]}
+];
+const CMS = [
+  {section:"Hero & announcements", status:"draft", detail:"New hero headline staged: “One council, three committees.”"},
+  {section:"Leadership roster", status:"published", detail:"12 leaders published · updated Oct 9."},
+  {section:"Committee pages", status:"draft", detail:"CHEAR page rewrite staged, awaiting publish."},
+  {section:"Footer & contact", status:"published", detail:"Council email and office hours current."},
+  {section:"Navigation", status:"published", detail:"5 top-level links live."}
+];
+const ADMINS = [
+  {name:"Dr. Amalia Cruz", email:"adviser@example.edu", scope:"Adviser — Super Admin", position:"—"},
+  {name:"Rafael Ocampo", email:"president@example.edu", scope:"Executive Admin", position:"President"},
+  {name:"Bianca Fernandez", email:"vp.internal@example.edu", scope:"Executive Admin", position:"VP Internal"},
+  {name:"Carlo Dizon", email:"vp.external@example.edu", scope:"Executive Admin", position:"VP External"}
+];
+const WORKFLOW = [
+  {committee:"CFIM", projectHeads:"Maria Santos", facilitators:"Jose Dela Cruz"},
+  {committee:"CHEAR", projectHeads:"Liza Navarro", facilitators:"Mark Villanueva"},
+  {committee:"CADS", projectHeads:"Daniel Aquino", facilitators:"Sofia Mendoza"}
+];
+
+/* ================= ROLES ================= */
+const ROLES = {
+  adviser:{label:"Adviser · Super Admin", kind:"admin", name:"Dr. Amalia Cruz", scope:"Adviser · full access",
+    nav:["dashboard","analytics","documents","requests","submissions","content","committees","members","access","workflow","profile"],
+    blurb:"Full workspace: publishing, people, documents, requests and submissions."},
+  president:{label:"President", kind:"executive", name:"Rafael Ocampo", scope:"Executive Admin · President",
+    nav:["dashboard","submissions","documents","requests","committees","profile"],
+    blurb:"Executive view: council-wide submissions, scoped documents and requests. No publishing, member management, or admin access."},
+  vp_internal:{label:"VP Internal", kind:"executive", name:"Bianca Fernandez", scope:"Executive Admin · VP Internal",
+    nav:["dashboard","submissions","documents","requests","committees","profile"],
+    blurb:"Executive view: internal operations, assigned requests and committee records."},
+  vp_external:{label:"VP External", kind:"executive", name:"Carlo Dizon", scope:"Executive Admin · VP External",
+    nav:["dashboard","submissions","documents","requests","committees","profile"],
+    blurb:"Executive view: external coordination, scoped documents and requests."},
+  cfim:{label:"CFIM Member", kind:"member", name:"Maria Santos", scope:"CFIM · Project Head",
+    nav:["dashboard","documents","requests","submissions","committee","profile"],
+    blurb:"Member workspace for the Committee on Financial Integrity and Management."},
+  chear:{label:"CHEAR Member", kind:"member", name:"Paolo Gutierrez", scope:"CHEAR · Member",
+    nav:["dashboard","documents","requests","submissions","committee","profile"],
+    blurb:"Member workspace for the Committee on Honing and Enhancing Artistry and Representation."},
+  cads:{label:"CADS Member", kind:"member", name:"Grace Lim", scope:"CADS · Secretariat",
+    nav:["dashboard","documents","requests","submissions","committee","profile"],
+    blurb:"Member workspace for the Committee on Academic Documents and Support."}
+};
+const SECTION_META = {
+  dashboard:{label:"Dashboard", icon:"▦", group:"Workspace"},
+  analytics:{label:"Analytics", icon:"📊", group:"Workspace"},
+  documents:{label:"Documents", icon:"🗎", group:"Workspace"},
+  requests:{label:"Requests", icon:"✉", group:"Workspace"},
+  submissions:{label:"Submissions", icon:"📋", group:"Workspace"},
+  content:{label:"Site Content", icon:"🖋", group:"Publishing"},
+  committees:{label:"Committees", icon:"◈", group:"Publishing"},
+  members:{label:"Members", icon:"👥", group:"People"},
+  access:{label:"Administrator Access", icon:"🔑", group:"People"},
+  workflow:{label:"Workflow Authorities", icon:"⚖", group:"People"},
+  committee:{label:"Committee Workspace", icon:"◈", group:"Workspace"},
+  profile:{label:"Profile", icon:"👤", group:"Account"}
+};
+const state = {role:"adviser", section:"dashboard", docTab:"all", reqTab:"incoming", subTab:"all", subQ:"", docQ:"", memQ:"", reqStatus:""};
+
+function initials(n){return n.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();}
+function pill(text, cls){return `<span class="pill ${cls}">${text}</span>`;}
+function statusPill(s){
+  const map={pending:["Pending","pill-pending"],review:["Project Head review","pill-review"],assigned:["Assigned","pill-assigned"],
+    approval:["Final approval","pill-review"],completed:["Completed","pill-completed"],overdue:["Overdue","pill-overdue"],
+    approved:["Approved","pill-approved"],declined:["Declined","pill-declined"],draft:["Draft","pill-draft"],
+    published:["Published","pill-published"],active:["Active","pill-active"],request:["Access request","pill-pending"],offer:["Offer","pill-review"]};
+  const m=map[s]||[s,"pill-pending"]; return pill(m[0],m[1]);
+}
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.hidden=false;
+  clearTimeout(t._h); t._h=setTimeout(()=>{t.hidden=true;},3200);
+}
+function demoMsg(action){toast(`Prototype demo — “${action}” was not saved. All data is fictional.`);}
+
+/* ================= MODAL ================= */
+function openModal(title, bodyHTML, footHTML){
+  document.getElementById("modalTitle").textContent=title;
+  document.getElementById("modalBody").innerHTML=bodyHTML+`<div class="demo-note"><strong>Prototype only:</strong> fictional sample data. Actions here are disabled from saving anything real.</div>`;
+  document.getElementById("modalFoot").innerHTML=footHTML||`<button class="btn btn-quiet" data-close-modal>Close</button>`;
+  document.getElementById("modalBackdrop").hidden=false;
+  document.getElementById("modalBackdrop").querySelector("[data-close-modal]").focus();
+}
+function closeModal(){document.getElementById("modalBackdrop").hidden=true;}
+document.getElementById("modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop"||e.target.closest("[data-close-modal]"))closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();document.body.classList.remove("nav-open");}});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-demo]"); if(b){demoMsg(b.getAttribute("data-demo"));}
+});
+
+/* ================= NAV ================= */
+function renderRoleSelect(){
+  const sel=document.getElementById("roleSelect");
+  sel.innerHTML=Object.entries(ROLES).map(([k,r])=>`<option value="${k}"${k===state.role?" selected":""}>${r.label}</option>`).join("");
+}
+function renderUser(){
+  const r=ROLES[state.role];
+  document.getElementById("userName").textContent=r.name;
+  document.getElementById("userScope").textContent=r.scope;
+  document.getElementById("userInitials").textContent=initials(r.name);
+}
+function renderNav(){
+  const r=ROLES[state.role];
+  const groups={};
+  r.nav.forEach(k=>{const g=SECTION_META[k].group;(groups[g]=groups[g]||[]).push(k);});
+  const pending=DOC_REQUESTS.filter(x=>x.status==="pending").length;
+  document.getElementById("mainNav").innerHTML=Object.entries(groups).map(([g,keys])=>
+    `<div class="nav-group"><p>${g}</p>${keys.map(k=>
+      `<button class="nav-link${state.section===k?" active":""}" data-nav="${k}">
+        <span class="ico" aria-hidden="true">${SECTION_META[k].icon}</span><span>${SECTION_META[k].label}</span>
+        ${k==="requests"&&pending?`<span class="nav-badge">${pending}</span>`:""}
+      </button>`).join("")}</div>`).join("");
+}
+function pagehead(title, sub, actions){
+  const r=ROLES[state.role];
+  return `<div class="card pagehead"><div class="titles"><span class="kicker">CHS SC · UIM<span class="fict-badge">Fictional sample data</span></span>
+    <h1>${title}</h1><p class="sub">${sub}</p>
+    <p style="margin:.5rem 0 0"><span class="viewing-as">Viewing as <strong>${r.label}</strong> — ${r.blurb}</span></p></div>
+    <div class="actions-row">${actions||""}</div></div>`;
+}
+
+/* ================= SECTION RENDERERS ================= */
+function vDashboard(){
+  const r=ROLES[state.role];
+  if(r.kind==="member"){
+    const myCom = state.role==="cfim"?"cfim":state.role==="chear"?"chear":"cads";
+    const mine = DOCUMENTS.filter(d=>d.committee===myCom&&!d.restricted).slice(0,4);
+    const shared = DOCUMENTS.filter(d=>d.access==="shared").slice(0,3);
+    const roster = MEMBERS.filter(m=>m.committee===myCom);
+    const queue = SUBMISSIONS.filter(s=>s.dest===myCom&&s.status!=="completed").slice(0,3);
+    return `${pagehead(`Good afternoon, ${r.name.split(" ")[0]}`,`Your ${COMMITTEES[myCom].abbr} workspace — documents, requests and people at a glance.`,
+      `<button class="btn btn-primary" data-open-upload>＋ Upload document</button><button class="btn btn-outline" data-goto="documents">View documents</button>`)}
+    <div class="card"><div class="card-header"><div><span class="kicker">Needs attention</span><h2>Current responsibilities</h2></div><button class="btn btn-quiet btn-small" data-goto="submissions">View requests</button></div>
+      <ul class="queue-list">${queue.map(s=>`<li><div><strong>${s.subject}</strong><span class="t-sub">${s.id} · due ${s.due} · ${s.updated}</span></div>${statusPill(s.status)}</li>`).join("")||'<div class="empty">Nothing needs you right now.</div>'}</ul></div>
+    <div class="stat-grid">
+      <div class="stat-tile"><strong>${DOCUMENTS.filter(d=>d.committee===myCom).length}</strong><span>Committee documents</span></div>
+      <div class="stat-tile"><strong>${DOCUMENTS.filter(d=>d.access==="shared").length}</strong><span>Shared with us</span></div>
+      <div class="stat-tile"><strong>2</strong><span>My uploads</span></div>
+      <div class="stat-tile"><strong>${queue.length}</strong><span>Assigned to me</span></div>
+      <div class="stat-tile"><strong>1</strong><span>Overdue requests</span></div>
+    </div>
+    <div class="two-col">
+      <div class="card"><div class="card-header"><div><span class="kicker">Recent</span><h2>Recent documents</h2></div><button class="btn btn-quiet btn-small" data-goto="documents">View all</button></div>
+        <ul class="doc-list">${mine.map(d=>`<li><div class="t"><strong>${d.title}</strong><span class="t-sub">${d.type} · ${d.size} · ${d.updated}</span></div><button class="btn btn-quiet btn-small" data-doc="${d.id}">Open</button></li>`).join("")}</ul></div>
+      <div class="card"><div class="card-header"><div><span class="kicker">Shared</span><h2>Shared with us</h2></div><button class="btn btn-quiet btn-small" data-goto="documents">View all</button></div>
+        <ul class="doc-list">${shared.map(d=>`<li><div class="t"><strong>${d.title}</strong><span class="t-sub">from ${COMMITTEES[d.committee].abbr} · ${d.updated}</span></div><button class="btn btn-quiet btn-small" data-doc="${d.id}">Open</button></li>`).join("")}</ul></div>
+    </div>
+    <div class="card"><div class="card-header"><div><span class="kicker">People</span><h2>${COMMITTEES[myCom].abbr} roster</h2><p class="desc">${COMMITTEES[myCom].name}</p></div></div>
+      <ul class="roster-list">${roster.map(m=>`<li><span class="mini-avatar">${initials(m.name)}</span><span><strong>${m.name}</strong><br><span class="muted" style="font-size:.8rem">${m.position}</span></span></li>`).join("")}</ul></div>`;
+  }
+  const exec = r.kind==="executive";
+  return `${pagehead(exec?"Executive workspace":"Admin workspace", exec?"Council-wide submissions and your assigned work in one place.":"Keep the public site, committee records and shared documents moving in one place.",
+    exec?`<button class="btn btn-primary" data-goto="submissions">Review submissions</button>`:`<button class="btn btn-primary" data-open-upload>＋ Upload document</button><button class="btn btn-outline" data-goto="content">Site content</button><button class="btn btn-outline" data-goto="members">Members</button>`)}
+  <div class="stat-grid">
+    ${exec?"":`<div class="stat-tile"><strong>9</strong><span>Documents managed</span></div><div class="stat-tile"><strong>12</strong><span>Member accounts</span></div><div class="stat-tile"><strong>3</strong><span>Committees</span></div>`}
+    <div class="stat-tile"><strong>4</strong><span>Pending committee requests</span></div>
+    <div class="stat-tile"><strong>1</strong><span>Overdue</span></div>
+  </div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Needs attention</span><h2>Pending work</h2><p class="desc">Items that may need an officer's next action.</p></div></div>
+    <div class="pending-grid">
+      <button class="pending-tile" data-goto="requests"><strong>3</strong><span>Pending document access</span></button>
+      <button class="pending-tile" data-goto="submissions"><strong>4</strong><span>Committee submissions</span></button>
+      <button class="pending-tile" data-goto="submissions"><strong>1</strong><span>Unassigned requests</span></button>
+      <button class="pending-tile" data-goto="documents"><strong>2</strong><span>Shares expiring soon</span></button>
+    </div>
+    <ul class="queue-list" style="margin-top:.6rem">${SUBMISSIONS.filter(s=>s.status!=="completed").slice(0,3).map(s=>`<li><div><strong>${s.subject}</strong><span class="t-sub">${s.id} · ${COMMITTEES[s.dest].abbr} · ${s.updated}</span></div>${statusPill(s.status)}</li>`).join("")}</ul></div>
+  <div class="two-col">
+    <div class="card"><div class="card-header"><div><span class="kicker">Operations</span><h2>Committee workload · last 30 days</h2></div><button class="btn btn-outline btn-small" data-goto="analytics">Open analytics</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Pending</th><th>Overdue</th><th>Completed</th></tr></thead><tbody>
+      <tr><td><strong>CFIM</strong></td><td>2</td><td>1</td><td>6</td></tr>
+      <tr><td><strong>CHEAR</strong></td><td>1</td><td>0</td><td>4</td></tr>
+      <tr><td><strong>CADS</strong></td><td>1</td><td>0</td><td>7</td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-header"><div><span class="kicker">Recent activity</span><h2>What changed</h2></div></div>
+      <ul class="activity-list">
+        <li><div><strong>Review completed</strong><br><span class="muted">SUB-2026-040 · Daniel Aquino</span></div><time>4h ago</time></li>
+        <li><div><strong>Document uploaded</strong><br><span class="muted">CFIM Q3 Budget Report · Maria Santos</span></div><time>2h ago</time></li>
+        <li><div><strong>Access approved</strong><br><span class="muted">CADS Reviewer Index → CFIM</span></div><time>2d ago</time></li>
+        <li><div><strong>Page published</strong><br><span class="muted">Leadership roster · Adviser Office</span></div><time>3d ago</time></li>
+      </ul></div>
+  </div>`;
+}
+
+function vAnalytics(){
+  return `${pagehead("Analytics","Committee requests, workload and document activity for the selected period.",
+    `<button class="btn btn-outline" data-demo="Export report">Export report</button>`)}
+  <div class="card"><span class="filters-label">Filters</span>
+    <form class="filter-grid" onsubmit="event.preventDefault();demoMsg('Apply filters')">
+      <div class="field span-3"><label>From</label><input type="date" value="2026-09-13"></div>
+      <div class="field span-3"><label>To</label><input type="date" value="2026-10-13"></div>
+      <div class="field span-4"><label>Committee</label><select><option>All operational committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+      <div class="filter-actions"><button class="btn btn-quiet" type="reset">Reset</button><button class="btn btn-primary" type="submit">Apply filters</button></div>
+    </form></div>
+  <div class="stat-grid">
+    <div class="stat-tile"><strong>4</strong><span>Pending requests</span></div>
+    <div class="stat-tile"><strong>1</strong><span>Overdue requests</span></div>
+    <div class="stat-tile"><strong>17</strong><span>Completed in range</span></div>
+    <div class="stat-tile"><strong>1</strong><span>Approved awaiting completion</span></div>
+    <div class="stat-tile"><strong>3</strong><span>Pending document requests</span></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-header"><div><span class="kicker">Trend</span><h2>Requests submitted</h2><p class="desc">Volume by month in the selected period.</p></div></div>
+      <div class="metric-bars">
+        <div class="metric-bar-row"><span>Aug</span><div class="metric-bar-track"><span style="width:55%"></span></div><strong>11</strong></div>
+        <div class="metric-bar-row"><span>Sep</span><div class="metric-bar-track"><span style="width:80%"></span></div><strong>16</strong></div>
+        <div class="metric-bar-row"><span>Oct</span><div class="metric-bar-track"><span style="width:100%"></span></div><strong>20</strong></div>
+      </div></div>
+    <div class="card"><div class="card-header"><div><span class="kicker">Status</span><h2>Request distribution</h2></div></div>
+      <ul class="metric-list"><li><span>Pending</span><strong>4</strong></li><li><span>In review</span><strong>3</strong></li><li><span>Awaiting completion</span><strong>1</strong></li><li><span>Completed</span><strong>17</strong></li></ul></div>
+  </div>
+  <div class="card"><div class="card-header"><div><span class="kicker">By committee</span><h2>Workload and service levels</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th></tr></thead><tbody>
+    <tr><td><strong>CFIM</strong></td><td>18</td><td>2</td><td>1</td><td>2</td><td>0</td><td>6</td></tr>
+    <tr><td><strong>CHEAR</strong></td><td>14</td><td>1</td><td>0</td><td>1</td><td>1</td><td>4</td></tr>
+    <tr><td><strong>CADS</strong></td><td>15</td><td>1</td><td>0</td><td>1</td><td>0</td><td>7</td></tr></tbody></table></div></div>
+  <div class="two-col">
+    <div class="card"><div class="card-header"><div><span class="kicker">Document trend</span><h2>Monthly uploads</h2></div></div>
+      <div class="metric-bars">
+        <div class="metric-bar-row"><span>Aug</span><div class="metric-bar-track"><span style="width:40%"></span></div><strong>6</strong></div>
+        <div class="metric-bar-row"><span>Sep</span><div class="metric-bar-track"><span style="width:73%"></span></div><strong>11</strong></div>
+        <div class="metric-bar-row"><span>Oct</span><div class="metric-bar-track"><span style="width:100%"></span></div><strong>15</strong></div>
+      </div></div>
+    <div class="card"><div class="card-header"><div><span class="kicker">Signals</span><h2>Workspace signals</h2></div></div>
+      <ul class="metric-list"><li><span>Unpublished CMS sections</span><strong>2</strong></li><li><span>Shares expiring in 30 days</span><strong>2</strong></li><li><span>Document activity in range</span><strong>48</strong></li></ul></div>
+  </div>`;
+}
+
+function docTabs(){
+  const r=ROLES[state.role];
+  if(r.kind==="member") return [["owned","Committee files"],["shared","Shared with us"]];
+  return [["all","All files"],["owned","By committee"],["shared","Shared"],["restricted","Restricted"]];
+}
+function vDocuments(){
+  const r=ROLES[state.role];
+  const tabs=docTabs();
+  const q=state.docQ.toLowerCase();
+  const mine = state.role==="cfim"?"cfim":state.role==="chear"?"chear":state.role==="cads"?"cads":null;
+  let list=DOCUMENTS.filter(d=>{
+    if(mine && r.kind==="member" && !(d.committee===mine||d.access==="shared")) return false;
+    if(state.docTab==="owned"&&r.kind!=="member"&&d.access!=="owned") return false;
+    if(state.docTab==="shared"&&d.access!=="shared") return false;
+    if(state.docTab==="restricted"&&!d.restricted) return false;
+    if(q && !(d.title+d.file+d.type).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  return `${pagehead("Documents", r.kind==="member"?"Your committee's files and everything shared with you.":"Every committee file, share state and restricted records in one register.",
+    `<button class="btn btn-primary" data-open-upload>＋ Upload document</button><button class="btn btn-outline" data-goto="requests">Access requests</button>`)}
+  <div class="card"><span class="filters-label">Browse</span>
+    <div class="tabs" role="tablist" style="margin:.5rem 0 .8rem">${tabs.map(([k,l])=>`<button class="tab${state.docTab===k?" active":""}" role="tab" aria-selected="${state.docTab===k}" data-doctab="${k}">${l}</button>`).join("")}</div>
+    <div class="filter-grid"><div class="field span-6"><label for="docQ">Search</label><span class="search-wrap"><span class="s-ico">⌕</span><input id="docQ" type="search" placeholder="Title, filename or type" value="${state.docQ.replace(/"/g,"&quot;")}"></span></div>
+    <div class="field span-4"><label>Type</label><select id="docType" aria-label="Filter by type"><option>All types</option><option>PDF</option><option>Document</option><option>Spreadsheet</option><option>Archive</option></select></div>
+    <div class="filter-actions"><button class="btn btn-quiet" data-doc-clear>Reset</button><button class="btn btn-primary" data-doc-search>Search</button></div></div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Register</span><h2>${list.length} documents</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Document</th><th>Committee</th><th>Access</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(d=>`<tr><td><strong>${d.title}</strong><span class="t-sub">${d.file} · ${d.type} · ${d.size} · by ${d.uploader}</span></td>
+      <td>${COMMITTEES[d.committee].abbr}</td>
+      <td>${d.restricted?pill("Restricted","pill-restricted"):d.access==="shared"?pill("Shared","pill-shared"):pill("Committee","pill-active")}</td>
+      <td class="muted">${d.updated}</td>
+      <td><div class="row-actions"><button class="btn btn-quiet btn-small" data-doc="${d.id}">Open</button><button class="btn btn-quiet btn-small" data-demo="Download ${d.file}">Download</button></div></td></tr>`).join("")||'<tr><td colspan="5" class="muted">No documents match.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+
+function vRequests(){
+  const tabs=[["incoming","Incoming"],["outgoing","Outgoing"],["offers","Offers"]];
+  const q=state.reqStatus;
+  let list=DOC_REQUESTS.filter(x=>{
+    if(state.reqTab==="incoming"&&!(x.kind==="request")) return false;
+    if(state.reqTab==="outgoing"&&!(x.kind==="request"&&x.status!=="pending")) return false;
+    if(state.reqTab==="offers"&&x.kind!=="offer") return false;
+    if(q&&x.status!==q) return false;
+    return true;
+  });
+  return `${pagehead("Requests","Document-access requests and offers between committees. Separate from operational submissions.",
+    `<button class="btn btn-primary" data-open-request>＋ New access request</button><button class="btn btn-outline" data-open-offer>Offer a document</button>`)}
+  <div class="card"><span class="filters-label">Queues</span>
+    <div class="tabs" role="tablist" style="margin:.5rem 0 .8rem">${tabs.map(([k,l])=>`<button class="tab${state.reqTab===k?" active":""}" role="tab" aria-selected="${state.reqTab===k}" data-reqtab="${k}">${l}</button>`).join("")}</div>
+    <div class="tabs">${["","pending","approved","declined"].map(s=>`<button class="tab${q===s?" active":""}" data-reqstatus="${s}">${s===""?"All statuses":s[0].toUpperCase()+s.slice(1)}</button>`).join("")}</div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">${state.reqTab}</span><h2>${list.length} ${state.reqTab} items</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Item</th><th>Route</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(x=>`<tr><td><strong>${x.doc}</strong><span class="t-sub">${x.id} · ${x.age}</span></td>
+      <td><span class="t-sub">${x.from} → ${x.to}</span></td><td>${statusPill(x.status)} ${x.kind==="offer"?statusPill("offer"):""}</td>
+      <td><div class="row-actions"><button class="btn btn-quiet btn-small" data-req="${x.id}">Review</button></div></td></tr>`).join("")||'<tr><td colspan="4"><div class="empty">Nothing in this queue.</div></td></tr>'}
+    </tbody></table></div></div>`;
+}
+
+function vSubmissions(){
+  const tabs=[["all","All"],["pending","Pending"],["review","In review"],["approval","Final approval"],["completed","Completed"],["overdue","Overdue"]];
+  const q=state.subQ.toLowerCase();
+  let list=SUBMISSIONS.filter(s=>{
+    if(state.subTab!=="all"&&s.status!==state.subTab) return false;
+    if(q&&!(s.subject+s.id+s.from).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const r=ROLES[state.role];
+  return `${pagehead("Submissions", r.kind==="member"?"Operational requests for your committee — reviewed by a Project Head, finally approved by a Facilitating Officer.":"Review CFIM, CHEAR and CADS operational submissions end to end.",
+    `<button class="btn btn-primary" data-open-sub>＋ New submission</button><button class="btn btn-outline" data-goto="${r.kind==="member"?"committee":"analytics"}">${r.kind==="member"?"Committee workspace":"Analytics"}</button>`)}
+  <div class="card"><span class="filters-label">Pipeline</span>
+    <div class="tabs" role="tablist" style="margin:.5rem 0 .8rem">${tabs.map(([k,l])=>`<button class="tab${state.subTab===k?" active":""}" role="tab" aria-selected="${state.subTab===k}" data-subtab="${k}">${l}</button>`).join("")}</div>
+    <div class="filter-grid"><div class="field span-6"><label for="subQ">Search</label><span class="search-wrap"><span class="s-ico">⌕</span><input id="subQ" type="search" placeholder="Subject, ID or requester" value="${state.subQ.replace(/"/g,"&quot;")}"></span></div>
+    <div class="field span-4"><label>Destination committee</label><select aria-label="Filter by committee"><option>All committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+    <div class="filter-actions"><button class="btn btn-quiet" data-sub-clear>Reset</button><button class="btn btn-primary" data-sub-search>Search</button></div></div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Queue</span><h2>${list.length} submissions</h2><p class="desc">Project Head reviews first; the destination committee's Facilitating Officer gives final approval.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Submission</th><th>Destination</th><th>Stage</th><th>Due</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(s=>`<tr><td><strong>${s.subject}</strong><span class="t-sub">${s.id} · from ${s.from} · ${s.updated}</span></td>
+      <td>${COMMITTEES[s.dest].abbr}</td><td>${statusPill(s.status)}</td><td class="muted">${s.due}</td>
+      <td><div class="row-actions"><button class="btn btn-quiet btn-small" data-sub="${s.id}">Open</button></div></td></tr>`).join("")||'<tr><td colspan="5"><div class="empty">No submissions match.</div></td></tr>'}
+    </tbody></table></div></div>`;
+}
+
+function vContent(){
+  return `${pagehead("Site Content","Draft, preview and publish the public site's sections.",
+    `<button class="btn btn-quiet" data-demo="Preview draft">Preview draft</button><button class="btn btn-gold" data-demo="Publish all">Publish all</button>`)}
+  <div class="card"><div class="card-header"><div><span class="kicker">Publishing</span><h2>Sections</h2><p class="desc">Two sections have unpublished drafts.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Section</th><th>Status</th><th>Detail</th><th>Actions</th></tr></thead><tbody>
+    ${CMS.map((c,i)=>`<tr><td><strong>${c.section}</strong></td><td>${statusPill(c.status)}</td><td class="muted">${c.detail}</td>
+      <td><div class="row-actions"><button class="btn btn-quiet btn-small" data-cms="${i}">Edit draft</button></div></td></tr>`).join("")}
+    </tbody></table></div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Media</span><h2>Site images</h2><p class="desc">Logos and hero photography slots.</p></div><button class="btn btn-outline btn-small" data-demo="Upload site image">Upload image</button></div>
+    <ul class="doc-list">
+      <li><div class="t"><strong>Council wordmark (SVG)</strong><span class="t-sub">Header slot · 48 KB</span></div>${pill("Published","pill-published")}</li>
+      <li><div class="t"><strong>Hero photograph — founding assembly</strong><span class="t-sub">Homepage hero · 1.8 MB</span></div>${pill("Draft","pill-draft")}</li>
+      <li><div class="t"><strong>Committee seals set (3)</strong><span class="t-sub">Committee pages · 720 KB</span></div>${pill("Published","pill-published")}</li>
+    </ul></div>`;
+}
+
+function vCommittees(){
+  const r=ROLES[state.role];
+  const ro = r.kind!=="admin" && r.kind!=="adviser";
+  return `${pagehead("Committees","Identity, roster and records for the three operational committees.",
+    r.kind==="admin"?`<button class="btn btn-outline" data-demo="Edit committee">Edit committees</button>`:"")}
+  <div class="committee-cards">${Object.entries(COMMITTEES).map(([k,c])=>{
+    const roster=MEMBERS.filter(m=>m.committee===k);
+    const docs=DOCUMENTS.filter(d=>d.committee===k).length;
+    const subs=SUBMISSIONS.filter(s=>s.dest===k&&s.status!=="completed").length;
+    return `<div class="committee-card"><div class="abbr">${c.abbr}</div><h3>${c.name}</h3>
+      <p class="muted" style="font-size:.84rem">${roster.length} members · ${docs} documents · ${subs} open submissions</p>
+      <ul class="roster-list">${roster.slice(0,3).map(m=>`<li><span class="mini-avatar">${initials(m.name)}</span><span><strong style="font-size:.85rem">${m.name}</strong><br><span class="muted" style="font-size:.76rem">${m.position}</span></span></li>`).join("")}</ul>
+      <div class="row-actions" style="margin-top:.7rem"><button class="btn btn-quiet btn-small" data-goto="members">Roster</button>${r.kind==="admin"?`<button class="btn btn-outline btn-small" data-demo="Edit ${c.abbr}">Edit</button>`:""}</div></div>`;}).join("")}</div>`;
+}
+
+function vMembers(){
+  const q=state.memQ.toLowerCase();
+  const list=MEMBERS.filter(m=>!q||(m.name+m.position+m.email).toLowerCase().includes(q));
+  return `${pagehead("Members","Accounts, committee assignments and positions.",
+    `<button class="btn btn-primary" data-open-member>＋ Add member</button>`)}
+  <div class="card"><span class="filters-label">Directory</span>
+    <div class="filter-grid" style="margin-top:.5rem"><div class="field span-6"><label for="memQ">Search</label><span class="search-wrap"><span class="s-ico">⌕</span><input id="memQ" type="search" placeholder="Name, position or email" value="${state.memQ.replace(/"/g,"&quot;")}"></span></div>
+    <div class="field span-4"><label>Committee</label><select aria-label="Filter by committee"><option>All committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+    <div class="filter-actions"><button class="btn btn-quiet" data-mem-clear>Reset</button><button class="btn btn-primary" data-mem-search>Search</button></div></div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Accounts</span><h2>${list.length} member accounts</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Member</th><th>Committee</th><th>Position</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    ${list.map((m,i)=>`<tr><td><strong>${m.name}</strong><span class="t-sub">${m.email}</span></td><td>${COMMITTEES[m.committee].abbr}</td><td>${m.position}</td><td>${pill("Active","pill-active")}</td>
+      <td><div class="row-actions"><button class="btn btn-quiet btn-small" data-member="${i}">Edit</button></div></td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+function vAccess(){
+  return `${pagehead("Administrator Access","Explicit administrative scope — Adviser and executive assignments.",
+    `<button class="btn btn-primary" data-demo="Add administrator">＋ Add administrator</button>`)}
+  <div class="card"><div class="notice"><span>ℹ</span><div><strong>Transition-safe access.</strong> Existing accounts without an explicit scope remain legacy administrators until an Adviser is designated. Fictional sample rows.</div></div></div>
+  <div class="card"><div class="card-header"><div><span class="kicker">Accounts</span><h2>Administrative identities</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Account</th><th>Current scope</th><th>Executive position</th><th>Change scope</th></tr></thead><tbody>
+    ${ADMINS.map(a=>`<tr><td><strong>${a.name}</strong><span class="t-sub">${a.email}</span></td>
+      <td>${a.scope.includes("Adviser")?pill("Adviser · Super Admin","pill-approved"):pill("Executive Admin","pill-review")}</td>
+      <td>${a.position}</td>
+      <td><div class="row-actions"><select aria-label="Scope for ${a.name}" style="max-width:11rem;min-height:2.2rem"><option>Legacy administrator</option><option${a.scope.includes("Adviser")?" selected":""}>Adviser — Super Admin</option><option${a.scope.includes("Executive")?" selected":""}>Executive Admin</option></select><button class="btn btn-outline btn-small" data-demo="Save scope for ${a.name}">Save scope</button></div></td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+function vWorkflow(){
+  return `${pagehead("Workflow Authorities","Who may review and finally approve each committee's submissions.",
+    `<button class="btn btn-primary" data-demo="Save authorities">Save authorities</button>`)}
+  <div class="card"><div class="card-header"><div><span class="kicker">Authorities</span><h2>Review & approval map</h2><p class="desc">A Project Head reviews; the destination committee's Facilitating Officer gives final approval.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Project Head reviewers</th><th>Facilitating Officer approvers</th></tr></thead><tbody>
+    ${WORKFLOW.map(w=>`<tr><td><strong>${w.committee}</strong></td><td>${w.projectHeads}</td><td>${w.facilitators}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+
+function vCommittee(){
+  const myCom = state.role==="cfim"?"cfim":state.role==="chear"?"chear":"cads";
+  const c=COMMITTEES[myCom];
+  const roster=MEMBERS.filter(m=>m.committee===myCom);
+  const queue=SUBMISSIONS.filter(s=>s.dest===myCom&&s.status!=="completed");
+  const docs=DOCUMENTS.filter(d=>d.committee===myCom&&!d.restricted);
+  return `${pagehead(`${c.abbr} Workspace`,`${c.name} — queue, files and roster for your committee.`,
+    `<button class="btn btn-primary" data-open-sub>＋ New submission</button><button class="btn btn-outline" data-open-upload>Upload document</button>`)}
+  <div class="card"><div class="card-header"><div><span class="kicker">Queue</span><h2>Committee submissions</h2></div><button class="btn btn-quiet btn-small" data-goto="submissions">Open all</button></div>
+    <ul class="queue-list">${queue.map(s=>`<li><div><strong>${s.subject}</strong><span class="t-sub">${s.id} · due ${s.due}</span></div><span style="display:flex;gap:.4rem;align-items:center">${statusPill(s.status)}<button class="btn btn-quiet btn-small" data-sub="${s.id}">Open</button></span></li>`).join("")||'<div class="empty">Queue clear.</div>'}</ul></div>
+  <div class="two-col">
+    <div class="card"><div class="card-header"><div><span class="kicker">Files</span><h2>Committee documents</h2></div><button class="btn btn-quiet btn-small" data-goto="documents">View all</button></div>
+      <ul class="doc-list">${docs.map(d=>`<li><div class="t"><strong>${d.title}</strong><span class="t-sub">${d.type} · ${d.size}</span></div><button class="btn btn-quiet btn-small" data-doc="${d.id}">Open</button></li>`).join("")}</ul></div>
+    <div class="card"><div class="card-header"><div><span class="kicker">People</span><h2>Roster</h2></div></div>
+      <ul class="roster-list">${roster.map(m=>`<li><span class="mini-avatar">${initials(m.name)}</span><span><strong>${m.name}</strong><br><span class="muted" style="font-size:.8rem">${m.position} · ${m.email}</span></span></li>`).join("")}</ul></div>
+  </div>`;
+}
+
+function vProfile(){
+  const r=ROLES[state.role];
+  return `${pagehead("Profile","Account, committee assignment and security settings.",`<button class="btn btn-primary" data-demo="Save profile">Save changes</button>`)}
+  <div class="two-col">
+    <div class="card"><div class="card-header"><div class="user-chip"><div class="avatar" style="background:var(--pine-soft)">${initials(r.name)}</div><div><h2 style="color:var(--ink)">${r.name}</h2><p class="muted" style="margin:.2rem 0 0;font-size:.85rem">${r.scope}</p></div></div><button class="btn btn-outline btn-small" data-demo="Change photo">Change photo</button></div>
+      <div class="filter-grid">
+        <div class="field span-6"><label>Full name</label><input type="text" value="${r.name}"></div>
+        <div class="field span-6"><label>Email</label><input type="email" value="${r.name.split(" ")[0].toLowerCase()}@example.edu"></div>
+        <div class="field span-6"><label>Committee</label><select><option>${r.kind==="member"?(state.role==="cfim"?"CFIM":state.role==="chear"?"CHEAR":"CADS"):"—"}</option></select></div>
+        <div class="field span-6"><label>Position</label><input type="text" value="${r.scope.split("·")[1]?r.scope.split("·")[1].trim():r.scope}"></div>
+      </div></div>
+    <div class="card"><div class="card-header"><div><span class="kicker">Security</span><h2>Sign-in & sessions</h2></div></div>
+      <ul class="metric-list">
+        <li><span>Password</span><strong>••••••••</strong></li>
+        <li><span>Google sign-in</span><strong>Linked</strong></li>
+        <li><span>Active sessions</span><strong>2 devices</strong></li>
+      </ul>
+      <div class="actions-row" style="margin-top:.8rem"><button class="btn btn-outline btn-small" data-demo="Change password">Change password</button><button class="btn btn-quiet btn-small" data-demo="Sign out other sessions">Sign out other sessions</button></div></div>
+  </div>`;
+}
+
+/* ================= DETAIL MODALS ================= */
+function openDocModal(id){
+  const d=DOCUMENTS.find(x=>x.id===id); if(!d)return;
+  openModal(d.title, `<dl class="kv"><dt>File</dt><dd>${d.file} · ${d.type} · ${d.size}</dd>
+    <dt>Committee</dt><dd>${COMMITTEES[d.committee].abbr}</dd><dt>Uploaded by</dt><dd>${d.uploader} · ${d.updated}</dd>
+    <dt>Access</dt><dd>${d.restricted?"Restricted — Admin Send only":"Shared with committee members"}</dd></dl>
+    <p class="muted" style="font-size:.85rem">Fictional preview. In the live system this dialog offers download, metadata editing and share management.</p>`,
+    `<button class="btn btn-quiet" data-close-modal>Close</button><button class="btn btn-outline" data-demo="Download ${d.file}">Download</button><button class="btn btn-primary" data-demo="Share ${d.title}">Share</button>`);
+}
+function openReqModal(id){
+  const x=DOC_REQUESTS.find(y=>y.id===id); if(!x)return;
+  openModal(`${x.kind==="offer"?"Offer":"Access request"} · ${x.id}`,
+    `<dl class="kv"><dt>Document</dt><dd><strong>${x.doc}</strong></dd><dt>Route</dt><dd>${x.from} → ${x.to}</dd>
+    <dt>Status</dt><dd>${statusPill(x.status)}</dd><dt>Requested</dt><dd>${x.age}</dd><dt>Note</dt><dd>${x.note}</dd></dl>`,
+    x.status==="pending"
+      ?`<button class="btn btn-quiet" data-close-modal>Close</button><button class="btn btn-quiet" data-demo="Decline ${x.id}">Decline</button><button class="btn btn-primary" data-demo="${x.kind==="offer"?"Accept":"Approve"} ${x.id}">${x.kind==="offer"?"Accept offer":"Approve & share"}</button>`
+      :`<button class="btn btn-quiet" data-close-modal>Close</button>`);
+}
+function openSubModal(id){
+  const s=SUBMISSIONS.find(y=>y.id===id); if(!s)return;
+  openModal(`${s.id} — ${s.subject}`,
+    `<div class="actions-row">${statusPill(s.status)}<span class="pill ${s.priority==="Urgent"||s.priority==="High"?"pill-overdue":"pill-active"}">${s.priority} priority</span></div>
+    <p>${s.body}</p>
+    <dl class="kv"><dt>From</dt><dd>${s.from}</dd><dt>Destination</dt><dd>${COMMITTEES[s.dest].name}</dd>
+    <dt>Project Head review</dt><dd>${s.reviewer}</dd><dt>Final approval</dt><dd>${s.approver}</dd><dt>Due</dt><dd>${s.due} · ${s.updated}</dd></dl>
+    <h3 style="font-size:1rem">Progress</h3>
+    <ol class="timeline">${s.timeline.map(([t,st])=>`<li class="${/done/i.test(st)?"done":/progress/i.test(st)?"now":""}"><strong>${t}</strong><br><span class="muted">${st}</span></li>`).join("")}</ol>`,
+    `<button class="btn btn-quiet" data-close-modal>Close</button><button class="btn btn-outline" data-demo="Comment on ${s.id}">Comment</button><button class="btn btn-primary" data-demo="Advance ${s.id}">Advance stage</button>`);
+}
+function openUploadModal(){
+  openModal("Upload document",`
+    <div class="field"><label>Title</label><input type="text" value="CHEAR Rehearsal Schedule · Week 6"></div>
+    <div class="filter-grid"><div class="field span-6"><label>Committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+    <div class="field span-6"><label>File</label><input type="text" value="chear-rehearsal-week6.pdf"></div></div>
+    <div class="field"><label>Description</label><textarea>Weekly rehearsal grid for approval at Friday assembly.</textarea></div>
+    <label class="check-field"><input type="checkbox"> Mark as restricted (Admin Send only)</label>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Upload document">Upload</button>`);
+}
+function openRequestModal(){
+  openModal("New access request",`
+    <div class="field"><label>Document</label><select><option>CFIM Q3 Budget Report</option><option>CADS Reviewer Drive Index</option><option>CHEAR Props Inventory</option></select></div>
+    <div class="field"><label>Target committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+    <div class="field"><label>Purpose</label><textarea>Needed for joint costing of the intramurals booth.</textarea></div>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Send access request">Send request</button>`);
+}
+function openOfferModal(){
+  openModal("Offer a document",`
+    <div class="field"><label>Your document</label><select><option>CFIM Liquidation Annex A</option><option>CHEAR Props Inventory</option></select></div>
+    <div class="field"><label>Offer to committee</label><select><option>CHEAR</option><option>CADS</option><option>CFIM</option></select></div>
+    <div class="field"><label>Note</label><textarea>Sharing our props list for your orientation exhibit.</textarea></div>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Send offer">Send offer</button>`);
+}
+function openSubFormModal(){
+  openModal("New submission",`
+    <div class="field"><label>Subject</label><input type="text" value="Intramurals Booth Proposal — Joint CFIM × CHEAR"></div>
+    <div class="filter-grid"><div class="field span-6"><label>Destination committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div>
+    <div class="field span-6"><label>Due date</label><input type="date" value="2026-10-20"></div></div>
+    <div class="field"><label>Details</label><textarea>Two-day booth selling council merchandise…</textarea></div>
+    <div class="field"><label>Attachment</label><input type="text" value="booth-costing-sheet.xlsx"></div>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Submit request">Submit for review</button>`);
+}
+function openMemberModal(i){
+  const m=i==null?{name:"New Member",email:"new.member@example.edu",committee:"cfim",position:"Member"}:MEMBERS[i];
+  openModal(i==null?"Add member":`Edit — ${m.name}`,`
+    <div class="filter-grid"><div class="field span-6"><label>Full name</label><input type="text" value="${m.name}"></div>
+    <div class="field span-6"><label>Email</label><input type="email" value="${m.email}"></div>
+    <div class="field span-6"><label>Committee</label><select>${Object.entries(COMMITTEES).map(([k,c])=>`<option${k===m.committee?" selected":""}>${c.abbr}</option>`).join("")}</select></div>
+    <div class="field span-6"><label>Position</label><select><option${m.position==="Member"?" selected":""}>Member</option><option${m.position==="Officer"?" selected":""}>Officer</option><option${m.position==="Project Head"?" selected":""}>Project Head</option><option${m.position==="Facilitating Officer"?" selected":""}>Facilitating Officer</option><option${m.position==="Secretariat"?" selected":""}>Secretariat</option></select></div></div>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Save member">Save member</button>`);
+}
+function openCmsModal(i){
+  const c=CMS[i];
+  openModal(`Edit draft — ${c.section}`,`
+    <div class="field"><label>Headline</label><input type="text" value="One council, three committees."></div>
+    <div class="field"><label>Body copy</label><textarea>Staged draft copy for the ${c.section} section. Publishing takes the whole draft live.</textarea></div>`,
+    `<button class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" data-demo="Save CMS draft">Save draft</button>`);
+}
+
+/* ================= ROUTER / EVENTS ================= */
+const RENDER={dashboard:vDashboard,analytics:vAnalytics,documents:vDocuments,requests:vRequests,submissions:vSubmissions,content:vContent,committees:vCommittees,members:vMembers,access:vAccess,workflow:vWorkflow,committee:vCommittee,profile:vProfile};
+function allowed(section){return ROLES[state.role].nav.includes(section);}
+function navigate(section){
+  if(!allowed(section)) section=ROLES[state.role].nav[0];
+  state.section=section;
+  renderNav();
+  document.getElementById("page").innerHTML=RENDER[section]();
+  if(location.hash!=="#/"+section) history.replaceState(null,"","#/"+section);
+  document.getElementById("main").scrollTop=0; window.scrollTo(0,0);
+  document.body.classList.remove("nav-open");
+}
+document.addEventListener("click",e=>{
+  const nav=e.target.closest("[data-nav],[data-goto]");
+  if(nav){navigate(nav.dataset.nav||nav.dataset.goto);return;}
+  const t=e.target;
+  if(t.closest("[data-doctab]")){state.docTab=t.closest("[data-doctab]").dataset.doctab;navigate("documents");return;}
+  if(t.closest("[data-reqtab]")){state.reqTab=t.closest("[data-reqtab]").dataset.reqtab;navigate("requests");return;}
+  if(t.closest("[data-reqstatus]")){state.reqStatus=t.closest("[data-reqstatus]").dataset.reqstatus;navigate("requests");return;}
+  if(t.closest("[data-subtab]")){state.subTab=t.closest("[data-subtab]").dataset.subtab;navigate("submissions");return;}
+  if(t.closest("[data-doc]")){openDocModal(t.closest("[data-doc]").dataset.doc);return;}
+  if(t.closest("[data-req]")){openReqModal(t.closest("[data-req]").dataset.req);return;}
+  if(t.closest("[data-sub]")){openSubModal(t.closest("[data-sub]").dataset.sub);return;}
+  if(t.closest("[data-member]")){openMemberModal(+t.closest("[data-member]").dataset.member);return;}
+  if(t.closest("[data-cms]")){openCmsModal(+t.closest("[data-cms]").dataset.cms);return;}
+  if(t.closest("[data-open-upload]")){openUploadModal();return;}
+  if(t.closest("[data-open-request]")){openRequestModal();return;}
+  if(t.closest("[data-open-offer]")){openOfferModal();return;}
+  if(t.closest("[data-open-sub]")){openSubFormModal();return;}
+  if(t.closest("[data-open-member]")){openMemberModal(null);return;}
+  if(t.closest("[data-doc-search]")){state.docQ=document.getElementById("docQ").value;navigate("documents");return;}
+  if(t.closest("[data-doc-clear]")){state.docQ="";state.docTab=ROLES[state.role].kind==="member"?"owned":"all";navigate("documents");return;}
+  if(t.closest("[data-sub-search]")){state.subQ=document.getElementById("subQ").value;navigate("submissions");return;}
+  if(t.closest("[data-sub-clear]")){state.subQ="";state.subTab="all";navigate("submissions");return;}
+  if(t.closest("[data-mem-search]")){state.memQ=document.getElementById("memQ").value;navigate("members");return;}
+  if(t.closest("[data-mem-clear]")){state.memQ="";navigate("members");return;}
+});
+document.getElementById("roleSelect").addEventListener("change",e=>{
+  state.role=e.target.value;
+  state.docTab=ROLES[state.role].kind==="member"?"owned":"all";
+  if(!allowed(state.section)) state.section=ROLES[state.role].nav[0];
+  renderUser(); navigate(state.section);
+  toast(`Prototype demo — now viewing as ${ROLES[state.role].label}. Fictional data only.`);
+});
+document.getElementById("navToggle").addEventListener("click",()=>{
+  const open=document.body.classList.toggle("nav-open");
+  document.getElementById("navToggle").setAttribute("aria-expanded",open);
+});
+document.getElementById("backdrop").addEventListener("click",()=>document.body.classList.remove("nav-open"));
+window.addEventListener("hashchange",()=>{
+  const s=location.hash.replace("#/","");
+  if(s&&RENDER[s]&&s!==state.section&&allowed(s)){state.section=s;renderNav();document.getElementById("page").innerHTML=RENDER[s]();}
+});
+
+/* init (supports ?role= & ?tab= & ?modal= for screenshot deep-links) */
+(function init(){
+  const qs=new URLSearchParams(location.search);
+  if(qs.get("role")&&ROLES[qs.get("role")]) state.role=qs.get("role");
+  if(ROLES[state.role].kind==="member") state.docTab="owned";
+  const h=location.hash.replace("#/","");
+  if(h&&RENDER[h]&&allowed(h)) state.section=h;
+  if(!allowed(state.section)) state.section=ROLES[state.role].nav[0];
+  if(qs.get("tab")){
+    const tb=qs.get("tab");
+    if(state.section==="documents"&&docTabs().some(([k])=>k===tb)) state.docTab=tb;
+    if(state.section==="requests"&&["incoming","outgoing","offers"].includes(tb)) state.reqTab=tb;
+    if(state.section==="submissions"&&["all","pending","review","approval","completed","overdue"].includes(tb)) state.subTab=tb;
+  }
+  renderRoleSelect(); renderUser(); renderNav();
+  document.getElementById("page").innerHTML=RENDER[state.section]();
+  if(location.hash!=="#/"+state.section) history.replaceState(null,"","#/"+state.section);
+  const m=qs.get("modal");
+  if(m==="req")openReqModal("R-201"); else if(m==="sub")openSubModal("SUB-2026-041");
+  else if(m==="doc")openDocModal("D-101"); else if(m==="upload")openUploadModal();
+  else if(m==="newsub")openSubFormModal(); else if(m==="member")openMemberModal(0);
+  else if(m==="cms")openCmsModal(0);
+})();
+</script>
+</body>
+</html>

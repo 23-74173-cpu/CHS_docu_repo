@@ -65,7 +65,7 @@
     >
       {{ $topbarContext ?? '' }}
     </x-topbar>
-    <div class="wrap{{ request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '' }}">
+    <div class="wrap{{ request()->routeIs('admin.*') ? ' admin-wrap' : (request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '') }}">
       <x-toast />
       {{ $slot }}
     </div>

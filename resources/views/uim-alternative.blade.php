@@ -22,14 +22,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <noscript><style>.burger,.nav-backdrop{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}.drawer-nav a.menu-link{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <style>
 /* TODO: confirm web-font license */
-@font-face{font-family:"Batica";src:url("/assets/fonts/Batica.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
-@font-face{font-family:"Mayonnaise";src:url("/assets/fonts/Mayonnaise.woff2") format("woff2");font-display:swap;font-weight:400 700;font-style:normal}
 :root{
   --paper:#F7F3EB;
   --paper-2:#EFE8D7;
@@ -46,7 +44,7 @@
   --lime:#B9C92A;
   --lime-deep:#8FA01B;
   --radius:4px;
-  --font-display:"Batica","Mayonnaise",Georgia,serif;
+  --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.16,1,.3,1);
   --measure:68ch;
@@ -248,7 +246,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .directory-tools{display:none}
 .search-field{display:grid;gap:.4rem;max-width:22rem;width:100%}
 .search-field label{font-size:.82rem;font-weight:600}
-.search-field input{border:1px solid var(--line);border-radius:3px;background:#FFFDF7;padding:.7rem .9rem;font:inherit;font-size:.95rem;width:100%;color:var(--ink)}
+.search-field input{border:1px solid var(--line);border-radius:3px;background:#fff;padding:.7rem .9rem;font:inherit;font-size:.95rem;width:100%;color:var(--ink)}
 .search-field input::placeholder{color:#8A938E}
 .search-field input:hover{border-color:var(--pine)}
 .directory-count{font-size:.85rem;color:var(--ink-soft)}
@@ -403,7 +401,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .panel .btn{max-width:100%}
 .field{display:grid;gap:.35rem;margin-bottom:1rem}
 .field label{font-size:.82rem;font-weight:600}
-.field input,.field select,.field textarea{background:#FFFDF7;border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%}
+.field input,.field select,.field textarea{background:#fff;border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%}
 .field textarea{min-height:6rem;resize:vertical}
 .field input[readonly]{background:var(--paper-2);color:var(--ink-soft)}
 .form-error{color:#9B2C2C;font-size:.85rem;margin:-.25rem 0 1rem}

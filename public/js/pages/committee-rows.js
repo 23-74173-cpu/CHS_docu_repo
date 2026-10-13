@@ -48,6 +48,12 @@
     panels().forEach(function (panel) {
       panel.hidden = panel !== target;
     });
+    if (window.UIMLazy) {
+      target.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
+        window.UIMLazy.hydrate(sec);
+      });
+      if (window.UIMPage) window.UIMPage.init(target);
+    }
     if (focus) {
       var tab = tabsRoot.querySelector('[data-member-tab="' + id + '"]');
       if (tab) tab.focus();
