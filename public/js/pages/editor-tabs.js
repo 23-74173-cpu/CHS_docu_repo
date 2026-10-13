@@ -1,8 +1,9 @@
-/* Top-level editor tabs (committee edit screen). Loaded via dynamic
-   import() only on pages that render [data-editor-tabs]. Display-only
-   switching: every panel belongs to one shared form, so tab changes never
-   touch input values and unsaved edits survive. Keyboard follows the
-   tablist pattern (arrows/Home/End). */
+/* Top-level editor tabs (committee edit screen, CMS site content). Loaded
+   via dynamic import() only on pages that render [data-editor-tabs].
+   Display-only switching: every panel belongs to one shared form, so tab
+   changes never touch input values and unsaved edits survive. Keyboard
+   follows the tablist pattern (arrows/Home/End); the active tab is
+   remembered in the URL hash and edits mark their tab with a dot. */
 (function () {
   'use strict';
 
@@ -17,19 +18,25 @@
       return Array.prototype.slice.call(root.querySelectorAll('[data-editor-tab]'));
     }
 
-    function activate(name, focus) {
+    function activate(name, focus, remember) {
       var controls = tabs();
       var selected = null;
-      controls.forEach(function (control) {
-        var active = control.getAttribute('data-editor-tab') === name;
-        control.setAttribute('aria-selected', active ? 'true' : 'false');
-        control.tabIndex = active ? 0 : -1;
+       controls.forEach(function (control) {
+         var active = control.getAttribute('data-editor-tab') === name;
+         control.setAttribute('aria-selected', active ? 'true' : 'false');
+         control.classList.toggle('is-active', active);
+         control.tabIndex = active ? 0 : -1;
         if (active) selected = control;
       });
       if (!selected) return;
-      panelsHost.querySelectorAll('[data-editor-panel]').forEach(function (panel) {
-        panel.hidden = panel.getAttribute('data-editor-panel') !== name;
-      });
+       panelsHost.querySelectorAll('[data-editor-panel]').forEach(function (panel) {
+         var active = panel.getAttribute('data-editor-panel') === name;
+         panel.hidden = !active;
+         panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+       });
+      if (remember !== false) {
+        try { history.replaceState(null, '', '#' + name); } catch (err) { /* file:// or old engine */ }
+      }
       if (focus) selected.focus();
     }
 
@@ -51,8 +58,31 @@
       activate(controls[index].getAttribute('data-editor-tab'), true);
     });
 
-    var first = tabs()[0];
-    if (first) activate(first.getAttribute('data-editor-tab'), false);
+    // Unsaved-changes dot: any edit inside a panel marks its tab. Panels
+    // stay in the DOM (hidden, not removed) so input is never lost.
+    var form = root.closest('form');
+    (form || document).addEventListener('input', function (event) {
+      markDirty(event.target);
+    });
+    (form || document).addEventListener('change', function (event) {
+      markDirty(event.target);
+    });
+    function markDirty(control) {
+      var panel = control && control.closest ? control.closest('[data-editor-panel]') : null;
+      if (!panel || !panelsHost.contains(panel)) return;
+      var tab = root.querySelector('[data-editor-tab="' + panel.getAttribute('data-editor-panel') + '"]');
+      if (tab) tab.classList.add('has-edits');
+    }
+
+    // Hash memory: #site, #leadership, #branding. Server renders the first
+    // tab visible, so a valid hash only ever switches away from it.
+    var initial = tabs()[0];
+    try {
+      var hash = (window.location.hash || '').replace('#', '');
+      var match = hash && root.querySelector('[data-editor-tab="' + hash + '"]');
+      if (match) initial = match;
+    } catch (err) { /* invalid selector: keep default */ }
+    if (initial) activate(initial.getAttribute('data-editor-tab'), false, false);
   }
 
   function init(scope) {
