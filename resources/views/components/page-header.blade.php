@@ -1,22 +1,12 @@
-@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false])
+@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false, 'cardClass' => null])
 {{--
-  Consistent page heading for every admin/member page.
-  $crumbs: [['label' => 'Committees', 'url' => '…'], …] — shown only when depth > 1.
+  Shared page-header card for every admin/member page.
+  Titles and subtitles always render inside the card container.
+  The legacy `plain` prop is accepted for compatibility but no longer
+  removes the card wrapper, keeping one header spec across modules.
   Optional "actions" slot for header buttons.
-  plain=true renders without the card wrapper (used on wide listing pages).
 --}}
-@if($plain)
-<div class="page-head">
-  <div>
-    <h1 class="page-title">{{ $title }}</h1>
-    @if($subtitle)<p class="muted page-subtitle">{{ $subtitle }}</p>@endif
-  </div>
-  @isset($actions)
-    <div class="page-head-actions actions" style="margin-top:0">{{ $actions }}</div>
-  @endisset
-</div>
-@else
-<div class="card page-head-card">
+<div class="{{ $cardClass ?? 'card page-head-card' }}">
 <div class="page-head">
   <div>
     @if(count($crumbs) > 1)
@@ -35,8 +25,7 @@
     @if($subtitle)<p class="muted page-subtitle">{{ $subtitle }}</p>@endif
   </div>
   @isset($actions)
-    <div class="page-head-actions actions" style="margin-top:0">{{ $actions }}</div>
+    <div class="page-head-actions ui-toolbar">{{ $actions }}</div>
   @endisset
 </div>
 </div>
-@endif
