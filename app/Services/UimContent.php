@@ -118,6 +118,7 @@ class UimContent
                 'contact_key' => 'council',
                 'address' => 'BatStateU, Nasugbu',
                 'heroBackground' => '',
+                'logo' => '',
             ],
             self::KEY_LEADERS => [
                 ['role' => 'Adviser', 'name' => 'Mr. Marwin Paul B. Balboa', 'photo' => '/assets/people/balboa.webp', 'contact_key' => 'balboa'],
@@ -400,6 +401,9 @@ class UimContent
     {
         if ($slot === 'hero') {
             return [self::KEY_COUNCIL, ['heroBackground']];
+        }
+        if ($slot === 'logo:council') {
+            return [self::KEY_COUNCIL, ['logo']];
         }
         if (preg_match('/^leader:(\d+)$/', $slot, $m)) {
             return [self::KEY_LEADERS, [(int) $m[1], 'photo']];
