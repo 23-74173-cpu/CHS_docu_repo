@@ -197,7 +197,8 @@ class PublishingTest extends TestCase
         $this->actingAs($admin)->get('/admin/content')->assertOk()
             ->assertSee('Logos &amp; branding', false)
             ->assertDontSee('Hero carousel', false)
-            ->assertSee('data-member-tab="leader-0"', false)
+            ->assertSee('leader-grid-4', false)
+            ->assertDontSee('data-member-tab="leader-0"', false)
             ->assertSee('value="hero"', false)
             ->assertSee('value="logo:cfim"', false);
     }

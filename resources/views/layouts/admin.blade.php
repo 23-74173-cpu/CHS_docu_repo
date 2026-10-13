@@ -13,7 +13,6 @@
     ['label' => 'Publishing', 'items' => [
       ['label' => 'Site content', 'icon' => 'content', 'url' => route('admin.content'), 'active' => request()->routeIs('admin.content')],
       ['label' => 'Committees', 'icon' => 'committees', 'url' => route('admin.committees'), 'active' => request()->routeIs('admin.committees*')],
-      ['label' => 'Preview draft', 'icon' => 'preview', 'url' => route('admin.preview'), 'active' => request()->routeIs('admin.preview')],
     ]],
     ['label' => 'People', 'items' => [
       ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*')],
@@ -33,36 +32,6 @@
   logout-form-id="adminLogoutForm"
   :live-site-url="url('/')"
 >
-  @php($hasDraft = \App\Services\UimContent::hasUnpublishedChanges())
-  @php($hasPlaceholder = \App\Services\UimContent::hasPlaceholderContent())
-  @if($hasDraft || $hasPlaceholder)
-    <div class="portal-alert-stack">
-      @if($hasDraft)
-        <div class="notice-bar" role="status">
-          <x-icon name="content" />
-          <p class="notice-bar__text"><strong>Draft waiting.</strong> <span>Review, then publish when ready.</span></p>
-          <div class="notice-bar__actions">
-            <a class="btn btn-small btn-quiet" href="{{ route('admin.preview') }}">Preview</a>
-            <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
-              data-confirm
-              data-confirm-title="Publish to the live site?"
-              data-confirm-message="All draft changes become visible to everyone on the public site."
-              data-confirm-action="Publish"
-              data-confirm-variant="default">
-              @csrf
-              <button class="btn btn-small btn-primary" type="submit">Publish</button>
-            </form>
-          </div>
-        </div>
-      @endif
-      @if($hasPlaceholder)
-        <div class="notice-warning" role="alert">
-          <x-icon name="info" />
-          <div><strong>Check placeholders before publishing.</strong><p>Some names still look like placeholders.</p></div>
-        </div>
-      @endif
-    </div>
-  @endif
   @yield('content')
 </x-app-shell>
 @endsection

@@ -3,19 +3,32 @@
 @section('title', 'Analytics')
 
 @section('content')
+<div class="admin-analytics admin-redesign ui-stack">
 <x-page-header title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
 
-<div class="card">
+<x-ui.filter-card label="Filters" label-id="analyticsFiltersLabel">
   <form method="GET" class="filter-bar" aria-label="Analytics filters">
     <label>From<input type="date" name="from" value="{{ $from->toDateString() }}"></label>
     <label>To<input type="date" name="to" value="{{ $to->toDateString() }}"></label>
     <label>Committee<select name="committee"><option value="">All operational committees</option>@foreach($committeeOptions as $key => $label)<option value="{{ $key }}" @selected($committeeKey === $key)>{{ $label }}</option>@endforeach</select></label>
-    <button class="btn btn-primary" type="submit">Apply filters</button>
+    <x-ui.toolbar label="Analytics filter actions">
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+    </x-ui.toolbar>
   </form>
-</div>
+</x-ui.filter-card>
 
-<div class="card">
-  <div class="card-header"><div><span class="section-kicker">Open work</span><h2>Pending committee requests</h2></div></div>
+<x-ui.card kicker="Key metrics" title="Performance at a glance" subtitle="Filtered totals for the selected period.">
+  <x-ui.stat-grid label="Filtered analytics totals">
+    <x-ui.stat :value="$pendingRequests" label="Pending requests" />
+    <x-ui.stat :value="$overdueRequests" label="Overdue requests" />
+    <x-ui.stat :value="$completedRequests" label="Completed in range" />
+    <x-ui.stat :value="$awaitingCompletionCount" label="Approved awaiting completion" />
+    <x-ui.stat :value="$pendingDocuments" label="Pending document requests" />
+  </x-ui.stat-grid>
+</x-ui.card>
+
+<div class="analytics-overview-grid">
+<x-ui.table-card kicker="Open work" title="Pending committee requests">
   <div class="table-scroll"><table><thead><tr><th>Request</th><th>Committee</th><th>Last updated</th></tr></thead><tbody>
     @forelse($pendingCommitteeRequests as $request)
       <tr><td>{{ $request->subject }}</td><td>{{ config('committees.operational.'.$request->committee_key.'.abbr', strtoupper($request->committee_key)) }}</td><td class="muted">{{ $request->updated_at->diffForHumans() }}</td></tr>
@@ -23,10 +36,9 @@
       <tr><td colspan="3" class="muted">No pending requests match these filters.</td></tr>
     @endforelse
   </tbody></table></div>
-</div>
+</x-ui.table-card>
 
-<div class="card">
-  <div class="card-header"><div><span class="section-kicker">Documents</span><h2>Documents by committee</h2></div></div>
+<x-ui.table-card kicker="Documents" title="Documents by committee">
   <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Documents</th></tr></thead><tbody>
     @forelse($documentsByCommittee as $key => $total)
       <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td>{{ $total }}</td></tr>
@@ -34,56 +46,43 @@
       <tr><td colspan="2" class="muted">No documents match these filters.</td></tr>
     @endforelse
   </tbody></table></div>
-</div>
-
-<div class="stat-grid" aria-label="Filtered analytics totals">
-  <div class="stat-tile"><strong>{{ $pendingRequests }}</strong><span>Pending requests</span></div>
-  <div class="stat-tile"><strong>{{ $overdueRequests }}</strong><span>Overdue requests</span></div>
-  <div class="stat-tile"><strong>{{ $completedRequests }}</strong><span>Completed in range</span></div>
-  <div class="stat-tile"><strong>{{ $awaitingCompletionCount }}</strong><span>Approved awaiting completion</span></div>
-  <div class="stat-tile"><strong>{{ $pendingDocuments }}</strong><span>Pending document requests</span></div>
-  <div class="stat-tile"><strong>{{ \App\Services\DashboardMetrics::formatDuration($averageDecisionSeconds) }}</strong><span>Average decision time</span></div>
-  <div class="stat-tile"><strong>{{ \App\Services\DashboardMetrics::formatDuration($averageCompletionSeconds) }}</strong><span>Average completion time</span></div>
+</x-ui.table-card>
 </div>
 
 <div class="dashboard-two-column analytics-panels">
-  <div class="card">
-    <div class="card-header"><div><span class="section-kicker">Trend</span><h2>Requests submitted</h2><p class="muted">Volume by month in the selected period.</p></div></div>
+  <x-ui.card kicker="Trend" title="Requests submitted" subtitle="Volume by month in the selected period.">
     @php($requestTrendMax = max(1, (int) $requestsByMonth->max('total')))
     @if($requestsByMonth->count())
       <div class="metric-bars" role="img" aria-label="Requests submitted by month">
         @foreach($requestsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $requestTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
       </div>
     @else
-      <div class="empty">No requests were submitted in this period.</div>
+      <x-ui.empty-state title="No requests were submitted in this period." />
     @endif
-  </div>
-  <div class="card">
-    <div class="card-header"><div><span class="section-kicker">Status</span><h2>Request distribution</h2></div></div>
+  </x-ui.card>
+  <x-ui.card kicker="Status" title="Request distribution">
     @if($requestStatusDistribution->count())
       <ul class="metric-list">@foreach($requestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
     @else
-      <div class="empty">No request status data for this period.</div>
+      <x-ui.empty-state title="No request status data for this period." />
     @endif
-  </div>
+  </x-ui.card>
 </div>
 
-<div class="card">
-  <div class="card-header"><div><span class="section-kicker">By committee</span><h2>Workload and service levels</h2></div></div>
+<x-ui.table-card kicker="By committee" title="Workload and service levels">
   <div class="table-scroll"><table>
-    <thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th><th>Avg. decision</th><th>Avg. completion</th></tr></thead>
+    <thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th></tr></thead>
     <tbody>
       @forelse($committeeWorkload as $row)
-        <tr><td><strong>{{ $row['label'] }}</strong></td><td>{{ $row['submitted'] }}</td><td>{{ $row['pending'] }}</td><td>{{ $row['overdue'] }}</td><td>{{ $row['assigned'] }}</td><td>{{ $row['awaiting_completion'] }}</td><td>{{ $row['completed'] }}</td><td class="muted">{{ $row['average_decision_time'] }}</td><td class="muted">{{ $row['average_completion_time'] }}</td></tr>
+        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Submitted">{{ $row['submitted'] }}</td><td data-label="Pending">{{ $row['pending'] }}</td><td data-label="Overdue">{{ $row['overdue'] }}</td><td data-label="Assigned">{{ $row['assigned'] }}</td><td data-label="Awaiting completion">{{ $row['awaiting_completion'] }}</td><td data-label="Completed">{{ $row['completed'] }}</td></tr>
       @empty
-        <tr><td colspan="9" class="muted">No operational committee activity matches these filters.</td></tr>
+        <tr><td colspan="7" class="muted">No operational committee activity matches these filters.</td></tr>
       @endforelse
     </tbody>
   </table></div>
-</div>
+</x-ui.table-card>
 
-<div class="card">
-  <div class="card-header"><div><span class="section-kicker">Publishing and access</span><h2>Workspace signals</h2></div></div>
+<x-ui.table-card kicker="Publishing and access" title="Workspace signals">
   <div class="table-scroll"><table>
     <thead><tr><th>Signal</th><th>Value</th></tr></thead>
     <tbody>
@@ -92,37 +91,35 @@
       <tr><td>Document activity in range</td><td>{{ $documentActivityCount }}</td></tr>
     </tbody>
   </table></div>
-</div>
+</x-ui.table-card>
 
 <div class="dashboard-two-column analytics-panels">
-  <div class="card">
-    <div class="card-header"><div><span class="section-kicker">Document trend</span><h2>Monthly uploads</h2></div></div>
+  <x-ui.card kicker="Document trend" title="Monthly uploads">
     @php($uploadTrendMax = max(1, (int) $uploadsByMonth->max('total')))
     @if($uploadsByMonth->count())
       <div class="metric-bars" role="img" aria-label="Documents uploaded by month">
         @foreach($uploadsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $uploadTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
       </div>
     @else
-      <div class="empty">No documents were uploaded in this period.</div>
+      <x-ui.empty-state title="No documents were uploaded in this period." />
     @endif
-  </div>
-  <div class="card">
-    <div class="card-header"><div><span class="section-kicker">Document types</span><h2>File distribution</h2></div></div>
+  </x-ui.card>
+  <x-ui.card kicker="Document types" title="File distribution">
     @if($documentsByType->count())
       <ul class="metric-list">@foreach($documentsByType as $type)<li><span>{{ strtoupper($type->extension ?: 'Unknown') }}</span><strong>{{ $type->total }}</strong></li>@endforeach</ul>
     @else
-      <div class="empty">No document type data for this period.</div>
+      <x-ui.empty-state title="No document type data for this period." />
     @endif
-  </div>
+  </x-ui.card>
 </div>
 
-<div class="card">
-  <div class="card-header"><div><span class="section-kicker">Document requests</span><h2>Access-request outcomes</h2><p class="muted">Requests and decisions recorded in the selected period.</p></div></div>
+<x-ui.card kicker="Document requests" title="Access-request outcomes" subtitle="Requests and decisions recorded in the selected period.">
   <div class="metric-summary"><span>{{ $documentRequestTotal }} total requests</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
   @if($documentRequestStatusDistribution->count())
     <ul class="metric-list metric-list-inline">@foreach($documentRequestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
   @else
-    <div class="empty">No document access requests match these filters.</div>
+    <x-ui.empty-state title="No document access requests match these filters." />
   @endif
-</div>
+</x-ui.card>
+ </div>
 @endsection

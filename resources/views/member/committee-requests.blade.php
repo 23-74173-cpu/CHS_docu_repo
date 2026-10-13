@@ -15,17 +15,18 @@
   if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
   $hasFilters = $chips !== [];
 @endphp
-<div class="stack">
+<div class="stack ui-stack">
   <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS." />
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-  <div class="actions">
-    <a class="btn btn-primary" href="{{ route('member.committee-requests.create', 'cfim') }}">CFIM request</a>
-    <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
-    <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'cads') }}">CADS submission</a>
-  </div>
+  <x-ui.card kicker="New submission" title="Start a request">
+    <x-ui.toolbar label="New committee requests">
+      <a class="btn btn-primary" href="{{ route('member.committee-requests.create', 'cfim') }}">CFIM request</a>
+      <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
+      <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'cads') }}">CADS submission</a>
+    </x-ui.toolbar>
+  </x-ui.card>
 
-  <div class="card">
-    <span class="filters-label" id="memberCrFiltersLabel">Filters</span>
+  <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel">
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
       <div class="field span-2">
         <label for="q">Search subject</label>
@@ -46,7 +47,7 @@
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
       </div>
     </form>
-  </div>
+  </x-ui.filter-card>
 
   @fragment('committee-request-results')
     @include('committee-requests._results', [

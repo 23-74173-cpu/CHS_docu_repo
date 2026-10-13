@@ -22,18 +22,24 @@
       var controls = tabs();
       var selected = null;
        controls.forEach(function (control) {
-         var active = control.getAttribute('data-editor-tab') === name;
-         control.setAttribute('aria-selected', active ? 'true' : 'false');
-         control.classList.toggle('is-active', active);
-         control.tabIndex = active ? 0 : -1;
+          var active = control.getAttribute('data-editor-tab') === name;
+          control.setAttribute('aria-selected', active ? 'true' : 'false');
+          control.classList.toggle('is-active', active);
+          control.tabIndex = active ? 0 : -1;
         if (active) selected = control;
       });
       if (!selected) return;
        panelsHost.querySelectorAll('[data-editor-panel]').forEach(function (panel) {
-         var active = panel.getAttribute('data-editor-panel') === name;
-         panel.hidden = !active;
-         panel.setAttribute('aria-hidden', active ? 'false' : 'true');
-       });
+          var active = panel.getAttribute('data-editor-panel') === name;
+          panel.hidden = !active;
+          panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+          if (active && window.UIMLazy) {
+            panel.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
+              window.UIMLazy.hydrate(sec);
+            });
+            if (window.UIMPage) window.UIMPage.init(panel);
+          }
+        });
       if (remember !== false) {
         try { history.replaceState(null, '', '#' + name); } catch (err) { /* file:// or old engine */ }
       }

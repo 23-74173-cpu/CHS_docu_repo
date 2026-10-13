@@ -16,12 +16,11 @@
   if (request()->filled('committee')) $chips[] = ['label' => $committeeAbbr[request('committee')] ?? strtoupper(request('committee')), 'url' => $baseQuery('committee')];
   $hasFilters = $chips !== [];
 @endphp
-<div class="stack">
+<div class="stack admin-submissions admin-redesign ui-stack">
   <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions." />
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
 
-  <div class="card">
-    <span class="filters-label" id="adminCrFiltersLabel">Filters</span>
+  <x-ui.filter-card label="Filters" label-id="adminCrFiltersLabel">
     <form method="GET" action="{{ route('admin.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="adminCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
       <div class="field span-2">
         <label for="q">Search subject</label>
@@ -51,7 +50,7 @@
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
       </div>
     </form>
-  </div>
+  </x-ui.filter-card>
 
   @fragment('committee-request-results')
     @include('committee-requests._results', [

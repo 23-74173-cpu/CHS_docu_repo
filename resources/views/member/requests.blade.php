@@ -18,22 +18,23 @@
   if (request()->boolean('mine')) $chips[] = ['label' => 'Mine only', 'url' => $baseQuery('mine')];
   $hasFilters = $chips !== [];
 @endphp
-<div class="stack">
+<div class="stack ui-stack">
 <x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents.">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button>
   </x-slot:actions>
 </x-page-header>
 
-<nav class="actions" aria-label="Request tabs" style="margin-top:0;margin-bottom:0">
-  <a class="btn {{ $tab === 'incoming' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('incoming') }}">Incoming</a>
-  <a class="btn {{ $tab === 'outgoing' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('outgoing') }}" aria-label="My requests (Outgoing)">My requests <span aria-hidden="true">(Outgoing)</span></a>
-  <a class="btn {{ $tab === 'offers' ? 'btn-primary' : 'btn-quiet' }}" href="{{ $tabQuery('offers') }}">Offers</a>
-</nav>
-<p class="muted" style="margin:0">Incoming requests are for your committee to review. My requests shows the requests submitted by your committee.</p>
+<x-ui.connected label="Requests">
+<x-ui.tabs label="Request tabs">
+  <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'">Incoming</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'">My requests (Outgoing)</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'">Offers</x-ui.tab>
+</x-ui.tabs>
+<x-ui.tab-panels>
+<x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. My requests shows the requests submitted by your committee." />
 
-<div class="card">
-  <span class="filters-label" id="reqFiltersLabel">Filters</span>
+<x-ui.filter-card label="Filters" label-id="reqFiltersLabel">
   <form method="GET" action="{{ route('member.requests') }}" class="filter-grid" role="search" aria-labelledby="reqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <input type="hidden" name="tab" value="{{ $tab }}" />
     <div class="field span-2">
@@ -76,9 +77,9 @@
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>
-</div>
+</x-ui.filter-card>
 
-<x-ui.lazy-section label="Request list" minHeight="18rem">
+<x-ui.lazy-section label="Request list" minHeight="12rem">
   @fragment('request-results')
     @include('requests._results', [
       'prefix' => 'member',
@@ -87,6 +88,8 @@
     ])
   @endfragment
 </x-ui.lazy-section>
+</x-ui.tab-panels>
+</x-ui.connected>
 </div>
 
 <x-modal id="newRequestModal" title="New request" wide="true">

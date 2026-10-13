@@ -3,7 +3,7 @@
 @section('title', strtoupper($committee).' request')
 
 @section('content')
-<div class="stack committee-request-form">
+<div class="stack committee-request-form ui-stack">
   <x-page-header title="{{ strtoupper($committee) }} request" subtitle="Your submission is stored in the member workspace and routed to the {{ strtoupper($committee) }} committee." />
 
   @if($errors->any())

@@ -17,15 +17,14 @@
   $hasFilters = $chips !== [];
   $committeeAbbr = collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all();
 @endphp
-<div class="stack">
+<div class="stack admin-documents admin-redesign ui-stack">
 <x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity.">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
 </x-page-header>
 
-<div class="card">
-  <span class="filters-label" id="adminDocFiltersLabel">Filters</span>
+<x-ui.filter-card label="Filters" label-id="adminDocFiltersLabel">
   <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" role="search" aria-labelledby="adminDocFiltersLabel" aria-controls="documentResults" data-document-filter>
     <div class="field span-2">
       <label for="q">Search title or description</label>
@@ -63,9 +62,9 @@
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>
-</div>
+</x-ui.filter-card>
 
-<x-ui.lazy-section label="Document list" minHeight="18rem">
+<x-ui.lazy-section label="Document list" minHeight="12rem">
   @fragment('document-results')
     @include('documents._results', [
       'prefix' => 'admin',

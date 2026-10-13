@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHS SC · UIM — Landing-Inspired 01 · Editorial Institutional (Prototype)</title>
+<style>
+/* ============ LANDING-INSPIRED 01 — EDITORIAL INSTITUTIONAL ============
+   Tokens lifted verbatim from resources/views/uim-alternative.blade.php:
+   paper #F7F3EB · paper-2 #EFE8D7 · ink #17211D · ink-soft #4C5752
+   line #D9D0BC · pine #1E4E3C · pine-deep #121F1A · lime #B9C92A
+   lime-deep #8FA01B · card #FFFDF7 · radius 4px (panel 6px).
+   Type: Poppins display + Onest body (local font assets, same families). */
+@font-face{font-family:'Poppins';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/poppins-400-latin.woff2') format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/poppins-500-latin.woff2') format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/poppins-600-latin.woff2') format('woff2')}
+@font-face{font-family:'Onest';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/onest-variable-latin.woff2') format('woff2')}
+:root{
+  --paper:#F7F3EB; --paper-2:#EFE8D7; --ink:#17211D; --ink-soft:#4C5752;
+  --line:#D9D0BC; --line-soft:#E4DCC9; --pine:#1E4E3C; --pine-hover:#163A2D;
+  --pine-deep:#121F1A; --lime:#B9C92A; --lime-deep:#8FA01B; --card:#FFFDF7;
+  --error:#9B2C2C; --radius:4px;
+  --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gutter:clamp(1rem,.55rem + 2.2vw,2.5rem);
+  --section-y:clamp(2.5rem,1.6rem + 4.5vw,4.5rem);
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);
+  font-size:clamp(.9375rem,.9rem + .35vw,1.0625rem);line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100dvh}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;line-height:1.15;letter-spacing:-.01em}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
+/* utility bar (landing) */
+.utility{border-bottom:1px solid var(--line);font-size:.78rem;color:var(--ink-soft)}
+.utility .wrap{max-width:76rem;margin-inline:auto;padding-inline:var(--gutter);display:flex;justify-content:space-between;gap:1rem;padding-block:.5rem;align-items:center}
+@media(max-width:640px){.utility .wrap{flex-direction:column;align-items:flex-start;gap:.15rem}}
+/* sticky header (landing .site-header) */
+.site-header{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line)}
+.site-header .wrap{max-width:76rem;margin-inline:auto;padding-inline:var(--gutter);display:flex;align-items:center;gap:1rem;padding-block:.8rem}
+.brand{display:flex;align-items:center;gap:.75rem;min-width:0;text-decoration:none}
+.brand-mark{width:2.5rem;height:2.5rem;flex:none;border-radius:50%;background:var(--pine);color:var(--paper);
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600}
+.brand-text{line-height:1.25;min-width:0}
+.brand-text strong{display:block;font-size:.95rem;font-weight:600}
+.brand-text span{display:block;font-size:.78rem;color:var(--ink-soft)}
+.head-mid{margin-left:auto;display:flex;align-items:center;gap:.9rem}
+.rolebox{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft)}
+.rolebox select{background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);
+  padding:.55rem .7rem;font:inherit;font-size:.85rem;min-height:2.75rem;max-width:14rem}
+.userline{display:flex;align-items:center;gap:.6rem;font-size:.82rem}
+.userline .who{text-align:right;line-height:1.3}
+.userline .who strong{display:block;font-size:.85rem}
+.userline .who span{color:var(--ink-soft);font-size:.75rem}
+.avatar{width:2.5rem;height:2.5rem;border-radius:50%;background:var(--paper-2);border:1px solid var(--line);
+  color:var(--pine);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;flex:none}
+.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem}
+.burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
+@media(min-width:1024px){.burger{display:none}}
+/* shell */
+.shell{max-width:76rem;margin-inline:auto;padding-inline:var(--gutter);display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2rem;padding-block:1.75rem 3rem;align-items:start}
+/* sidebar: editorial index */
+.sidebar{position:sticky;top:5.5rem;border-top:2px solid var(--ink);padding-top:1rem;display:flex;flex-direction:column;gap:1.1rem;max-height:calc(100dvh - 7rem);overflow:auto}
+.nav-cap{font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);display:flex;align-items:center;gap:.6rem}
+.nav-cap::before{content:"";width:.55rem;height:.55rem;background:var(--lime-deep);flex:none}
+.nav-list{list-style:none;display:grid}
+.nav-list button{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;align-items:center;width:100%;text-align:left;
+  padding:.7rem .3rem;border-bottom:1px solid var(--line);font-size:.92rem;position:relative}
+.nav-list button:hover{background:var(--card)}
+.nav-list button.on{color:var(--pine);font-weight:600}
+.nav-list button.on::before{content:"";position:absolute;left:-.3rem;top:.6rem;bottom:.6rem;width:3px;background:var(--pine)}
+.nav-list .ct{font-size:.75rem;border:1px solid var(--line);border-radius:3px;padding:.05rem .45rem;color:var(--pine);background:var(--card)}
+.side-note{font-size:.78rem;color:var(--ink-soft);border-left:3px solid var(--pine);background:var(--paper-2);padding:.8rem .9rem}
+/* main */
+.main{min-width:0;display:grid;gap:1.5rem;align-content:start}
+/* cards: landing leader-card language */
+.card{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--pine);padding:1.25rem;min-width:0}
+@media(min-width:640px){.card{padding:1.5rem}}
+.card.plain-top{border-top:1px solid var(--line)}
+/* page head: landing section-head inside a card */
+.kicker{display:flex;align-items:center;gap:.6rem;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.kicker::before{content:"";width:.55rem;height:.55rem;background:var(--lime-deep);flex:none}
+.fict{font-size:.7rem;font-weight:600;letter-spacing:.06em;border:1px solid var(--line);border-radius:3px;padding:.1rem .5rem;color:var(--pine);background:var(--paper);text-transform:none;white-space:nowrap}
+.pagehead h1{font-size:clamp(1.375rem,1rem + 1.9vw,2.5rem);margin-top:.9rem;text-wrap:balance}
+.pagehead .standfirst{font-size:1.02rem;color:var(--ink-soft);margin-top:.9rem;max-width:68ch}
+.scope-line{font-size:.85rem;color:var(--ink-soft);margin-top:.8rem;border-top:1px solid var(--line-soft);padding-top:.8rem}
+.head-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.1rem}
+/* buttons: landing .btn */
+.btn{display:inline-flex;align-items:center;gap:.6rem;border-radius:3px;padding:.85rem 1.4rem;min-height:2.75rem;
+  font-size:.92rem;font-weight:500;line-height:1.2;border:1px solid transparent;text-decoration:none}
+.btn-primary{background:var(--pine);color:var(--paper)}
+.btn-primary:hover{background:var(--pine-hover)}
+.btn-secondary{border-color:var(--ink);color:var(--ink);background:transparent}
+.btn-secondary:hover{background:var(--ink);color:var(--paper)}
+.btn-small{padding:.55rem .95rem;font-size:.85rem;min-height:2.5rem}
+.link-action{color:var(--pine);font-size:.85rem;font-weight:600;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;padding:.4rem .2rem;min-height:2.25rem;display:inline-flex;align-items:center;gap:.3rem}
+.link-action:hover{text-decoration-color:var(--lime-deep)}
+/* stats: landing hero-meta */
+.stat-band{display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink-soft)}
+.stat-band strong{display:block;font-size:1.35rem;color:var(--ink);font-weight:600;line-height:1.1;font-family:var(--font-display)}
+/* attention band: landing contact-band */
+.attention{background:var(--pine);color:var(--paper);border-radius:var(--radius);padding:1.5rem;display:grid;gap:1rem}
+@media(min-width:768px){.attention{padding:1.75rem 2rem}}
+.attention h2{font-size:1.4rem;color:var(--paper)}
+.attention p{font-size:.9rem;opacity:.85}
+.attention ul{list-style:none;display:grid;gap:.6rem;margin-top:.5rem}
+.attention li{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:1px solid rgba(247,243,235,.25);padding-top:.6rem;font-size:.9rem}
+.btn-paper{background:var(--paper);color:var(--pine)}
+.btn-paper:hover{background:#fff}
+/* section titles inside cards */
+.card h2{font-size:clamp(1.125rem,1rem + 1.2vw,1.625rem);margin-top:.7rem}
+.card .desc{color:var(--ink-soft);font-size:.9rem;margin-top:.4rem;max-width:68ch}
+.card-head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+/* tabs: landing drawer-link restraint -> simple underline tabs */
+.tabs{display:flex;gap:1.25rem;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:1rem}
+.tabs button{padding:.6rem .1rem;font-size:.9rem;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--ink-soft)}
+.tabs button:hover{color:var(--pine)}
+.tabs button.on{color:var(--pine);font-weight:600;border-bottom-color:var(--lime-deep)}
+/* filters: landing field */
+.filters{display:grid;gap:.9rem;margin-top:1rem}
+@media(min-width:640px){.filters{grid-template-columns:1fr 1fr auto;align-items:end}}
+.field{display:grid;gap:.35rem}
+.field label{font-size:.82rem;font-weight:600}
+.field input,.field select,.field textarea{background:var(--card);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:.7rem .85rem;font:inherit;font-size:.9rem;width:100%;min-height:2.75rem}
+.field input:hover,.field select:hover{border-color:var(--pine)}
+.field textarea{min-height:5rem;resize:vertical}
+/* roster rows: landing member-card language */
+.rows{list-style:none;border-top:1px solid var(--line);margin-top:1rem}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:center;padding:.95rem .25rem;border-bottom:1px solid var(--line)}
+.rows li:hover{background:var(--paper)}
+.rows .t strong{display:block;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.rows .t span{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:.15rem}
+.status{font-size:.8rem;display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+.status::before{content:"";width:.55rem;height:.55rem;background:var(--ink-soft);flex:none}
+.st-pending::before{background:var(--lime-deep)} .st-review::before,.st-approval::before{background:var(--pine)}
+.st-completed::before,.st-approved::before,.st-published::before,.st-active::before{background:var(--pine)}
+.st-overdue::before,.st-declined::before{background:var(--error)} .st-draft::before{background:var(--ink-soft)}
+.st-restricted::before{background:var(--ink)} .st-offer::before{background:var(--lime-deep)}
+/* data tables: hairline */
+.tablewrap{overflow-x:auto;margin-top:1rem;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:.87rem;min-width:36rem}
+th{font-size:.76rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);text-align:left;padding:.7rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:.8rem .5rem;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:hover{background:var(--paper)}
+td .sub{display:block;font-size:.78rem;color:var(--ink-soft)}
+/* strips: landing request-strip / head-card */
+.strip{margin-top:1rem;padding:1rem 1.25rem;background:var(--paper-2);border-left:4px solid var(--pine);display:flex;flex-direction:column;gap:.7rem}
+@media(min-width:640px){.strip{flex-direction:row;align-items:center;justify-content:space-between}}
+.strip h3{font-size:.98rem;font-weight:600}
+.strip p{font-size:.85rem;color:var(--ink-soft);margin-top:.2rem}
+.strip .acts{display:flex;gap:.6rem;flex:none;flex-wrap:wrap}
+.notice{margin-top:1rem;padding:.9rem 1rem;background:var(--paper-2);border-left:3px solid var(--pine);font-size:.87rem;color:var(--ink-soft)}
+.notice strong{color:var(--ink)}
+/* bars: editorial (thin, square) */
+.bars{display:grid;gap:.55rem;margin-top:1rem}
+.bar-row{display:grid;grid-template-columns:3.5rem 1fr 2rem;gap:.7rem;align-items:center;font-size:.83rem}
+.bar-track{background:var(--paper-2);border:1px solid var(--line-soft);height:.6rem}
+.bar-track i{display:block;height:100%;background:var(--pine)}
+.kv{display:grid;grid-template-columns:10rem 1fr;gap:.3rem .8rem;font-size:.87rem;margin-top:.8rem}
+.kv dt{color:var(--ink-soft)} .kv dd{margin:0}
+.steps{list-style:none;margin-top:.8rem}
+.steps li{position:relative;padding:0 0 .9rem 1.5rem;font-size:.86rem}
+.steps li::before{content:"";position:absolute;left:.3rem;top:.35rem;width:.55rem;height:.55rem;background:var(--line)}
+.steps li.done::before{background:var(--pine)} .steps li.now::before{background:var(--lime-deep)}
+.steps li::after{content:"";position:absolute;left:.55rem;top:1.1rem;bottom:-.1rem;width:1px;background:var(--line)}
+.steps li:last-child::after{display:none}
+/* overlays: landing overlay/panel */
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.backdrop{position:absolute;inset:0;background:rgba(18,31,26,.66)}
+.panel{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;max-width:32rem;width:100%;padding:1.75rem;max-height:90svh;overflow:auto}
+@media(min-width:640px){.panel{padding:2.25rem}}
+.panel h3{font-size:1.45rem;margin:.6rem 0 1.1rem}
+.panel .demo{font-size:.78rem;color:var(--ink-soft);border-top:1px solid var(--line);margin-top:1rem;padding-top:.8rem}
+.panel-foot{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end;margin-top:1.2rem}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:200;background:var(--pine-deep);color:var(--paper);
+  border-radius:4px;padding:.7rem 1.1rem;font-size:.86rem;max-width:min(92vw,30rem)}
+.toast[hidden]{display:none}
+/* mobile drawer: landing right-side drawer */
+.nav-backdrop{position:fixed;inset:0;z-index:85;background:rgba(18,31,26,.45);opacity:0;visibility:hidden;transition:opacity .22s}
+.nav-backdrop.open{opacity:1;visibility:visible}
+.nav-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(85vw,360px);height:100dvh;display:flex;flex-direction:column;
+  background:var(--card);border-left:1px solid var(--line);transform:translateX(103%);visibility:hidden;transition:transform .22s}
+.nav-drawer.open{transform:none;visibility:visible}
+.drawer-nav{display:grid;padding:.5rem 1.25rem;overflow:auto}
+.drawer-nav button{font-family:var(--font-display);font-size:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:3rem;padding:.7rem 0 .7rem .75rem;border-bottom:1px solid var(--line-soft);text-align:left;position:relative}
+.drawer-nav button.on{color:var(--pine)}
+.drawer-nav button.on::before{content:"";position:absolute;left:0;top:.6rem;bottom:.6rem;width:3px;background:var(--pine)}
+.drawer-foot{margin-top:auto;padding:1.25rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--ink-soft)}
+@media(min-width:1024px){.nav-backdrop,.nav-drawer{display:none!important}}
+.site-footer{border-top:1px solid var(--line);font-size:.8rem;color:var(--ink-soft)}
+.site-footer .wrap{max-width:76rem;margin-inline:auto;padding-inline:var(--gutter);display:flex;justify-content:space-between;gap:1rem;padding-block:1rem;flex-wrap:wrap}
+/* responsive */
+@media(max-width:1023px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .head-mid .rolebox label{display:none}
+  .rolebox select{max-width:9rem}
+  .userline .who{display:none}
+}
+@media(max-width:639px){
+  .kv{grid-template-columns:1fr}
+  .head-actions .btn{flex:1 1 100%;justify-content:center}
+  .strip .acts .btn{flex:1 1 100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="utility"><div class="wrap"><span>College of Health Sciences · Batangas State University, Nasugbu</span><span>Workspace prototype · fictional data</span></div></div>
+<header class="site-header"><div class="wrap">
+  <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <a class="brand" href="#/dashboard"><span class="brand-mark">C</span><span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span></a>
+  <div class="head-mid">
+    <div class="rolebox"><label for="roleSel">View as</label><select id="roleSel"></select></div>
+    <div class="userline"><div class="who"><strong id="uName">—</strong><span id="uScope">—</span></div><span class="avatar" id="uAv">?</span></div>
+  </div>
+</div></header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Workspace"><nav id="sideNav"></nav>
+    <div class="side-note"><strong>Prototype.</strong> People, files and figures are fictional. Actions demonstrate flow only.</div>
+  </aside>
+  <main class="main" id="page"></main>
+</div>
+<footer class="site-footer"><div class="wrap"><span>© 2026 CHS Student Council · Unified Internal Mechanism. Prototype — fictional data.</span><a href="#/dashboard" style="color:var(--pine);font-weight:600">Back to top ↑</a></div></footer>
+<div class="nav-backdrop" id="navBackdrop"></div>
+<aside class="nav-drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Workspace navigation"><nav class="drawer-nav" id="drawerNav"></nav>
+  <div class="drawer-foot">CHS SC · UIM workspace prototype.<br>All content is fictional demonstration data.</div></aside>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="backdrop" data-mclose></div>
+  <div class="panel"><p class="kicker">Workspace</p><h3 id="mTitle">—</h3><div id="mBody"></div><div class="panel-foot" id="mFoot"></div>
+  <p class="demo"><strong>Prototype only.</strong> Fictional sample data — actions here save nothing.</p></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+"use strict";
+/* ============ FICTIONAL DATA (prototype only) ============ */
+const COMMITTEES={cfim:{abbr:"CFIM",name:"Committee on Financial Integrity and Management",form:"Fund requests"},chear:{abbr:"CHEAR",name:"Committee on Honing and Enhancing Artistry and Representation",form:"Assistance"},cads:{abbr:"CADS",name:"Committee on Academic Documents and Support",form:"Document tracking"}};
+const MEMBERS=[
+ {name:"Maria Santos",email:"maria.santos@example.edu",committee:"cfim",position:"Project Head"},
+ {name:"Jose Dela Cruz",email:"jose.delacruz@example.edu",committee:"cfim",position:"Facilitating Officer"},
+ {name:"Ana Reyes",email:"ana.reyes@example.edu",committee:"cfim",position:"Auditor"},
+ {name:"Ramon Torres",email:"ramon.torres@example.edu",committee:"cfim",position:"Member"},
+ {name:"Liza Navarro",email:"liza.navarro@example.edu",committee:"chear",position:"Project Head"},
+ {name:"Mark Villanueva",email:"mark.villanueva@example.edu",committee:"chear",position:"Facilitating Officer"},
+ {name:"Paolo Gutierrez",email:"paolo.gutierrez@example.edu",committee:"chear",position:"Member"},
+ {name:"Katrina Uy",email:"katrina.uy@example.edu",committee:"chear",position:"Secretariat"},
+ {name:"Daniel Aquino",email:"daniel.aquino@example.edu",committee:"cads",position:"Project Head"},
+ {name:"Sofia Mendoza",email:"sofia.mendoza@example.edu",committee:"cads",position:"Facilitating Officer"},
+ {name:"Grace Lim",email:"grace.lim@example.edu",committee:"cads",position:"Secretariat"},
+ {name:"Enrico Ramos",email:"enrico.ramos@example.edu",committee:"cads",position:"Officer"}];
+const DOCS=[
+ {id:"D-101",title:"CFIM Q3 Budget Report",file:"cfim-q3-budget-2026.pdf",committee:"cfim",kind:"PDF",size:"2.4 MB",updated:"2 hours ago",by:"Maria Santos",access:"committee"},
+ {id:"D-102",title:"CFIM Liquidation Annex A",file:"cfim-liquidation-annex-a.xlsx",committee:"cfim",kind:"Sheet",size:"812 KB",updated:"Yesterday",by:"Ana Reyes",access:"committee"},
+ {id:"D-103",title:"Council Constitution (2026)",file:"council-constitution-2026.pdf",committee:"cfim",kind:"PDF",size:"1.1 MB",updated:"2 days ago",by:"Adviser Office",access:"shared"},
+ {id:"D-104",title:"CHEAR Cultural Night Program",file:"chear-cultural-night-program.docx",committee:"chear",kind:"Doc",size:"640 KB",updated:"3 days ago",by:"Liza Navarro",access:"committee"},
+ {id:"D-105",title:"CHEAR Props Inventory",file:"chear-props-inventory.xlsx",committee:"chear",kind:"Sheet",size:"388 KB",updated:"4 days ago",by:"Mark Villanueva",access:"shared"},
+ {id:"D-106",title:"CADS Tutoring Schedule",file:"cads-tutoring-schedule-fall.xlsx",committee:"cads",kind:"Sheet",size:"512 KB",updated:"5 days ago",by:"Daniel Aquino",access:"committee"},
+ {id:"D-107",title:"CADS Reviewer Drive Index",file:"cads-reviewer-index.pdf",committee:"cads",kind:"PDF",size:"3.8 MB",updated:"6 days ago",by:"Sofia Mendoza",access:"shared"},
+ {id:"D-108",title:"Joint Council Minutes · Oct 2026",file:"joint-council-minutes-oct.docx",committee:"cfim",kind:"Doc",size:"220 KB",updated:"7 days ago",by:"Grace Lim",access:"shared"},
+ {id:"D-109",title:"Adviser Audit Working Papers",file:"adviser-audit-working-papers.zip",committee:"cfim",kind:"Archive",size:"9.6 MB",updated:"2 weeks ago",by:"Adviser Office",access:"restricted"}];
+const REQS=[
+ {id:"R-201",kind:"request",doc:"CFIM Q3 Budget Report",from:"Paolo Gutierrez (CHEAR)",to:"CFIM",status:"pending",age:"3 hours ago",note:"Need figures for the joint intramurals booth costing."},
+ {id:"R-202",kind:"offer",doc:"CHEAR Props Inventory",from:"Mark Villanueva (CHEAR)",to:"CADS",status:"pending",age:"Yesterday",note:"Offering the props list for the CADS orientation exhibit."},
+ {id:"R-203",kind:"request",doc:"CADS Reviewer Drive Index",from:"Ana Reyes (CFIM)",to:"CADS",status:"approved",age:"2 days ago",note:"Approved · share expires in 5 days."},
+ {id:"R-204",kind:"request",doc:"CHEAR Cultural Night Program",from:"Grace Lim (CADS)",to:"CHEAR",status:"declined",age:"3 days ago",note:"Declined · draft under choreography lock."},
+ {id:"R-205",kind:"offer",doc:"CFIM Liquidation Annex A",from:"Maria Santos (CFIM)",to:"CHEAR",status:"approved",age:"6 days ago",note:"Accepted · shared with CHEAR officers."},
+ {id:"R-206",kind:"request",doc:"Adviser Audit Working Papers",from:"Ramon Torres (CFIM)",to:"Adviser Office",status:"pending",age:"2 days ago",note:"Restricted file · requires Admin Send."}];
+const SUBS=[
+ {id:"SUB-2026-041",subject:"Intramurals Booth Proposal — Joint CFIM × CHEAR",from:"Maria Santos (CFIM)",dest:"chear",status:"review",due:"Oct 20",reviewer:"Liza Navarro · Project Head",approver:"Mark Villanueva · Facilitating Officer",updated:"1 hour ago",body:"Two-day booth selling council merchandise, proceeds split 60/40. Costing sheet and layout sketch attached; requesting a CHEAR performance slot on day two.",steps:[["Submitted by CFIM","Oct 11 · done",1],["Project Head review · Liza Navarro","In progress",2],["Final approval · Facilitating Officer","Waiting",0],["Completion and remarks","Waiting",0]]},
+ {id:"SUB-2026-040",subject:"CADS Peer Tutoring Schedule · Final Term",from:"Daniel Aquino (CADS)",dest:"cads",status:"approval",due:"Oct 18",reviewer:"Daniel Aquino · Project Head",approver:"Sofia Mendoza · Facilitating Officer",updated:"4 hours ago",body:"Final tutoring grid: 6 subjects, 14 volunteers. Project Head review complete; awaiting Facilitating Officer sign-off before posting.",steps:[["Submitted by CADS","Oct 9 · done",1],["Project Head review","Done Oct 10",1],["Final approval · Facilitating Officer","In progress",2],["Completion and remarks","Waiting",0]]},
+ {id:"SUB-2026-039",subject:"Cultural Night Venue Request — Gymnasium",from:"Liza Navarro (CHEAR)",dest:"cfim",status:"pending",due:"Oct 25",reviewer:"Maria Santos · Project Head",approver:"Jose Dela Cruz · Facilitating Officer",updated:"Yesterday",body:"Venue reservation support plus an ₱18,500 production advance. Unassigned — waiting for a CFIM claim.",steps:[["Submitted by CHEAR","Oct 10 · done",1],["Project Head review","Unassigned",0],["Final approval","Waiting",0],["Completion and remarks","Waiting",0]]},
+ {id:"SUB-2026-038",subject:"Reviewer Drive Upload Batch 12",from:"Grace Lim (CADS)",dest:"cads",status:"completed",due:"Oct 8",reviewer:"Daniel Aquino · Project Head",approver:"Sofia Mendoza · Facilitating Officer",updated:"2 days ago",body:"42 reviewers indexed and published. Completion remarks recorded.",steps:[["Submitted","Oct 5 · done",1],["Project Head review","Done Oct 6",1],["Final approval","Done Oct 7",1],["Completed","Done Oct 8",1]]},
+ {id:"SUB-2026-037",subject:"Budget Realignment — Printing Overrun",from:"Ana Reyes (CFIM)",dest:"cfim",status:"overdue",due:"Oct 6",reviewer:"Maria Santos · Project Head",approver:"Jose Dela Cruz · Facilitating Officer",updated:"3 days ago",body:"₱4,200 printing overrun must be realigned before month-end close. Past due.",steps:[["Submitted","Oct 2 · done",1],["Project Head review","Done Oct 3",1],["Final approval","Overdue",2],["Completion and remarks","Waiting",0]]},
+ {id:"SUB-2026-036",subject:"Orientation Exhibit Loans",from:"Katrina Uy (CHEAR)",dest:"cads",status:"assigned",due:"Oct 22",reviewer:"Daniel Aquino · Project Head",approver:"Sofia Mendoza · Facilitating Officer",updated:"3 days ago",body:"Loan of 8 display panels and 2 easels for freshman orientation week.",steps:[["Submitted","Oct 8 · done",1],["Assigned to Daniel Aquino","Done Oct 9",1],["Final approval","Waiting",0],["Completion and remarks","Waiting",0]]}];
+const CMS=[
+ {section:"Hero and announcements",status:"draft",detail:"Staged headline: “One council, three committees.”"},
+ {section:"Leadership roster",status:"published",detail:"4 leaders live · updated Oct 9."},
+ {section:"Committee pages",status:"draft",detail:"CHEAR page rewrite staged."},
+ {section:"Footer and contact",status:"published",detail:"Council email and office hours current."},
+ {section:"Navigation",status:"published",detail:"4 top-level links live."}];
+const ADMINS=[
+ {name:"Dr. Amalia Cruz",email:"adviser@example.edu",scope:"Adviser — Super Admin",pos:"—"},
+ {name:"Rafael Ocampo",email:"president@example.edu",scope:"Executive Admin",pos:"President"},
+ {name:"Bianca Fernandez",email:"vp.internal@example.edu",scope:"Executive Admin",pos:"VP Internal Affairs"},
+ {name:"Carlo Dizon",email:"vp.external@example.edu",scope:"Executive Admin",pos:"VP External Affairs"}];
+/* ============ ROLES — verified against app policies ============ */
+const ROLES={
+ adviser:{label:"Adviser · Super Admin",kind:"super",name:"Dr. Amalia Cruz",scope:"Adviser · full access",nav:["dashboard","analytics","documents","requests","submissions","content","committees","members","access","workflow","profile"],blurb:"Full workspace: publishing, people, files, requests and submissions, including override and workflow authorities."},
+ legacy:{label:"Legacy Admin",kind:"legacy",name:"Teresita Aguilar",scope:"Legacy administrator",nav:["dashboard","analytics","documents","requests","submissions","content","committees","members","access","profile"],blurb:"Pre-transition administrator: publishing, people and files, but no workflow authorities and no override powers."},
+ president:{label:"President",kind:"exec",name:"Rafael Ocampo",scope:"Executive · President",nav:["dashboard","analytics","submissions","files","profile"],blurb:"Executive view: own dashboard, redacted analytics, assigned submissions and authorized files. No publishing, registers or overrides."},
+ vp_internal:{label:"VP Internal Affairs",kind:"exec",name:"Bianca Fernandez",scope:"Executive · VP Internal",nav:["dashboard","analytics","submissions","files","profile"],blurb:"Same executive access as the President; queue shows items assigned to Internal Affairs."},
+ vp_external:{label:"VP External Affairs",kind:"exec",name:"Carlo Dizon",scope:"Executive · VP External",nav:["dashboard","analytics","submissions","files","profile"],blurb:"Same executive access as the President; queue shows items assigned to External Affairs."},
+ cfim:{label:"CFIM Member",kind:"member",com:"cfim",name:"Maria Santos",scope:"CFIM · Project Head",nav:["dashboard","documents","requests","submissions","committee","profile"],blurb:"CFIM workspace. As Project Head, eligible to review CFIM submissions."},
+ chear:{label:"CHEAR Member",kind:"member",com:"chear",name:"Paolo Gutierrez",scope:"CHEAR · Member",nav:["dashboard","documents","requests","submissions","committee","profile"],blurb:"CHEAR workspace. Standard member access to committee files and queue."},
+ cads:{label:"CADS Member",kind:"member",com:"cads",name:"Grace Lim",scope:"CADS · Secretariat",nav:["dashboard","documents","requests","submissions","committee","profile"],blurb:"CADS workspace. Secretariat may record completion remarks on CADS items."}};
+const META={dashboard:["Dashboard","Workspace"],analytics:["Analytics","Workspace"],documents:["Documents","Workspace"],files:["Authorized Files","Workspace"],requests:["Requests","Workspace"],submissions:["Submissions","Workspace"],content:["Site Content","Publishing"],committees:["Committees","Publishing"],members:["Members","People"],access:["Administrator Access","People"],workflow:["Workflow Authorities","People"],committee:["Committee Workspace","Workspace"],profile:["Profile","Account"]};
+const S={role:"adviser",sec:"dashboard",docTab:"all",reqTab:"incoming",reqF:"",subF:"all",subQ:"",docQ:"",memQ:""};
+const ini=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const stName={pending:"Pending",review:"Project Head review",assigned:"Assigned",approval:"Final approval",completed:"Completed",overdue:"Overdue",approved:"Approved",declined:"Declined",draft:"Draft",published:"Published",active:"Active",request:"Access request",offer:"Offer",committee:"Committee file",shared:"Shared",restricted:"Restricted"};
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true;},3200);}
+function demo(a){toast(`Prototype demo — “${a}” was not saved. Fictional data only.`);}
+function openM(title,body,foot){document.getElementById("mTitle").textContent=title;document.getElementById("mBody").innerHTML=body;
+ document.getElementById("mFoot").innerHTML=foot||'<button class="btn btn-secondary btn-small" data-mclose>Close</button>';
+ document.getElementById("overlay").classList.add("open");}
+function closeM(){document.getElementById("overlay").classList.remove("open");}
+document.getElementById("overlay").addEventListener("click",e=>{if(e.target.closest("[data-mclose]")||e.target.classList.contains("backdrop"))closeM();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeM();closeDrawer();}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-demo]");if(b)demo(b.dataset.demo);});
+/* drawer */
+function closeDrawer(){document.getElementById("drawer").classList.remove("open");document.getElementById("navBackdrop").classList.remove("open");document.getElementById("burger").setAttribute("aria-expanded","false");}
+document.getElementById("burger").addEventListener("click",()=>{const d=document.getElementById("drawer");const o=d.classList.toggle("open");document.getElementById("navBackdrop").classList.toggle("open",o);document.getElementById("burger").setAttribute("aria-expanded",o);});
+document.getElementById("navBackdrop").addEventListener("click",closeDrawer);
+/* chrome */
+function renderChrome(){const r=ROLES[S.role];
+ document.getElementById("roleSel").innerHTML=Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k===S.role?" selected":""}>${v.label}</option>`).join("");
+ document.getElementById("uName").textContent=r.name;document.getElementById("uScope").textContent=r.scope;document.getElementById("uAv").textContent=ini(r.name);
+ const groups={};r.nav.forEach(k=>{const g=META[k][1];(groups[g]=groups[g]||[]).push(k);});
+ const pend=REQS.filter(x=>x.status==="pending").length;
+ const navHTML=Object.entries(groups).map(([g,ks])=>`<p class="nav-cap" style="margin-top:.4rem">${g}</p><ul class="nav-list">${ks.map(k=>
+  `<li><button class="${S.sec===k?"on":""}" data-go="${k}"><span>${META[k][0]}</span><span></span>${k==="requests"?`<span class="ct">${pend}</span>`:k==="submissions"?`<span class="ct">4</span>`:""}</button></li>`).join("")}</ul>`).join("");
+ document.getElementById("sideNav").innerHTML=navHTML;
+ document.getElementById("drawerNav").innerHTML=r.nav.map(k=>`<button class="${S.sec===k?"on":""}" data-go="${k}">${META[k][0]}<span aria-hidden="true">›</span></button>`).join("");
+ document.getElementById("crumbsline")&&(document.getElementById("crumbsline").textContent="");
+}
+function head(t,s,acts){const r=ROLES[S.role];
+ return `<div class="card pagehead"><p class="kicker">CHS SC · UIM <span class="fict">Fictional sample data</span></p><h1>${t}</h1><p class="standfirst">${s}</p>
+ <div class="head-actions">${acts||""}</div><p class="scope-line">Viewing as <strong>${r.label}</strong> — ${r.blurb}</p></div>`;}
+function secCard(cap,title,desc,inner,side){return `<div class="card"><div class="card-head-row"><div><p class="kicker">${cap}</p><h2>${title}</h2>${desc?`<p class="desc">${desc}</p>`:""}</div><div>${side||""}</div></div>${inner}</div>`;}
+/* ============ VIEWS ============ */
+function vDashboard(){const r=ROLES[S.role];
+ if(r.kind==="member"){const mc=r.com,c=COMMITTEES[mc];
+  const docs=DOCS.filter(d=>d.committee===mc&&d.access!=="restricted");
+  const queue=SUBS.filter(s=>s.dest===mc&&s.status!=="completed");
+  const roster=MEMBERS.filter(m=>m.committee===mc);
+  return `${head(`Good afternoon, ${r.name.split(" ")[0]}`,`Your ${c.abbr} workspace — queue, files and roster at a glance.`,`<button class="btn btn-primary" data-act="up">Upload document</button><button class="btn btn-secondary" data-go="documents">View documents</button>`)}
+  ${secCard("Needs attention","Current responsibilities",`${queue.length} open items for ${c.abbr}.`,`<ul class="rows">${queue.map(s=>`<li><div class="t"><strong>${s.subject}</strong><span>${s.id} · due ${s.due} · ${s.updated}</span></div><span><span class="status st-${s.status}">${stName[s.status]}</span> <button class="link-action" data-sub="${s.id}">Open →</button></span></li>`).join("")}</ul>`,`<button class="link-action" data-go="submissions">View all →</button>`)}
+  <div class="card plain-top"><p class="kicker">At a glance</p><div class="stat-band"><div><strong>${docs.length}</strong><span>Committee files</span></div><div><strong>${DOCS.filter(d=>d.access==="shared").length}</strong><span>Shared with us</span></div><div><strong>2</strong><span>My uploads</span></div><div><strong>${queue.length}</strong><span>Open submissions</span></div><div><strong>1</strong><span>Overdue</span></div></div></div>
+  ${secCard("Recent","Committee files","Latest uploads for "+c.abbr+".",`<ul class="rows">${docs.slice(0,4).map(d=>`<li><div class="t"><strong>${d.title}</strong><span>${d.file} · ${d.kind} · ${d.size} · ${d.updated}</span></div><button class="link-action" data-doc="${d.id}">Open →</button></li>`).join("")}</ul>`,`<button class="link-action" data-go="documents">View all →</button>`)}
+  ${secCard("People",c.abbr+" roster",c.name+".",`<ul class="rows">${roster.map(m=>`<li><div class="t"><strong>${m.name}</strong><span>${m.position} · ${m.email}</span></div></li>`).join("")}</ul>`)}`;
+ }
+ if(r.kind==="exec"){const mine=SUBS.filter(s=>s.status!=="completed").slice(0,3);
+  return `${head("Executive workspace","Council-wide submissions assigned to you, and files shared with you.",`<button class="btn btn-primary" data-go="submissions">Review submissions</button>`)}
+  <div class="attention"><div><h2>Assigned to you</h2><p>Items where you are assignee, creator or decider. Fictional sample rows.</p></div>
+   <ul>${mine.map(s=>`<li><span><strong>${s.subject}</strong><br><span style="opacity:.75">${s.id} · ${COMMITTEES[s.dest].abbr} · due ${s.due}</span></span><button class="btn btn-paper btn-small" data-sub="${s.id}">Open</button></li>`).join("")}</ul></div>
+  ${secCard("Authorized files","Shared with you","Your uploads and files shared directly with your office.",`<ul class="rows">
+   <li><div class="t"><strong>CFIM Q3 Budget Report</strong><span>cfim-q3-budget-2026.pdf · PDF · shared by CFIM · 2 days ago</span></div><button class="link-action" data-doc="D-101">Open →</button></li>
+   <li><div class="t"><strong>Joint Council Minutes · Oct 2026</strong><span>joint-council-minutes-oct.docx · shared by Secretariat · last week</span></div><button class="link-action" data-doc="D-108">Open →</button></li></ul>`,`<button class="link-action" data-go="files">View all →</button>`)}
+  <div class="card plain-top"><p class="kicker">Council pulse</p><div class="stat-band"><div><strong>4</strong><span>Pending submissions</span></div><div><strong>1</strong><span>Overdue</span></div><div><strong>3</strong><span>Operational committees</span></div></div></div>`;
+ }
+ const leg=r.kind==="legacy";
+ return `${head(leg?"Administration workspace":"Admin workspace","Keep the public site, committee records and shared files moving in one place.",`<button class="btn btn-primary" data-act="up">Upload document</button><button class="btn btn-secondary" data-go="content">Site content</button><button class="btn btn-secondary" data-go="members">Members</button>`)}
+ <div class="card plain-top"><p class="kicker">Workspace totals</p><div class="stat-band"><div><strong>9</strong><span>Files managed</span></div><div><strong>12</strong><span>Member accounts</span></div><div><strong>3</strong><span>Committees</span></div><div><strong>4</strong><span>Pending submissions</span></div><div><strong>1</strong><span>Overdue</span></div></div></div>
+ <div class="attention"><div><h2>Pending work</h2><p>Items that may need an officer's next action.</p></div>
+  <ul><li><span><strong>3 document-access items</strong><br><span style="opacity:.75">Across incoming, outgoing and offers</span></span><button class="btn btn-paper btn-small" data-go="requests">Review</button></li>
+  <li><span><strong>4 committee submissions</strong><br><span style="opacity:.75">1 unassigned · 1 overdue</span></span><button class="btn btn-paper btn-small" data-go="submissions">Review</button></li>
+  <li><span><strong>2 unpublished sections</strong><br><span style="opacity:.75">Hero and committee pages staged</span></span><button class="btn btn-paper btn-small" data-go="content">Review</button></li></ul></div>
+ ${secCard("Operations","Committee workload","Requests and file activity from the last 30 days.",`<div class="tablewrap"><table><thead><tr><th>Committee</th><th>Pending</th><th>Overdue</th><th>Completed</th></tr></thead><tbody><tr><td><strong>CFIM</strong></td><td>2</td><td>1</td><td>6</td></tr><tr><td><strong>CHEAR</strong></td><td>1</td><td>0</td><td>4</td></tr><tr><td><strong>CADS</strong></td><td>1</td><td>0</td><td>7</td></tr></tbody></table></div>`,`<button class="link-action" data-go="analytics">Open analytics →</button>`)}
+ ${secCard("Recent activity","What changed","Latest fictional events.",`<ul class="rows"><li><div class="t"><strong>Review completed</strong><span>SUB-2026-040 · Daniel Aquino · 4 hours ago</span></div></li><li><div class="t"><strong>File uploaded</strong><span>CFIM Q3 Budget Report · Maria Santos · 2 hours ago</span></div></li><li><div class="t"><strong>Access approved</strong><span>CADS Reviewer Index → CFIM · 2 days ago</span></div></li><li><div class="t"><strong>Section published</strong><span>Leadership roster · Adviser Office · 3 days ago</span></div></li></ul>`)}`;
+}
+function vAnalytics(){const r=ROLES[S.role];const red=r.kind==="exec";
+ return `${head("Analytics","Committee requests, workload and file activity, Sep 13 – Oct 13, 2026.",`<button class="btn btn-secondary" data-demo="Export report">Export report</button>`)}
+ ${red?`<div class="card"><div class="notice"><strong>Redacted for executive accounts.</strong> The pending queue and recent activity are hidden for your role, matching the live system.</div></div>`:""}
+ <div class="card"><p class="kicker">Filters</p><div class="filters"><div class="field"><label>From</label><input type="date" value="2026-09-13"></div><div class="field"><label>To</label><input type="date" value="2026-10-13"></div><div class="field"><label>Committee</label><select><option>All operational committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div></div><div class="head-actions"><button class="btn btn-secondary btn-small" data-demo="Reset filters">Reset</button><button class="btn btn-primary btn-small" data-demo="Apply filters">Apply filters</button></div></div>
+ <div class="card plain-top"><p class="kicker">Totals</p><div class="stat-band"><div><strong>4</strong><span>Pending requests</span></div><div><strong>1</strong><span>Overdue</span></div><div><strong>17</strong><span>Completed in range</span></div><div><strong>1</strong><span>Awaiting completion</span></div><div><strong>3</strong><span>Pending access items</span></div></div></div>
+ ${red?"":secCard("Open work","Pending committee requests","Oldest first.",`<div class="tablewrap"><table><thead><tr><th>Request</th><th>Committee</th><th>Updated</th></tr></thead><tbody><tr><td><strong>Budget Realignment — Printing Overrun</strong></td><td>CFIM</td><td>3 days ago</td></tr><tr><td><strong>Cultural Night Venue Request</strong></td><td>CFIM</td><td>Yesterday</td></tr><tr><td><strong>Intramurals Booth Proposal</strong></td><td>CHEAR</td><td>1 hour ago</td></tr></tbody></table></div>`)}
+ ${secCard("Trend","Requests submitted","Volume by month in the selected period.",`<div class="bars"><div class="bar-row"><span>Aug</span><div class="bar-track"><i style="width:55%"></i></div><strong>11</strong></div><div class="bar-row"><span>Sep</span><div class="bar-track"><i style="width:80%"></i></div><strong>16</strong></div><div class="bar-row"><span>Oct</span><div class="bar-track"><i style="width:100%"></i></div><strong>20</strong></div></div>`)}
+ ${secCard("By committee","Workload and service levels","",`<div class="tablewrap"><table><thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Completed</th></tr></thead><tbody><tr><td><strong>CFIM</strong></td><td>18</td><td>2</td><td>1</td><td>6</td></tr><tr><td><strong>CHEAR</strong></td><td>14</td><td>1</td><td>0</td><td>4</td></tr><tr><td><strong>CADS</strong></td><td>15</td><td>1</td><td>0</td><td>7</td></tr></tbody></table></div>`)}
+ ${secCard("Signals","Workspace signals","",`<ul class="rows"><li><div class="t"><strong>Unpublished CMS sections</strong></div><span>2</span></li><li><div class="t"><strong>Shares expiring in 30 days</strong></div><span>2</span></li><li><div class="t"><strong>File activity in range</strong></div><span>48</span></li></ul>`)}`;
+}
+function docTabs(){return ROLES[S.role].kind==="member"?[["mine","Committee files"],["shared","Shared with us"]]:[["all","All files"],["committee","By committee"],["shared","Shared"],["restricted","Restricted"]];}
+function vDocuments(){const r=ROLES[S.role];const mc=r.com;
+ const q=S.docQ.toLowerCase();
+ const list=DOCS.filter(d=>{if(r.kind==="member"&&!(d.committee===mc||d.access==="shared"))return false;
+  if(S.docTab==="mine"&&d.committee!==mc)return false;if(S.docTab==="shared"&&d.access!=="shared")return false;
+  if(S.docTab==="restricted"&&d.access!=="restricted")return false;if(S.docTab==="committee"&&d.access==="shared")return false;
+  if(q&&!(d.title+d.file+d.kind).toLowerCase().includes(q))return false;return true;});
+ return `${head("Documents",r.kind==="member"?"Committee files plus everything shared with you.":"Full register across committees, including restricted records.",`<button class="btn btn-primary" data-act="up">Upload document</button><button class="btn btn-secondary" data-go="requests">Access requests</button>`)}
+ <div class="card"><p class="kicker">Browse</p><div class="tabs" role="tablist">${docTabs().map(([k,l])=>`<button role="tab" aria-selected="${S.docTab===k}" class="${S.docTab===k?"on":""}" data-dtab="${k}">${l}</button>`).join("")}</div>
+ <div class="filters"><div class="field"><label for="docQ">Search</label><input id="docQ" type="search" placeholder="Title, filename or kind" value="${S.docQ.replace(/"/g,"&quot;")}"></div><div class="field"><label>Kind</label><select><option>All kinds</option><option>PDF</option><option>Doc</option><option>Sheet</option><option>Archive</option></select></div><div class="head-actions" style="margin:0"><button class="btn btn-secondary btn-small" data-dclear>Reset</button><button class="btn btn-primary btn-small" data-dsearch>Search</button></div></div></div>
+ ${secCard("Register",list.length+" files","",`<div class="tablewrap"><table><thead><tr><th>File</th><th>Committee</th><th>Access</th><th>Updated</th><th></th></tr></thead><tbody>${list.map(d=>`<tr><td><strong>${d.title}</strong><span class="sub">${d.file} · ${d.kind} · ${d.size} · by ${d.by}</span></td><td>${COMMITTEES[d.committee].abbr}</td><td><span class="status st-${d.access}">${stName[d.access]}</span></td><td>${d.updated}</td><td><button class="link-action" data-doc="${d.id}">Open →</button></td></tr>`).join("")||'<tr><td colspan="5">No files match.</td></tr>'}</tbody></table></div>`)}`;
+}
+function vFiles(){return `${head("Authorized Files","Your uploads and files shared directly with your office. The full register is not available to executive accounts.",`<button class="btn btn-primary" data-act="up">Upload document</button>`)}
+ ${secCard("Shared with you","3 files","",`<ul class="rows">
+ <li><div class="t"><strong>CFIM Q3 Budget Report</strong><span>cfim-q3-budget-2026.pdf · PDF · 2.4 MB · shared by CFIM · 2 days ago</span></div><button class="link-action" data-doc="D-101">Open →</button></li>
+ <li><div class="t"><strong>Joint Council Minutes · Oct 2026</strong><span>joint-council-minutes-oct.docx · Doc · 220 KB · shared by Secretariat · last week</span></div><button class="link-action" data-doc="D-108">Open →</button></li>
+ <li><div class="t"><strong>CADS Reviewer Drive Index</strong><span>cads-reviewer-index.pdf · PDF · 3.8 MB · shared by CADS · last week</span></div><button class="link-action" data-doc="D-107">Open →</button></li></ul>`)}`;
+}
+function vRequests(){const list=REQS.filter(x=>{
+ if(S.reqTab==="incoming"&&x.kind!=="request")return false;
+ if(S.reqTab==="outgoing"&&!(x.kind==="request"&&x.status!=="pending"))return false;
+ if(S.reqTab==="offers"&&x.kind!=="offer")return false;
+ if(S.reqF&&x.status!==S.reqF)return false;return true;});
+ return `${head("Requests","File-access traffic between committees — kept separate from operational submissions.",`<button class="btn btn-primary" data-act="req">New access request</button><button class="btn btn-secondary" data-act="offer">Offer a file</button>`)}
+ <div class="card"><p class="kicker">Queues</p><div class="tabs" role="tablist">${[["incoming","Incoming"],["outgoing","Outgoing"],["offers","Offers"]].map(([k,l])=>`<button role="tab" aria-selected="${S.reqTab===k}" class="${S.reqTab===k?"on":""}" data-rtab="${k}">${l}</button>`).join("")}</div>
+ <div class="tabs" style="border:0;margin-top:.4rem">${["","pending","approved","declined"].map(s=>`<button class="${S.reqF===s?"on":""}" data-rf="${s}">${s===""?"All":s[0].toUpperCase()+s.slice(1)}</button>`).join("")}</div></div>
+ ${secCard("Queue",list.length+" items","",`<ul class="rows">${list.map(x=>`<li><div class="t"><strong>${x.doc}</strong><span>${x.id} · ${x.from} → ${x.to} · ${x.age}</span></div><span><span class="status st-${x.status}">${stName[x.status]}</span> <button class="link-action" data-req="${x.id}">Review →</button></span></li>`).join("")||'<li><div class="t"><strong>Nothing here.</strong></div></li>'}</ul>`)}`;
+}
+function vSubmissions(){const r=ROLES[S.role];
+ const list=SUBS.filter(s=>{if(S.subF!=="all"&&s.status!==S.subF)return false;
+  const q=S.subQ.toLowerCase();if(q&&!(s.subject+s.id+s.from).toLowerCase().includes(q))return false;
+  if(r.kind==="exec"&&s.status==="completed")return false;return true;});
+ return `${head("Submissions",r.kind==="exec"?"Items assigned to you, created by you, or decided by you. You may comment and complete assigned work; claiming and review belong to committee members.":"Operational pipeline. A Project Head reviews; the destination committee's Facilitating Officer approves.",`<button class="btn btn-primary" data-act="newsub">New submission</button>`)}
+ <div class="card"><p class="kicker">Pipeline</p><div class="tabs" role="tablist">${[["all","All"],["pending","Pending"],["review","In review"],["approval","Final approval"],["assigned","Assigned"],["completed","Completed"],["overdue","Overdue"]].map(([k,l])=>`<button role="tab" aria-selected="${S.subF===k}" class="${S.subF===k?"on":""}" data-sf="${k}">${l}</button>`).join("")}</div>
+ <div class="filters"><div class="field"><label for="subQ">Search</label><input id="subQ" type="search" placeholder="Subject, ID or requester" value="${S.subQ.replace(/"/g,"&quot;")}"></div><div class="field"><label>Committee</label><select><option>All committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div><div class="head-actions" style="margin:0"><button class="btn btn-secondary btn-small" data-sclear>Reset</button><button class="btn btn-primary btn-small" data-ssearch>Search</button></div></div></div>
+ ${secCard("Queue",list.length+" submissions","",`<div class="tablewrap"><table><thead><tr><th>Submission</th><th>Destination</th><th>Stage</th><th>Due</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><strong>${s.subject}</strong><span class="sub">${s.id} · from ${s.from} · ${s.updated}</span></td><td>${COMMITTEES[s.dest].abbr}</td><td><span class="status st-${s.status}">${stName[s.status]}</span></td><td>${s.due}</td><td><button class="link-action" data-sub="${s.id}">Open →</button></td></tr>`).join("")||'<tr><td colspan="5">No matches.</td></tr>'}</tbody></table></div>`)}`;
+}
+function vContent(){return `${head("Site Content","Draft, preview and publish the public site.",`<button class="btn btn-secondary" data-demo="Preview draft">Preview draft</button><button class="btn btn-primary" data-demo="Publish all">Publish all</button>`)}
+ ${secCard("Publishing","Sections","2 drafts unpublished.",`<div class="tablewrap"><table><thead><tr><th>Section</th><th>Status</th><th>Detail</th><th></th></tr></thead><tbody>${CMS.map((c,i)=>`<tr><td><strong>${c.section}</strong></td><td><span class="status st-${c.status}">${stName[c.status]}</span></td><td>${c.detail}</td><td><button class="link-action" data-cms="${i}">Edit →</button></td></tr>`).join("")}</tbody></table></div>`)}
+ ${secCard("Media","Site images","Logos and hero slots.",`<ul class="rows"><li><div class="t"><strong>Council wordmark</strong><span>Header slot · SVG · 48 KB</span></div><span class="status st-published">Published</span></li><li><div class="t"><strong>Hero photograph — founding assembly</strong><span>Homepage hero · 1.8 MB</span></div><span class="status st-draft">Draft</span></li><li><div class="t"><strong>Committee seals set</strong><span>Committee pages · 720 KB</span></div><span class="status st-published">Published</span></li></ul>`,`<button class="link-action" data-demo="Upload site image">Upload →</button>`)}`;
+}
+function vCommittees(){const admin=ROLES[S.role].kind==="super"||ROLES[S.role].kind==="legacy";
+ return `${head("Committees","The three operational committees and their records.",admin?`<button class="btn btn-secondary" data-demo="Edit committees">Edit committees</button>`:"")}
+ <div style="display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))">${Object.entries(COMMITTEES).map(([k,c])=>{
+ const roster=MEMBERS.filter(m=>m.committee===k);
+ return `<div class="card"><p class="kicker">${c.abbr}</p><h2 style="font-size:1.2rem">${c.name}</h2><p class="desc">${roster.length} members · ${DOCS.filter(d=>d.committee===k).length} files · ${c.form}</p>
+ <ul class="rows">${roster.slice(0,3).map(m=>`<li><div class="t"><strong>${m.name}</strong><span>${m.position}</span></div></li>`).join("")}</ul>
+ <div class="head-actions">${admin?`<button class="btn btn-secondary btn-small" data-demo="Edit ${c.abbr}">Edit</button>`:""}<button class="link-action" data-go="members">Roster →</button></div></div>`;}).join("")}</div>`;
+}
+function vMembers(){const q=S.memQ.toLowerCase();
+ const list=MEMBERS.filter(m=>!q||(m.name+m.position+m.email).toLowerCase().includes(q));
+ return `${head("Members","Accounts, committee assignments and positions.",`<button class="btn btn-primary" data-act="member">Add member</button>`)}
+ <div class="card"><p class="kicker">Directory</p><div class="filters"><div class="field"><label for="memQ">Search</label><input id="memQ" type="search" placeholder="Name, position or email" value="${S.memQ.replace(/"/g,"&quot;")}"></div><div class="field"><label>Committee</label><select><option>All committees</option><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div><div class="head-actions" style="margin:0"><button class="btn btn-secondary btn-small" data-mclear>Reset</button><button class="btn btn-primary btn-small" data-msearch>Search</button></div></div></div>
+ ${secCard("Accounts",list.length+" members","",`<div class="tablewrap"><table><thead><tr><th>Member</th><th>Committee</th><th>Position</th><th>Status</th><th></th></tr></thead><tbody>${list.map((m,i)=>`<tr><td><strong>${m.name}</strong><span class="sub">${m.email}</span></td><td>${COMMITTEES[m.committee].abbr}</td><td>${m.position}</td><td><span class="status st-active">Active</span></td><td><button class="link-action" data-member="${i}">Edit →</button></td></tr>`).join("")}</tbody></table></div>`)}`;
+}
+function vAccess(){return `${head("Administrator Access","Explicit scopes — Adviser and executive assignments.",`<button class="btn btn-primary" data-demo="Add administrator">Add administrator</button>`)}
+ <div class="card"><div class="notice"><strong>Transition-safe access.</strong> Accounts without an explicit scope remain legacy administrators until an Adviser is designated. Fictional sample rows.</div></div>
+ ${secCard("Accounts","Administrative identities","",`<div class="tablewrap"><table><thead><tr><th>Account</th><th>Scope</th><th>Position</th><th>Change scope</th></tr></thead><tbody>${ADMINS.map(a=>`<tr><td><strong>${a.name}</strong><span class="sub">${a.email}</span></td><td>${a.scope}</td><td>${a.pos}</td><td><div class="head-actions" style="margin:0"><select aria-label="Scope for ${a.name}" style="background:var(--card);border:1px solid var(--line);border-radius:3px;padding:.5rem;min-height:2.5rem;font-size:.83rem"><option>Legacy administrator</option><option${a.scope.includes("Adviser")?" selected":""}>Adviser — Super Admin</option><option${a.scope.includes("Executive")?" selected":""}>Executive Admin</option></select><button class="btn btn-secondary btn-small" data-demo="Save scope for ${a.name}">Save</button></div></td></tr>`).join("")}</tbody></table></div>`)}`;
+}
+function vWorkflow(){return `${head("Workflow Authorities","Who may review and finally approve each committee's submissions. Adviser only.",`<button class="btn btn-primary" data-demo="Save authorities">Save authorities</button>`)}
+ ${secCard("Authorities","Review and approval map","A Project Head reviews; the destination committee's Facilitating Officer approves.",`<div class="tablewrap"><table><thead><tr><th>Committee</th><th>Project Head reviewers</th><th>Facilitating Officer approvers</th></tr></thead><tbody><tr><td><strong>CFIM</strong></td><td>Maria Santos</td><td>Jose Dela Cruz</td></tr><tr><td><strong>CHEAR</strong></td><td>Liza Navarro</td><td>Mark Villanueva</td></tr><tr><td><strong>CADS</strong></td><td>Daniel Aquino</td><td>Sofia Mendoza</td></tr></tbody></table></div>`)}`;
+}
+function vCommittee(){const mc=ROLES[S.role].com,c=COMMITTEES[mc];
+ const roster=MEMBERS.filter(m=>m.committee===mc);
+ const queue=SUBS.filter(s=>s.dest===mc&&s.status!=="completed");
+ return `${head(c.abbr+" Workspace",c.name+" — queue, files and roster for your committee.",`<button class="btn btn-primary" data-act="newsub">New submission</button><button class="btn btn-secondary" data-act="up">Upload document</button>`)}
+ ${secCard("Queue","Committee submissions",queue.length+" open.",`<ul class="rows">${queue.map(s=>`<li><div class="t"><strong>${s.subject}</strong><span>${s.id} · due ${s.due}</span></div><span><span class="status st-${s.status}">${stName[s.status]}</span> <button class="link-action" data-sub="${s.id}">Open →</button></span></li>`).join("")||'<li><div class="t"><strong>Queue clear.</strong></div></li>'}</ul>`,`<button class="link-action" data-go="submissions">Open all →</button>`)}
+ ${secCard("Files","Committee documents",c.form+" records.",`<ul class="rows">${DOCS.filter(d=>d.committee===mc&&d.access!=="restricted").map(d=>`<li><div class="t"><strong>${d.title}</strong><span>${d.file} · ${d.kind} · ${d.size}</span></div><button class="link-action" data-doc="${d.id}">Open →</button></li>`).join("")}</ul>`,`<button class="link-action" data-go="documents">View all →</button>`)}
+ ${secCard("People","Roster",roster.length+" people.",`<ul class="rows">${roster.map(m=>`<li><div class="t"><strong>${m.name}</strong><span>${m.position} · ${m.email}</span></div></li>`).join("")}</ul>`)}`;
+}
+function vProfile(){const r=ROLES[S.role];
+ return `${head("Profile","Account, assignment and sign-in settings.",`<button class="btn btn-primary" data-demo="Save profile">Save changes</button>`)}
+ <div class="card"><div class="card-head-row"><div style="display:flex;gap:1rem;align-items:center"><span class="avatar" style="width:3.5rem;height:3.5rem;font-size:1.1rem">${ini(r.name)}</span><div><h2 style="margin:0">${r.name}</h2><p class="desc">${r.scope}</p></div></div><button class="link-action" data-demo="Change photo">Change photo →</button></div>
+ <div class="filters" style="grid-template-columns:1fr 1fr"><div class="field"><label>Full name</label><input type="text" value="${r.name}"></div><div class="field"><label>Email</label><input type="email" value="${r.name.split(" ")[0].toLowerCase()}@example.edu"></div><div class="field"><label>Committee</label><input type="text" value="${r.com?COMMITTEES[r.com].abbr:"—"}" disabled></div><div class="field"><label>Position</label><input type="text" value="${r.scope}"></div></div></div>
+ ${secCard("Security","Sign-in and sessions","",`<ul class="rows"><li><div class="t"><strong>Password</strong><span>Last changed Sep 2026 (fictional)</span></div><button class="link-action" data-demo="Change password">Change →</button></li><li><div class="t"><strong>Google sign-in</strong><span>Linked</span></div></li><li><div class="t"><strong>Sessions</strong><span>2 devices</span></div><button class="link-action" data-demo="Sign out other sessions">Revoke →</button></li></ul>`)}`;
+}
+/* ============ MODALS ============ */
+function mDoc(id){const d=DOCS.find(x=>x.id===id);if(!d)return;
+ openM(d.title,`<dl class="kv"><dt>File</dt><dd>${d.file} · ${d.kind} · ${d.size}</dd><dt>Committee</dt><dd>${COMMITTEES[d.committee].abbr}</dd><dt>Uploaded by</dt><dd>${d.by} · ${d.updated}</dd><dt>Access</dt><dd>${d.access==="restricted"?"Restricted — Admin Send only":"Committee members and shares"}</dd></dl>`,
+ `<button class="btn btn-secondary btn-small" data-mclose>Close</button><button class="btn btn-secondary btn-small" data-demo="Download ${d.file}">Download</button><button class="btn btn-primary btn-small" data-demo="Share ${d.title}">Share</button>`);}
+function mReq(id){const x=REQS.find(y=>y.id===id);if(!x)return;
+ openM((x.kind==="offer"?"Offer · ":"Access request · ")+x.id,`<dl class="kv"><dt>File</dt><dd><strong>${x.doc}</strong></dd><dt>Route</dt><dd>${x.from} → ${x.to}</dd><dt>Status</dt><dd><span class="status st-${x.status}">${stName[x.status]}</span></dd><dt>Requested</dt><dd>${x.age}</dd><dt>Note</dt><dd>${x.note}</dd></dl>`,
+ x.status==="pending"?`<button class="btn btn-secondary btn-small" data-mclose>Close</button><button class="btn btn-secondary btn-small" data-demo="Decline ${x.id}">Decline</button><button class="btn btn-primary btn-small" data-demo="${x.kind==="offer"?"Accept":"Approve"} ${x.id}">${x.kind==="offer"?"Accept offer":"Approve and share"}</button>`:`<button class="btn btn-secondary btn-small" data-mclose>Close</button>`);}
+function mSub(id){const s=SUBS.find(y=>y.id===id);if(!s)return;const r=ROLES[S.role];
+ const canOverride=r.kind==="super";
+ const stageBtn=s.status==="review"?"Complete review":s.status==="approval"?"Approve":"Advance stage";
+ openM(s.id+" — "+s.subject,`<p><span class="status st-${s.status}">${stName[s.status]}</span></p><p style="margin-top:.6rem">${s.body}</p>
+ <dl class="kv"><dt>From</dt><dd>${s.from}</dd><dt>Destination</dt><dd>${COMMITTEES[s.dest].name}</dd><dt>Project Head review</dt><dd>${s.reviewer}</dd><dt>Final approval</dt><dd>${s.approver}</dd><dt>Due</dt><dd>${s.due} · ${s.updated}</dd></dl>
+ <p class="kicker" style="margin-top:1rem">Progress</p><ol class="steps">${s.steps.map(([t,st,c])=>`<li class="${c===1?"done":c===2?"now":""}"><strong>${t}</strong><br><span style="color:var(--ink-soft)">${st}</span></li>`).join("")}</ol>
+ ${r.kind==="legacy"?`<div class="notice"><strong>Legacy note.</strong> Override and reassignment require the Adviser.</div>`:""}`,
+ `<button class="btn btn-secondary btn-small" data-mclose>Close</button><button class="btn btn-secondary btn-small" data-demo="Comment on ${s.id}">Comment</button>${canOverride?`<button class="btn btn-secondary btn-small" data-demo="Override ${s.id}">Override</button>`:""}<button class="btn btn-primary btn-small" data-demo="${stageBtn} ${s.id}">${stageBtn}</button>`);}
+function mUpload(){openM("Upload document",`<div class="field"><label>Title</label><input type="text" value="CHEAR Rehearsal Schedule · Week 6"></div><div class="field"><label>Committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div><div class="field"><label>File</label><input type="text" value="chear-rehearsal-week6.pdf"></div><div class="field"><label>Description</label><textarea>Weekly rehearsal grid.</textarea></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Upload document">Upload</button>`);}
+function mReqForm(){openM("New access request",`<div class="field"><label>File</label><select><option>CFIM Q3 Budget Report</option><option>CADS Reviewer Drive Index</option></select></div><div class="field"><label>Target committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div><div class="field"><label>Purpose</label><textarea>Joint costing for the intramurals booth.</textarea></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Send access request">Send request</button>`);}
+function mOffer(){openM("Offer a file",`<div class="field"><label>Your file</label><select><option>CHEAR Props Inventory</option></select></div><div class="field"><label>Offer to</label><select><option>CADS</option><option>CFIM</option></select></div><div class="field"><label>Note</label><textarea>For your orientation exhibit.</textarea></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Send offer">Send offer</button>`);}
+function mNewSub(){openM("New submission",`<div class="field"><label>Subject</label><input type="text" value="Intramurals Booth Proposal"></div><div class="field"><label>Destination committee</label><select><option>CFIM</option><option>CHEAR</option><option>CADS</option></select></div><div class="field"><label>Due date</label><input type="date" value="2026-10-20"></div><div class="field"><label>Details</label><textarea>Two-day booth…</textarea></div><div class="field"><label>Attachment</label><input type="text" value="booth-costing-sheet.xlsx"></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Submit request">Submit for review</button>`);}
+function mMember(i){const m=i==null?{name:"",email:"",committee:"cfim",position:"Member"}:MEMBERS[i];
+ openM(i==null?"Add member":"Edit — "+m.name,`<div class="field"><label>Full name</label><input type="text" value="${m.name}"></div><div class="field"><label>Email</label><input type="email" value="${m.email}"></div><div class="field"><label>Committee</label><select>${Object.entries(COMMITTEES).map(([k,c])=>`<option${k===m.committee?" selected":""}>${c.abbr}</option>`).join("")}</select></div><div class="field"><label>Position</label><select><option>Member</option><option>Officer</option><option>Project Head</option><option>Facilitating Officer</option><option>Secretariat</option></select></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Save member">Save member</button>`);}
+function mCms(i){const c=CMS[i];openM("Edit draft — "+c.section,`<div class="field"><label>Headline</label><input type="text" value="One council, three committees."></div><div class="field"><label>Body copy</label><textarea>Staged draft for the ${c.section} section.</textarea></div>`,`<button class="btn btn-secondary btn-small" data-mclose>Cancel</button><button class="btn btn-primary btn-small" data-demo="Save CMS draft">Save draft</button>`);}
+/* ============ ROUTER ============ */
+const V={dashboard:vDashboard,analytics:vAnalytics,documents:vDocuments,files:vFiles,requests:vRequests,submissions:vSubmissions,content:vContent,committees:vCommittees,members:vMembers,access:vAccess,workflow:vWorkflow,committee:vCommittee,profile:vProfile};
+const ok=s=>ROLES[S.role].nav.includes(s);
+function render(){renderChrome();document.getElementById("page").innerHTML=V[S.sec]();}
+function go(s){if(!ok(s))s=ROLES[S.role].nav[0];S.sec=s;render();if(location.hash!=="#/"+s)history.replaceState(null,"","#/"+s);window.scrollTo(0,0);closeDrawer();}
+document.addEventListener("click",e=>{
+ const g=e.target.closest("[data-go]");if(g){go(g.dataset.go);return;}
+ const t=e.target;
+ const q=(sel,fn)=>{const el=t.closest(sel);if(el){fn(el);return true;};return false;};
+ if(q("[data-dtab]",el=>{S.docTab=el.dataset.dtab;render();})||q("[data-rtab]",el=>{S.reqTab=el.dataset.rtab;render();})||q("[data-rf]",el=>{S.reqF=el.dataset.rf;render();})||q("[data-sf]",el=>{S.subF=el.dataset.sf;render();}))return;
+ if(q("[data-doc]",el=>mDoc(el.dataset.doc))||q("[data-req]",el=>mReq(el.dataset.req))||q("[data-sub]",el=>mSub(el.dataset.sub))||q("[data-member]",el=>mMember(+el.dataset.member))||q("[data-cms]",el=>mCms(+el.dataset.cms)))return;
+ const a=t.closest("[data-act]");if(a){const k=a.dataset.act;
+  if(k==="up")mUpload();else if(k==="req")mReqForm();else if(k==="offer")mOffer();else if(k==="newsub")mNewSub();else if(k==="member")mMember(null);return;}
+ if(t.closest("[data-dsearch]")){S.docQ=document.getElementById("docQ").value;render();return;}
+ if(t.closest("[data-dclear]")){S.docQ="";S.docTab=ROLES[S.role].kind==="member"?"mine":"all";render();return;}
+ if(t.closest("[data-ssearch]")){S.subQ=document.getElementById("subQ").value;render();return;}
+ if(t.closest("[data-sclear]")){S.subQ="";S.subF="all";render();return;}
+ if(t.closest("[data-msearch]")){S.memQ=document.getElementById("memQ").value;render();return;}
+ if(t.closest("[data-mclear]")){S.memQ="";render();return;}
+});
+document.getElementById("roleSel").addEventListener("change",e=>{S.role=e.target.value;
+ S.docTab=ROLES[S.role].kind==="member"?"mine":"all";
+ if(!ok(S.sec))S.sec=ROLES[S.role].nav[0];render();
+ toast(`Prototype demo — viewing as ${ROLES[S.role].label}. Fictional data only.`);});
+window.addEventListener("hashchange",()=>{const s=location.hash.replace("#/","");if(s&&V[s]&&s!==S.sec&&ok(s)){S.sec=s;render();}});
+(function init(){const qs=new URLSearchParams(location.search);
+ if(qs.get("role")&&ROLES[qs.get("role")])S.role=qs.get("role");
+ if(ROLES[S.role].kind==="member")S.docTab="mine";
+ const h=location.hash.replace("#/","");if(h&&V[h]&&ok(h))S.sec=h;
+ if(!ok(S.sec))S.sec=ROLES[S.role].nav[0];
+ if(qs.get("tab")){const tb=qs.get("tab");
+  if(S.sec==="documents")S.docTab=tb;
+  if(S.sec==="requests"&&["incoming","outgoing","offers"].includes(tb))S.reqTab=tb;
+  if(S.sec==="submissions")S.subF=tb;}
+ render();if(location.hash!=="#/"+S.sec)history.replaceState(null,"","#/"+S.sec);
+ const m=qs.get("modal");
+ if(m==="req")mReq("R-201");else if(m==="sub")mSub("SUB-2026-041");else if(m==="doc")mDoc("D-101");
+ else if(m==="upload")mUpload();else if(m==="newsub")mNewSub();else if(m==="member")mMember(0);else if(m==="cms")mCms(0);})();
+</script>
+</body>
+</html>

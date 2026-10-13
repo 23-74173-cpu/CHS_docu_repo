@@ -16,10 +16,17 @@
       var active = control === selected;
       control.setAttribute('aria-selected', active ? 'true' : 'false');
       control.tabIndex = active ? 0 : -1;
+      control.classList.toggle('is-active', active);
     });
 
     root.querySelectorAll('[data-doc-panel]').forEach(function (panel) {
-      panel.hidden = panel.getAttribute('data-doc-panel') !== selected.getAttribute('data-doc-tab');
+      var active = panel.getAttribute('data-doc-panel') === selected.getAttribute('data-doc-tab');
+      panel.hidden = !active;
+      if (active && window.UIMLazy) {
+        panel.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
+          window.UIMLazy.hydrate(sec);
+        });
+      }
     });
 
     if (focus) selected.focus();

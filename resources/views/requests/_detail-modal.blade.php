@@ -7,7 +7,7 @@
   any hint about which documents exist.
 --}}
 @php($restoreDecision = (int) old('request_id') === (int) $req->id)
-<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" wide="true">
+<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" wide="true" panel-class="request-detail-modal">
   <div class="document-section-head">
     <div><span>{{ ucfirst($req->kind) }}</span><h4>{{ $req->subject }}</h4></div>
     <p class="request-status is-{{ $req->status }}">{{ ucfirst($req->status) }}</p>
