@@ -10,6 +10,12 @@
 
   Uploads write to the DRAFT only (CMS) or apply immediately (profile) —
   see the confirm copy passed in by the caller.
+
+  variant="tile": Documents-style tile for pages where the picker lives
+  inside another <form> (nested forms are invalid HTML). The tile renders
+  NO nested form: the file input and buttons join external forms via the
+  form="..." attribute, and those forms are pushed to the `picker-forms`
+  stack — render @stack('picker-forms') outside the wrapping form.
 --}}
 @props([
     'pickerId',
@@ -35,7 +41,76 @@
     'removeConfirmAction' => 'Remove image',
     'icon' => 'file',
     'inline' => false,
+    'variant' => 'classic',
+    'title' => null,
+    'subtitle' => null,
+    'meta' => null,
+    'chip' => null,
 ])
+@if($variant === 'tile')
+<article class="image-tile" data-image-picker data-tile data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
+  <div class="tile-preview{{ $aspect === 'wide' ? ' tile-preview-wide' : '' }}" data-picker-preview-wrap data-drop>
+    @if(!empty($current))
+      <x-ui.img :src="$current" :alt="$currentAlt" :width="$aspect === 'wide' ? 320 : 300" :height="$aspect === 'wide' ? 176 : 400" class="picker-current" />
+    @else
+      @if($title !== null && $title !== '')
+        <span class="tile-fallback" data-picker-fallback aria-hidden="true">{{ strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) $title), 0, 2) ?: '–') }}</span>
+      @else
+        <p class="picker-empty" data-picker-empty><x-icon :name="$icon" /><span>No image</span></p>
+      @endif
+    @endif
+    <img data-picker-preview hidden alt="" loading="lazy" width="300" height="400" />
+    @if($chip !== null && $chip !== '')<span class="tile-chip">{{ $chip }}</span>@endif
+  </div>
+  @if($title !== null && $title !== '')<h4 class="tile-title">{{ $title }}</h4>@endif
+  @if($subtitle !== null && $subtitle !== '')<p class="tile-sub">{{ $subtitle }}</p>@endif
+  <p class="picker-status" data-picker-status role="status">{{ $meta ?? 'No file selected.' }}</p>
+  <div class="tile-progress" data-picker-progress hidden aria-hidden="true"><span></span></div>
+  <p class="picker-feedback" data-picker-feedback hidden></p>
+  @if($hint !== '')
+    <p class="muted picker-hint">{{ $hint }}</p>
+  @endif
+  <div class="tile-actions picker-controls">
+    <label class="btn btn-outline btn-small picker-browse" for="{{ $pickerId }}-input">Replace</label>
+    <input class="picker-native" id="{{ $pickerId }}-input" type="file" name="{{ $field }}" accept="{{ $accept }}" aria-label="{{ $label }}" form="{{ $pickerId }}-upload" />
+    <button type="button" class="btn btn-quiet btn-small picker-clear" data-picker-clear hidden>Clear</button>
+    <button class="btn btn-primary btn-small picker-submit" type="submit" form="{{ $pickerId }}-upload" data-picker-submit hidden>Upload</button>
+    @if($removeAction !== null && !empty($current))
+      <div class="tile-menu-wrap">
+        <button class="btn btn-quiet btn-small" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for {{ $label }}">…</button>
+        <div class="tile-menu" role="menu" hidden><button type="submit" role="menuitem" form="{{ $pickerId }}-remove">{{ $removeLabel }}</button></div>
+      </div>
+    @endif
+  </div>
+  @push('picker-forms')
+  <form id="{{ $pickerId }}-upload" method="POST" action="{{ $action }}" enctype="multipart/form-data"
+    data-confirm
+    data-confirm-title="{{ $confirmTitle }}"
+    data-confirm-message="{{ $confirmMessage }}"
+    data-confirm-action="{{ $confirmAction }}"
+    data-confirm-variant="default">
+    @csrf
+    @if($imageSlot !== null)
+      <input type="hidden" name="slot" value="{{ $imageSlot }}" />
+    @endif
+  </form>
+  @if($removeAction !== null && !empty($current))
+  <form id="{{ $pickerId }}-remove" method="POST" action="{{ $removeAction }}"
+    data-confirm
+    data-confirm-title="{{ $removeConfirmTitle }}"
+    data-confirm-message="{{ $removeConfirmMessage }}"
+    data-confirm-action="{{ $removeConfirmAction }}"
+    data-confirm-variant="danger">
+    @csrf
+    @method('DELETE')
+    @if($imageSlot !== null)
+      <input type="hidden" name="slot" value="{{ $imageSlot }}" />
+    @endif
+  </form>
+  @endif
+  @endpush
+</article>
+@else
 <div class="image-picker image-picker-{{ $aspect }}{{ $inline ? ' image-picker-inline' : '' }}" data-image-picker @if($inline) data-inline-image-picker @endif data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}">
   <div class="picker-preview" data-picker-preview-wrap>
     @if(!empty($current))
@@ -100,3 +175,4 @@
     @endif
   </div>
 </div>
+@endif

@@ -27,7 +27,9 @@
     root.dataset.pickerReady = '1';
 
     var input = root.querySelector('input[type="file"]');
-     var form = root.querySelector('.picker-form');
+    // Tile variant joins an external form via form="…"; classic nests it.
+    // input.form resolves both, keeping uploads out of wrapping CMS forms.
+    var form = (input && input.form) || root.querySelector('.picker-form');
     var status = root.querySelector('[data-picker-status]');
     var feedback = root.querySelector('[data-picker-feedback]');
     var clearBtn = root.querySelector('[data-picker-clear]');
@@ -66,7 +68,11 @@
     }
 
     function setSubmitEnabled(on) {
-      if (submitBtn) submitBtn.disabled = !on;
+      if (submitBtn) {
+        // Tiles keep one compact row: Upload appears only after a valid pick.
+        if (root.hasAttribute('data-tile')) submitBtn.hidden = !on;
+        else submitBtn.disabled = !on;
+      }
       if (clearBtn) clearBtn.hidden = !hasSelection();
     }
 
@@ -80,6 +86,8 @@
       currentUrl = URL.createObjectURL(file);
       var empty = previewWrap.querySelector('[data-picker-empty]');
       if (empty) empty.hidden = true;
+      var fallback = previewWrap.querySelector('[data-picker-fallback]');
+      if (fallback) fallback.hidden = true;
       var current = previewWrap.querySelector('.picker-current');
       if (current) current.hidden = true;
       previewImg.hidden = false;
@@ -93,6 +101,8 @@
       previewImg.removeAttribute('src');
       var empty = previewWrap.querySelector('[data-picker-empty]');
       if (empty) empty.hidden = false;
+      var fallback = previewWrap.querySelector('[data-picker-fallback]');
+      if (fallback) fallback.hidden = false;
       var current = previewWrap.querySelector('.picker-current');
       if (current) current.hidden = false;
     }
@@ -142,8 +152,59 @@
         clear('cleared');
       });
     }
-     if (form) form.addEventListener('submit', revoke);
+    var progress = root.querySelector('[data-picker-progress]');
+    if (form) form.addEventListener('submit', function () {
+      revoke();
+      if (progress) progress.hidden = false;
+    });
     window.addEventListener('pagehide', revoke);
+
+    // Drag and drop onto the tile preview (same validation as Browse).
+    var dropZone = root.querySelector('[data-drop]');
+    if (dropZone && input) {
+      ['dragenter', 'dragover'].forEach(function (name) {
+        dropZone.addEventListener(name, function (e) {
+          e.preventDefault();
+          dropZone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (name) {
+        dropZone.addEventListener(name, function (e) {
+          e.preventDefault();
+          dropZone.classList.remove('dragover');
+        });
+      });
+      dropZone.addEventListener('drop', function (e) {
+        var files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) {
+          input.files = files;
+          describe();
+        }
+      });
+    }
+
+    // "…" menu (tile variant): toggle, close on outside click / Escape.
+    var menuBtn = root.querySelector('[data-menu-btn]');
+    var menu = root.querySelector('.tile-menu');
+    if (menuBtn && menu) {
+      menuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = menu.hidden;
+        menu.hidden = !open;
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !menu.hidden) {
+          menu.hidden = true;
+          menuBtn.setAttribute('aria-expanded', 'false');
+          menuBtn.focus();
+        }
+      });
+    }
 
     // Start with submit disabled until a valid file is chosen.
     setSubmitEnabled(false);

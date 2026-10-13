@@ -31,8 +31,35 @@ class ContentController extends Controller
         $data = $request->validated();
         $user = $request->user();
 
-        UimContent::saveDraft(UimContent::KEY_COUNCIL, $data['council'], $user);
-        UimContent::saveDraft(UimContent::KEY_LEADERS, array_values($data['leaders']), $user);
+        // Image slots (council logo, hero background, leader portraits) are
+        // written directly to the draft by the image endpoints and are not
+        // part of the text form: carry them over so Save draft never wipes
+        // an uploaded image. Validation rules are intentionally untouched.
+        $council = $data['council'];
+        $existingCouncil = UimContent::draftOf(UimContent::KEY_COUNCIL);
+        if (is_array($existingCouncil)) {
+            foreach (['logo', 'heroBackground'] as $imageKey) {
+                if (! array_key_exists($imageKey, $council) && array_key_exists($imageKey, $existingCouncil)) {
+                    $council[$imageKey] = $existingCouncil[$imageKey];
+                }
+            }
+        }
+        $existingPhotos = [];
+        $existingLeaders = UimContent::draftOf(UimContent::KEY_LEADERS);
+        if (is_array($existingLeaders)) {
+            foreach (array_values($existingLeaders) as $i => $leader) {
+                $existingPhotos[$i] = is_array($leader) ? ($leader['photo'] ?? '') : '';
+            }
+        }
+        $leaders = array_values($data['leaders']);
+        foreach ($leaders as $i => $leader) {
+            if (! isset($leader['photo']) && array_key_exists($i, $existingPhotos)) {
+                $leaders[$i]['photo'] = $existingPhotos[$i];
+            }
+        }
+
+        UimContent::saveDraft(UimContent::KEY_COUNCIL, $council, $user);
+        UimContent::saveDraft(UimContent::KEY_LEADERS, $leaders, $user);
         UimContent::saveDraft(UimContent::KEY_FOOTER, $data['footer'], $user);
         UimContent::saveDraft(UimContent::KEY_NAVIGATION, array_values($data['navigation']), $user);
 
