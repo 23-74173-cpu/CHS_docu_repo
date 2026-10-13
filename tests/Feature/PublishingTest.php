@@ -358,4 +358,72 @@ class PublishingTest extends TestCase
             ->assertSee('Discover other committees', false)
             ->assertSee('id="directoryToggle"', false);
     }
+
+    public function test_content_page_renders_one_visible_panel_and_no_nested_forms(): void
+    {
+        $admin = $this->admin();
+        UimContent::saveDraft(UimContent::KEY_COUNCIL, UimContent::defaultFor(UimContent::KEY_COUNCIL), $admin);
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
+
+        $content = $this->actingAs($admin)->get('/admin/content')->assertOk()->getContent();
+
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($content);
+        $xpath = new \DOMXPath($dom);
+
+        // Exactly one panel visible server-side: no flash of all sections.
+        $panels = $xpath->query('//section[@data-editor-panel]');
+        $this->assertSame(3, $panels->length);
+        $visible = [];
+        foreach ($panels as $panel) {
+            /** @var \DOMElement $panel */
+            if (! $panel->hasAttribute('hidden')) {
+                $visible[] = $panel->getAttribute('data-editor-panel');
+            }
+        }
+        $this->assertSame(['site'], $visible);
+
+        // One shared form; image upload/remove forms must not nest inside it.
+        $mainForms = $xpath->query('//form[@id="cms-form"]');
+        $this->assertSame(1, $mainForms->length);
+        $this->assertSame(0, $xpath->query('//form[@id="cms-form"]//form')->length);
+        $this->assertGreaterThan(0, $xpath->query('//form[starts-with(@id, "branding-logo-")]')->length);
+
+        // Tabs carry the ARIA wiring and dirty-dot markers.
+        foreach (['site', 'leadership', 'branding'] as $tab) {
+            $this->assertSame(1, $xpath->query('//*[@data-editor-tab="'.$tab.'" and @role="tab"]')->length);
+        }
+    }
+
+    public function test_save_draft_preserves_uploaded_council_and_portrait_images(): void
+    {
+        $admin = $this->admin();
+        $council = UimContent::defaultFor(UimContent::KEY_COUNCIL);
+        $council['logo'] = '/storage/uim/council-logo.webp';
+        $council['heroBackground'] = '/storage/uim/hero.webp';
+        UimContent::saveDraft(UimContent::KEY_COUNCIL, $council, $admin);
+        UimContent::saveDraft(UimContent::KEY_LEADERS, [
+            ['role' => 'Adviser', 'name' => 'Adviser Name', 'photo' => '/storage/uim/adviser.webp'],
+        ], $admin);
+
+        // Text-only save (image slots are not form fields) must keep images.
+        $this->actingAs($admin)->put('/admin/content', [
+            'council' => [
+                'shortName' => 'CHS SC · UIM',
+                'welcome' => 'Welcome line',
+                'title' => 'Title',
+                'tagline' => 'Ne Quis Post Tergum',
+                'email' => 'conahssc.nasugbu@g.batstate-u.edu.ph',
+                'address' => 'BatStateU, Nasugbu',
+            ],
+            'leaders' => [['role' => 'Adviser', 'name' => 'Adviser Name']],
+            'footer' => ['note' => 'Note'],
+            'navigation' => [['label' => 'Committees', 'href' => '#committees']],
+        ])->assertRedirect();
+
+        $savedCouncil = UimContent::draftOf(UimContent::KEY_COUNCIL);
+        $this->assertSame('/storage/uim/council-logo.webp', $savedCouncil['logo']);
+        $this->assertSame('/storage/uim/hero.webp', $savedCouncil['heroBackground']);
+        $this->assertSame('/storage/uim/adviser.webp', UimContent::draftOf(UimContent::KEY_LEADERS)[0]['photo']);
+    }
 }
