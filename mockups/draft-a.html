@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UIM Workspace — Draft A (Sidebar)</title>
+<style>
+/* Landing tokens (mockups/DESIGN-TOKENS.md) — served "/" view */
+:root{
+  --paper:#F7F3EB; --paper-2:#EFE8D7; --ink:#17211D; --ink-soft:#4C5752;
+  --line:#D9D0BC; --line-soft:#E4DCC9; --pine:#1E4E3C; --pine-hover:#163A2D;
+  --lime:#B9C92A; --lime-deep:#8FA01B; --card:#FFFDF7;
+  --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gutter:clamp(1rem,.55rem + 2.2vw,2.5rem);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:clamp(.9375rem,.9rem + .35vw,1.0625rem);line-height:1.5}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;line-height:1.15;margin:0 0 .5rem}
+a{color:var(--pine)}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;top:-48px;left:.75rem;background:var(--pine);color:var(--paper);padding:.6rem 1rem;border-radius:4px;z-index:200;text-decoration:none}
+.skip:focus{top:.5rem}
+/* layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;flex:0 0 248px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;transition:width .18s ease,flex-basis .18s ease}
+.brand{display:flex;align-items:center;gap:.75rem;padding:1rem 1.1rem;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.brand .bt{line-height:1.25}
+.brand .bt strong{display:block;font-family:var(--font-display);font-weight:600;font-size:.95rem}
+.brand .bt span{font-size:.78rem;color:var(--ink-soft)}
+.seal{flex:0 0 40px;width:40px;height:40px}
+.nav{padding:.75rem .6rem;overflow-y:auto;flex:1}
+.nav .ng{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);padding:.8rem .6rem .3rem}
+.nav a{display:flex;align-items:center;gap:.7rem;padding:.62rem .7rem;color:var(--ink);text-decoration:none;border-radius:3px;border-left:3px solid transparent}
+.nav a:hover{background:var(--paper-2)}
+.nav a[aria-current="page"]{background:var(--paper-2);border-left-color:var(--pine);font-weight:600}
+.nav svg{flex:0 0 18px}
+.badge-n{min-width:1.4rem;text-align:center;background:var(--pine);color:var(--paper);font-size:.72rem;font-weight:600;border-radius:3px;padding:.05rem .35rem;margin-left:auto}
+.side-foot{border-top:1px solid var(--line);padding:.7rem}
+.side-foot button{width:100%}
+body.collapsed .sidebar{width:72px;flex-basis:72px}
+body.collapsed .brand .bt,body.collapsed .nav .ng,body.collapsed .nav a span,body.collapsed .nav .badge-n,body.collapsed .side-foot span{display:none}
+body.collapsed .nav a{justify-content:center}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.6rem;padding:.55rem var(--gutter)}
+.topbar .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:.82rem;padding:.5rem .8rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--pine);color:var(--paper);font-weight:600}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;color:var(--ink);position:relative}
+.iconbtn:hover{background:var(--paper-2);border-color:var(--line)}
+.dot{position:absolute;top:.4rem;right:.4rem;min-width:1.05rem;height:1.05rem;border-radius:3px;background:var(--pine);color:var(--paper);font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 .2rem}
+details.menu{position:relative}
+details.menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.5rem;border:1px solid transparent;border-radius:3px;padding:.25rem .4rem}
+details.menu summary::-webkit-details-marker{display:none}
+details.menu summary:hover{background:var(--paper-2);border-color:var(--line)}
+details.menu .drop{position:absolute;right:0;top:calc(100% + .4rem);background:var(--card);border:1px solid var(--line);min-width:13rem;z-index:80}
+details.menu .drop a,details.menu .drop button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:.65rem .9rem;text-decoration:none;cursor:pointer;font-size:.9rem}
+details.menu .drop a:hover,details.menu .drop button:hover{background:var(--paper-2)}
+.avatar{width:2.1rem;height:2.1rem;border-radius:50%;background:var(--pine);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;font-family:var(--font-display)}
+main{padding:1.5rem var(--gutter) 3rem;max-width:76rem;width:100%;margin:0 auto}
+.pagehead{margin-bottom:1.2rem}
+.pagehead h1{font-size:clamp(1.375rem,1rem + 1.9vw,2.5rem);line-height:1.08}
+.pagehead p{color:var(--ink-soft);margin:.2rem 0 0;max-width:68ch}
+.pagehead .row{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:1rem;margin-bottom:1rem}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);background:var(--card);margin-bottom:1rem}
+.stat{padding:1rem;border-top:3px solid var(--pine)}
+.stat + .stat{border-left:1px solid var(--line)}
+.stat .n{font-family:var(--font-display);font-size:1.9rem;font-weight:500}
+.stat .l{font-size:.82rem;color:var(--ink-soft)}
+/* buttons, chips, forms */
+.btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2.5rem;padding:.65rem 1.2rem;border:1px solid transparent;border-radius:3px;font-size:.9rem;font-weight:500;line-height:1.2;cursor:pointer;text-decoration:none;font-family:var(--font-body)}
+.btn-p{background:var(--pine);color:var(--paper)}
+.btn-p:hover{background:var(--pine-hover)}
+.btn-s{background:transparent;border-color:var(--ink);color:var(--ink)}
+.btn-s:hover{background:var(--ink);color:var(--paper)}
+.btn-paper{background:var(--paper);color:var(--pine)}
+.btn-d{background:transparent;border-color:#8a2b1f;color:#8a2b1f}
+.btn-d:hover{background:#8a2b1f;color:#fff}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn-sm{padding:.45rem .85rem;font-size:.83rem;min-height:2.1rem}
+.chip{display:inline-block;background:var(--card);color:var(--pine);border:1px solid var(--line);border-radius:3px;padding:.15rem .5rem;font-size:.75rem;font-weight:600;white-space:nowrap}
+.chip.soft{color:var(--ink-soft)}
+.chip.warn{color:#7a4a00;border-color:#c9a227}
+.chip.bad{color:#8a2b1f;border-color:#8a2b1f}
+.chip.plan{color:var(--ink-soft);border-style:dashed}
+label{display:block;font-size:.85rem;font-weight:600;margin:.7rem 0 .25rem}
+input[type="text"],input[type="search"],input[type="email"],input[type="password"],select,textarea{width:100%;font:inherit;padding:.6rem .7rem;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink)}
+textarea{min-height:5rem;resize:vertical}
+input[type="checkbox"]{width:1.05rem;height:1.05rem;accent-color:var(--pine)}
+.checkrow{display:flex;gap:.55rem;align-items:flex-start;margin-top:.7rem;font-size:.9rem}
+.checkrow input{margin-top:.2rem}
+.ferr{color:#8a2b1f;font-size:.85rem;min-height:1.2em}
+/* tabs, tables */
+.tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin-bottom:1rem;flex-wrap:wrap}
+.tabs a,.tabs button{font:inherit;background:none;border:0;border-bottom:3px solid transparent;color:var(--ink-soft);padding:.6rem .9rem;cursor:pointer;text-decoration:none;font-size:.92rem}
+.tabs a[aria-selected="true"],.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pine);font-weight:600}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.7rem;margin-bottom:1rem}
+.filters label{margin-top:0}
+.twrap{overflow-x:auto;border:1px solid var(--line);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:560px}
+th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.rowbtns{display:flex;gap:.4rem;flex-wrap:wrap}
+.pager{display:flex;align-items:center;gap:.8rem;margin-top:.8rem;font-size:.85rem;color:var(--ink-soft)}
+.empty{border:1px solid var(--line);background:var(--card);padding:2rem 1.2rem;text-align:center}
+.empty h2{font-size:1.15rem}
+.empty p{color:var(--ink-soft);max-width:56ch;margin:.4rem auto 1rem}
+.banner{border:1px solid var(--line);border-left:4px solid var(--lime-deep);background:var(--card);padding:.9rem 1rem;margin-bottom:1rem}
+.banner h2{font-size:1rem;margin-bottom:.2rem}
+.banner p{margin:.15rem 0;color:var(--ink-soft);font-size:.9rem}
+/* dialogs, toasts */
+dialog{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0;max-width:min(32rem,calc(100vw - 2rem));width:32rem}
+dialog::backdrop{background:rgba(23,33,29,.5)}
+.dh{padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
+.dh h2{font-size:1.2rem;margin:0}
+.db{padding:1rem 1.2rem}
+.df{padding:.9rem 1.2rem;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:.6rem}
+.kv{display:grid;grid-template-columns:9rem 1fr;gap:.3rem .8rem;font-size:.9rem;margin:.6rem 0}
+.kv dt{color:var(--ink-soft)}
+.kv dd{margin:0}
+.actlog{list-style:none;margin:.6rem 0 0;padding:0;font-size:.85rem}
+.actlog li{padding:.45rem 0;border-top:1px solid var(--line-soft)}
+.actlog .w{color:var(--ink-soft);font-size:.78rem}
+.toasts{position:fixed;bottom:1rem;right:1rem;display:flex;flex-direction:column;gap:.5rem;z-index:300;max-width:min(22rem,calc(100vw - 2rem))}
+.toast{background:var(--ink);color:var(--paper);padding:.7rem 1rem;border-radius:3px;font-size:.88rem;border-left:4px solid var(--lime)}
+footer.mini{border-top:1px solid var(--line);padding:1rem var(--gutter);display:flex;justify-content:space-between;gap:1rem;font-size:.8rem;color:var(--ink-soft);flex-wrap:wrap}
+footer.mini button{background:none;border:0;color:var(--pine);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.scrim{display:none}
+/* profile */
+.prof{display:grid;grid-template-columns:11rem 1fr;gap:1.2rem;align-items:start}
+.bigav{width:9rem;height:9rem;border-radius:50%;background:var(--pine);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2.2rem;font-weight:600}
+/* access dialog list */
+.acc h3{font-size:.95rem;margin:1rem 0 .3rem}
+.acc ul{margin:.2rem 0;padding-left:1.1rem;font-size:.9rem}
+.acc li{margin:.2rem 0}
+@media (max-width:900px){.statgrid{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.filters{grid-template-columns:1fr 1fr}.prof{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .sidebar{position:fixed;left:0;top:0;z-index:120;transform:translateX(-100%);transition:transform .2s ease}
+  body.nav-open .sidebar{transform:none}
+  body.collapsed .sidebar{width:248px;flex-basis:248px}
+  body.collapsed .brand .bt,body.collapsed .nav .ng,body.collapsed .nav a span,body.collapsed .nav .badge-n,body.collapsed .side-foot span{display:block}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(23,33,29,.5);z-index:110}
+  .topbar{flex-wrap:wrap}
+  .seg{order:5;width:100%}
+  .seg button{flex:1}
+  .filters{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+    <a class="brand" href="#/dashboard" aria-label="UIM workspace home">
+      <span class="seal" role="img" aria-label="Placeholder council seal">
+        <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1E4E3C"/><circle cx="24" cy="24" r="18.5" fill="none" stroke="#B9C92A" stroke-width="1.5"/><text x="24" y="22" text-anchor="middle" fill="#F7F3EB" font-size="8" font-weight="700" font-family="Poppins,sans-serif">CHS SC</text><text x="24" y="32" text-anchor="middle" fill="#F7F3EB" font-size="7" font-family="Onest,sans-serif">UIM</text></svg>
+      </span>
+      <span class="bt"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Primary"></nav>
+    <div class="side-foot"><button class="btn btn-s btn-sm" data-act="signout"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2H3v12h6M6 8h10M13 5l3 3-3 3"/></svg><span>Sign out</span></button></div>
+  </aside>
+  <div class="scrim" data-act="closenav" aria-hidden="true"></div>
+  <div class="content">
+    <header class="topbar">
+      <button class="iconbtn" data-act="menu" aria-label="Open navigation"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button>
+      <button class="iconbtn" data-act="collapse" aria-label="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg></button>
+      <span id="commslot"></span>
+      <span class="sp"></span>
+      <div class="seg" role="group" aria-label="Preview as role" id="roleseg"></div>
+      <button class="btn btn-s btn-sm" data-act="access">Access</button>
+      <span id="bellslot"></span>
+      <details class="menu" id="avatmenu">
+        <summary aria-label="Account menu"><span class="avatar" id="avinit">SM</span></summary>
+        <div class="drop" id="avdrop"></div>
+      </details>
+    </header>
+    <main id="main" tabindex="-1" aria-live="off"></main>
+    <footer class="mini"><span>CHS SC · UIM — Draft A sidebar preview (fake demo data)</span><button data-act="top">Back to top</button></footer>
+  </div>
+</div>
+
+<dialog id="cf" aria-labelledby="cfT">
+  <div class="dh"><h2 id="cfT">Confirm</h2></div>
+  <div class="db"><p id="cfB" style="margin:.2rem 0"></p></div>
+  <div class="df"><button class="btn btn-s btn-sm" data-act="cf-no">Cancel</button><button class="btn btn-p btn-sm" id="cfOk" data-act="cf-yes">Confirm</button></div>
+</dialog>
+<dialog id="fm" aria-labelledby="fmT">
+  <form method="dialog" id="fmForm" novalidate>
+    <div class="dh"><h2 id="fmT">Form</h2></div>
+    <div class="db" id="fmF"></div>
+    <p class="ferr" id="fmErr" role="alert"></p>
+    <div class="df"><button class="btn btn-s btn-sm" value="cancel" formnovalidate>Cancel</button><button class="btn btn-p btn-sm" id="fmOk" value="default">Save</button></div>
+  </form>
+</dialog>
+<dialog id="dt" aria-labelledby="dtT">
+  <div class="dh"><h2 id="dtT">Details</h2></div>
+  <div class="db" id="dtB"></div>
+  <div class="df"><button class="btn btn-s btn-sm" data-act="dt-close">Close</button></div>
+</dialog>
+<dialog id="acc" aria-labelledby="accT">
+  <div class="dh"><h2 id="accT">Access for this role</h2></div>
+  <div class="db acc" id="accB"></div>
+  <div class="df"><button class="btn btn-s btn-sm" data-act="acc-close">Close</button></div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div class="vh" id="sr" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============ fake data (obviously fictional, example.invalid) ============ */
+const COMMITTEES=[{id:"HE",name:"Health Education Committee",short:"Health Education"},{id:"RC",name:"Records Committee",short:"Records"},{id:"CS",name:"Community Service Committee",short:"Community Service"}];
+const commName=id=>(COMMITTEES.find(c=>c.id===id)||{}).short||id;
+const seedDocs=[
+ {id:"d1",title:"Barangay Health Survey 2026",owner:"HE",uploader:"me",restricted:false,origin:"own",expiresIn:null,desc:"Consolidated household survey results for the first quarter.",activity:[["2 days ago","Uploaded by you"],["Yesterday","You edited the description"]]},
+ {id:"d2",title:"First-Aid Training Manual",owner:"HE",uploader:"me",restricted:true,origin:"own",expiresIn:null,desc:"Restricted facilitator manual. Cannot be offered or approved through requests.",activity:[["5 days ago","Uploaded by you (marked restricted)"]]},
+ {id:"d3",title:"Nutrition Month Plan",owner:"HE",uploader:"Ana Reyes",restricted:false,origin:"own",expiresIn:null,desc:"Activity plan and volunteer assignments.",activity:[["3 days ago","Uploaded by Ana Reyes"]]},
+ {id:"d4",title:"Records Retention Schedule",owner:"RC",uploader:"me",restricted:false,origin:"own",expiresIn:null,desc:"How long each record series is kept before disposal.",activity:[["6 days ago","Uploaded by you"]]},
+ {id:"d5",title:"Meeting Minutes 2026-09",owner:"RC",uploader:"Luis Cruz",restricted:false,origin:"own",expiresIn:null,desc:"Approved minutes of the September joint meeting.",activity:[["4 days ago","Uploaded by Luis Cruz"]]},
+ {id:"d6",title:"Feeding Program Report",owner:"CS",uploader:"Maria Santos",restricted:false,origin:"shared",expiresIn:2,desc:"Shared with Health Education. Expires soon.",activity:[["2 days ago","Community Service shared this with Health Education (7-day access)"]]},
+ {id:"d7",title:"Medical Mission Roster",owner:"CS",uploader:"Jose Ramos",restricted:false,origin:"shared",expiresIn:6,desc:"Volunteer roster shared with Health Education.",activity:[["1 day ago","Community Service shared this with Health Education (7-day access)"]]},
+ {id:"d8",title:"Old Immunization List 2023",owner:"CS",uploader:"Maria Santos",restricted:false,origin:"shared",expiresIn:-1,desc:"Share expired yesterday. Content hidden until re-shared.",activity:[["9 days ago","Shared with Health Education"],["Yesterday","Share expired"]]}
+];
+const seedReq=[
+ {id:"r1",kind:"request",dir:"in",title:"Access to survey instruments",target:"HE",from:"Community Service Committee",creator:"Maria Santos",status:"pending",ago:"2 days ago",note:"Needs the questionnaire set for a joint survey."},
+ {id:"r2",kind:"offer",dir:"in",title:"Coastal Cleanup Photos",target:"HE",from:"Community Service Committee",creator:"Jose Ramos",status:"pending",ago:"1 day ago",note:"Offers 40 captioned photos for the newsletter.",doc:"sel"},
+ {id:"r3",kind:"request",dir:"in",title:"Retention schedule reference",target:"RC",from:"Community Service Committee",creator:"Maria Santos",status:"pending",ago:"3 days ago",note:"Wants to align their filing series."},
+ {id:"r4",kind:"request",dir:"out",title:"Budget template",target:"RC",from:"Health Education Committee",creator:"me",status:"pending",ago:"1 day ago",note:"You asked Records for their liquidation template."},
+ {id:"r5",kind:"offer",dir:"out",title:"Barangay Health Survey 2026",target:"CS",from:"Health Education Committee",creator:"me",status:"pending",ago:"4 hours ago",note:"You offered the survey to Community Service.",doc:"d1"},
+ {id:"r6",kind:"request",dir:"out",title:"Mission volunteer list",target:"CS",from:"Health Education Committee",creator:"me",status:"approved",ago:"3 days ago",note:"Approved by Community Service. Access active."},
+ {id:"r7",kind:"request",dir:"in",title:"Full volunteer database",target:"HE",from:"Records Committee",creator:"Luis Cruz",status:"declined",ago:"5 days ago",note:"Declined: request out of scope."},
+ {id:"r8",kind:"offer",dir:"in",title:"Orientation Slide Deck",target:"RC",from:"Health Education Committee",creator:"Ana Reyes",status:"accepted",ago:"6 days ago",note:"Accepted by Records. Access active."}
+];
+const seedMembers=[
+ {id:"m1",name:"Sample Adviser",email:"adviser@example.invalid",committees:[],role:"Adviser",google:false,status:"active"},
+ {id:"m2",name:"Sample President",email:"president@example.invalid",committees:["HE"],role:"President",google:false,status:"active"},
+ {id:"m3",name:"Sample Member",email:"sample.member@example.invalid",committees:["HE","RC"],role:"Member",google:true,status:"active"},
+ {id:"m4",name:"Ana Reyes",email:"ana.reyes@example.invalid",committees:["HE"],role:"Member",google:false,status:"active"},
+ {id:"m5",name:"Luis Cruz",email:"luis.cruz@example.invalid",committees:["RC"],role:"Member",google:false,status:"active"},
+ {id:"m6",name:"Maria Santos",email:"maria.santos@example.invalid",committees:["CS"],role:"Member",google:false,status:"active"},
+ {id:"m7",name:"Jose Ramos",email:"jose.ramos@example.invalid",committees:[],role:"Member",google:false,status:"active"},
+ {id:"m8",name:"Nadia Villanueva",email:"nadia.v@example.invalid",committees:[],role:"Member",google:true,status:"inactive"}
+];
+const seedNotifs=[
+ {id:"n1",text:"Community Service requested access to Health Education documents.",ago:"2 days ago",read:false},
+ {id:"n2",text:"Share “Feeding Program Report” expires in 2 days.",ago:"5 hours ago",read:false},
+ {id:"n3",text:"Records Committee approved your request “Mission volunteer list”.",ago:"3 days ago",read:true}
+];
+/* ============ state ============ */
+const S={role:"member",route:"dashboard",docTab:"mine",reqTab:"incoming",q:"",fStatus:"all",fComm:"all",page:1,activeComm:"HE",googleOnly:true,
+ docs:JSON.parse(JSON.stringify(seedDocs)),req:JSON.parse(JSON.stringify(seedReq)),members:JSON.parse(JSON.stringify(seedMembers)),notifs:JSON.parse(JSON.stringify(seedNotifs)),
+ meComms:["HE","RC"]};
+const PER=4;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I={
+ dash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="6" height="6"/><rect x="10" y="2" width="6" height="6"/><rect x="2" y="10" width="6" height="6"/><rect x="10" y="10" width="6" height="6"/></svg>',
+ doc:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 1h6l4 4v12H4zM10 1v4h4"/></svg>',
+ req:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5l7-3 7 3v9l-7 3-7-3zM2 5l7 3 7-3M9 8v7"/></svg>',
+ user:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="6" r="3"/><path d="M2 16c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/></svg>',
+ users:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6" r="2.5"/><path d="M1 15c0-3 2.5-4.5 5.5-4.5S12 12 12 15M11 3.7a2.5 2.5 0 010 4.6M13.5 10.7c1.8.6 3 1.9 3 4.3"/></svg>',
+ bell:'<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2a5 5 0 00-5 5v3L3 13h14l-2-3V7a5 5 0 00-5-5zM8 16a2 2 0 004 0"/></svg>'};
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("#toasts").appendChild(t);$("#sr").textContent=m;setTimeout(()=>t.remove(),3600);}
+function busy(btn,on,label){if(!btn)return;if(on){btn.dataset.l=btn.innerHTML;btn.disabled=true;btn.innerHTML=esc(label||"Working…");}else{btn.disabled=false;if(btn.dataset.l)btn.innerHTML=btn.dataset.l;}}
+let lastFocus=null;
+function openDlg(d){lastFocus=document.activeElement;const e=$(d);if(!e.open)e.showModal();}
+function closeDlg(d){const e=$(d);if(e.open)e.close();if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+let cfResolve=null;
+function confirmAct(title,body,ok){$("#cfT").textContent=title;$("#cfB").textContent=body;$("#cfOk").textContent=ok||"Confirm";openDlg("#cf");return new Promise(r=>cfResolve=r);}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function chip(t,c){return '<span class="chip'+(c?" "+c:"")+'">'+esc(t)+"</span>";}
+function docChips(d){let h="";h+=d.restricted?chip("Restricted","bad"):chip("Internal","");h+=" "+(d.origin==="own"?chip(commName(d.owner),""):chip("Shared with us",""));if(d.origin==="shared"){h+=d.expiresIn<0?" "+chip("Expired","bad"):d.expiresIn<=2?" "+chip("Expires in "+d.expiresIn+"d","warn"):" "+chip(d.expiresIn+" days left","soft");}return h;}
+function reqChip(s){return s==="pending"?chip("Pending","warn"):s==="approved"||s==="accepted"?chip(s==="approved"?"Approved":"Accepted",""):s==="declined"?chip("Declined","bad"):chip("Cancelled","soft");}
+function pager(total){const p=Math.ceil(total/PER)||1;if(p<2)return "";return '<div class="pager"><button class="btn btn-s btn-sm" data-act="prev"'+(S.page<=1?" disabled":"")+'>Previous</button><span>Page '+S.page+" of "+p+"</span>"+'<button class="btn btn-s btn-sm" data-act="next"'+(S.page>=p?" disabled":"")+'>Next</button></div>';}
+function pageHead(t,sub,act){return '<div class="pagehead"><div class="row"><div><h1>'+esc(t)+"</h1>"+(sub?'<p>'+esc(sub)+"</p>":"")+'</div><div>'+(act||"")+"</div></div></div>";}
+function emptyState(t,p,act){return '<div class="empty"><h2>'+esc(t)+"</h2><p>"+esc(p)+"</p>"+(act||"")+"</div>";}
+function isAdmin(){return S.role==="admin";}
+function myDocs(){return S.docs.filter(d=>d.origin==="own"&&S.meComms.includes(d.owner));}
+function sharedDocs(){return S.docs.filter(d=>d.origin==="shared");}
+function eligibleDocs(comm){return myDocs().filter(d=>d.owner===comm&&!d.restricted);}
+/* ============ chrome ============ */
+const NAVS={
+ unassigned:[{r:"dashboard",t:"Dashboard",i:"dash"},{r:"documents",t:"Documents",i:"doc"},{r:"requests",t:"Requests",i:"req",b:0},{r:"profile",t:"Profile",i:"user"}],
+ member:[{r:"dashboard",t:"Dashboard",i:"dash"},{r:"documents",t:"Documents",i:"doc"},{r:"requests",t:"Requests",i:"req",b:3},{r:"profile",t:"Profile",i:"user"}],
+ admin:[{r:"dashboard",t:"Dashboard",i:"dash"},{r:"documents",t:"Documents",i:"doc"},{r:"requests",t:"All requests",i:"req",b:3},{r:"members",t:"Members",i:"users"}]};
+function renderChrome(){
+ const items=NAVS[S.role];
+ $("#nav").innerHTML=(S.role==="admin"?'<div class="ng">Workspace</div>':"")+items.map(n=>'<a href="#/'+n.r+'"'+(S.route===n.r?' aria-current="page"':"")+">"+I[n.i]+"<span>"+esc(n.t)+"</span>"+(n.b?'<span class="badge-n">'+n.b+"</span>":"")+"</a>").join("")+
+ (isAdmin()?'<div class="ng">Deferred in preview</div><div class="ng" style="text-transform:none;letter-spacing:0">Submissions · Site content · Committees · Analytics · Admin access '+chip("Planned","plan")+"</div>":'<div class="ng">Deferred in preview</div><div class="ng" style="text-transform:none;letter-spacing:0">Submissions '+chip("Planned","plan")+"</div>");
+ $("#roleseg").innerHTML=[["unassigned","Unassigned"],["member","Committee member"],["admin","Administrator"]].map(r=>'<button data-act="role" data-v="'+r[0]+'" aria-pressed="'+(S.role===r[0])+'">'+r[1]+"</button>").join("");
+ $("#avinit").textContent=isAdmin()?"SA":"SM";
+ $("#avdrop").innerHTML=isAdmin()?'<span style="display:block;padding:.4rem .9rem;font-size:.8rem;color:var(--ink-soft)">Signed in as Sample Adviser</span><a href="#/dashboard">Workspace</a><button data-act="viewsite">View published site</button><button data-act="signout">Sign out</button>'
+ :'<span style="display:block;padding:.4rem .9rem;font-size:.8rem;color:var(--ink-soft)">Signed in as Sample Member</span><a href="#/profile">Profile</a><button data-act="viewsite">View public site</button><button data-act="signout">Sign out</button>';
+ $("#commslot").innerHTML=(!isAdmin()&&S.role==="member")?'<label class="vh" for="commSel">Active committee</label><select id="commSel" data-f="comm" style="width:auto">'+S.meComms.map(c=>'<option value="'+c+'"'+(S.activeComm===c?" selected":"")+">"+esc(commName(c))+"</option>").join("")+"</select>":"";
+ const unread=S.notifs.filter(n=>!n.read).length;
+ $("#bellslot").innerHTML=isAdmin()?"":'<details class="menu"><summary aria-label="Notifications, '+unread+' unread">'+I.bell+(unread?'<span class="dot">'+unread+"</span>":"")+'</summary><div class="drop" style="min-width:17rem"><div style="padding:.6rem .9rem">'+S.notifs.map(n=>"<p style='font-size:.85rem;margin:.4rem 0;"+(n.read?"color:var(--ink-soft)":"font-weight:600")+"'>"+esc(n.text)+' <span style="color:var(--ink-soft);font-weight:400">· '+esc(n.ago)+"</span></p>").join("")+'<button class="btn btn-s btn-sm" data-act="readall">Mark all read</button></div></div></details>';
+}
+/* ============ views ============ */
+function vDashboard(){
+ if(S.role==="unassigned")return pageHead("Good day, Sample Member","You signed up but no committee has been assigned to you yet.",'<button class="btn btn-p" data-act="goto-profile">Complete your profile</button>')
+ +'<div class="banner" role="note"><h2>Waiting for committee assignment</h2><p>Documents, requests, and offers unlock after an administrator assigns you to a committee. Your profile and sign-in already work.</p></div>'
+ +'<div class="statgrid" role="list"><div class="stat" role="listitem"><div class="n">0</div><div class="l">Visible documents</div></div><div class="stat" role="listitem"><div class="n">0</div><div class="l">Pending requests</div></div><div class="stat" role="listitem"><div class="n">1</div><div class="l">Profile complete</div></div><div class="stat" role="listitem"><div class="n">0</div><div class="l">Committees</div></div></div>'
+ +'<div class="card"><h2>What you can do now</h2><p style="color:var(--ink-soft)">Keep your name and photo up to date, and watch for an assignment notice. Creating documents, requests, or offers is disabled for your role.</p></div>';
+ if(isAdmin()){
+  const pend=S.req.filter(r=>r.status==="pending").length, un=S.members.filter(m=>!m.committees.length).length;
+  return pageHead("Administrator overview","Global publishing workspace. Demo shows a small subset of records.",'<button class="btn btn-p" data-act="doc-new">Upload document</button>')
+ +'<div class="statgrid" role="list"><div class="stat" role="listitem"><div class="n">'+S.docs.length+'</div><div class="l">Documents (demo subset)</div></div><div class="stat" role="listitem"><div class="n">'+pend+'</div><div class="l">Pending requests</div></div><div class="stat" role="listitem"><div class="n">'+S.members.length+'</div><div class="l">Members ('+un+' unassigned)</div></div><div class="stat" role="listitem"><div class="n">3</div><div class="l">Committees</div></div></div>'
+ +'<div class="card"><h2>Needs your attention</h2><p style="color:var(--ink-soft)">'+pend+' pending access decisions · '+un+' members waiting for assignment · 1 share expiring within 2 days.</p><div class="rowbtns"><a class="btn btn-s btn-sm" href="#/requests">Review requests</a><a class="btn btn-s btn-sm" href="#/members">Assign members</a></div></div>'
+ +'<div class="card"><h2>Not in this preview '+chip("Planned","plan")+'</h2><p style="color:var(--ink-soft)">Submissions queue, site content, committees, analytics detail, and administrator-access screens exist in the app but are out of preview scope.</p></div>';
+ }
+ const mine=myDocs().length, sh=sharedDocs().filter(d=>d.expiresIn>=0).length, inc=S.req.filter(r=>r.dir==="in"&&r.status==="pending").length, exp=sharedDocs().filter(d=>d.expiresIn>=0&&d.expiresIn<=2).length;
+ return pageHead("Good day, Sample Member",commName(S.activeComm)+" · active committee workspace.",'<span class="rowbtns"><button class="btn btn-p" data-act="doc-new">Upload document</button><button class="btn btn-s" data-act="req-new">New request</button></span>')
+ +'<div class="statgrid" role="list"><div class="stat" role="listitem"><div class="n">'+mine+'</div><div class="l">Committee documents</div></div><div class="stat" role="listitem"><div class="n">'+sh+'</div><div class="l">Shared with us</div></div><div class="stat" role="listitem"><div class="n">'+inc+'</div><div class="l">Incoming need decision</div></div><div class="stat" role="listitem"><div class="n">'+exp+'</div><div class="l">Shares expiring soon</div></div></div>'
+ +'<div class="card"><h2>Needs your attention</h2><p style="color:var(--ink-soft)">'+inc+' incoming items await a decision · '+exp+' shared document expires within 2 days.</p><div class="rowbtns"><a class="btn btn-s btn-sm" href="#/requests">Go to requests</a><a class="btn btn-s btn-sm" href="#/documents">Go to documents</a></div></div>';
+}
+function docRow(d){
+ const expired=d.origin==="shared"&&d.expiresIn<0;
+ const canEdit=isAdmin()||(!isAdmin()&&S.role==="member"&&d.uploader==="me"&&d.origin==="own");
+ const canDl=isAdmin()||!expired;
+ let b='<button class="btn btn-s btn-sm" data-act="doc-detail" data-v="'+d.id+'">Details</button>';
+ if(canDl&&!(S.role==="unassigned"))b+='<button class="btn btn-s btn-sm" data-act="doc-dl" data-v="'+d.id+'">Download</button>';
+ if(!isAdmin()&&S.role==="member"&&d.origin==="own"&&!d.restricted)b+='<button class="btn btn-s btn-sm" data-act="offer-new" data-v="'+d.id+'">Offer</button>';
+ if(canEdit&&S.role!=="unassigned")b+='<button class="btn btn-s btn-sm" data-act="doc-edit" data-v="'+d.id+'">Edit</button>';
+ if(canEdit&&S.role!=="unassigned")b+='<button class="btn btn-d btn-sm" data-act="doc-del" data-v="'+d.id+'">Delete</button>';
+ if(isAdmin()){b+='<button class="btn btn-s btn-sm" data-act="share-new" data-v="'+d.id+'">Send</button>';}
+ return "<tr><td><strong>"+esc(d.title)+"</strong><br><span style='color:var(--ink-soft);font-size:.8rem'>"+esc(isAdmin()?commName(d.owner):(d.origin==="own"?("Uploaded by "+(d.uploader==="me"?"you":d.uploader)):("From "+commName(d.owner))))+"</span></td><td>"+docChips(d)+"</td><td><div class='rowbtns'>"+b+"</div></td></tr>";
+}
+function vDocuments(){
+ if(S.role==="unassigned")return pageHead("Documents","No committee assignment, so no documents are visible to you.","")
+ +'<div class="banner" role="note"><h2>Waiting for committee assignment</h2><p>An administrator assigns committees in Members. After assignment you will see your committee’s documents here plus anything shared with it.</p></div>'
+ +emptyState("No documents yet","Documents from your future committee will appear here.","");
+ const tabs=isAdmin()?[]:[["mine","My committee"],["shared","Shared with us"]];
+ const list=isAdmin()?S.docs:(S.docTab==="mine"?myDocs():sharedDocs());
+ const q=S.q.toLowerCase();
+ const rows=list.filter(d=>!q||d.title.toLowerCase().includes(q)||d.desc.toLowerCase().includes(q));
+ const total=rows.length, slice=rows.slice((S.page-1)*PER,S.page*PER);
+ const head=pageHead("Documents",isAdmin()?"Every committee’s documents. Restricted items need Admin Send — never request approval.":"Your active committee’s documents plus active shares. Expired shares cannot be downloaded.",'<button class="btn btn-p" data-act="doc-new">Upload document</button>');
+ return head+'<div class="card"><h2 class="vh">Filters</h2>'
+ +(tabs.length?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" aria-selected="'+(S.docTab===t[0])+'" data-act="doctab" data-v="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>":"")
+ +'<div class="filters"><div><label for="fq">Search</label><input type="search" id="fq" data-f="q" value="'+esc(S.q)+'" placeholder="Title or description"></div></div></div>'
+ +'<div class="card"><h2 class="vh">Results</h2>'+(slice.length?'<div class="twrap"><table><thead><tr><th scope="col">Document</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>'+slice.map(docRow).join("")+"</tbody></table></div>"+pager(total):emptyState("No documents match","Try a different search, or upload the first document for "+esc(isAdmin()?"any committee":commName(S.activeComm))+".",'<button class="btn btn-p btn-sm" data-act="doc-new">Upload document</button>'))+"</div>";
+}
+function reqRow(r){
+ const mine=S.role!=="unassigned"&&!isAdmin();
+ let b='<button class="btn btn-s btn-sm" data-act="req-detail" data-v="'+r.id+'">Details</button>';
+ if(r.status==="pending"){
+  if(r.dir==="in"&&(isAdmin()||mine)){b+=r.kind==="request"?'<button class="btn btn-p btn-sm" data-act="req-ok" data-v="'+r.id+'">Approve</button><button class="btn btn-s btn-sm" data-act="req-no" data-v="'+r.id+'">Decline</button>':'<button class="btn btn-p btn-sm" data-act="off-ok" data-v="'+r.id+'">Accept</button><button class="btn btn-s btn-sm" data-act="req-no" data-v="'+r.id+'">Decline</button>';}
+  if(r.creator==="me"&&!isAdmin())b+='<button class="btn btn-s btn-sm" data-act="req-cancel" data-v="'+r.id+'">Cancel</button>';
+  if(isAdmin())b+='<button class="btn btn-s btn-sm" data-act="req-cancel" data-v="'+r.id+'">Cancel</button>';
+ }
+ return "<tr><td><strong>"+esc(r.title)+"</strong><br><span style='color:var(--ink-soft);font-size:.8rem'>"+esc(r.kind==="offer"?"Offer":"Request")+" · "+esc(r.dir==="in"?("From "+r.from):("To "+commName(r.target)))+" · "+esc(r.ago)+"</span></td><td>"+reqChip(r.status)+"</td><td><div class='rowbtns'>"+b+"</div></td></tr>";
+}
+function vRequests(){
+ if(S.role==="unassigned")return pageHead("Requests","Request and offer workflows unlock after committee assignment.","")
+ +emptyState("No requests","Incoming requests, your outgoing requests, and offers will appear here once you belong to a committee.","");
+ const tabs=isAdmin()?[]:[["incoming","Incoming"],["outgoing","Outgoing"],["offers","Offers"]];
+ let list=S.req.filter(r=>isAdmin()?true:(S.reqTab==="incoming"?r.dir==="in"&&r.kind==="request":S.reqTab==="outgoing"?r.dir==="out":r.kind==="offer"));
+ if(S.fStatus!=="all")list=list.filter(r=>r.status===S.fStatus);
+ if(S.fComm!=="all")list=list.filter(r=>r.target===S.fComm);
+ const total=list.length, slice=list.slice((S.page-1)*PER,S.page*PER);
+ return pageHead("Requests",isAdmin()?"Every pending decision across committees. Administrators decide but never create requests.":"Decide for your committees, track your outgoing items, accept or decline offers.",(!isAdmin()?'<button class="btn btn-p" data-act="req-new">New request</button>':""))
+ +'<div class="card"><h2 class="vh">Filters</h2>'+(tabs.length?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" aria-selected="'+(S.reqTab===t[0])+'" data-act="reqtab" data-v="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>":"")
+ +'<div class="filters"><div><label for="rs">Status</label><select id="rs" data-f="status">'+["all","pending","approved","accepted","declined","cancelled"].map(s=>'<option value="'+s+'"'+(S.fStatus===s?" selected":"")+">"+s[0].toUpperCase()+s.slice(1)+"</option>").join("")+'</select></div><div><label for="rc">Committee</label><select id="rc" data-f="fcomm"><option value="all">All</option>'+COMMITTEES.map(c=>'<option value="'+c.id+'"'+(S.fComm===c.id?" selected":"")+">"+esc(c.short)+"</option>").join("")+"</select></div></div></div>"
+ +'<div class="card"><h2 class="vh">Results</h2>'+(slice.length?'<div class="twrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>'+slice.map(reqRow).join("")+"</tbody></table></div>"+pager(total):emptyState("Nothing here","No "+esc(S.reqTab)+" items match these filters.",""))+"</div>";
+}
+function vProfile(){
+ const g=S.googleOnly;
+ return pageHead("Profile","Personal information, photo, and sign-in.",'')
+ +'<div class="card"><div class="prof"><div><div class="bigav" aria-hidden="true">SM</div><div class="rowbtns" style="margin-top:.7rem"><button class="btn btn-s btn-sm" data-act="photo-up">Upload photo</button><button class="btn btn-s btn-sm" data-act="photo-rm">Remove</button></div></div>'
+ +'<div><form id="profForm"><label for="pfName">Full name</label><input type="text" id="pfName" value="Sample Member" required><label for="pfMail">Email</label><input type="email" id="pfMail" value="sample.member@example.invalid" required>'
+ +'<p style="margin:.8rem 0 .2rem">'+(S.role==="unassigned"?chip("Unassigned","warn"):S.meComms.map(c=>chip(commName(c),"")).join(" "))+" "+chip("Committee Member","soft")+'</p>'
+ +'<p class="ferr" id="profErr" role="alert"></p><button class="btn btn-p btn-sm" data-act="prof-save">Save changes</button></form>'
+ +'<div class="checkrow"><input type="checkbox" id="gprev" data-f="google"'+(g?" checked":"")+'><label for="gprev" style="margin:0;font-weight:400">Preview: signed in with Google (demo switch)</label></div>'
+ +(g?'<div class="banner" style="margin-top:.8rem" role="note"><h2>Signed in with Google</h2><p>Managed by your council account. Password change is disabled while Google sign-in is used.</p></div>'
+ :'<form id="pwForm"><h2 style="font-size:1.05rem;margin-top:1rem">Change password</h2><label for="pwCur">Current password</label><input type="password" id="pwCur" autocomplete="current-password"><label for="pwNew">New password (min 8 characters)</label><input type="password" id="pwNew" autocomplete="new-password"><p class="ferr" id="pwErr" role="alert"></p><button class="btn btn-s btn-sm" data-act="pw-save">Update password</button></form>')
+ +"</div></div></div>";
+}
+function vMembers(){
+ const un=S.members.filter(m=>!m.committees.length).length;
+ let list=S.members.filter(m=>S.fComm==="all"?true:S.fComm==="none"?!m.committees.length:m.committees.includes(S.fComm));
+ const q=S.q.toLowerCase();list=list.filter(m=>!q||m.name.toLowerCase().includes(q)||m.email.toLowerCase().includes(q));
+ const total=list.length, slice=list.slice((S.page-1)*PER,S.page*PER);
+ return pageHead("Members",S.members.length+" accounts · "+un+" unassigned.",'<button class="btn btn-p" data-act="mem-new">Add member</button>')
+ +'<div class="card"><h2 class="vh">Filters</h2><div class="filters"><div><label for="mq">Search</label><input type="search" id="mq" data-f="q" value="'+esc(S.q)+'" placeholder="Name or email"></div><div><label for="mc">Committee</label><select id="mc" data-f="fcomm"><option value="all">All</option><option value="none"'+(S.fComm==="none"?" selected":"")+'>Unassigned</option>'+COMMITTEES.map(c=>'<option value="'+c.id+'"'+(S.fComm===c.id?" selected":"")+">"+esc(c.short)+"</option>").join("")+"</select></div></div></div>"
+ +'<div class="card"><h2 class="vh">Results</h2>'+(slice.length?'<div class="twrap"><table><thead><tr><th scope="col">Member</th><th scope="col">Assignment</th><th scope="col">Actions</th></tr></thead><tbody>'+slice.map(m=>"<tr><td><strong>"+esc(m.name)+"</strong><br><span style='color:var(--ink-soft);font-size:.8rem'>"+esc(m.email)+(m.google?" · Google":"")+" · "+esc(m.status)+"</span></td><td>"+(m.committees.length?m.committees.map(c=>chip(commName(c),"")).join(" "):chip("Unassigned","warn"))+"</td><td><div class='rowbtns'><button class='btn btn-s btn-sm' data-act='mem-edit' data-v='"+m.id+"'>Edit</button><button class='btn btn-d btn-sm' data-act='mem-del' data-v='"+m.id+"'>Remove</button></div></td></tr>").join("")+"</tbody></table></div>"+pager(total):emptyState("No members match","Adjust the search or filter.",""))+"</div>";
+}
+/* ============ forms ============ */
+let fmCb=null;
+function openForm(title,submit,fields,cb){
+ $("#fmT").textContent=title;$("#fmOk").textContent=submit;$("#fmErr").textContent="";
+ $("#fmF").innerHTML=fields.map(f=>{
+  if(f.type==="check")return '<div class="checkrow"><input type="checkbox" id="f_'+f.k+'" name="'+f.k+'"'+(f.value?" checked":"")+'><label for="f_'+f.k+'" style="margin:0;font-weight:400">'+esc(f.label)+"</label></div>";
+  if(f.type==="select")return '<label for="f_'+f.k+'">'+esc(f.label)+'</label><select id="f_'+f.k+'" name="'+f.k+'">'+f.opts.map(o=>'<option value="'+esc(o.v)+'"'+(o.v===f.value?" selected":"")+">"+esc(o.t)+"</option>").join("")+"</select>"+(f.help?'<p style="font-size:.82rem;color:var(--ink-soft)">'+esc(f.help)+"</p>":"");
+  if(f.type==="textarea")return '<label for="f_'+f.k+'">'+esc(f.label)+'</label><textarea id="f_'+f.k+'" name="'+f.k+'"'+(f.req?" required":"")+">"+esc(f.value||"")+"</textarea>";
+  if(f.type==="checklist")return "<fieldset style='border:0;padding:0;margin:.7rem 0'><legend style='font-size:.85rem;font-weight:600'>"+esc(f.label)+"</legend>"+(f.opts.length?f.opts.map(o=>'<div class="checkrow"><input type="checkbox" id="f_'+f.k+"_"+esc(o.v)+'" name="'+f.k+'" value="'+esc(o.v)+'"><label for="f_'+f.k+"_"+esc(o.v)+'" style="margin:0;font-weight:400">'+esc(o.t)+"</label></div>").join(""):'<p style="font-size:.85rem;color:var(--ink-soft)">No eligible documents. Approval needs at least one owned, nonrestricted document.</p>')+"</fieldset>";
+  return '<label for="f_'+f.k+'">'+esc(f.label)+'</label><input type="text" id="f_'+f.k+'" name="'+f.k+'" value="'+esc(f.value||"")+'"'+(f.req?" required":"")+">";
+ }).join("");
+ fmCb=cb;openDlg("#fm");const first=$("#fmF input,#fmF select,#fmF textarea");if(first)first.focus();
+}
+$("#fmForm").addEventListener("submit",async e=>{
+ if(e.submitter&&e.submitter.value==="cancel")return;
+ e.preventDefault();
+ const fd=new FormData(e.target),data={};let err="";
+ for(const [k,v] of fd.entries()){if(data[k]===undefined)data[k]=v;else data[k]=[].concat(data[k],v);}
+ const req=e.target.querySelector("[required]");if(req&&!req.value.trim()){err="Please fill in the required field.";}
+ if(err){$("#fmErr").textContent=err;return;}
+ const btn=$("#fmOk");busy(btn,true);
+ await wait(500);busy(btn,false);
+ const msg=fmCb?fmCb(data,e.target):null;
+ if(msg===false)return;
+ closeDlg("#fm");render();if(msg)toast(msg);
+});
+/* ============ actions ============ */
+function findDoc(id){return S.docs.find(d=>d.id===id);}
+function findReq(id){return S.req.find(r=>r.id===id);}
+async function doConfirm(title,body,ok,btn,msg){if(!(await confirmAct(title,body,ok)))return false;busy(btn,true);await wait(550);busy(btn,false);if(msg)toast(msg);return true;}
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-act]");if(!b)return;
+ const act=b.dataset.act,v=b.dataset.v;
+ if(act==="menu"){document.body.classList.toggle("nav-open");}
+ else if(act==="closenav"){document.body.classList.remove("nav-open");}
+ else if(act==="collapse"){document.body.classList.toggle("collapsed");}
+ else if(act==="top"){window.scrollTo({top:0,behavior:document.body.style.scrollBehavior});$("#main").focus({preventScroll:true});}
+ else if(act==="role"){S.role=v;S.route="dashboard";S.docTab="mine";S.reqTab="incoming";S.q="";S.fStatus="all";S.fComm="all";S.page=1;if(v==="member")S.activeComm="HE";location.hash="#/dashboard";render();}
+ else if(act==="access"){openAccess();}
+ else if(act==="acc-close"){closeDlg("#acc");}
+ else if(act==="viewsite"){toast("Demo preview: public site link does nothing here.");}
+ else if(act==="signout"){if(await doConfirm("Sign out?","End this demo preview session.","Sign out",b,"Signed out (demo).")){location.hash="#/dashboard";render();}}
+ else if(act==="goto-profile"){location.hash="#/profile";}
+ else if(act==="prev"){S.page--;render();}
+ else if(act==="next"){S.page++;render();}
+ else if(act==="doctab"){S.docTab=v;S.page=1;render();}
+ else if(act==="reqtab"){S.reqTab=v;S.page=1;render();}
+ else if(act==="readall"){S.notifs.forEach(n=>n.read=true);render();toast("All notifications marked read.");}
+ else if(act==="doc-detail"){openDocDetail(findDoc(v));}
+ else if(act==="dt-close"){closeDlg("#dt");}
+ else if(act==="cf-no"){if(cfResolve)cfResolve(false);cfResolve=null;closeDlg("#cf");}
+ else if(act==="cf-yes"){if(cfResolve)cfResolve(true);cfResolve=null;const ok=$("#cfOk");busy(ok,true,"Working…");await wait(550);busy(ok,false);closeDlg("#cf");}
+ else if(act==="doc-dl"){busy(b,true);await wait(500);busy(b,false);toast("Download started (demo).");}
+ else if(act==="doc-new"){
+  const f=[{k:"title",label:"Title",req:true},{k:"desc",label:"Description",type:"textarea"}];
+  if(isAdmin())f.push({k:"comm",label:"Committee",type:"select",opts:COMMITTEES.map(c=>({v:c.id,t:c.short}))});
+  f.push({k:"restricted",label:"Restricted (request approval can never grant it; needs Admin Send)",type:"check"});
+  openForm("Upload document","Upload",f,d=>{const t=(d.title||"").trim();if(!t){$("#fmErr").textContent="Title is required.";return false;}
+   S.docs.unshift({id:"d"+Date.now(),title:t,owner:isAdmin()?d.comm:S.activeComm,uploader:isAdmin()?"Sample Adviser":"me",restricted:!!d.restricted,origin:"own",expiresIn:null,desc:d.desc||"",activity:[["Just now","Uploaded in demo preview"]]});return "Document uploaded (demo).";});}
+ else if(act==="doc-edit"){const d=findDoc(v);openForm("Edit document","Save",[{k:"title",label:"Title",req:true,value:d.title},{k:"desc",label:"Description",type:"textarea",value:d.desc}],x=>{const t=(x.title||"").trim();if(!t){$("#fmErr").textContent="Title is required.";return false;}d.title=t;d.desc=x.desc||"";d.activity.push(["Just now","Edited in demo preview"]);return "Document updated (demo).";});}
+ else if(act==="doc-del"){const d=findDoc(v);if(await doConfirm("Delete document?","“"+d.title+"” will be removed for everyone. This cannot be undone.","Delete",b)) {S.docs=S.docs.filter(x=>x.id!==v);render();toast("Document deleted (demo).");}}
+ else if(act==="offer-new"){const d=findDoc(v);openForm("Offer “"+d.title+"”","Send offer",[{k:"target",label:"Offer to committee",type:"select",opts:COMMITTEES.filter(c=>!S.meComms.includes(c.id)).map(c=>({v:c.id,t:c.short}))},{k:"note",label:"Note for the receiving committee",type:"textarea"}],x=>{S.req.unshift({id:"r"+Date.now(),kind:"offer",dir:"out",title:d.title,target:x.target,from:commName(S.activeComm)+" Committee",creator:"me",status:"pending",ago:"Just now",note:x.note||"",doc:d.id});return "Offer sent (demo).";});}
+ else if(act==="req-new"){openForm("Request documents","Send request",[{k:"target",label:"Request from committee",type:"select",opts:COMMITTEES.filter(c=>!S.meComms.includes(c.id)).map(c=>({v:c.id,t:c.short}))},{k:"title",label:"What do you need?",req:true},{k:"note",label:"Purpose",type:"textarea"}],x=>{const t=(x.title||"").trim();if(!t){$("#fmErr").textContent="Describe what you need.";return false;}S.req.unshift({id:"r"+Date.now(),kind:"request",dir:"out",title:t,target:x.target,from:commName(S.activeComm)+" Committee",creator:"me",status:"pending",ago:"Just now",note:x.note||""});return "Request sent (demo).";});}
+ else if(act==="req-detail"){openReqDetail(findReq(v));}
+ else if(act==="req-ok"){const r=findReq(v);const el=isAdmin()?S.docs.filter(d=>!d.restricted):eligibleDocs(r.target);
+  openForm("Approve: choose documents","Approve & share",[{k:"docs",label:"Eligible documents (owned, nonrestricted) — pick at least one",type:"checklist",opts:el.map(d=>({v:d.id,t:d.title+" · "+commName(d.owner)}))}],x=>{const n=x.docs?[].concat(x.docs).length:0;if(!n){$("#fmErr").textContent="Pick at least one document.";return false;}r.status="approved";r.ago="Just now";return "Approved — committee access granted (demo, 7 days).";});}
+ else if(act==="off-ok"){const r=findReq(v);if(await doConfirm("Accept offer?","“"+r.title+"” will be shared with "+commName(r.target)+" for 7 days.","Accept",b)){r.status="accepted";r.ago="Just now";render();toast("Offer accepted (demo).");}}
+ else if(act==="req-no"){const r=findReq(v);if(await doConfirm(r.kind==="offer"?"Decline offer?":"Decline request?","The other committee will see the declined status.","Decline",b)){r.status="declined";r.ago="Just now";render();toast("Declined (demo).");}}
+ else if(act==="req-cancel"){const r=findReq(v);if(await doConfirm("Cancel this item?","“"+r.title+"” will be marked cancelled.","Cancel item",b)){r.status="cancelled";r.ago="Just now";render();toast("Cancelled (demo).");}}
+ else if(act==="share-new"){const d=findDoc(v);openForm("Send “"+d.title+"”","Send",[{k:"target",label:"Share with committee",type:"select",opts:COMMITTEES.filter(c=>c.id!==d.owner).map(c=>({v:c.id,t:c.short}))},{k:"days",label:"Access days",type:"select",opts:[{v:"7",t:"7 days (default)"},{v:"14",t:"14 days"},{v:"30",t:"30 days"}]}],()=>{d.origin=d.origin;return "Share sent (demo).";});}
+ else if(act==="share-ext"){const d=findDoc(v);openForm("Extend share","Extend",[{k:"days",label:"Additional access",type:"select",opts:[{v:"7",t:"7 more days"},{v:"14",t:"14 more days"}]}],()=>"Share extended (demo).");}
+ else if(act==="share-rev"){if(await doConfirm("Revoke share?","The receiving committee loses access immediately.","Revoke",b)){render();toast("Share revoked (demo).");}}
+ else if(act==="mem-new"){openForm("Add member","Add member",[{k:"name",label:"Full name",req:true},{k:"email",label:"Email",req:true},{k:"comm",label:"Committee",type:"select",opts:[{v:"",t:"Unassigned"}].concat(COMMITTEES.map(c=>({v:c.id,t:c.short})))}],x=>{if(!(x.name||"").trim()||!(x.email||"").trim()){$("#fmErr").textContent="Name and email are required.";return false;}S.members.unshift({id:"m"+Date.now(),name:x.name.trim(),email:x.email.trim(),committees:x.comm?[x.comm]:[],role:"Member",google:false,status:"active"});return "Member added (demo).";});}
+ else if(act==="mem-edit"){const m=S.members.find(x=>x.id===v);openForm("Edit member","Save",[{k:"name",label:"Full name",req:true,value:m.name},{k:"comm",label:"Committee",type:"select",opts:[{v:"",t:"Unassigned"}].concat(COMMITTEES.map(c=>({v:c.id,t:c.short}))),value:m.committees[0]||""}],x=>{m.name=(x.name||"").trim()||m.name;m.committees=x.comm?[x.comm]:[];return "Member updated (demo).";});}
+ else if(act==="mem-del"){const m=S.members.find(x=>x.id===v);if(await doConfirm("Remove member?","“"+m.name+"” loses workspace access. Committee records stay.","Remove",b)){S.members=S.members.filter(x=>x.id!==v);render();toast("Member removed (demo).");}}
+ else if(act==="prof-save"){const n=$("#pfName").value.trim(),m=$("#pfMail").value.trim();if(!n||!m||!m.includes("@")){$("#profErr").textContent="Enter a name and a valid email.";return;}busy(b,true);await wait(500);busy(b,false);toast("Profile saved (demo).");}
+ else if(act==="pw-save"){const c=$("#pwCur").value,n=$("#pwNew").value;if(!c||n.length<8){$("#pwErr").textContent="Enter your current password and a new one with 8+ characters.";return;}if(await doConfirm("Update password?","Your sign-in password changes immediately.","Update",b)){render();toast("Password updated (demo).");}}
+ else if(act==="photo-up"){if(await doConfirm("Upload photo?","Replace your profile photo (JPG/PNG/WebP, max 4 MB in the app).","Upload",b)){render();toast("Photo updated (demo).");}}
+ else if(act==="photo-rm"){if(await doConfirm("Remove photo?","Your initials avatar returns.","Remove",b)){render();toast("Photo removed (demo).");}}
+});
+document.addEventListener("input",e=>{const f=e.target.closest("[data-f]");if(!f)return;const k=f.dataset.f;
+ if(k==="q"){S.q=f.value;S.page=1;renderKeepFocus(f);}else if(k==="status"){S.fStatus=f.value;S.page=1;render();}else if(k==="fcomm"){S.fComm=f.value;S.page=1;render();}else if(k==="comm"){S.activeComm=f.value;render();toast("Active committee: "+commName(f.value)+" (demo).");}else if(k==="google"){S.googleOnly=f.checked;render();}});
+function renderKeepFocus(f){const id=f.id,val=f.value,start=f.selectionStart;render();const n=document.getElementById(id);if(n){n.focus();n.value=val;try{n.setSelectionRange(start,start);}catch(_){}}}
+/* ============ detail dialogs ============ */
+function openDocDetail(d){if(!d)return;$("#dtT").textContent=d.title;
+ const expired=d.origin==="shared"&&d.expiresIn<0;
+ $("#dtB").innerHTML="<p style='color:var(--ink-soft)'>"+esc(d.desc)+"</p><dl class='kv'><dt>Owner</dt><dd>"+esc(commName(d.owner))+"</dd><dt>Uploaded by</dt><dd>"+esc(d.uploader==="me"?"you (Sample Member)":d.uploader)+"</dd><dt>Access</dt><dd>"+docChips(d)+"</dd>"+(d.origin==="shared"? "<dt>Share</dt><dd>"+(expired?"Expired yesterday":"Expires in "+d.expiresIn+" day(s)")+" · managed by an administrator</dd>":"")+"</dl>"
+ +(isAdmin()?"<div class='rowbtns'><button class='btn btn-s btn-sm' data-act='share-ext' data-v='"+d.id+"'>Extend a share</button><button class='btn btn-s btn-sm' data-act='share-rev' data-v='"+d.id+"'>Revoke a share</button></div>":"")
+ +"<h3 style='font-size:.95rem;margin:.8rem 0 .2rem'>Activity</h3><ul class='actlog'>"+d.activity.map(a=>"<li>"+esc(a[1])+" <span class='w'>· "+esc(a[0])+"</span></li>").join("")+"</ul>";
+ openDlg("#dt");}
+function openReqDetail(r){if(!r)return;$("#dtT").textContent=r.title;
+ $("#dtB").innerHTML="<p style='color:var(--ink-soft)'>"+esc(r.note||"No note.")+"</p><dl class='kv'><dt>Type</dt><dd>"+esc(r.kind==="offer"?"Document offer":"Access request")+"</dd><dt>Direction</dt><dd>"+esc(r.dir==="in"?"Incoming":"Outgoing")+"</dd><dt>Committee</dt><dd>"+esc(commName(r.target))+"</dd><dt>Status</dt><dd>"+reqChip(r.status)+"</dd><dt>Raised</dt><dd>"+esc(r.ago)+" by "+esc(r.creator==="me"?"you":r.creator)+"</dd></dl><h3 style='font-size:.95rem;margin:.8rem 0 .2rem'>Timeline</h3><ul class='actlog'><li>Submitted <span class='w'>· "+esc(r.ago)+"</span></li>"+(r.status!=="pending"?"<li>Decided: "+esc(r.status)+" <span class='w'>· just now (demo)</span></li>":"<li>Awaiting decision <span class='w'>· pending</span></li>")+"</ul>";
+ openDlg("#dt");}
+function openAccess(){
+ const R=S.role;
+ const body=R==="unassigned"
+ ?"<h3>Unassigned member can</h3><ul><li>Use the dashboard waiting banner and stats</li><li>Edit profile: name, email, photo</li><li>Use password change, or see “Signed in with Google”</li><li>Read notifications</li></ul><h3>Cannot (audit)</h3><ul><li>See, upload, edit, or download any document</li><li>Create requests or offers; decide anything</li></ul>"
+ :R==="member"
+ ?"<h3>Committee member can</h3><ul><li>Upload into the <em>active</em> committee only</li><li>Edit/delete own uploads while visible</li><li>Download visible, unexpired documents</li><li>Offer owned, nonrestricted documents</li><li>Request other committees’ documents</li><li>Approve/decline incoming for own committees (pending, never own items; needs an eligible document)</li><li>Accept/decline offers; cancel own pending items</li></ul><h3>Cannot (audit)</h3><ul><li>See other committees’ documents (404)</li><li>Re-offer, edit, or delete shared documents</li><li>Offer or approve restricted documents</li><li>Decide own requests (no self-approval)</li><li>Send, extend, or revoke shares (admin only)</li></ul>"
+ :"<h3>Administrator (global) can</h3><ul><li>See, upload (any committee), edit, delete all documents</li><li>Toggle restricted; send, extend, revoke shares</li><li>Decide or cancel any pending request/offer</li><li>Add/edit/remove members, filter unassigned</li><li>Use dashboard stats and publishing areas</li></ul><h3>Cannot (audit)</h3><ul><li>Open a profile page or edit own profile (no route)</li><li>Use a notification bell (not in admin layout)</li><li>Create document requests (no route)</li><li>Grant restricted documents via approval (Admin Send only)</li></ul>";
+ $("#accB").innerHTML=body+"<h3>Planned in preview (built in app, deferred here)</h3><ul><li>Submissions workflow, officer/executive queues</li><li>Site content, committees, analytics detail, admin access</li></ul>";
+ openDlg("#acc");
+}
+/* ============ router ============ */
+const ROUTES={unassigned:["dashboard","documents","requests","profile"],member:["dashboard","documents","requests","profile"],admin:["dashboard","documents","requests","members"]};
+function parseHash(){const h=(location.hash||"").replace(/^#\/?/,"");return ROUTES[S.role].includes(h)?h:"dashboard";}
+function render(){
+ renderChrome();
+ S.route=parseHash();
+ const main=$("#main");
+ main.innerHTML=(S.route==="dashboard"?vDashboard():S.route==="documents"?vDocuments():S.route==="requests"?vRequests():S.route==="profile"?vProfile():vMembers());
+ document.body.classList.remove("nav-open");
+ const h=main.querySelector("h1");if(h){h.setAttribute("tabindex","-1");}
+}
+window.addEventListener("hashchange",()=>{S.page=1;render();const h=$("#main h1");if(h)h.focus({preventScroll:true});window.scrollTo(0,0);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.body.classList.remove("nav-open");});
+render();
+</script>
+</body>
+</html>
