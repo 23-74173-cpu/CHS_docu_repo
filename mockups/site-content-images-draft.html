@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<!-- DRAFT ONLY — Site content redesign mockup (Phase 1). Not wired to the app.
+     No CMS logic, no network, no real photos. Open via file:// from the repo. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Site content — redesign draft</title>
+<style>
+:root{
+  --paper:#F7F3EB; --card:#ffffff; --line:#D9D0BC; --line-soft:#E4DCC9;
+  --ink:#17211D; --ink-soft:#4C5752; --pine:#1E4E3C; --pine-hover:#163A2D;
+  --danger:#B3261E; --danger-bg:#FDECEA; --warning-bg:#FFF5D6;
+  --radius:12px; --radius-sm:8px;
+  --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);line-height:1.5;padding:1rem}
+.skip-link{position:absolute;left:.5rem;top:-3rem;background:var(--pine);color:#fff;padding:.5rem 1rem;border-radius:6px;z-index:50}
+.skip-link:focus{top:.5rem}
+.wrap{max-width:72rem;margin:0 auto;display:grid;gap:1rem;align-content:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem}
+h1{font-family:var(--font-display);font-size:1.5rem;margin:0}
+.muted{color:var(--ink-soft);font-size:.85rem}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px;border-radius:4px}
+/* Sticky action bar */
+.actionbar{position:sticky;top:.5rem;z-index:20;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:.75rem 1rem}
+.status-pill{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:.25rem .75rem;background:var(--warning-bg);color:#7A5A00}
+.status-dot{width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.5rem;padding:.5rem 1rem;border-radius:6px;border:1px solid var(--pine);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;text-decoration:none;background:var(--pine);color:#fff}
+.btn-outline{background:transparent;color:var(--pine)}
+.btn-quiet{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-small{min-height:2.25rem;padding:.35rem .7rem;font-size:.8rem}
+/* Variant toggle */
+.variant-toggle{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:.75rem 1rem}
+.variant-toggle legend{font-weight:700;font-size:.85rem;padding:0 .4rem}
+.variant-toggle label{display:inline-flex;gap:.4rem;align-items:center;margin-right:1.25rem;font-size:.88rem}
+/* Tabs */
+.tablist{display:flex;gap:1rem;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0 .75rem}
+.tab{position:relative;border:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;padding:.8rem .1rem;cursor:pointer;white-space:nowrap}
+.tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
+.tab[aria-selected="true"]{color:var(--pine)}
+.tab[aria-selected="true"]::after{background:var(--pine)}
+.tab .dirty-dot{display:none;color:var(--danger);margin-left:.3rem}
+.tab.has-edits .dirty-dot{display:inline}
+/* Panels & fields */
+.panel-card{margin-top:0}
+.field{display:grid;gap:.3rem;margin-bottom:.9rem;max-width:36rem}
+.field label{font-size:.8rem;font-weight:600}
+.field input,.field select,.field textarea{background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:.6rem .8rem;font:inherit;font-size:.9rem;width:100%}
+.field textarea{min-height:4rem;resize:vertical}
+.grid2{display:grid;gap:.9rem;grid-template-columns:1fr}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+/* Leadership layout */
+.leader-layout{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:768px){.leader-layout{grid-template-columns:12rem minmax(0,1fr)}}
+.leader-list{display:flex;gap:.5rem;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+@media(min-width:768px){.leader-list{flex-direction:column;border-bottom:0;border-right:1px solid var(--line);padding-bottom:0;padding-right:.75rem;overflow:visible}}
+.leader-tab{border:1px solid var(--line);background:transparent;border-radius:var(--radius-sm);padding:.55rem .7rem;font:inherit;font-size:.82rem;font-weight:600;color:var(--ink-soft);cursor:pointer;text-align:left;white-space:nowrap}
+.leader-tab[aria-selected="true"]{border-color:var(--pine);color:var(--pine)}
+.leader-panel{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:640px){.leader-panel{grid-template-columns:12rem minmax(0,1fr)}}
+/* Image tile (Documents-inspired) */
+.tile{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card);padding:.75rem;display:grid;gap:.5rem;align-content:start;min-width:0}
+.tile-preview{position:relative;aspect-ratio:1/1;border:1px solid var(--line-soft);border-radius:6px;overflow:hidden;background:conic-gradient(#f2f2f2 25%,#fff 0 50%,#f2f2f2 0 75%,#fff 0);background-size:1rem 1rem}
+.tile-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.tile-preview.dragover{outline:3px solid var(--pine);outline-offset:-3px}
+.tile-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:1.4rem;color:var(--pine)}
+.chip{position:absolute;top:.4rem;right:.4rem;font-size:.68rem;font-weight:700;border-radius:999px;padding:.12rem .55rem;border:1px solid var(--line);background:#fff;color:var(--ink-soft)}
+.tile-title{font-size:.9rem;font-weight:700;margin:0}
+.clamp{color:var(--ink-soft);font-size:.8rem;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.tile-meta{font-size:.75rem;color:var(--ink-soft);margin:0}
+.progress{height:.4rem;border-radius:999px;background:var(--line-soft);overflow:hidden}
+.progress[hidden]{display:none}
+.progress>span{display:block;height:100%;width:40%;background:var(--pine)}
+.tile-error{font-size:.78rem;color:#7A1A14;background:var(--danger-bg);border:1px solid rgba(171,45,37,.35);border-radius:6px;padding:.45rem .6rem;margin:0}
+.tile-error[hidden]{display:none}
+.tile-actions{display:flex;gap:.4rem;align-items:center}
+.menu-wrap{position:relative;margin-left:auto}
+.menu{position:absolute;right:0;top:calc(100% + .25rem);z-index:10;min-width:9rem;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(23,33,29,.12);padding:.25rem}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-size:.82rem;padding:.5rem .6rem;border-radius:4px;cursor:pointer;color:var(--danger)}
+/* Logo grids */
+.logo-grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:480px){.logo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.compact-grid{display:grid;gap:.75rem;grid-template-columns:1fr}
+@media(min-width:768px){.compact-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.compact-card{display:grid;grid-template-columns:3.5rem minmax(0,1fr) auto;gap:.7rem;align-items:center}
+.compact-thumb{width:3.5rem;height:3.5rem;border:1px solid var(--line-soft);border-radius:6px;object-fit:contain;background:#fff}
+/* Hero row */
+.hero-row{display:grid;gap:.75rem;grid-template-columns:10rem minmax(0,1fr);align-items:start}
+.hero-thumb{width:10rem;aspect-ratio:16/9;border:1px solid var(--line-soft);border-radius:6px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--ink-soft);text-align:center;padding:.5rem}
+details.advanced{border:1px solid var(--line);border-radius:var(--radius-sm);padding:.75rem 1rem;background:var(--card)}
+details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
+/* Reference row */
+.ref-row{display:grid;gap:.75rem;grid-template-columns:1fr}
+@media(min-width:768px){.ref-row{grid-template-columns:1fr 1fr}}
+.doc-ref{border:1px dashed var(--line);border-radius:var(--radius-sm);padding:.75rem}
+.doc-file{display:flex;gap:.5rem;align-items:center;border:1px solid var(--line-soft);border-radius:6px;padding:.6rem;background:#fff}
+.doc-file .ext{font-size:.7rem;font-weight:700;color:var(--pine)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="wrap" id="main">
+  <header class="card">
+    <h1>Site content</h1>
+    <p class="muted">Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready.</p>
+  </header>
+
+  <div class="actionbar" role="region" aria-label="Draft publishing controls">
+    <span class="status-pill"><span class="status-dot" aria-hidden="true"></span><span id="draft-status">Unpublished changes · review before publishing.</span></span>
+    <div class="actions">
+      <button class="btn btn-small" type="submit" form="cms-form">Save draft</button>
+      <a class="btn btn-small btn-quiet" href="#preview-note">Preview</a>
+      <button class="btn btn-small btn-outline" type="button" id="publish-demo">Publish</button>
+    </div>
+  </div>
+  <p class="muted" id="preview-note">Draft mockup: buttons are inert except tab switching, file selection feedback, and the variant toggle.</p>
+
+  <fieldset class="variant-toggle">
+    <legend>Logo grid variant (pick one)</legend>
+    <label><input type="radio" name="logovariant" value="tiles" checked /> Variant 1 · Square tiles</label>
+    <label><input type="radio" name="logovariant" value="compact" /> Variant 2 · Compact cards</label>
+  </fieldset>
+
+  <form id="cms-form">
+    <div class="tablist" role="tablist" aria-label="Content sections" id="cms-tabs">
+      <button type="button" class="tab" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="true">Site content<span class="dirty-dot" aria-hidden="true">●</span></button>
+      <button type="button" class="tab" role="tab" id="tab-leadership" aria-controls="panel-leadership" aria-selected="false" tabindex="-1">Leadership<span class="dirty-dot" aria-hidden="true">●</span></button>
+      <button type="button" class="tab" role="tab" id="tab-branding" aria-controls="panel-branding" aria-selected="false" tabindex="-1">Logos &amp; branding<span class="dirty-dot" aria-hidden="true">●</span></button>
+    </div>
+
+    <section class="card panel-card" role="tabpanel" id="panel-site" aria-labelledby="tab-site" tabindex="0">
+      <h2>Council and hero text</h2>
+      <div class="grid2">
+        <div class="field"><label for="c-short">Short name</label><input id="c-short" type="text" value="CHS SC · UIM" maxlength="60" /></div>
+        <div class="field"><label for="c-email">Contact email</label><input id="c-email" type="email" value="conahssc.nasugbu@g.batstate-u.edu.ph" maxlength="255" /></div>
+      </div>
+      <div class="field"><label for="c-welcome">Welcome line (hero eyebrow)</label><input id="c-welcome" type="text" value="Welcome to the College of Health Sciences Student Council" maxlength="255" /></div>
+      <div class="grid2">
+        <div class="field"><label for="c-title">Hero heading</label><input id="c-title" type="text" value="Unified Internal Mechanism" maxlength="120" /></div>
+        <div class="field"><label for="c-tagline">Motto line</label><input id="c-tagline" type="text" value="Ne Quis Post Tergum" maxlength="120" /></div>
+      </div>
+      <div class="field"><label for="c-address">Address line (footer)</label><input id="c-address" type="text" value="BatStateU, Nasugbu" maxlength="255" /></div>
+      <h2>Footer</h2>
+      <div class="field"><label for="f-note">Bottom bar note</label><input id="f-note" type="text" value="© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved." maxlength="255" /></div>
+      <h2>Navigation links</h2>
+      <div class="grid2">
+        <div class="field"><label for="n-label-0">Label</label><input id="n-label-0" type="text" value="Committees" maxlength="60" /></div>
+        <div class="field"><label for="n-href-0">Link target</label><input id="n-href-0" type="text" value="#committees" maxlength="255" /></div>
+      </div>
+    </section>
+
+    <section class="card panel-card" role="tabpanel" id="panel-leadership" aria-labelledby="tab-leadership" tabindex="0" hidden>
+      <h2>Leadership</h2>
+      <p class="muted">One tab per leader. Details and portrait save together; switching tabs never loses unsaved changes.</p>
+      <div class="leader-layout">
+        <div class="tablist leader-list" role="tablist" aria-label="Leaders" id="leader-tabs" style="border:0;padding:0">
+          <button type="button" class="leader-tab" role="tab" id="ltab-0" aria-controls="lpanel-0" aria-selected="true">Adviser</button>
+          <button type="button" class="leader-tab" role="tab" id="ltab-1" aria-controls="lpanel-1" aria-selected="false" tabindex="-1">President</button>
+          <button type="button" class="leader-tab" role="tab" id="ltab-2" aria-controls="lpanel-2" aria-selected="false" tabindex="-1">VP Internal Affairs</button>
+          <button type="button" class="leader-tab" role="tab" id="ltab-3" aria-controls="lpanel-3" aria-selected="false" tabindex="-1">VP External Affairs</button>
+        </div>
+        <div>
+          <div role="tabpanel" id="lpanel-0" aria-labelledby="ltab-0" tabindex="0">
+            <div class="leader-panel">
+              <div class="tile" data-tile>
+                <div class="tile-preview" data-drop><span class="tile-fallback" aria-hidden="true">MB</span><span class="chip">Draft only</span></div>
+                <p class="tile-meta" role="status">No file selected.</p>
+                <div class="progress" hidden><span></span></div>
+                <p class="tile-error" hidden role="alert"></p>
+                <div class="tile-actions">
+                  <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+                  <button class="btn btn-small btn-quiet" type="button" data-remove>Remove</button>
+                </div>
+              </div>
+              <div>
+                <div class="field"><label for="l-role-0">Role</label><input id="l-role-0" type="text" value="Adviser" maxlength="120" /></div>
+                <div class="field"><label for="l-name-0">Name</label><input id="l-name-0" type="text" value="Mr. Marwin Paul B. Balboa" maxlength="120" /></div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="lpanel-1" aria-labelledby="ltab-1" tabindex="0" hidden>
+            <div class="leader-panel">
+              <div class="tile" data-tile>
+                <div class="tile-preview" data-drop><span class="tile-fallback" aria-hidden="true">PC</span><span class="chip">Draft only</span></div>
+                <p class="tile-meta" role="status">No file selected.</p>
+                <div class="progress" hidden><span></span></div>
+                <p class="tile-error" hidden role="alert"></p>
+                <div class="tile-actions">
+                  <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+                  <button class="btn btn-small btn-quiet" type="button" data-remove>Remove</button>
+                </div>
+              </div>
+              <div>
+                <div class="field"><label for="l-role-1">Role</label><input id="l-role-1" type="text" value="President" maxlength="120" /></div>
+                <div class="field"><label for="l-name-1">Name</label><input id="l-name-1" type="text" value="Pepino, Carl Steven, Tengco" maxlength="120" /></div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="lpanel-2" aria-labelledby="ltab-2" tabindex="0" hidden>
+            <div class="leader-panel">
+              <div class="tile" data-tile>
+                <div class="tile-preview" data-drop><span class="tile-fallback" aria-hidden="true">VJ</span><span class="chip">Draft only</span></div>
+                <p class="tile-meta" role="status">No file selected.</p>
+                <div class="progress" hidden><span></span></div>
+                <p class="tile-error" hidden role="alert"></p>
+                <div class="tile-actions">
+                  <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+                  <button class="btn btn-small btn-quiet" type="button" data-remove>Remove</button>
+                </div>
+              </div>
+              <div>
+                <div class="field"><label for="l-role-2">Role</label><input id="l-role-2" type="text" value="VP Internal Affairs" maxlength="120" /></div>
+                <div class="field"><label for="l-name-2">Name</label><input id="l-name-2" type="text" value="Villacrusis, JC Zylene, Castillo" maxlength="120" /></div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="lpanel-3" aria-labelledby="ltab-3" tabindex="0" hidden>
+            <div class="leader-panel">
+              <div class="tile" data-tile>
+                <div class="tile-preview" data-drop><span class="tile-fallback" aria-hidden="true">FR</span><span class="chip">Draft only</span></div>
+                <p class="tile-meta" role="status">No file selected.</p>
+                <div class="progress" hidden><span></span></div>
+                <p class="tile-error" hidden role="alert"></p>
+                <div class="tile-actions">
+                  <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+                  <button class="btn btn-small btn-quiet" type="button" data-remove>Remove</button>
+                </div>
+              </div>
+              <div>
+                <div class="field"><label for="l-role-3">Role</label><input id="l-role-3" type="text" value="VP External Affairs" maxlength="120" /></div>
+                <div class="field"><label for="l-name-3">Name</label><input id="l-name-3" type="text" value="Falces, Robbie Andrei, Del Valle" maxlength="120" /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card panel-card" role="tabpanel" id="panel-branding" aria-labelledby="tab-branding" tabindex="0" hidden>
+      <h2>Presentation assets</h2>
+      <p class="muted">Council artwork and committee logos. Logos keep their original artwork and colors — never cropped or recolored.</p>
+
+      <h3>Council logo</h3>
+      <div class="logo-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,180px))">
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop>
+            <img src="../public/assets/logos/chs-sc-logo.png" alt="CHS SC council logo" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" />
+            <span class="tile-fallback" aria-hidden="true">CHS</span><span class="chip">Draft only</span>
+          </div>
+          <h3 class="tile-title">CHS SC</h3>
+          <p class="clamp">College of Health Sciences Student Council seal</p>
+          <p class="tile-meta" role="status">chs-sc-logo.png</p>
+          <div class="progress" hidden><span></span></div>
+          <p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions">
+            <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+            <div class="menu-wrap">
+              <button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for council logo">…</button>
+              <div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <h3>Committee logos</h3>
+      <div class="logo-grid" id="variant-tiles">
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/cfim.jpeg" alt="CFIM logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CF</span><span class="chip">Updated</span></div>
+          <h3 class="tile-title">CFIM</h3><p class="clamp">Committee on Financial Integrity and Management</p>
+          <p class="tile-meta" role="status">cfim.jpeg · 98 KB</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CFIM logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/chear.jpeg" alt="CHEAR logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CH</span><span class="chip">Updated</span></div>
+          <h3 class="tile-title">CHEAR</h3><p class="clamp">Committee on Honing and Enhancing Artistry and Representation</p>
+          <p class="tile-meta" role="status">chear.jpeg · 101 KB</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CHEAR logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/cads.jpeg" alt="CADS logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CA</span><span class="chip">Updated</span></div>
+          <h3 class="tile-title">CADS</h3><p class="clamp">Committee on Academic Documents and Support</p>
+          <p class="tile-meta" role="status">cads.jpeg · 99 KB</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CADS logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/cams.jpeg" alt="CAMS logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CA</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CAMS</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">cams.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CAMS logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/caress.jpeg" alt="CARESS logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CA</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CARESS</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">caress.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CARESS logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/cast.jpeg" alt="CAST logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CA</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CAST</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">cast.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CAST logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/ccape.jpeg" alt="CCAPE logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CC</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CCAPE</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">ccape.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CCAPE logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/cdrrm.jpeg" alt="CDRRM logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CD</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CDRRM</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">cdrrm.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CDRRM logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/core.jpeg" alt="CORE logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CO</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CORE</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">core.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CORE logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile" data-tile>
+          <div class="tile-preview" data-drop><img src="../public/assets/logos/csdg.jpeg" alt="CSDG logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CS</span><span class="chip">Draft only</span></div>
+          <h3 class="tile-title">CSDG</h3><p class="clamp">Council directory committee · full name to be announced</p>
+          <p class="tile-meta" role="status">csdg.jpeg</p>
+          <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CSDG logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+      </div>
+
+      <div class="compact-grid" id="variant-compact" hidden>
+        <article class="tile compact-card" data-tile>
+          <img class="compact-thumb" src="../public/assets/logos/cfim.jpeg" alt="" loading="lazy" onerror="this.remove()" />
+          <div><h3 class="tile-title">CFIM</h3><p class="tile-meta" role="status">cfim.jpeg · 98 KB</p><div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p></div>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CFIM logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile compact-card" data-tile>
+          <img class="compact-thumb" src="../public/assets/logos/chear.jpeg" alt="" loading="lazy" onerror="this.remove()" />
+          <div><h3 class="tile-title">CHEAR</h3><p class="tile-meta" role="status">chear.jpeg · 101 KB</p><div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p></div>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CHEAR logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+        <article class="tile compact-card" data-tile>
+          <img class="compact-thumb" src="../public/assets/logos/cads.jpeg" alt="" loading="lazy" onerror="this.remove()" />
+          <div><h3 class="tile-title">CADS</h3><p class="tile-meta" role="status">cads.jpeg · 99 KB</p><div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p></div>
+          <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CADS logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+        </article>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <h3>Hero background (optional)</h3>
+        <div class="hero-row">
+          <div class="hero-thumb" data-drop>16:9 preview — No image, using default color</div>
+          <div>
+            <p class="muted" style="margin-top:0">Not used by the current landing page. Leave empty unless a hero treatment is approved.</p>
+            <div class="tile-actions" style="justify-content:flex-start">
+              <label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label>
+              <button class="btn btn-small btn-quiet" type="button" data-remove>Remove</button>
+            </div>
+            <p class="tile-meta" role="status">Empty state — default color applies.</p>
+          </div>
+        </div>
+      </details>
+
+      <h3>Reference — Documents tile vs new tile</h3>
+      <div class="ref-row">
+        <div class="doc-ref">
+          <p class="muted">Documents page (existing)</p>
+          <div class="doc-file"><span aria-hidden="true">▦</span><span class="ext">PDF</span><strong>Budget report Q3</strong></div>
+          <p class="tile-meta">CFIM · 248 KB · Uploaded 2 days ago</p>
+        </div>
+        <div class="doc-ref">
+          <p class="muted">New tile (this draft)</p>
+          <article class="tile" data-tile>
+            <div class="tile-preview" data-drop><img src="../public/assets/logos/cfim.jpeg" alt="CFIM logo" loading="lazy" onload="this.parentElement.querySelector('.tile-fallback').hidden=true" onerror="this.remove()" /><span class="tile-fallback" aria-hidden="true">CF</span><span class="chip">Updated</span></div>
+            <h3 class="tile-title">CFIM</h3><p class="clamp">Committee on Financial Integrity and Management</p>
+            <p class="tile-meta" role="status">cfim.jpeg · 98 KB</p>
+            <div class="progress" hidden><span></span></div><p class="tile-error" hidden role="alert"></p>
+            <div class="tile-actions"><label class="btn btn-small btn-outline">Replace<input type="file" accept=".jpg,.jpeg,.png,.webp" hidden data-file /></label><div class="menu-wrap"><button class="btn btn-small btn-quiet" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-btn aria-label="More actions for CFIM logo">…</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-remove>Remove</button></div></div></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </form>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function makeTabs(rootId){
+    var root=document.getElementById(rootId);
+    if(!root||root.dataset.ready)return;root.dataset.ready="1";
+    var tabs=Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    function panels(){return tabs.map(function(t){return document.getElementById(t.getAttribute("aria-controls"));}).filter(Boolean);}
+    function activate(tab,focus){
+      tabs.forEach(function(t){
+        var on=t===tab;t.setAttribute("aria-selected",on?"true":"false");t.tabIndex=on?0:-1;
+      });
+      panels().forEach(function(p){p.hidden=p.id!==tab.getAttribute("aria-controls");});
+      try{history.replaceState(null,"","#"+tab.id.replace(/^l?tab-/,"")); }catch(e){}
+      if(focus)tab.focus();
+    }
+    root.addEventListener("click",function(e){
+      var t=e.target.closest('[role="tab"]');if(t)activate(t,false);
+    });
+    root.addEventListener("keydown",function(e){
+      var t=e.target.closest('[role="tab"]');if(!t)return;
+      var i=tabs.indexOf(t),n=null;
+      if(e.key==="ArrowRight")n=(i+1)%tabs.length;
+      else if(e.key==="ArrowLeft")n=(i-1+tabs.length)%tabs.length;
+      else if(e.key==="Home")n=0;
+      else if(e.key==="End")n=tabs.length-1;
+      else return;
+      e.preventDefault();activate(tabs[n],true);
+    });
+    return{root:root,tabs:tabs,activate:activate};
+  }
+  var top=makeTabs("cms-tabs"),leaders=makeTabs("leader-tabs");
+  /* Hash memory: #site #leadership #branding (default: site). */
+  var map={site:"tab-site",leadership:"tab-leadership",branding:"tab-branding"};
+  var h=(location.hash||"").replace("#","");
+  if(top&&map[h]){var el=document.getElementById(map[h]);top.activate(el,false);}
+  /* Unsaved-changes dots: any edit marks its tab. */
+  var form=document.getElementById("cms-form");
+  form.addEventListener("input",function(e){
+    var panel=e.target.closest('[role="tabpanel"]');if(!panel)return;
+    var tab=document.querySelector('[role="tab"][aria-controls="'+panel.id+'"]');
+    if(tab)tab.classList.add("has-edits");
+    document.getElementById("draft-status").textContent="Unpublished changes · review before publishing.";
+  });
+  form.addEventListener("submit",function(e){
+    e.preventDefault();
+    document.getElementById("draft-status").textContent="Draft saved (demo) · publish would go live.";
+  });
+  document.getElementById("publish-demo").addEventListener("click",function(){
+    document.getElementById("draft-status").textContent="Published (demo) · version is current.";
+    document.querySelectorAll(".tab.has-edits").forEach(function(t){t.classList.remove("has-edits");});
+  });
+  /* Variant toggle. */
+  var tiles=document.getElementById("variant-tiles"),compact=document.getElementById("variant-compact");
+  form.addEventListener("change",function(e){
+    if(e.target.name!=="logovariant")return;
+    var c=e.target.value==="compact";
+    tiles.hidden=c;compact.hidden=!c;
+  });
+  /* File tiles: validate type/size, fake progress, drag-drop, menus, remove. */
+  var OK=["jpg","jpeg","png","webp"],MAX=4*1024*1024;
+  function fmt(b){return b<1024?b+" B":b<1048576?Math.round(b/1024)+" KB":(b/1048576).toFixed(1)+" MB";}
+  document.querySelectorAll("[data-tile]").forEach(function(tile){
+    var input=tile.querySelector("[data-file]"),meta=tile.querySelector(".tile-meta"),
+        err=tile.querySelector(".tile-error"),prog=tile.querySelector(".progress"),
+        drop=tile.querySelector("[data-drop]")||tile;
+    function fail(msg){if(err){err.textContent=msg;err.hidden=false;}if(prog)prog.hidden=true;}
+    function clearErr(){if(err){err.hidden=true;err.textContent="";}}
+    function pick(file){
+      if(!file)return;clearErr();
+      var ext=(file.name.split(".").pop()||"").toLowerCase();
+      if(OK.indexOf(ext)===-1){fail("Wrong file type — use JPG, PNG, or WebP.");return;}
+      if(file.size>MAX){fail("Too large — max 4 MB (this file is "+fmt(file.size)+").");return;}
+      if(meta)meta.textContent=file.name+" · "+fmt(file.size);
+      if(prog){prog.hidden=false;}
+      tile.classList.add("has-edits");
+      var tab=tile.closest('[role="tabpanel"]');
+      var topTab=tab&&document.querySelector('#cms-tabs [aria-controls="'+tab.id+'"]');
+      if(topTab)topTab.classList.add("has-edits");
+    }
+    if(input)input.addEventListener("change",function(){pick(input.files[0]);input.value="";});
+    ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("dragover");});});
+    ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("dragover");});});
+    drop.addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];pick(f);});
+    var rm=tile.querySelector("[data-remove]");
+    if(rm)rm.addEventListener("click",function(){
+      if(meta)meta.textContent="No file selected — neutral placeholder applies.";
+      var fb=tile.querySelector(".tile-fallback");if(fb)fb.hidden=false;
+      var img=tile.querySelector(".tile-preview img");if(img)img.remove();
+      clearErr();if(prog)prog.hidden=true;
+    });
+    var btn=tile.querySelector("[data-menu-btn]");
+    if(btn){
+      var menu=tile.querySelector(".menu");
+      btn.addEventListener("click",function(e){
+        e.stopPropagation();
+        var open=menu.hidden;
+        document.querySelectorAll(".menu").forEach(function(m){m.hidden=true;});
+        document.querySelectorAll("[data-menu-btn]").forEach(function(b){b.setAttribute("aria-expanded","false");});
+        menu.hidden=!open;btn.setAttribute("aria-expanded",String(open));
+      });
+      document.addEventListener("click",function(){menu.hidden=true;btn.setAttribute("aria-expanded","false");});
+      document.addEventListener("keydown",function(e){if(e.key==="Escape"){menu.hidden=true;btn.setAttribute("aria-expanded","false");}});
+    }
+  });
+})();
+</script>
+</body>
+</html>
