@@ -227,13 +227,6 @@
     </div>
   </details>
 
-  <h3 style="margin-top:1.25rem">Hero carousel</h3>
-  <p class="muted">Slides are configured per stable identifier (config <code>landing.logo_carousel</code> today; CMS-managed later). Official logo files replace the placeholders without component changes.</p>
-  <ul class="branding-slide-list">
-    @foreach(collect(config('landing.logo_carousel', []))->sortBy('order') as $slide)
-      <li><strong>{{ $slide['order'] }}.</strong> {{ $slide['name'] }} <span class="muted">({{ $slide['id'] }}{{ empty($slide['image']) ? ', placeholder' : '' }}{{ empty($slide['visible']) ? ', hidden' : '' }})</span></li>
-    @endforeach
-  </ul>
 </section>
 </div>
 </form>

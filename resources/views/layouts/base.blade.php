@@ -102,7 +102,7 @@ body.uim-locked{overflow:hidden}
 .uim-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:1rem}
 .uim-modal[hidden]{display:none}
 .uim-modal-backdrop{position:absolute;inset:0;background:rgba(18,31,26,.6);opacity:0;transition:opacity .18s ease}
-.uim-modal-panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;width:100%;max-width:32rem;max-height:90svh;overflow:auto;padding:1.5rem;opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
+.uim-modal-panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;width:100%;max-width:32rem;max-height:90svh;overflow:auto;overscroll-behavior:contain;padding:1.5rem;opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
 .uim-modal-wide{max-width:44rem}
 .uim-modal-narrow{max-width:26rem}
 .uim-modal.is-open .uim-modal-backdrop{opacity:1}
@@ -137,7 +137,7 @@ body.uim-locked{overflow:hidden}
 .toast-x .icon{width:1rem;height:1rem}
 .badge{display:inline-block;font-size:.75rem;font-weight:600;border-radius:62.5rem;padding:.2rem .7rem;border:1px solid var(--pine);color:var(--pine);background:var(--card)}
 .badge-muted{border-color:var(--line);color:var(--ink-soft)}
-.sidebar nav.side-links{display:flex;gap:.15rem;flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;padding:.25rem .65rem .75rem;transition:padding var(--rail-duration) var(--ease-rail),gap var(--rail-duration) var(--ease-rail)}
+.sidebar nav.side-links{display:flex;gap:.15rem;flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:.25rem .65rem .75rem;transition:padding var(--rail-duration) var(--ease-rail),gap var(--rail-duration) var(--ease-rail)}
 .nav-section-label{color:#68736E;font-size:.65rem;font-weight:700;letter-spacing:.11em;line-height:1;text-transform:uppercase;padding:.55rem .7rem .35rem}
 .nav-section-label:first-child{padding-top:.45rem}
 .sidebar .side-link{position:relative;display:flex;align-items:center;gap:.7rem;min-height:2.4rem;padding:.45rem .7rem;border-radius:5px;color:#46534D;font-size:.84rem;font-weight:500;line-height:1.25;text-decoration:none;transition:width var(--rail-duration) var(--ease-rail),min-height var(--rail-duration) var(--ease-rail),padding var(--rail-duration) var(--ease-rail)}
@@ -315,7 +315,7 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .chip a:hover{color:var(--danger)}
 .chip a .icon{width:.9rem;height:.9rem}
 .list-count{font-size:.85rem;color:var(--ink-soft);margin:1rem 0 0}
-.table-scroll{overflow-x:auto}
+.table-scroll{overflow-x:auto;overscroll-behavior:contain}
 .table-scroll table{min-width:56rem}
 .docs-table tbody tr{transition:background .12s ease}
 .docs-table tbody tr:hover{background:var(--paper-2)}
@@ -497,7 +497,7 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
  .document-modal-panel{width:calc(100vw - 1rem);height:calc(100svh - 1rem)}
  .document-modal-summary{grid-template-columns:auto minmax(0,1fr);padding:1rem}
  .document-modal-summary>.btn{grid-column:1/-1;width:100%;justify-content:center}
- .document-modal-tabs{gap:1rem;padding:0 1rem;overflow-x:auto}
+ .document-modal-tabs{gap:1rem;padding:0 1rem;overflow-x:auto;overscroll-behavior:contain}
  .document-modal-panel-content{padding:1rem}
  .document-section-head{align-items:flex-start;flex-direction:column}
  .document-section-head>p{text-align:left}
@@ -579,7 +579,7 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 .hero-row{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
 @media(min-width:640px){.hero-row{grid-template-columns:12rem minmax(0,1fr)}}
 /* Member tabs: one editor per member, single shared form underneath. */
-.member-tabs{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:1rem;border-bottom:1px solid var(--line)}
+.member-tabs{display:flex;gap:.4rem;overflow-x:auto;overscroll-behavior:contain;padding-bottom:.5rem;margin-bottom:1rem;border-bottom:1px solid var(--line)}
 .member-tab{flex:none;display:inline-flex;align-items:center;min-height:2.5rem;padding:.45rem .9rem;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--ink-soft);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .member-tab:hover{border-color:var(--pine);color:var(--pine)}
 .member-tab[aria-selected=true]{background:var(--pine);border-color:var(--pine);color:var(--paper)}
@@ -922,7 +922,7 @@ img{max-width:100%}
 @media(max-width:767px){.admin-content #cms-branding-panel{padding:var(--card-padding-mobile)}}
 .admin-content #cms-branding-panel .card-header{border-bottom:1px solid var(--line-soft);padding-bottom:.75rem}
 /* Underline tabs: one spec for CMS, committee editors, and listing-page tab bars. */
-.cms-nav,.admin-committee-edit>.member-tabs,.admin-content .member-tabs,.ui-tabs{display:flex;flex-wrap:nowrap;gap:1.25rem;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 .25rem;border:1px solid var(--card-border-color);border-radius:var(--card-radius);background:var(--card-bg);box-shadow:var(--shadow-sm)}
+.cms-nav,.admin-committee-edit>.member-tabs,.admin-content .member-tabs,.ui-tabs{display:flex;flex-wrap:nowrap;gap:1.25rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:0 .25rem;border:1px solid var(--card-border-color);border-radius:var(--card-radius);background:var(--card-bg);box-shadow:var(--shadow-sm)}
 .cms-nav::-webkit-scrollbar,.admin-committee-edit>.member-tabs::-webkit-scrollbar,.admin-content .member-tabs::-webkit-scrollbar,.ui-tabs::-webkit-scrollbar{display:none}
 .cms-nav-tab,.admin-committee-edit>.member-tabs .member-tab,.admin-content .member-tab,.ui-tabs__tab{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;min-height:2.65rem;margin:0;padding:.45rem .1rem;border:0;border-radius:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
 .cms-nav-tab:hover,.admin-committee-edit>.member-tabs .member-tab:hover,.admin-content .member-tab:hover,.ui-tabs__tab:hover{color:var(--pine)}
