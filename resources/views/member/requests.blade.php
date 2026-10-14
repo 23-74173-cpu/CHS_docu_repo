@@ -26,10 +26,10 @@
 </x-page-header>
 
 <x-ui.connected label="Requests">
-<x-ui.tabs label="Request tabs">
-  <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'">Incoming</x-ui.tab>
-  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'">My requests (Outgoing)</x-ui.tab>
-  <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'">Offers</x-ui.tab>
+<x-ui.tabs label="Request tabs" data-link-tabs>
+  <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'" :badge="$tab === 'incoming' ? $requests->total() : null">Incoming</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'" :badge="$tab === 'outgoing' ? $requests->total() : null">My requests (Outgoing)</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'" :badge="$tab === 'offers' ? $requests->total() : null">Offers</x-ui.tab>
 </x-ui.tabs>
 <x-ui.tab-panels>
 <x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. My requests shows the requests submitted by your committee." />
@@ -39,7 +39,7 @@
     <input type="hidden" name="tab" value="{{ $tab }}" />
     <div class="field span-2">
       <label for="q">Search subject or reference</label>
-      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Subject or reference no." /></span>
+      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Search..." /></span>
     </div>
     <div class="field">
       <label for="status">Status</label>
@@ -68,7 +68,7 @@
       <input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" />
     </div>
     <div class="field">
-      <label for="mine" style="font-weight:400;display:flex;gap:.5rem;align-items:center;margin:0;min-height:2.75rem">
+      <label for="mine" class="filter-check">
         <input id="mine" type="checkbox" name="mine" value="1" {{ request()->boolean('mine') ? 'checked' : '' }} /> Mine only
       </label>
     </div>
@@ -173,4 +173,15 @@
 })();
 </script>
 
+@push('quick-actions')
+  @can('createRequest', \App\Models\DocumentRequest::class)
+    <button type="button" class="qa-item" data-qa-click="[data-open-modal='newRequestModal']"><x-icon name="plus" /><span>New request</span></button>
+  @endcan
+  @can('createOffer', \App\Models\DocumentRequest::class)
+    <a class="qa-item" href="{{ route('member.documents') }}"><x-icon name="share" /><span>New offer</span></a>
+  @endcan
+  @if(auth()->user()->can('createRequest', \App\Models\DocumentRequest::class) || auth()->user()->can('createOffer', \App\Models\DocumentRequest::class))
+    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  @endif
+@endpush
 @endsection

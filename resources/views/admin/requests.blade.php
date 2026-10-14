@@ -20,11 +20,11 @@
 <div class="stack admin-requests admin-redesign ui-stack">
 <x-page-header title="Requests" subtitle="Cross-committee access requests and offers. Admins may override any decision." />
 
-<x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
+  <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" role="search" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <div class="field span-2">
       <label for="q">Search subject or reference</label>
-      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Subject or reference no." /></span>
+      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Search..." /></span>
     </div>
     <div class="field">
       <label for="status">Status</label>
@@ -77,6 +77,11 @@
     ])
   @endfragment
 </x-ui.lazy-section>
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <a class="qa-item" href="{{ route('admin.requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
+  <button type="button" class="qa-item" data-qa-reload><x-icon name="refresh" /><span>Refresh</span></button>
+@endpush
 </div>
 
 @endsection

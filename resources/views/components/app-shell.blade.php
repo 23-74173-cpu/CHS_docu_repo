@@ -70,4 +70,5 @@
       {{ $slot }}
     </div>
   </div>
+  <x-quick-actions />
 </div>

@@ -314,8 +314,12 @@
   var SCOPED_MODULES = [
     ['auto-submit.js', 'UIMAutoSubmit', '[data-auto-submit]'],
     ['upload.js', 'UIMUpload', '#dropzone'],
-    ['committee-rows.js', 'UIMMemberTabs', '[data-member-tabs]'],
-    ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs]'],
+    ['committee-rows.js', 'UIMMemberGrid', '[data-member-grid]'],
+    ['navigation-rows.js', 'UIMNavRows', '[data-nav-grid]'],
+    ['filter-toggle.js', 'UIMFilterToggle', '[data-filter-panel]'],
+    ['notifications.js', 'UIMNotify', '[data-notify-root]'],
+    ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs],[data-doc-tabs],[data-link-tabs]'],
+    ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
     ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter]'],
     ['async-filter.js', 'UIMAsyncFilter', '[data-async-filter]'],
     ['logo-carousel.js', 'UIMLogoCarousel', '[data-logo-carousel]'],
@@ -412,13 +416,16 @@
   function loadModules() {
     if (document.querySelector('[data-auto-submit]')) loadModule('auto-submit.js');
     if (document.getElementById('dropzone')) loadModule('upload.js');
-     if (document.querySelector('[data-member-tabs]')) loadModule('committee-rows.js');
-     if (document.querySelector('[data-editor-tabs]')) loadModule('editor-tabs.js');
+     if (document.querySelector('[data-member-grid]')) loadModule('committee-rows.js');
+    if (document.querySelector('[data-nav-grid]')) loadModule('navigation-rows.js');
+    if (document.querySelector('[data-filter-panel]')) loadModule('filter-toggle.js');
+    if (document.querySelector('[data-notify-root]')) loadModule('notifications.js');
+    if (document.querySelector('[data-qa-root]')) loadModule('quick-actions.js');
+     if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');
      if (document.querySelector('[data-document-filter]')) loadModule('document-filter.js');
     if (document.querySelector('[data-async-filter]')) loadModule('async-filter.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
-    if (document.querySelector('[data-doc-tabs]')) loadModule('document-tabs.js');
   }
 
   paintImages(document);

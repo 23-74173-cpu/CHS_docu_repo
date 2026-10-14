@@ -2,26 +2,37 @@
 
 @section('body')
 @php
+  // Sidebar visibility mirrors the page policies (no policy changes here):
+  // entries whose pages 403 for the current user are hidden. Documents,
+  // Requests, Members and Administrator access require manageMembers;
+  // Site content and Committees require SiteContent manage; Committee Requests
+  // requires CommitteeRequest viewAny (all admins).
   $adminSections = [
     ['label' => 'Workspace', 'items' => [
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
-      ['label' => 'Analytics', 'icon' => 'dashboard', 'url' => route('admin.analytics'), 'active' => request()->routeIs('admin.analytics')],
-      ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*')],
-      ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0],
-      ['label' => 'Submissions', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*', 'member.committee-requests.create')],
+      ['label' => 'Analytics', 'icon' => 'chart', 'url' => route('admin.analytics'), 'active' => request()->routeIs('admin.analytics')],
+      ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*'), 'can' => ['manageMembers', \App\Models\User::class]],
+      ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0, 'can' => ['manageMembers', \App\Models\User::class]],
+      ['label' => 'Committee Requests', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*', 'member.committee-requests.create'), 'can' => ['viewAny', \App\Models\CommitteeRequest::class]],
     ]],
     ['label' => 'Publishing', 'items' => [
-      ['label' => 'Site content', 'icon' => 'content', 'url' => route('admin.content'), 'active' => request()->routeIs('admin.content')],
-      ['label' => 'Committees', 'icon' => 'committees', 'url' => route('admin.committees'), 'active' => request()->routeIs('admin.committees*')],
+      ['label' => 'Site content', 'icon' => 'content', 'url' => route('admin.content'), 'active' => request()->routeIs('admin.content'), 'can' => ['manage', \App\Models\SiteContent::class]],
+      ['label' => 'Committees', 'icon' => 'committees', 'url' => route('admin.committees'), 'active' => request()->routeIs('admin.committees*'), 'can' => ['manage', \App\Models\SiteContent::class]],
     ]],
     ['label' => 'People', 'items' => [
-      ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*')],
-      ['label' => 'Administrator access', 'icon' => 'profile', 'url' => route('admin.administrators'), 'active' => request()->routeIs('admin.administrators*')],
+      ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*'), 'can' => ['manageMembers', \App\Models\User::class]],
+      ['label' => 'Administrator access', 'icon' => 'profile', 'url' => route('admin.administrators'), 'active' => request()->routeIs('admin.administrators*'), 'can' => ['manageMembers', \App\Models\User::class]],
     ]],
   ];
   if (auth()->user()?->isSuperAdmin()) {
     $adminSections[2]['items'][] = ['label' => 'Workflow authorities', 'icon' => 'profile', 'url' => route('admin.committee-workflow-authorities'), 'active' => request()->routeIs('admin.committee-workflow-authorities*')];
   }
+  $adminSections = collect($adminSections)->map(function ($section) {
+    $section['items'] = collect($section['items'] ?? [])->filter(function ($link) {
+      return ! isset($link['can']) || auth()->user()?->can($link['can'][0], $link['can'][1]);
+    })->values()->all();
+    return $section;
+  })->filter(fn ($section) => count($section['items'] ?? []) > 0)->values()->all();
 @endphp
 <x-app-shell
   brand="CHS SC · UIM"

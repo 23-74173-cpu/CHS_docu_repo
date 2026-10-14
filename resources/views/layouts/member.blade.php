@@ -9,7 +9,7 @@
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('member.dashboard'), 'active' => request()->routeIs('member.dashboard')],
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('member.documents'), 'active' => request()->routeIs('member.documents*')],
       ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('member.requests'), 'active' => request()->routeIs('member.requests*'), 'badge' => $pendingRequests ?? 0],
-       ['label' => 'Submissions', 'icon' => 'content', 'url' => route('member.committee-requests'), 'active' => request()->routeIs('member.committee-requests*')],
+       ['label' => 'Committee Requests', 'icon' => 'content', 'url' => route('member.committee-requests'), 'active' => request()->routeIs('member.committee-requests*')],
     ]],
     ['label' => 'Account', 'items' => [
       ['label' => 'Profile', 'icon' => 'profile', 'url' => route('member.profile'), 'active' => request()->routeIs('member.profile*')],

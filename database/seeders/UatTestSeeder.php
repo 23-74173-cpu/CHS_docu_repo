@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\DocumentStatus;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\CommitteeWorkflowAuthority;
@@ -106,6 +107,9 @@ class UatTestSeeder extends Seeder
                     'mime_type' => 'text/plain',
                     'size' => strlen($content),
                     'restricted' => false,
+                    // The fixture carries shares, so it is approved: only
+                    // approved documents may be shared (workflow rule).
+                    'status' => DocumentStatus::Approved->value,
                     'deleted_at' => null,
                 ],
             );

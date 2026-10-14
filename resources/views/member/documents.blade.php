@@ -13,8 +13,20 @@
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if (request()->filled('type')) $chips[] = ['label' => $typeKinds[request('type')] ?? request('type'), 'url' => $baseQuery('type')];
   $hasFilters = $chips !== [];
+  $tabLabels = [
+    'draft' => 'Drafts',
+    'pending_review' => 'Pending Review',
+    'pending_approval' => 'Pending Approval',
+    'revision_required' => 'Revision Required',
+    'approved' => 'Approved',
+    'rejected' => 'Rejected',
+    'shared' => 'Shared With Us',
+    'queue' => 'My Queue',
+  ];
+  $visibleTabs = ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected', 'shared'];
+  if ($showQueue) $visibleTabs[] = 'queue';
 @endphp
-<x-page-header title="Documents" subtitle="Files owned by your committee and files shared with you.">
+<x-page-header title="Documents" subtitle="Drafts move through Project Head review and Facilitating Officer approval before they can be shared.">
   <x-slot:actions>
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
@@ -25,9 +37,10 @@
 @else
 <div class="stack ui-stack">
 <x-ui.connected label="Documents">
-  <x-ui.tabs label="Document tabs">
-    <x-ui.tab :href="route('member.documents', ['tab' => 'owned'])" :active="$tab === 'owned'">My committee</x-ui.tab>
-    <x-ui.tab :href="route('member.documents', ['tab' => 'shared'])" :active="$tab === 'shared'">Shared with us</x-ui.tab>
+  <x-ui.tabs label="Document tabs" data-link-tabs>
+    @foreach($visibleTabs as $tabKey)
+      <x-ui.tab :href="route('member.documents', ['tab' => $tabKey])" :active="$tab === $tabKey" :badge="($tabs[$tabKey] ?? 0) > 0 ? $tabs[$tabKey] : null">{{ $tabLabels[$tabKey] }}</x-ui.tab>
+    @endforeach
   </x-ui.tabs>
 
   <x-ui.tab-panels>
@@ -74,7 +87,19 @@
     'acceptHint' => 'PDF, Office, images, text, or ZIP',
     'maxKb' => config('documents.max_kb'),
     'maxMb' => (int) round(config('documents.max_kb') / 1024),
+    'copyFrom' => $copyFrom ?? null,
   ])
 
 @endif
+@push('quick-actions')
+  @can('upload', [\App\Models\Document::class, null])
+    <button type="button" class="qa-item" data-qa-click="[data-open-modal='uploadModal']"><x-icon name="upload" /><span>Upload document</span></button>
+  @endcan
+  @can('createRequest', \App\Models\DocumentRequest::class)
+    <a class="qa-item" href="{{ route('member.requests') }}"><x-icon name="inbox" /><span>Request access</span></a>
+  @endcan
+  @if(auth()->user()->can('upload', [\App\Models\Document::class, null]) || auth()->user()->can('createRequest', \App\Models\DocumentRequest::class))
+    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  @endif
+@endpush
 @endsection

@@ -64,7 +64,7 @@
           :current="$modalMember->photo_path ?? ''"
           :current-alt="'Photo of '.$modalMember->name"
           label="Replace photo"
-          hint="Choose an image, then save the member changes. Square photos work best."
+          hint="Choose an image, then save the member changes. Portrait photos (3:4) work best."
           browse-label="Choose image"
           aspect="portrait"
           icon="members"

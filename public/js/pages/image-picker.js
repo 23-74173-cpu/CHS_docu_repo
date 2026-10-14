@@ -122,6 +122,7 @@
         setFeedback('Unsupported format. Use JPG, PNG, or WebP.', true);
         hidePreview();
         setSubmitEnabled(false);
+        if (window.notify) window.notify.error('Upload failed', { message: file.name + ' uses an unsupported format. Use JPG, PNG, or WebP.' });
         return;
       }
       if (maxKb && file.size > maxKb * 1024) {
@@ -129,6 +130,7 @@
         setFeedback('Too large: the limit is ' + Math.round(maxKb / 1024) + ' MB.', true);
         hidePreview();
         setSubmitEnabled(false);
+        if (window.notify) window.notify.error('Upload failed', { message: file.name + ' exceeds the ' + Math.round(maxKb / 1024) + ' MB limit.' });
         return;
       }
       setStatus(file.name + ' (' + formatSize(file.size) + ')');

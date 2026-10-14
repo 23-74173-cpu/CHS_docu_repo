@@ -22,6 +22,7 @@
 
   <x-ui.filter-card label="Filters" label-id="adminCrFiltersLabel">
     <form method="GET" action="{{ route('admin.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="adminCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
+      @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       <div class="field span-2">
         <label for="q">Search subject</label>
         <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Subject" /></span>
@@ -35,7 +36,6 @@
           @endforeach
         </select>
       </div>
-      <label class="check-field"><input type="checkbox" name="overdue" value="1" {{ request()->boolean('overdue') ? 'checked' : '' }} /> <span>Overdue only</span></label>
       <div class="field">
         <label for="committee">Committee</label>
         <select id="committee" name="committee">
@@ -58,5 +58,10 @@
       'resetUrl' => route('admin.committee-requests'),
     ])
   @endfragment
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <a class="qa-item" href="{{ route('admin.committee-requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
+  <a class="qa-item" href="{{ route('admin.committee-requests', ['status' => 'pending']) }}"><x-icon name="clock" /><span>Open pending submissions</span></a>
+@endpush
 </div>
 @endsection

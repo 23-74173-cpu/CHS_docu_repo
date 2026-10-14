@@ -46,6 +46,7 @@
     'subtitle' => null,
     'meta' => null,
     'chip' => null,
+    'simple' => false,
 ])
 @php
   // Aspect-correct dimensions: frame owns the ratio so sources never stretch.
@@ -56,7 +57,7 @@
   $tileCompact = $aspect === 'logo' ? ' logo-compact' : '';
 @endphp
 @if($variant === 'tile')
-<article class="image-tile{{ $tileCompact }}" data-image-picker data-tile data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}" {{ $attributes }}>
+<article class="image-tile{{ $tileCompact }}{{ $simple ? ' image-tile-simple' : '' }}" data-image-picker data-tile data-max-kb="{{ $maxKb }}" id="{{ $pickerId }}" {{ $attributes }}>
   <div class="tile-preview{{ $tilePreviewClass }}" data-picker-preview-wrap data-drop>
     @if(!empty($current))
       <x-ui.img :src="$current" :alt="$currentAlt" :width="$tileImgW" :height="$tileImgH" class="picker-current" />
@@ -68,8 +69,19 @@
       @endif
     @endif
     <img data-picker-preview hidden alt="" loading="lazy" width="{{ $tileImgW }}" height="{{ $tileImgH }}" />
-    @if($chip !== null && $chip !== '')<span class="tile-chip">{{ $chip }}</span>@endif
+    @if(!$simple && $chip !== null && $chip !== '')<span class="tile-chip">{{ $chip }}</span>@endif
   </div>
+  @if($simple)
+  @if($title !== null && $title !== '' || $subtitle !== null && $subtitle !== '')
+  <div class="tile-text">
+  @if($title !== null && $title !== '')<h4 class="tile-title">{{ $title }}</h4>@endif
+  @if($subtitle !== null && $subtitle !== '')<p class="tile-sub">{{ $subtitle }}</p>@endif
+  </div>
+  @endif
+  <p class="picker-status visually-hidden" data-picker-status role="status">{{ $meta ?? 'No file selected.' }}</p>
+  <div class="tile-progress" data-picker-progress hidden aria-hidden="true"><span></span></div>
+  <p class="picker-feedback" data-picker-feedback hidden></p>
+  @else
   <div class="tile-body">
   @if($title !== null && $title !== '')<h4 class="tile-title">{{ $title }}</h4>@endif
   @if($subtitle !== null && $subtitle !== '')<p class="tile-sub">{{ $subtitle }}</p>@endif
@@ -80,6 +92,7 @@
     <p class="muted picker-hint">{{ $hint }}</p>
   @endif
   </div>
+  @endif
   <div class="tile-actions picker-controls">
     <label class="btn btn-outline btn-small picker-browse" for="{{ $pickerId }}-input">Replace</label>
     <input class="picker-native" id="{{ $pickerId }}-input" type="file" name="{{ $field }}" accept="{{ $accept }}" aria-label="{{ $label }}" form="{{ $pickerId }}-upload" />

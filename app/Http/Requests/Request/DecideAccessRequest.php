@@ -28,7 +28,13 @@ class DecideAccessRequest extends FormRequest
                 ),
             ],
             'document_ids.*' => ['integer', 'exists:documents,id'],
-            'response_note' => ['nullable', 'string', 'max:2000'],
+            'response_note' => [
+                Rule::when(
+                    $this->input('decision') === 'decline',
+                    ['required', 'string', 'min:3', 'max:2000'],
+                    ['nullable', 'string', 'max:2000'],
+                ),
+            ],
         ];
     }
 
@@ -37,6 +43,7 @@ class DecideAccessRequest extends FormRequest
         return [
             'document_ids.required' => 'Choose at least one eligible document before approving.',
             'document_ids.min' => 'Choose at least one eligible document before approving.',
+            'response_note.required' => 'A reason is required to decline.',
         ];
     }
 }

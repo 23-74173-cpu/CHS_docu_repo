@@ -27,8 +27,9 @@
 </div>
 
 <x-ui.connected label="Content sections">
-  <x-ui.tabs label="Content sections" role="tablist" data-editor-tabs aria-controls="cms-panels">
-    <x-ui.tab :active="true" id="cms-site-tab" role="tab" data-editor-tab="site" aria-controls="cms-site-panel">Site content<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
+  <x-ui.tabs label="Content sections" role="tablist" data-editor-tabs data-warn-dirty aria-controls="cms-panels">
+    <x-ui.tab :active="true" id="cms-hero-tab" role="tab" data-editor-tab="hero" aria-controls="cms-hero-panel">Hero &amp; footer<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
+    <x-ui.tab id="cms-nav-tab" role="tab" data-editor-tab="nav" aria-controls="cms-nav-panel">Navigation links<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-leadership-tab" role="tab" data-editor-tab="leadership" aria-controls="cms-leadership-panel">Leadership<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-branding-tab" role="tab" data-editor-tab="branding" aria-controls="cms-branding-panel">Logos &amp; branding<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
   </x-ui.tabs>
@@ -43,9 +44,9 @@
     @csrf
     @method('PUT')
 
-  <x-ui.tab-panel id="cms-site-panel" data-editor-panel="site" aria-labelledby="cms-site-tab">
-    <div class="card-solid" id="cms-site">
-      <h2 style="margin-top:0">Council and hero</h2>
+  <x-ui.tab-panel id="cms-hero-panel" data-editor-panel="hero" aria-labelledby="cms-hero-tab">
+    <div class="panel-block" id="cms-site">
+      <h2>Council and hero</h2>
       <div class="grid2">
         <div class="field">
           <label for="c-short">Short name</label>
@@ -76,18 +77,22 @@
       </div>
     </div>
 
-    <div class="card-solid">
-      <h2 style="margin-top:0">Footer</h2>
-      <div class="field" style="margin-bottom:0">
+    <div class="panel-block">
+      <h2>Footer</h2>
+      <div class="field">
         <label for="f-note">Bottom bar note</label>
         <input id="f-note" type="text" name="footer[note]" value="{{ old('footer.note', $footer['note'] ?? '') }}" required maxlength="255" />
       </div>
     </div>
 
-    <div class="card-solid">
-      <h2 style="margin-top:0">Navigation links</h2>
+  </x-ui.tab-panel>
+
+  <x-ui.tab-panel id="cms-nav-panel" data-editor-panel="nav" aria-labelledby="cms-nav-tab" :hidden="true">
+    <div class="panel-block">
+      <h2>Navigation links</h2>
+      <div data-nav-grid>
       @foreach(($navigation ?? []) as $i => $item)
-        <div class="member-row-form">
+        <div class="member-row-form member-row-form--nav" data-nav-row>
           <div class="field" style="margin-bottom:0">
             <label for="n-label-{{ $i }}">Label</label>
             <input id="n-label-{{ $i }}" type="text" name="navigation[{{ $i }}][label]" value="{{ old("navigation.$i.label", $item['label'] ?? '') }}" required maxlength="60" />
@@ -96,34 +101,39 @@
             <label for="n-href-{{ $i }}">Link target</label>
             <input id="n-href-{{ $i }}" type="text" name="navigation[{{ $i }}][href]" value="{{ old("navigation.$i.href", $item['href'] ?? '') }}" required maxlength="255" />
           </div>
+          <div class="field nav-row-remove" style="margin-bottom:0">
+            <button class="btn btn-quiet btn-small" type="button" data-nav-remove>Remove</button>
+          </div>
         </div>
       @endforeach
+      </div>
+      <div class="nav-add-row">
+        <button class="btn btn-outline btn-small" type="button" data-nav-add>Add link</button>
+      </div>
     </div>
   </x-ui.tab-panel>
 
   <x-ui.tab-panel id="cms-leadership-panel" data-editor-panel="leadership" aria-labelledby="cms-leadership-tab" :hidden="true">
-    <div class="card-solid" id="cms-leadership">
-      <h2 style="margin-top:0">Leadership</h2>
-      <p class="muted" style="margin:.35rem 0 1rem">All four profiles save together. Portraits stay proportional (3:4); names and roles edit in place.</p>
-      <div class="leader-grid-4">
+    <div class="panel-block" id="cms-leadership">
+      <h2>Leadership</h2>
+      <p class="muted">All four profiles save together. Portraits stay proportional (3:4); names and roles edit in place.</p>
+      <div class="leader-grid-4 profile-grid">
         @foreach(($leaders ?? []) as $i => $leader)
           @php
             $currentRole = old("leaders.$i.role", $leader['role'] ?? '');
             $currentName = old("leaders.$i.name", $leader['name'] ?? '');
             $roleOptions = array_unique(array_merge($standardRoles, $currentRole !== '' ? [$currentRole] : []));
           @endphp
-          <div class="leader-card">
+          <div class="leader-card profile-card">
             <x-image-picker
               variant="tile"
+              :simple="true"
               picker-id="leader-photo-{{ $i }}"
               :action="route('admin.images.store')"
               image-slot="leader:{{ $i }}"
               :current="$leader['photo'] ?? ''"
               :current-alt="'Portrait of '.($currentName !== '' ? $currentName : ($currentRole !== '' ? $currentRole : 'leader'))"
               :label="'Portrait: '.($currentName !== '' ? $currentName : ($currentRole !== '' ? $currentRole : 'Leader'))"
-              :title="$currentName !== '' ? $currentName : ($currentRole !== '' ? $currentRole : 'Leader')"
-              :meta="!empty($leader['photo']) ? basename($leader['photo']) : null"
-              :chip="!empty($leader['photo']) ? 'Updated' : 'Draft only'"
               aspect="portrait"
               icon="members"
               :remove-action="route('admin.images.destroy')"
@@ -133,7 +143,15 @@
               remove-confirm-title="Remove portrait?"
               remove-confirm-message="The portrait is cleared from the draft immediately. A neutral placeholder is shown instead."
               remove-confirm-action="Remove portrait" />
-            <div class="leader-card-fields">
+            <div class="leader-card-fields profile-card-fields">
+              <div class="field">
+                <label for="l-name-{{ $i }}">Name</label>
+                <input id="l-name-{{ $i }}" type="text" name="leaders[{{ $i }}][name]" value="{{ $currentName }}" required maxlength="120" data-leader-name />
+                <p class="field-hint">Expected format: Surname, First, Middle (e.g., Dela Cruz, Juan, Santos).</p>
+                @if($currentName !== '' && ! str_contains($currentName, ','))
+                  <p class="field-hint field-hint--warning">This name doesn’t match “Surname, First, Middle”. Data is unchanged — update it only if needed.</p>
+                @endif
+              </div>
               <div class="field">
                 <label for="l-role-{{ $i }}">Role</label>
                 <select id="l-role-{{ $i }}" name="leaders[{{ $i }}][role]" required>
@@ -141,10 +159,6 @@
                     <option value="{{ $option }}" {{ $currentRole === $option ? 'selected' : '' }}>{{ $option }}</option>
                   @endforeach
                 </select>
-              </div>
-              <div class="field" style="margin-bottom:0">
-                <label for="l-name-{{ $i }}">Name</label>
-                <input id="l-name-{{ $i }}" type="text" name="leaders[{{ $i }}][name]" value="{{ $currentName }}" required maxlength="120" />
               </div>
             </div>
           </div>
@@ -154,87 +168,106 @@
   </x-ui.tab-panel>
 
   <x-ui.tab-panel id="cms-branding-panel" data-editor-panel="branding" aria-labelledby="cms-branding-tab" :hidden="true">
-    <div class="card-header"><div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div><span class="badge badge-muted">Draft only</span></div>
-    <p class="muted">Council artwork and committee logos, separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish. Logos keep their original artwork and colors.</p>
+    @php
+      // Display fallback only: the bundled official seal previews when the
+      // draft holds no custom council logo. Nothing is written to the draft;
+      // Replace uploads a custom logo, and there is nothing custom to remove.
+      $councilLogo = $council['logo'] ?? '';
+      $councilLogoPreview = $councilLogo !== '' ? $councilLogo : '/assets/logos/chs-sc-logo.png';
+    @endphp
+    <div class="panel-block">
+      <div class="card-header"><div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div></div>
+      <p class="muted">Council artwork and committee logos, separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish.</p>
 
-    <h3 style="margin-top:1.25rem">Council logo</h3>
-    <div class="logo-grid">
-      <x-image-picker
-        variant="tile"
-        picker-id="branding-logo-council"
-        :action="route('admin.images.store')"
-        image-slot="logo:council"
-        :current="$council['logo'] ?? ''"
-        current-alt="Council logo"
-        label="Council logo"
-        title="CHS SC"
-        subtitle="Council seal"
-        :meta="!empty($council['logo']) ? basename($council['logo']) : 'No logo yet'"
-        :chip="!empty($council['logo']) ? 'Updated' : 'Draft only'"
-        aspect="logo"
-        hint="Shown with object-fit: contain. Never cropped or recolored."
-        :remove-action="route('admin.images.destroy')"
-        remove-label="Remove"
-        confirm-title="Replace logo?"
-        confirm-action="Upload logo"
-        remove-confirm-title="Remove logo?"
-        remove-confirm-action="Remove logo" />
-    </div>
-
-    <h3 style="margin-top:1.25rem">Committee logos</h3>
-    <div class="logo-grid">
-    @foreach(($committees ?? []) as $committee)
-      <x-image-picker
-        variant="tile"
-        picker-id="branding-logo-{{ $committee['id'] }}"
-        :action="route('admin.images.store')"
-        image-slot="logo:{{ $committee['id'] }}"
-        :current="$committee['logo'] ?? ''"
-        :current-alt="$committee['abbr'].' logo'"
-        :label="$committee['abbr'].' logo'"
-        :title="$committee['abbr'] ?? $committee['id']"
-        :subtitle="$committee['name'] ?? 'Name to be added'"
-        :meta="!empty($committee['logo']) ? basename($committee['logo']) : 'No logo yet'"
-        :chip="!empty($committee['logo']) ? 'Updated' : 'Draft only'"
-        aspect="logo"
-        hint="Shown with object-fit: contain. Never cropped or recolored."
-        :remove-action="route('admin.images.destroy')"
-        remove-label="Remove"
-        confirm-title="Replace logo?"
-        confirm-action="Upload logo"
-        remove-confirm-title="Remove logo?"
-        remove-confirm-action="Remove logo" />
-    @endforeach
-    </div>
-
-    <details class="advanced" style="margin-top:1.25rem">
-      <summary>Advanced</summary>
-      <h3>Hero background (optional)</h3>
-      <div class="hero-row">
+      <h3>Council logo</h3>
+      <div class="logo-grid">
         <x-image-picker
           variant="tile"
-          picker-id="branding-hero"
+          :simple="true"
+          picker-id="branding-logo-council"
           :action="route('admin.images.store')"
-          image-slot="hero"
-          :current="$council['heroBackground'] ?? ''"
-          current-alt="Hero background"
-          label="Hero background"
-          title="Hero background (optional)"
-          :meta="!empty($council['heroBackground']) ? basename($council['heroBackground']) : 'No image, using default color'"
-          aspect="wide"
-          hint="Not used by the current landing page. Leave empty unless a hero treatment is approved."
+          image-slot="logo:council"
+          :current="$councilLogoPreview"
+          current-alt="Council logo"
+          label="Council logo"
+          title="CHS SC"
+          :subtitle="$councilLogo !== '' ? 'Council seal' : 'Council seal · official default'"
+          aspect="logo"
+          :remove-action="$councilLogo !== '' ? route('admin.images.destroy') : null"
+          remove-label="Remove"
+          confirm-title="Replace logo?"
+          confirm-action="Upload logo"
+          remove-confirm-title="Remove logo?"
+          remove-confirm-message="The custom logo is cleared from the draft immediately. The official seal is shown instead."
+          remove-confirm-action="Remove logo" />
+      </div>
+
+      <h3>Committee logos</h3>
+      <div class="logo-grid">
+      @foreach(($committees ?? []) as $committee)
+        <x-image-picker
+          variant="tile"
+          :simple="true"
+          picker-id="branding-logo-{{ $committee['id'] }}"
+          :action="route('admin.images.store')"
+          image-slot="logo:{{ $committee['id'] }}"
+          :current="$committee['logo'] ?? ''"
+          :current-alt="$committee['abbr'].' logo'"
+          :label="$committee['abbr'].' logo'"
+          :title="$committee['abbr'] ?? $committee['id']"
+          :subtitle="$committee['name'] ?? 'Name to be added'"
+          aspect="logo"
           :remove-action="route('admin.images.destroy')"
           remove-label="Remove"
-          confirm-title="Replace hero image?"
-          confirm-action="Upload image"
-          remove-confirm-title="Remove hero image?"
-          remove-confirm-action="Remove image" />
+          confirm-title="Replace logo?"
+          confirm-action="Upload logo"
+          remove-confirm-title="Remove logo?"
+          remove-confirm-message="The logo is cleared from the draft immediately. A neutral placeholder is shown instead."
+          remove-confirm-action="Remove logo" />
+      @endforeach
       </div>
-    </details>
+    </div>
+
+    <div class="panel-block">
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <h3>Hero background (optional)</h3>
+        <div class="hero-row">
+          <x-image-picker
+            variant="tile"
+            :simple="true"
+            picker-id="branding-hero"
+            :action="route('admin.images.store')"
+            image-slot="hero"
+            :current="$council['heroBackground'] ?? ''"
+            current-alt="Hero background"
+            label="Hero background"
+            title="Hero background (optional)"
+            :subtitle="!empty($council['heroBackground']) ? '' : 'No image, using default color'"
+            aspect="wide"
+            :remove-action="route('admin.images.destroy')"
+            remove-label="Remove"
+            confirm-title="Replace hero image?"
+            confirm-action="Upload image"
+            remove-confirm-title="Remove hero image?"
+            remove-confirm-message="The image is cleared from the draft immediately. The default color is shown instead."
+            remove-confirm-action="Remove image" />
+        </div>
+        <p class="muted">Not used by the current landing page. Leave empty unless a hero treatment is approved.</p>
+      </details>
+    </div>
   </x-ui.tab-panel>
   </form>
   </x-ui.tab-panels>
 </x-ui.connected>
-@stack('picker-forms')
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-click=".cms-publish-actions button[form='cms-form'][type='submit']"><x-icon name="check" /><span>Save draft</span></button>
+  <a class="qa-item" href="{{ route('admin.preview') }}"><x-icon name="preview" /><span>Preview</span></a>
+  <button type="button" class="qa-item" data-qa-click=".cms-publish-actions form.inline-form button[type='submit']"><x-icon name="live" /><span>Publish</span></button>
+  <button type="button" class="qa-item" data-qa-click="[data-nav-add]" data-qa-show-on-tab="nav"><x-icon name="plus" /><span>Add link</span></button>
+@endpush
 </div>
+{{-- Picker upload/remove forms must live outside the .ui-stack grid: as grid
+  items they each add a row gap, producing a large blank area below the card. --}}
+@stack('picker-forms')
 @endsection

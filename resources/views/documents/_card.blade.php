@@ -19,6 +19,7 @@
     @endif
     <div class="document-labels">
       <span class="document-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span>
+      <x-ui.status-badge :status="$doc->status ?? 'draft'" />
       @if($doc->restricted)<span class="document-status">Restricted</span>@endif
       @if($doc->shares->count())<span class="document-status">Shared with {{ $doc->shares->count() }}</span>@endif
     </div>

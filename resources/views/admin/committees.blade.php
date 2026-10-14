@@ -20,7 +20,6 @@
           </div>
           <div class="document-summary">
             <h2 class="document-title">{{ $c['name'] }}</h2>
-             <p class="committee-kind">{{ ($c['directory_only'] ?? false) ? 'Directory record · no operational workspace' : 'Operational workspace' }}</p>
             @if($c['provisional'] ?? false)
               <p class="form-note">Provisional record · confirm official name and abbreviation.</p>
             @endif
@@ -28,17 +27,11 @@
               <p class="document-description">{{ \Illuminate\Support\Str::limit($c['blurb'], 120) }}</p>
             @endif
              <div class="document-labels">
-               <span class="document-committee">{{ $c['abbr'] }}</span>
                <span class="committee-type-badge">{{ ($c['directory_only'] ?? false) ? 'Directory only' : 'Operational' }}</span>
               <span class="document-status">{{ count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0) }} {{ \Illuminate\Support\Str::plural('person', count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0)) }}</span>
               <span class="document-status">{{ $c['form'] ? ucfirst($c['form']).' form' : 'No request form' }}</span>
             </div>
           </div>
-          <dl class="document-meta">
-            <div><dt>Roster</dt><dd>{{ count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0) }} people</dd></div>
-            <div><dt>Request form</dt><dd>{{ $c['form'] ? ucfirst($c['form']) : 'None' }}</dd></div>
-            <div><dt>Identifier</dt><dd>{{ $c['id'] }}</dd></div>
-          </dl>
           <div class="document-actions">
              <a class="btn btn-small {{ ($c['directory_only'] ?? false) ? 'btn-outline' : 'btn-primary' }}" href="{{ route('admin.committees.edit', $c['id']) }}">{{ ($c['directory_only'] ?? false) ? 'Edit record' : 'Open committee' }}</a>
           </div>

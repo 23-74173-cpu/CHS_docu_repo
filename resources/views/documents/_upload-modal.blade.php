@@ -14,6 +14,10 @@
     data-confirm-action="Upload"
     data-confirm-variant="default">
     @csrf
+    @if(!empty($copyFrom ?? null))
+      <input type="hidden" name="copy_from" value="{{ $copyFrom->id }}" />
+      <p class="muted" style="margin-bottom:1rem">New draft based on rejected “{{ $copyFrom->title }}”. Upload fresh file bytes — approval is never carried to the changed file.</p>
+    @endif
     @if($showCommitteeSelect)
       <div class="field">
         <label for="up-committee">Owning committee</label>
@@ -27,11 +31,11 @@
     @endif
     <div class="field">
       <label for="up-title">Title</label>
-      <input id="up-title" type="text" name="title" value="{{ old('title') }}" required maxlength="160" placeholder="Q3 budget report" />
+      <input id="up-title" type="text" name="title" value="{{ old('title', !empty($copyFrom ?? null) ? $copyFrom->title : '') }}" required maxlength="160" placeholder="Q3 budget report" />
     </div>
     <div class="field">
       <label for="up-description">Description (optional)</label>
-      <textarea id="up-description" name="description" maxlength="2000" placeholder="What is this file about?">{{ old('description') }}</textarea>
+      <textarea id="up-description" name="description" maxlength="2000" placeholder="What is this file about?">{{ old('description', !empty($copyFrom ?? null) ? $copyFrom->description : '') }}</textarea>
     </div>
     <div class="field">
       <label for="up-file">File ({{ $acceptHint }}, up to {{ $maxMb }} MB)</label>

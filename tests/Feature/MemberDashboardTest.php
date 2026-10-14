@@ -81,8 +81,8 @@ class MemberDashboardTest extends TestCase
 
         // Counts: 1 owned, 0 shared, 1 mine.
         $content = $response->getContent();
-        $this->assertStringContainsString('<strong>1</strong>', $content);
-        $this->assertStringContainsString('<strong>0</strong>', $content);
+        $this->assertStringContainsString('<strong class="stat-card-number">1</strong>', $content);
+        $this->assertStringContainsString('<strong class="stat-card-number">0</strong>', $content);
 
         // Roster has no emails; profile card keeps identity.
         $response->assertSee('Dana Member', false);
@@ -95,6 +95,8 @@ class MemberDashboardTest extends TestCase
         $recipient = $this->member('Eli Member', 'chear');
 
         $doc = $this->uploadAs($owner, 'Shared Budget');
+        // Only approved documents may be shared (workflow rule).
+        $doc->update(['status' => 'approved']);
         $admin = new User;
         $admin->name = 'Ari Admin';
         $admin->email = 'ari@g.batstate-u.edu.ph';

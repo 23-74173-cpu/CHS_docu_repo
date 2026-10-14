@@ -57,11 +57,11 @@
   </x-ui.card>
 
   <x-ui.stat-grid label="Committee at a glance">
-    <x-ui.stat :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" />
-    <x-ui.stat :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" />
-    <x-ui.stat :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" />
-    <x-ui.stat :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" />
-    <x-ui.stat :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" />
+    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" />
+    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" />
   </x-ui.stat-grid>
 
   <x-ui.card kicker="Actions" title="Quick actions">
@@ -161,6 +161,17 @@
     'maxKb' => config('documents.max_kb'),
     'maxMb' => (int) round(config('documents.max_kb') / 1024),
   ])
+@push('quick-actions')
+  @can('upload', [\App\Models\Document::class, null])
+    <button type="button" class="qa-item" data-qa-click="[data-open-modal='uploadModal']"><x-icon name="upload" /><span>Upload document</span></button>
+  @endcan
+  @can('createRequest', \App\Models\DocumentRequest::class)
+    <a class="qa-item" href="{{ route('member.requests') }}"><x-icon name="plus" /><span>New request</span></a>
+  @endcan
+  @can('viewAny', \App\Models\CommitteeRequest::class)
+    <a class="qa-item" href="{{ route('member.committee-requests') }}"><x-icon name="content" /><span>Open submissions</span></a>
+  @endcan
+@endpush
 @else
   <x-ui.card kicker="Actions" title="Quick actions">
     <x-ui.toolbar label="Quick actions">

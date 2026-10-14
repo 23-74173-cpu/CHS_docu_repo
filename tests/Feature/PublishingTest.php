@@ -169,7 +169,7 @@ class PublishingTest extends TestCase
             ->assertDontSee('Committee on Honing and Enhancing Artistry');
     }
 
-    public function test_committee_edit_renders_unified_member_tabs(): void
+    public function test_committee_edit_renders_member_card_grid(): void
     {
         $admin = $this->admin();
         UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
@@ -177,13 +177,18 @@ class PublishingTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/committees/cfim')->assertOk();
         $content = $response->getContent();
 
-        // One tab per member, keyed by stable member id (not array position).
-        // The add-member <template> holds one inert tab/panel pair: exclude it.
+        // One card per member, keyed by stable member id (not array position).
+        // The add-member <template> holds one inert card: exclude it.
         $rendered = preg_replace('/<template.*?<\/template>/s', '', $content);
-        $this->assertSame(6, substr_count($rendered, 'data-member-tab="'));
-        $this->assertSame(6, substr_count($rendered, 'data-member-panel="'));
+        $this->assertSame(6, substr_count($rendered, 'data-member-card="member"'));
+        $this->assertSame(1, substr_count($rendered, 'data-member-card="head"'));
+        // No per-member tabstrip remains; the head lives in the Members panel.
+        $this->assertSame(0, substr_count($rendered, 'data-member-tab="'));
+        $this->assertSame(0, substr_count($rendered, 'data-member-panel="'));
         $response->assertSee('Display Order', false)
             ->assertDontSee('>Rank<', false)
+            ->assertDontSee('Executive officer</h2>', false)
+            ->assertSee('data-member-grid', false)
             ->assertSee('data-image-picker', false)
             ->assertSee('member:cfim:', false)
             ->assertSee('Lower numbers appear earlier in the member directory', false);

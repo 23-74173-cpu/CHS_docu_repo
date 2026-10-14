@@ -44,6 +44,32 @@ $paths = [
   'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
   // inbox (requests)
   'inbox' => '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  // funnel (filters)
+  'filter' => '<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+  // chevron down
+  'chevron' => '<path d="M6 9l6 6 6-6"/>',
+  // check circle (success toast)
+  'check-circle' => '<circle cx="12" cy="12" r="10"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/>',
+  // x circle (error toast)
+  'x-circle' => '<circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  // alert triangle (warning toast)
+  'alert' => '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  // bar chart (analytics)
+  'chart' => '<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 5v13"/>',
+  // eye off (hide filters)
+  'eye-off' => '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>',
+  // lock (restricted access)
+  'lock' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  // clock (pending)
+  'clock' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  // user-x (unassigned)
+  'user-x' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 8l5 5M22 8l-5 5"/>',
+  // timer (expiring soon)
+  'timer' => '<path d="M10 2h4"/><path d="M12 14v-4"/><circle cx="12" cy="14" r="8"/>',
+  // arrow up (scroll to top)
+  'arrow-up' => '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+  // refresh (reload results)
+  'refresh' => '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
 ];
 @endphp
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $paths[$name] ?? $paths['dashboard'] !!}</svg>

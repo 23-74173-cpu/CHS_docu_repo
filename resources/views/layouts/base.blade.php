@@ -135,6 +135,81 @@ body.uim-locked{overflow:hidden}
 .toast-x{margin-left:auto;flex:none;color:inherit;opacity:.7;display:inline-flex;padding:.15rem}
 .toast-x:hover{opacity:1}
 .toast-x .icon{width:1rem;height:1rem}
+/* Shared notification toasts: fixed top-right stack above modals and sticky
+   footers. Container is pointer-events:none; each toast is interactive.
+   Cream/white surface, 12px radius, 1px border, soft shadow, 4px accent bar. */
+.notify-root{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:12px;width:360px;max-width:calc(100vw - 32px);pointer-events:none;margin:0;padding:0}
+.notify-toast{pointer-events:auto;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem;align-items:start;background:var(--surface-raised,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-md);padding:.8rem .9rem .9rem 1rem;min-width:0;overflow:hidden}
+.notify-toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pine)}
+.notify-toast[data-variant=error]::before{background:var(--danger)}
+.notify-toast[data-variant=warning]::before{background:#B98A00}
+.notify-toast[data-variant=info]::before{background:var(--ink-soft)}
+.notify-toast[data-variant=loading]::before{background:var(--pine)}
+.notify-badge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:50%;background:rgba(30,78,60,.1);color:var(--pine)}
+.notify-toast[data-variant=error] .notify-badge{background:var(--danger-bg);color:var(--danger)}
+.notify-toast[data-variant=warning] .notify-badge{background:var(--warning-bg);color:#7A5A00}
+.notify-toast[data-variant=info] .notify-badge{background:var(--paper-2);color:var(--ink-soft)}
+.notify-toast[data-variant=loading] .notify-badge{background:var(--paper-2);color:var(--pine)}
+.notify-badge .icon{width:20px;height:20px}
+.notify-body{min-width:0;display:grid;gap:.15rem;align-content:start}
+.notify-title{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);margin:0;overflow-wrap:anywhere}
+.notify-message{font-size:13px;line-height:1.45;color:var(--ink-soft);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.notify-action{font-size:13px;font-weight:600;color:var(--pine);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px;font-family:inherit}
+.notify-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border:0;border-radius:4px;background:transparent;color:var(--ink-soft);cursor:pointer}
+.notify-close:hover{color:var(--ink);background:var(--paper-2)}
+.notify-close .icon{width:1rem;height:1rem}
+.notify-progress{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;background:currentColor;opacity:.35}
+.notify-toast[data-variant=success]{color:var(--pine)}
+.notify-toast[data-variant=error]{color:var(--danger)}
+.notify-toast[data-variant=warning]{color:#B98A00}
+.notify-toast[data-variant=info]{color:var(--ink-soft)}
+.notify-toast[data-variant=loading]{color:var(--pine)}
+.notify-toast[data-entering]{animation:notify-in .22s ease}
+.notify-toast[data-leaving]{animation:notify-out .18s ease forwards}
+@keyframes notify-in{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes notify-out{to{transform:translateX(30%);opacity:0}}
+.notify-spinner{width:20px;height:20px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:notify-spin .8s linear infinite}
+@keyframes notify-spin{to{transform:rotate(360deg)}}
+@media(max-width:639px){.notify-root{left:12px;right:12px;width:auto;max-width:none}}
+/* Floating quick-action button (speed dial). Fixed bottom-right, above the
+   sticky save bar when it is stuck (JS lifts via --qa-lift), below modals
+   and toasts. Pages declare .qa-item actions via @push('quick-actions'). */
+.qa-root{position:fixed;right:16px;right:calc(16px + env(safe-area-inset-right));bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom) + var(--qa-lift,0px));z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;transition:opacity .3s ease}
+.qa-root[hidden]{display:none}
+.qa-root.qa-idle{opacity:.45}
+.qa-root.qa-scrolling{opacity:.6}
+html.qa-on .wrap{padding-bottom:calc(3rem + 4.5rem)}
+html.qa-on .admin-wrap{padding-bottom:calc(2rem + 4.5rem)}
+.qa-main{width:56px;height:56px;flex:none;border:0;border-radius:50%;background:var(--pine);color:#fff;box-shadow:var(--shadow-md);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.qa-main:hover{background:var(--pine-hover)}
+.qa-main .icon{width:1.5rem;height:1.5rem;transition:transform .18s ease}
+.qa-root.is-open .qa-main .icon{transform:rotate(45deg)}
+@media(max-width:767px){.qa-main{width:48px;height:48px}}
+.qa-dial{display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
+.qa-item{display:inline-flex;align-items:center;gap:.5rem;background:var(--surface-raised);border:1px solid var(--line);border-radius:999px;padding:.45rem .95rem .45rem .5rem;font-family:inherit;font-size:.8rem;font-weight:600;color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap;box-shadow:var(--shadow-sm);opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease,border-color .15s ease}
+.qa-root.is-open .qa-item{opacity:1;transform:none}
+.qa-root.is-open .qa-item:nth-child(2){transition-delay:.045s}
+.qa-root.is-open .qa-item:nth-child(3){transition-delay:.09s}
+.qa-root.is-open .qa-item:nth-child(4){transition-delay:.135s}
+.qa-root.is-open .qa-item:nth-child(5){transition-delay:.18s}
+.qa-item[hidden]{display:none}
+.qa-item:hover{border-color:var(--pine)}
+.qa-item .qa-ic{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--pine)}
+.qa-item .icon{width:1.15rem;height:1.15rem}
+.qa-item .qa-label{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){
+ .qa-root{transition:opacity .15s ease}
+ .qa-main .icon{transition:none}
+ .qa-root.is-open .qa-main .icon{transform:none}
+ .qa-root.is-open .qa-item{transition:opacity .15s ease}
+ .qa-root.is-open .qa-item:nth-child(n){transition-delay:0s}
+}
+@media(prefers-reduced-motion:reduce){
+ .notify-toast[data-entering]{animation:notify-fade .15s ease}
+ .notify-toast[data-leaving]{animation:notify-fade .15s ease forwards}
+ .notify-spinner{animation-duration:1.6s}
+}
+@keyframes notify-fade{from{opacity:0}to{opacity:1}}
 .badge{display:inline-block;font-size:.75rem;font-weight:600;border-radius:62.5rem;padding:.2rem .7rem;border:1px solid var(--pine);color:var(--pine);background:var(--card)}
 .badge-muted{border-color:var(--line);color:var(--ink-soft)}
 .sidebar nav.side-links{display:flex;gap:.15rem;flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:.25rem .65rem .75rem;transition:padding var(--rail-duration) var(--ease-rail),gap var(--rail-duration) var(--ease-rail)}
@@ -202,6 +277,23 @@ body.uim-locked{overflow:hidden}
 a.stat-tile:hover{border-color:var(--pine)}
 .stat-tile strong{display:block;font-family:var(--font-display);font-size:clamp(1.5rem,1.2rem + 2vw,2rem);line-height:1;font-weight:500}
 .stat-tile span{font-size:.85rem;color:var(--ink-soft)}
+/* Shared dashboard stat card: horizontal [icon tile][number][label] row.
+   One component drives the KPI row and the Pending-work grid. Narrow cards
+   keep icon + number on the first line and let the label wrap beneath. */
+.stat-card{display:flex;align-items:center;gap:.875rem;flex-wrap:wrap;row-gap:.5rem;background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--card-radius);padding:1rem;text-decoration:none;color:var(--ink);box-shadow:var(--shadow-sm);min-width:0}
+.stat-card--soft{box-shadow:none}
+a.stat-card{transition:transform .15s ease,border-color .15s ease}
+a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
+.stat-card-icon{display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;flex:none;border-radius:10px;background:rgba(30,78,60,.08);color:var(--pine)}
+.stat-card-icon .icon{width:22px;height:22px}
+.stat-card-number{flex:none;font-family:var(--font-display);font-size:1.75rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat-card-label{flex:1 1 9rem;min-width:0;font-size:.8125rem;line-height:1.4;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.stat-card.is-zero .stat-card-icon{background:var(--paper-2);color:var(--ink-soft)}
+.stat-card.is-zero .stat-card-number{color:var(--ink-soft)}
+.stat-card--pending:not(.is-zero) .stat-card-icon{background:var(--warning-bg);color:var(--warning)}
+.stat-card--pending:not(.is-zero) .stat-card-number{color:var(--warning)}
+.stat-card--danger:not(.is-zero) .stat-card-icon{background:var(--danger-bg);color:var(--danger)}
+.stat-card--danger:not(.is-zero) .stat-card-number{color:var(--danger)}
 .portal-alert-stack{display:grid;gap:12px;margin-top:1.25rem;margin-bottom:24px}
 .portal-alert-stack:empty{display:none}
 .portal-alert-stack>.notice-banner,.portal-alert-stack>.notice-warning,.portal-alert-stack>.notice-bar{margin-top:0;margin-bottom:0}
@@ -269,14 +361,40 @@ a.stat-tile:hover{border-color:var(--pine)}
 .stack>.card{margin-top:0}
 .page-head-actions{align-self:center}
 .filters-label{display:block;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.75rem}
+.filter-head{display:flex;align-items:center;gap:.6rem}
+.filter-head .filters-label{margin-bottom:0}
+.filter-eye{display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;flex:none;margin-left:auto;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink-soft);cursor:pointer}
+.filter-eye:hover{border-color:var(--line);background:var(--paper-2);color:var(--pine)}
+.filter-eye .icon{width:1.15rem;height:1.15rem}
+.filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.25rem;height:1.25rem;padding:0 .3rem;border-radius:999px;background:var(--pine);color:#fff;font-size:.68rem;font-weight:700}
+.filter-count[hidden]{display:none}
+.filter-reset-shortcut{font-size:.8rem;font-weight:600;color:var(--pine);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.filter-reset-shortcut[hidden]{display:none}
+.filter-collapsible{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s ease;margin-top:.75rem}
+.filter-collapsible-inner{overflow:hidden;min-width:0}
+.ui-filter-card[data-collapsed] .filter-collapsible{grid-template-rows:0fr}
+@media(max-width:767px){
+ .filter-grid{gap:.6rem}
+ .filter-grid .field{gap:.25rem}
+ .check-field{min-height:2.25rem;margin:0}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .filter-collapsible{transition:none}
+}
 .filter-grid{display:grid;gap:var(--form-gap);grid-template-columns:minmax(0,1fr);align-items:end}
-.filter-grid .field{margin-bottom:0;min-width:0}
+.filter-grid .field{margin-bottom:0;min-width:0;display:grid;gap:.375rem;align-content:end}
+.filter-grid .field>label{margin-bottom:0}
+.filter-grid>*{min-width:0}
+.filter-grid input,.filter-grid select,.filter-grid .search-wrap{min-width:0;max-width:100%}
+.filter-grid input[type=date]{min-width:0;width:100%}
 @media(min-width:768px){.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-grid .span-2{grid-column:1/-1}}
 @media(min-width:1024px){
- .filter-grid{grid-template-columns:minmax(12rem,2fr) repeat(3,minmax(9rem,1fr)) max-content}
- .filter-grid-3{grid-template-columns:minmax(12rem,2fr) minmax(10rem,1fr) max-content}
- .filter-grid .span-2{grid-column:auto}
+ .filter-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+ .filter-grid-3{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+ .filter-grid .span-2{grid-column:span 2}
 }
+.filter-check{align-self:end;display:flex;align-items:center;gap:.5rem;margin:0;min-height:var(--input-min-height);font-weight:400}
 body .filter-actions{display:flex;align-items:end;gap:.5rem;min-width:max-content;flex-wrap:nowrap}
 body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 @media(max-width:767px){body .filter-actions{width:100%}body .filter-actions .btn{flex:1 1 0}}
@@ -352,8 +470,11 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 @container (min-width:58rem){.request-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Committee directory: same card rhythm in a container-aware grid. */
 .committee-index{container-type:inline-size;min-width:0}
-.committee-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem}
+.committee-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap);align-items:stretch}
 @container (min-width:58rem){.committee-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.committee-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)}}
+@media(max-width:899px){.committee-grid{grid-template-columns:minmax(0,1fr)}}
+.committee-card .document-actions{margin-top:auto}
 .request-card{grid-template-columns:3.5rem minmax(0,1fr) auto}
 .request-status{grid-column:3;grid-row:1;align-self:start;justify-self:end;display:inline-flex;align-items:center;gap:.4rem;margin:0;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .request-status::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:50%;background:currentColor}
@@ -443,11 +564,11 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .document-file-large{width:3.25rem;height:3.5rem;align-self:center}
 .document-modal-summary h3{font-family:var(--font-display);font-size:1.25rem;font-weight:500;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .document-modal-summary p{color:var(--ink-soft);font-size:.75rem;margin-top:.2rem;overflow-wrap:anywhere}
-.document-modal-tabs{display:flex;gap:.25rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.5rem 1.25rem 0;background:var(--paper-2);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line)}
+.document-modal-tabs{display:flex;gap:.15rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.55rem 1.25rem 0;background:transparent;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
 .document-modal-tabs::-webkit-scrollbar{display:none}
-.document-modal-tabs button{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;margin:0 0 -1px;padding:.6rem .9rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.document-modal-tabs button:hover{color:var(--pine);background:rgba(30,78,60,.06)}
-.document-modal-tabs button[aria-selected=true]{background:var(--card-bg);border-color:var(--line);border-bottom:1px solid var(--card-bg);color:var(--pine);font-weight:700}
+.document-modal-tabs button{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:.35rem;min-height:2.5rem;margin:0 0 -1px;padding:.5rem .85rem;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.document-modal-tabs button:hover{color:var(--pine);background:rgba(30,78,60,.05)}
+.document-modal-tabs button[aria-selected=true]{background:var(--card-bg);border-color:var(--line-soft);border-bottom:1px solid var(--card-bg);color:var(--pine)}
 .document-modal-tabs button:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
 .document-modal-tabs button span{font-size:.62rem;background:var(--paper-2);border-radius:10px;padding:.1rem .35rem}
 .document-modal-panel-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:1.25rem}
@@ -471,6 +592,9 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .document-check span{display:grid;gap:.08rem}
 .document-check strong{font-size:.78rem}
 .document-check small,.field-hint{color:var(--ink-soft);font-size:.7rem;line-height:1.4}
+.field-hint--warning{color:var(--danger)}
+.rank-warning{margin:.5rem 0 0;padding:.55rem .7rem;border:1px solid var(--danger);border-left:3px solid var(--danger);border-radius:4px;background:var(--danger-bg);color:#7A1A14;font-size:.76rem;line-height:1.4}
+.rank-warning[hidden]{display:none}
 .document-check-compact{align-self:end;margin-bottom:1rem;min-height:2.75rem}
 .document-description-block{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
 .document-description-block>span{color:var(--ink-soft);font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
@@ -493,6 +617,27 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .document-activity-marker{position:relative;z-index:1;width:.65rem;height:.65rem;flex:none;margin-top:.25rem;border:2px solid var(--pine);border-radius:50%;background:var(--card)}
 .document-activity-list strong{font-size:.8rem;font-weight:600}
 .document-activity-list p{color:var(--ink-soft);font-size:.73rem;margin-top:.12rem}
+/* Workflow status badge: icon plus text, never color alone. */
+.status-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;letter-spacing:.02em;border:1px solid var(--line-strong);border-radius:999px;padding:.22rem .65rem;background:var(--surface);color:var(--ink);white-space:nowrap}
+.status-badge .icon{width:.9rem;height:.9rem}
+.status-badge.is-pending{border-color:var(--pine);color:var(--pine)}
+.status-badge.is-revision{border-color:#B98A00;color:#7A5A00;background:var(--warning-bg)}
+.status-badge.is-approved{border-color:var(--pine);background:#E6F0E9;color:var(--pine)}
+.status-badge.is-rejected{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.status-badge.is-draft{border-color:var(--line-strong);color:var(--ink-soft)}
+/* Workflow action stack inside the document detail modal. */
+.document-workflow{margin-top:1.1rem;border-top:1px solid var(--line);padding-top:1rem;display:grid;gap:.8rem}
+.document-workflow h5{font-size:.82rem;font-weight:700}
+.document-workflow .field{margin-bottom:0}
+.document-workflow-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.document-workflow-note{font-size:.76rem;color:var(--ink-soft);line-height:1.5}
+.document-share-state{font-size:.68rem;font-weight:700;letter-spacing:.03em}
+.document-share-state.is-active{color:var(--pine)}
+.document-share-state.is-expired{color:#7A5A00}
+.document-share-state.is-available{color:var(--ink-soft)}
+.document-committee-options label.is-disabled{opacity:.65;cursor:not-allowed;background:var(--paper-2)}
+.document-override{margin-top:1rem;border:1px dashed var(--line-strong);border-radius:5px;padding:.8rem}
+.document-override summary{font-size:.76rem;font-weight:700;cursor:pointer;color:var(--ink-soft)}
 @media(max-width:639px){
  .uim-modal:has(.document-modal-panel){padding:.5rem}
  .document-modal-panel{width:calc(100vw - 1rem);height:calc(100svh - 1rem)}
@@ -525,6 +670,7 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .photo-editor>.avatar,.photo-editor>.ui-img{width:7.5rem;height:7.5rem}
 .photo-editor>.avatar,.photo-editor>.ui-img .avatar{font-size:1.9rem}
 .photo-editor>.ui-img .ui-img-el{width:100%;height:100%}
+.photo-editor--single{display:block;min-width:0}
 @media(max-width:639px){.photo-editor{grid-template-columns:1fr;justify-items:start}}
 /* Themed file picker: preview beside controls, native input only until enhanced. */
 .image-picker{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:1rem;align-items:start;min-width:0}
@@ -534,7 +680,7 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .image-picker-logo .picker-preview .ui-img,.image-picker-logo .picker-preview .picker-empty,.image-picker-logo .picker-preview [data-picker-preview]{aspect-ratio:1/1}
 .image-picker-wide .picker-preview{grid-column:1/-1}
 .image-picker-wide .picker-preview .ui-img,.image-picker-wide .picker-preview .picker-empty,.image-picker-wide .picker-preview [data-picker-preview]{width:100%;aspect-ratio:16/10}
-.picker-preview .ui-img-el,.picker-preview [data-picker-preview]{width:100%;height:100%;object-fit:cover;display:block}
+.picker-preview .ui-img-el,.picker-preview [data-picker-preview]{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .picker-preview [data-picker-preview][hidden]{display:none}
 .image-picker-logo .picker-preview .ui-img-el,.image-picker-logo .picker-preview [data-picker-preview]{object-fit:contain;background:var(--card)}
 .picker-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;margin:0;min-height:6rem;color:var(--ink-soft);font-size:.75rem}
@@ -548,7 +694,8 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .picker-feedback.is-error{color:var(--danger)}
 .picker-hint{margin:0}
 .image-picker.is-enhanced .picker-native{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.picker-remove{margin:0}
+.picker-remove{margin:.25rem 0 0;padding-top:.6rem;border-top:1px solid var(--line-soft)}
+.picker-remove .btn{flex:0 0 auto}
 @media(max-width:639px){.image-picker{grid-template-columns:5.5rem minmax(0,1fr);gap:.8rem}.picker-preview .ui-img,.picker-preview .picker-empty,.picker-preview [data-picker-preview]{width:5.5rem}.image-picker-wide .picker-preview .ui-img,.image-picker-wide .picker-preview .picker-empty,.image-picker-wide .picker-preview [data-picker-preview]{width:100%}}
 .image-picker-inline{margin:0}
 /* Image tile (x-image-picker variant="tile"): aspect-correct previews —
@@ -560,7 +707,7 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .tile-preview-portrait{aspect-ratio:3/4;background:var(--paper-2)}
 .tile-preview img,.tile-preview .ui-img{position:absolute;inset:0;width:100%;height:100%}
 .tile-preview img{object-fit:contain;background:#fff}
-.tile-preview-portrait img,.tile-preview-portrait .ui-img-el{object-fit:cover;object-position:center 20%}
+.tile-preview-portrait img,.tile-preview-portrait .ui-img-el{object-fit:cover;object-position:center top}
 .tile-preview-wide img,.tile-preview-wide .ui-img-el{object-fit:cover;object-position:center}
 .tile-preview .ui-img{background:#fff}
 .tile-preview-portrait .ui-img{background:var(--paper-2)}
@@ -572,7 +719,18 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 .tile-title{font-size:.9rem;font-weight:700;margin:0;overflow-wrap:anywhere}
 .tile-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;color:var(--ink-soft);font-size:.8rem;margin:0}
 .tile-actions{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
-.tile-actions .btn{flex:0 0 auto}
+.tile-actions .btn{flex:0 0 auto;min-width:0}
+/* Simple tile (compact profile/logo pickers): preview + actions only. No
+   title, filename, chip, or hint lines — the card owns its labels, so the
+   tile column never outgrows the form column beside it. */
+.image-tile-simple{gap:.5rem;padding:.6rem;box-sizing:border-box;max-width:100%;min-width:0}
+/* Portrait tiles stack Replace/Remove full-width so narrow cards never leak.
+   Both buttons share one geometry (height/font/radius) via .btn-small; only
+   the outline tone differs (Replace = primary, Remove = neutral/danger). */
+.profile-card .image-tile-simple,.leader-card .image-tile-simple{display:flex;flex-direction:column;width:100%;box-sizing:border-box;overflow:hidden}
+.profile-card .image-tile-simple .tile-actions,.leader-card .image-tile-simple .tile-actions{display:grid;grid-template-columns:1fr;gap:8px;width:100%;box-sizing:border-box;flex-wrap:nowrap}
+.profile-card .image-tile-simple .tile-actions .btn,.leader-card .image-tile-simple .tile-actions .btn{min-width:0;width:100%;flex:1 1 auto;justify-content:center;align-items:center;min-height:2.25rem;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:.4rem;padding-right:.4rem;box-sizing:border-box}
+.image-tile-simple .tile-text{display:grid;gap:.1rem;min-width:0;align-content:start}
 .tile-progress{height:.4rem;border-radius:999px;background:var(--line-soft);overflow:hidden}
 .tile-progress[hidden]{display:none}
 .tile-progress>span{display:block;height:100%;width:35%;background:var(--pine)}
@@ -583,47 +741,55 @@ body .filter-actions .btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 /* Native file input is always visually hidden (one Replace button only) —
    keyboard + no-JS users still reach it via the associated label. */
 .image-tile .picker-native,.image-picker .picker-native{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-/* Logo grid: compact Documents-style cards, 2 per row on desktop, 1–2 on phones. */
-.logo-grid{display:grid;gap:.85rem;grid-template-columns:minmax(0,1fr);align-items:stretch}
+/* Logo grid: compact uniform cards, 2 per row on desktop, 1 on phones. */
+.logo-grid{display:grid;gap:.85rem;grid-template-columns:minmax(0,1fr);align-items:start}
 @media(min-width:768px){.logo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile-body{display:grid;gap:.35rem;min-width:0;align-content:start}
-.image-tile.logo-compact{display:grid;grid-template-columns:3.5rem minmax(0,1fr);gap:.7rem 1rem;align-items:start}
-.image-tile.logo-compact .tile-preview{width:3.5rem;height:3.5rem;flex:none;aspect-ratio:1/1;border-radius:6px}
-.image-tile.logo-compact .tile-body{min-width:0}
-.image-tile.logo-compact .tile-title{font-size:.88rem}
-.image-tile.logo-compact .tile-sub{min-height:0;-webkit-line-clamp:1}
-.image-tile.logo-compact .tile-actions{grid-column:1/-1;justify-content:flex-start;border-top:1px solid var(--line-soft);padding-top:.6rem;margin:0}
+/* Compact logo tile: square preview + names on one row, Replace/Remove share
+   a single action row below. Uniform height comes from content, never fixed. */
+.image-tile.logo-compact{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:.6rem .9rem;align-items:center}
+.image-tile.logo-compact .tile-preview{width:4.5rem;height:4.5rem;flex:none;aspect-ratio:1/1;border-radius:6px}
+.image-tile.logo-compact .tile-body,.image-tile.logo-compact .tile-text{min-width:0;align-self:center;display:grid;gap:.1rem;align-content:start}
+.image-tile.logo-compact .tile-text:empty{display:none}
+.image-tile.logo-compact .tile-title{font-size:.9rem}
+.image-tile.logo-compact .tile-sub{min-height:0;-webkit-line-clamp:2;font-size:.78rem}
+.image-tile.logo-compact .tile-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-content:stretch;border-top:1px solid var(--line-soft);padding-top:.55rem;margin:0;box-sizing:border-box}
+.image-tile.logo-compact .tile-actions .btn{min-width:0;width:100%;flex:1 1 auto;justify-content:center;align-items:center;min-height:2.25rem;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+@media(max-width:480px){.image-tile.logo-compact .tile-actions{grid-template-columns:1fr}}
 /* Collapsed advanced row (optional hero background). */
 details.advanced{border:1px solid var(--line);border-radius:var(--radius-sm);padding:.75rem 1rem;background:var(--card-solid)}
 details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
-.hero-row{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
-@media(min-width:640px){.hero-row{grid-template-columns:16rem minmax(0,1fr);align-items:start}}
+.hero-row{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr);max-width:34rem}
 .hero-preview{position:relative;aspect-ratio:16/9;border:1px solid var(--line-soft);border-radius:6px;overflow:hidden;background:var(--paper-2)}
 .hero-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-/* Member tabs (committee members): connected strip inside .ui-connected. */
-.member-tabs{display:flex;gap:.25rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.5rem .75rem 0;background:var(--paper-2);border-bottom:1px solid var(--line)}
-.member-tabs::-webkit-scrollbar{display:none}
-.member-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;margin:0 0 -1px;padding:.6rem 1rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.member-tab:hover{color:var(--pine);background:rgba(30,78,60,.06)}
-.member-tab[aria-selected=true]{background:var(--card-bg);border-color:var(--line);border-bottom:1px solid var(--card-bg);color:var(--pine);font-weight:700}
-.member-tab:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
-.member-panel[hidden]{display:none}
-.member-tabs-nested{margin:0;border:1px solid var(--line);border-radius:8px 8px 0 0}
-/* Leadership grid: all four profiles at once — 2 columns desktop, 1 mobile.
-   Portrait left, editable Name + Role dropdown right. No per-leader tabs. */
-.leader-grid-4{display:grid;gap:var(--card-gap);grid-template-columns:minmax(0,1fr);align-items:stretch}
-@media(min-width:768px){.leader-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.leader-card{display:grid;gap:1rem;grid-template-columns:7.5rem minmax(0,1fr);align-items:start;background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--card-radius);padding:1rem;min-width:0}
-.leader-card .image-tile{padding:.6rem}
-.leader-card .tile-preview-portrait{width:100%}
-.leader-card-fields{display:grid;gap:0;min-width:0;align-content:start}
-.leader-card-fields .field:last-child{margin-bottom:0}
-@media(max-width:480px){.leader-card{grid-template-columns:6rem minmax(0,1fr);padding:.85rem}}
+/* Profile grids (leadership + committee members): all cards visible at once —
+   2 columns on desktop, 1 on mobile. Portrait left, editable fields right,
+   top-aligned; cards size to content with no fixed heights. */
+.profile-grid,.leader-grid-4{display:grid;gap:var(--card-gap);grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:900px){.profile-grid,.leader-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.profile-card,.leader-card{display:grid;gap:16px;grid-template-columns:10rem minmax(0,1fr);align-items:start;background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--card-radius);padding:.9rem;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+.profile-card .image-tile,.leader-card .image-tile{padding:.55rem;box-sizing:border-box;max-width:100%;min-width:0}
+.profile-card .tile-preview-portrait,.leader-card .tile-preview-portrait{width:100%;max-width:100%}
+.profile-card-fields,.leader-card-fields{display:grid;gap:.7rem;min-width:0;align-content:start}
+.profile-card-fields .field,.leader-card-fields .field{margin-bottom:0}
+.profile-card-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.1rem}
+.members-subhead{font-family:var(--font-display);font-size:1.02rem;font-weight:500;margin:1.1rem 0 -.2rem}
+@media(max-width:899px){.profile-grid,.leader-grid-4{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.profile-card,.leader-card{grid-template-columns:7rem minmax(0,1fr);gap:.75rem;padding:.75rem;box-sizing:border-box}}
+/* Committee member cards: head is distinguished by badge, not a section. */
+.member-grid{display:grid;gap:var(--card-gap);grid-template-columns:minmax(0,1fr);align-items:start;padding-bottom:1.5rem;box-sizing:border-box}
+@media(min-width:900px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){.member-grid{grid-template-columns:minmax(0,1fr)}}
+.member-card-remove{display:flex;margin-top:.1rem}
+.member-card-remove .btn{flex:0 0 auto}
 /* Editor section header: title left, primary action right. */
 .section-head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .section-head-row .btn{flex:none}
-/* Sticky save bar: in-flow, never covers fields, subtle top border. */
-.editor-savebar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.25rem;padding:.7rem 0;background:var(--paper);border-top:1px solid var(--line)}
+/* Sticky save bar: in-flow sticky footer with solid background + top border so
+   member cards scroll beneath cleanly. Content gets bottom padding (see
+   .member-grid padding-bottom) equal to footer height + spacing. */
+.editor-savebar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.25rem;padding:.75rem 0;background:var(--paper);border-top:1px solid var(--line);box-sizing:border-box}
+.admin-committee-edit .ui-connected__panels{padding-bottom:calc(24px + 1.5rem)}
 .savebar-status{margin:0;font-size:.8rem;font-weight:600;color:var(--pine)}
 .savebar-status[hidden]{display:none}
 .savebar-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-left:auto}
@@ -631,10 +797,6 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 .wrap.is-swapping{opacity:.55}
 .wrap{transition:opacity .15s ease}
 @media(prefers-reduced-motion:reduce){.wrap{transition:none}}
-.member-panel-grid{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
-@media(min-width:768px){.member-panel-grid{grid-template-columns:15rem minmax(0,1fr)}}
-.member-panel-fields{display:grid;gap:0;min-width:0;align-content:start}
-.member-remove-confirm{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.75rem}
 .member-form-section{border-top:1px solid var(--line-soft);padding-top:1.25rem;margin-top:1.25rem}
 .member-form-section:first-of-type{border-top:0;padding-top:0;margin-top:0}
 .member-form-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1rem}
@@ -670,8 +832,8 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
    [hidden]{display:none}, showing every section at once. */
 #cms-panels [hidden],#committee-editor-panels [hidden]{display:none!important}
 /* Unsaved-changes dot on tabs with edits (set by editor-tabs.js). */
-.cms-nav-tab .dirty-dot,.member-tab .dirty-dot,.ui-connected__tab .dirty-dot{display:none;color:var(--danger);margin-left:.35rem}
-.cms-nav-tab.has-edits .dirty-dot,.member-tab.has-edits .dirty-dot,.ui-connected__tab.has-edits .dirty-dot{display:inline}
+.cms-nav-tab .dirty-dot,.ui-connected__tab .dirty-dot{display:none;color:var(--danger);margin-left:.35rem}
+.cms-nav-tab.has-edits .dirty-dot,.ui-connected__tab.has-edits .dirty-dot{display:inline}
 /* Avatar wrapper: shrink-wrap the circular image, no square backdrop. */
 .ui-img:has(> img.avatar){display:inline-block;vertical-align:middle;background:none}
 .alert{border-radius:var(--radius-md);padding:1rem 1.25rem;margin-top:1.25rem;font-size:.9375rem;line-height:1.5}
@@ -755,8 +917,19 @@ body.drawer-locked{overflow:hidden}
  .topbar-committee select{min-width:4rem;padding-left:.45rem}
 }
 @media(max-width:374px){.topbar-context{max-width:4.5rem}.topbar-workspace{border-right:0;padding-right:0}}
-.member-row-form{display:grid;gap:.75rem;grid-template-columns:1fr;border-top:1px solid var(--line);padding:1rem 0}
+.member-row-form{display:grid;gap:.75rem;grid-template-columns:1fr;border-top:1px solid var(--line);padding:1rem 0;box-sizing:border-box;min-width:0;overflow:visible}
 @media(min-width:768px){.member-row-form{grid-template-columns:2fr 2fr 1fr auto;align-items:end}}
+/* Navigation links: Label + Link target share a full-width equal 2-column grid
+   (same rhythm as the other two-column rows, no unused space on the right).
+   The small Remove control sits in an auto column, aligned to the inputs.
+   Responsive: 1 column on mobile. Rows never clip below. */
+.member-row-form--nav{grid-template-columns:1fr;border-top:1px solid var(--line)}
+@media(min-width:640px){.member-row-form--nav{grid-template-columns:1fr 1fr auto;align-items:end}}
+.member-row-form--nav .field{min-width:0}
+.nav-row-remove{align-self:end;justify-self:start;margin-bottom:0}
+.member-row-form--nav .nav-row-remove .btn{min-height:var(--input-min-height);align-self:end;font-size:.9rem;padding:.65rem .9rem;box-sizing:border-box}
+@media(max-width:639px){.member-row-form--nav .nav-row-remove{justify-self:stretch}.member-row-form--nav .nav-row-remove .btn{width:100%;justify-content:center}}
+.nav-add-row{display:flex;justify-content:flex-start;margin-top:.75rem}
 img{max-width:100%}
 /* Centered auth screen: one card holds all login content */
 .auth-wrap{min-height:100svh;display:flex;flex-direction:column}
@@ -801,14 +974,17 @@ img{max-width:100%}
 .admin-redesign .empty{padding:1rem 1.1rem;border-radius:var(--card-radius);font-size:.82rem}
 .admin-redesign .empty p:first-child{margin-bottom:.35rem}
 .admin-redesign .empty .icon{width:1.2rem;height:1.2rem}
-.admin-dashboard .stat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;margin:0 0 1rem}
+.admin-dashboard .stat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.875rem;margin:0}
+@media(max-width:1279px){.admin-dashboard .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1023px){.admin-dashboard .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1279px){.admin-pending-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .admin-dashboard .stat-tile{padding:.85rem 1rem;border-radius:var(--card-radius);box-shadow:none;background:var(--surface-raised)}
 .admin-dashboard .stat-tile strong{font-size:1.65rem}
 .admin-dashboard .stat-tile span{font-size:.76rem;line-height:1.3}
 .admin-dashboard .dashboard-work-card{margin:0 0 1rem}
 .admin-dashboard .dashboard-two-column{gap:1rem}
 .admin-dashboard .dashboard-two-column>.card{margin:0}
-.admin-dashboard .admin-pending-grid{margin-top:.8rem;gap:.6rem}
+.admin-dashboard .admin-pending-grid{margin-top:.8rem;gap:.875rem}
 .admin-dashboard .pending-tile{padding:.75rem .85rem;border-radius:var(--card-radius);background:var(--paper-2)}
 .admin-dashboard .pending-tile strong{font-size:1.3rem}
 .admin-dashboard .dashboard-publishing .table-scroll{margin-top:.75rem}
@@ -863,17 +1039,14 @@ img{max-width:100%}
 .admin-administrators .admin-scope-form select{margin:0;min-width:0}
 .admin-administrators table td:first-child strong,.admin-administrators table td:first-child .muted{display:block}
 .admin-committee-edit>.page-head-card{margin-bottom:1rem}
-.admin-committee-edit>.member-tabs{margin:0 0 1rem;padding:.3rem;background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md)}
 .admin-committee-edit>[data-editor-panel]{min-width:0}
-.admin-committee-edit>[data-editor-panel]>.card{padding:1.1rem 1.2rem}
-.admin-committee-edit .editor-savebar{margin-top:1rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-raised)}
 .member-editor-modal .uim-modal-body,.request-detail-modal .uim-modal-body{background:var(--surface)}
 .member-editor-modal .member-form-section{padding:1rem;border:1px solid var(--line-soft);border-radius:var(--card-radius);background:var(--card)}
 .member-editor-modal .member-form-section+.member-form-section{margin-top:.75rem}
 .member-editor-modal .member-form-section-head{margin-bottom:.75rem}
 .request-detail-modal .request-workflow-form,.request-detail-modal .request-remarks-form{padding:1rem;border:1px solid var(--line-soft);border-radius:var(--card-radius);background:var(--card)}
 @media(max-width:1100px){
- .admin-dashboard .stat-grid,.admin-analytics .analytics-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .admin-analytics .analytics-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
  .analytics-overview-grid{grid-template-columns:1fr}
 }
 @media(max-width:767px){
@@ -913,8 +1086,8 @@ img{max-width:100%}
  .admin-analytics .table-scroll td:first-child{display:block;padding:.1rem 0 .4rem;text-align:left}
  .admin-analytics .table-scroll td:first-child::before{display:none}
  }
- @media(min-width:768px) and (max-width:1023px){
-  .admin-members .docs-table{display:block;min-width:0}
+  @media(min-width:768px) and (max-width:1279px){
+   .admin-members .docs-table{display:block;min-width:0}
   .admin-members .docs-table thead{display:none}
   .admin-members .docs-table tbody,.admin-members .docs-table tr,.admin-members .docs-table td{display:block}
   .admin-members .docs-table tr{padding:.85rem 0;border-top:1px solid var(--line)}
@@ -926,8 +1099,11 @@ img{max-width:100%}
   .admin-members .docs-table td:last-child{display:flex;justify-content:flex-start;padding-top:.65rem}
   .admin-members .docs-table td:last-child::before{display:none}
  }
+/* Dashboard stat grids collapse to one column on phones (after the 767px
+   two-column rules above so this wins the cascade). */
+@media(max-width:480px){.admin-dashboard .stat-grid,.admin-dashboard .admin-pending-grid{grid-template-columns:minmax(0,1fr)}}
  @media(max-width:399px){
-  .admin-dashboard .stat-grid,.admin-analytics .analytics-kpis{grid-template-columns:1fr 1fr}
+  .admin-analytics .analytics-kpis{grid-template-columns:1fr 1fr}
   .admin-dashboard .pending-tile span{font-size:.7rem}
 }
 /* Shared workspace system: one card spec, one spacing scale, full-width canvas. */
@@ -958,39 +1134,49 @@ img{max-width:100%}
 .admin-content #cms-branding-panel{padding:var(--card-padding)}
 @media(max-width:767px){.admin-content #cms-branding-panel{padding:var(--card-padding-mobile)}}
 .admin-content #cms-branding-panel .card-header{border-bottom:1px solid var(--line-soft);padding-bottom:.75rem}
-/* Classic connected tabs: ONE spec for CMS, committee editors, listing pages,
+/* Connected tabs: ONE subtle spec for CMS, committee editors, listing pages,
    and document modals. The .ui-connected card holds BOTH the tab strip and
-   its panels; the active tab shares the panels' background and overlaps the
-   strip's bottom border by 1px, so tab and content read as one sheet with no
-   separating line and no layout shift on switch. */
+   its panels. The strip shares the card background (no beige band); inactive
+   tabs are plain neutral text, and only the active tab carries the folder-tab
+   border that bridges into the panel — one sheet, no separating line, and no
+   layout shift on switch (all tabs share one box model and weight). */
 .ui-connected{background:var(--card-bg);border:1px solid var(--card-border-color);border-radius:var(--card-radius);box-shadow:var(--shadow-sm);min-width:0}
-.ui-connected__tabs{display:flex;gap:.25rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.5rem .75rem 0;background:var(--paper-2);border-bottom:1px solid var(--line);border-radius:var(--card-radius) var(--card-radius) 0 0}
+.ui-connected__tabs{display:flex;gap:.15rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.55rem .9rem 0;background:transparent;border-bottom:1px solid var(--line-soft);border-radius:var(--card-radius) var(--card-radius) 0 0}
 .ui-connected__tabs::-webkit-scrollbar{display:none}
-.ui-connected__tab{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;margin:0 0 -1px;padding:.6rem 1rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
-.ui-connected__tab:hover{color:var(--pine);background:rgba(30,78,60,.06)}
-.ui-connected__tab.is-active,.ui-connected__tab[aria-selected=true],.ui-connected__tab[aria-current="page"]{background:var(--card-bg);border-color:var(--line);border-bottom:1px solid var(--card-bg);color:var(--pine);font-weight:700}
-.ui-connected__tab:focus-visible{outline:2px solid var(--pine);outline-offset:-2px;border-radius:8px 8px 0 0}
-.ui-connected__panels{padding:var(--card-padding);background:var(--card-bg);border-radius:0 0 var(--card-radius) var(--card-radius);min-width:0}
-.ui-connected__panel{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
+.ui-connected__tab{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;margin:0 0 -1px;padding:.5rem .85rem;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.ui-connected__tab:hover{color:var(--pine);background:rgba(30,78,60,.05)}
+.ui-connected__tab.is-active,.ui-connected__tab[aria-selected=true],.ui-connected__tab[aria-current="page"]{background:var(--card-bg);border-color:var(--line-soft);border-bottom:1px solid var(--card-bg);color:var(--pine)}
+.ui-connected__tab:focus-visible{outline:2px solid var(--pine);outline-offset:-2px;border-radius:6px 6px 0 0}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.25rem;height:1.25rem;padding:0 .35rem;margin-left:.4rem;border-radius:999px;background:var(--pine);color:#fff;font-size:.68rem;font-weight:700;line-height:1;flex:none}
+.tab-badge[hidden]{display:none}
+@media(max-width:767px){
+ .ui-tabs.ui-connected__tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent)}
+ .document-modal-tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent)}
+}
+.ui-connected__panels{display:grid;gap:var(--card-gap);align-content:start;padding:24px;background:var(--card-bg);border-radius:0 0 var(--card-radius) var(--card-radius);min-width:0;box-sizing:border-box;overflow:visible}
+.ui-connected__panel{display:grid;gap:var(--card-gap);align-content:start;min-width:0;box-sizing:border-box;overflow:visible;padding-top:4px}
 .ui-connected__panel[hidden]{display:none}
-@media(max-width:767px){.ui-connected__panels{padding:var(--card-padding-mobile)}.ui-connected__panel{gap:var(--card-gap-mobile)}.ui-connected__tabs{padding:.4rem .5rem 0}.ui-connected__tab{min-height:2.6rem;padding:.55rem .8rem;font-size:.82rem}}
-/* Legacy class names inside .ui-connected reuse the same connected strip. */
-.ui-connected .cms-nav,.ui-connected .member-tabs,.ui-connected .ui-tabs,.ui-connected .document-modal-tabs{margin:0;padding:.5rem .75rem 0;background:var(--paper-2);border:0;border-bottom:1px solid var(--line);border-radius:var(--card-radius) var(--card-radius) 0 0;box-shadow:none}
-.ui-connected .cms-nav-tab,.ui-connected .member-tab,.ui-connected .ui-tabs__tab,.ui-connected .document-modal-tabs button{margin:0 0 -1px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent}
-.ui-connected .cms-nav-tab[aria-selected=true],.ui-connected .member-tab[aria-selected=true],.ui-connected .ui-tabs__tab[aria-current="page"],.ui-connected .ui-tabs__tab.is-active,.ui-connected .document-modal-tabs button[aria-selected=true]{background:var(--card-bg);border-color:var(--line);border-bottom:1px solid var(--card-bg);color:var(--pine)}
-.ui-connected .cms-nav-tab::after,.ui-connected .member-tab::after,.ui-connected .ui-tabs__tab::after,.ui-connected .document-modal-tabs button::after{display:none}
-/* Standalone legacy bars (outside .ui-connected, e.g. during migration) keep
-   the connected look as a single rounded strip — no detached underline. */
-.cms-nav,.admin-committee-edit>.member-tabs,.admin-content .member-tabs,.ui-tabs{display:flex;flex-wrap:nowrap;gap:.25rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.5rem .75rem 0;border:1px solid var(--card-border-color);border-bottom:0;border-radius:var(--card-radius) var(--card-radius) 0 0;background:var(--paper-2);box-shadow:var(--shadow-sm)}
-.cms-nav::-webkit-scrollbar,.admin-committee-edit>.member-tabs::-webkit-scrollbar,.admin-content .member-tabs::-webkit-scrollbar,.ui-tabs::-webkit-scrollbar{display:none}
-.cms-nav-tab,.admin-committee-edit>.member-tabs .member-tab,.admin-content .member-tab,.ui-tabs__tab{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;min-height:2.75rem;margin:0 0 -1px;padding:.6rem 1rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
-.cms-nav-tab:hover,.admin-committee-edit>.member-tabs .member-tab:hover,.admin-content .member-tab:hover,.ui-tabs__tab:hover{color:var(--pine);background:rgba(30,78,60,.06)}
-.cms-nav-tab.is-active,.cms-nav-tab[aria-selected=true],.admin-committee-edit>.member-tabs .member-tab[aria-selected=true],.admin-content .member-tab[aria-selected=true],.ui-tabs__tab.is-active,.ui-tabs__tab[aria-selected=true],.ui-tabs__tab[aria-current="page"]{background:var(--card-bg);border-color:var(--line);border-bottom:1px solid var(--card-bg);color:var(--pine);font-weight:700}
-.cms-nav-tab:focus-visible,.admin-committee-edit>.member-tabs .member-tab:focus-visible,.admin-content .member-tab:focus-visible,.ui-tabs__tab:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
-.admin-committee-edit>.member-tabs{background:var(--paper-2)}
-.admin-committee-edit>[data-editor-panel]>.card{border:1px solid var(--card-border-color);border-radius:var(--card-radius);background:var(--card-bg);box-shadow:var(--shadow-sm);padding:var(--card-padding)}
-@media(max-width:767px){.admin-committee-edit>[data-editor-panel]>.card{padding:var(--card-padding-mobile)}}
-.admin-committee-edit .member-tabs-nested{margin-top:1rem}
+/* Borderless inner section: headings + fields sit directly on the panel
+   (the .ui-connected card already provides the single outer border). */
+.panel-block{display:grid;gap:.9rem;align-content:start;min-width:0}
+.panel-block+.panel-block{border-top:1px solid var(--line-soft);padding-top:1.1rem}
+.panel-block>h2{margin:0}
+.panel-block>.muted{margin:-.4rem 0 0}
+.panel-block .field:last-child{margin-bottom:0}
+@media(max-width:767px){.ui-connected__panels{padding:var(--card-padding-mobile);gap:var(--card-gap-mobile)}.ui-connected__panel{gap:var(--card-gap-mobile)}.ui-connected__tabs{padding:.45rem .55rem 0}.ui-connected__tab{min-height:2.4rem;padding:.5rem .75rem;font-size:.82rem}}
+/* Legacy class names reuse the same subtle strip spec. */
+.ui-connected .cms-nav,.ui-connected .ui-tabs,.ui-connected .document-modal-tabs{margin:0;padding:.55rem .9rem 0;background:transparent;border:0;border-bottom:1px solid var(--line-soft);border-radius:var(--card-radius) var(--card-radius) 0 0;box-shadow:none}
+.ui-connected .cms-nav-tab,.ui-connected .ui-tabs__tab,.ui-connected .document-modal-tabs button{margin:0 0 -1px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:transparent;font-weight:600}
+.ui-connected .cms-nav-tab[aria-selected=true],.ui-connected .ui-tabs__tab[aria-current="page"],.ui-connected .ui-tabs__tab.is-active,.ui-connected .document-modal-tabs button[aria-selected=true]{background:var(--card-bg);border-color:var(--line-soft);border-bottom:1px solid var(--card-bg);color:var(--pine)}
+.ui-connected .cms-nav-tab::after,.ui-connected .ui-tabs__tab::after,.ui-connected .document-modal-tabs button::after{display:none}
+/* Standalone legacy bars (outside .ui-connected) keep the same subtle look. */
+.cms-nav,.ui-tabs{display:flex;flex-wrap:nowrap;gap:.15rem;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.55rem .9rem 0;border:1px solid var(--card-border-color);border-bottom:0;border-radius:var(--card-radius) var(--card-radius) 0 0;background:var(--card-bg);box-shadow:var(--shadow-sm)}
+.cms-nav::-webkit-scrollbar,.ui-tabs::-webkit-scrollbar{display:none}
+.cms-nav-tab,.ui-tabs__tab{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;min-height:2.5rem;margin:0 0 -1px;padding:.5rem .85rem;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.cms-nav-tab:hover,.ui-tabs__tab:hover{color:var(--pine);background:rgba(30,78,60,.05)}
+.cms-nav-tab.is-active,.cms-nav-tab[aria-selected=true],.ui-tabs__tab.is-active,.ui-tabs__tab[aria-selected=true],.ui-tabs__tab[aria-current="page"]{background:var(--card-bg);border-color:var(--line-soft);border-bottom:1px solid var(--card-bg);color:var(--pine)}
+.cms-nav-tab:focus-visible,.ui-tabs__tab:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.admin-committee-edit .editor-savebar{margin-top:1rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-raised)}
 /* Shared utilities consumed by x-ui.* components. */
 .ui-stack{display:grid;gap:var(--card-gap);align-content:start}
 @media(max-width:767px){.ui-stack{gap:var(--card-gap-mobile)}}
@@ -1007,14 +1193,17 @@ img{max-width:100%}
 .ui-table-card{background:var(--card-bg);border:1px solid var(--card-border-color);border-radius:var(--card-radius);box-shadow:var(--shadow-sm);padding:var(--card-padding);min-width:0}
 @media(max-width:767px){.ui-table-card{padding:var(--card-padding-mobile)}}
 .ui-table-card .table-scroll{margin-top:.75rem}
-/* Editor tab panels: inside .ui-connected they are plain wrappers (the
-   .ui-connected__panels element owns padding); standalone they keep the card
-   gap. Panels wrap content with no fixed heights and no nested scrolling so
-   the page never gains blank scroll after the last section. */
-#cms-panels,#committee-editor-panels{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
-#cms-panels>section:not([hidden]),#committee-editor-panels>section:not([hidden]){display:grid;gap:var(--card-gap);align-content:start;min-width:0}
-.ui-connected #cms-panels,.ui-connected #committee-editor-panels{display:contents}
-.ui-connected #cms-panels>section:not([hidden]),.ui-connected #committee-editor-panels>section:not([hidden]){display:grid;gap:var(--card-gap);align-content:start}
+/* Editor tab panels: the .ui-connected__panels element owns the 24px padding
+   (top + horizontal) so headings never touch the tab bar or card edge. The
+   wrapper stays a real box (never display:contents) to preserve that padding.
+   The CMS form inside #cms-panels is display:contents so its sections become
+   direct grid items with the shared gap. No negative margins, no overflow
+   clipping on panels. */
+#cms-panels,#committee-editor-panels{display:grid;gap:var(--card-gap);align-content:start;min-width:0;box-sizing:border-box}
+#cms-panels>section:not([hidden]),#committee-editor-panels>section:not([hidden]){display:grid;gap:var(--card-gap);align-content:start;min-width:0;box-sizing:border-box}
+.ui-connected #cms-panels,.ui-connected #committee-editor-panels{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
+.ui-connected #cms-panels>form{display:contents}
+.ui-connected #cms-panels>section:not([hidden]),.ui-connected #committee-editor-panels>section:not([hidden]){display:grid;gap:var(--card-gap);align-content:start;min-width:0}
 @media(max-width:767px){#cms-panels,#committee-editor-panels,#cms-panels>section:not([hidden]),#committee-editor-panels>section:not([hidden]){gap:var(--card-gap-mobile)}.ui-connected #cms-panels>section:not([hidden]),.ui-connected #committee-editor-panels>section:not([hidden]){gap:var(--card-gap-mobile)}}
 /* Layout + scrolling root-cause fixes: no double 100svh (layout owns height,
    main just fills), tighter page bottom, lazy sections never reserve blank
@@ -1045,8 +1234,9 @@ img{max-width:100%}
 </head>
 <body>
 @yield('body')
-{{-- Mounted once here so admin, member, and auth views share one dialog. --}}
+{{-- Mounted once here so admin, member, and auth views share one dialog + one notification stack. --}}
 <x-confirm-modal />
+<x-notifications />
 <script src="{{ asset('js/uim-confirm.js') }}" defer></script>
 <script src="{{ asset('js/sidebar.js') }}" defer></script>
 <script src="{{ asset('js/portal-nav.js') }}" defer></script>

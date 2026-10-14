@@ -132,6 +132,58 @@ body .table-scroll{overscroll-behavior-x:contain}
   body .share-row{align-items:flex-start;flex-direction:column}
   body .share-row form,body .share-row form .btn{width:100%}
 }
+/* ---- shared confirmation dialog ----------------------------------------- */
+body.uim-locked{overflow:hidden}
+body .uim-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1rem}
+body .uim-modal[hidden]{display:none}
+body .uim-modal-backdrop{position:absolute;inset:0;opacity:0;transition:opacity .18s ease}
+body .uim-modal-panel{position:relative;width:100%;max-width:32rem;max-height:90svh;overflow:auto;overscroll-behavior:contain;padding:1.5rem;opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
+body .uim-modal-wide{max-width:44rem}
+body .uim-modal-narrow{max-width:26rem}
+body .uim-modal.is-open .uim-modal-backdrop{opacity:1}
+body .uim-modal.is-open .uim-modal-panel{opacity:1;transform:none}
+body .uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+body .uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
+body .uim-modal-body{margin-top:1rem}
+body .uim-modal-foot{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
+body .uim-modal-foot .btn{margin:0}
+body .uim-modal{z-index:1200}
+body .uim-modal-backdrop{background:rgba(18,31,26,.66)}
+body .uim-modal-panel{background:var(--card,var(--paper));border-color:var(--line);border-radius:12px;box-shadow:0 24px 64px rgba(18,31,26,.2)}
+body .uim-confirm-panel{max-width:36rem;padding:1.5rem}
+body .uim-confirm-panel[hidden],body .uim-confirm-icon[hidden],body #uimConfirmGo[hidden]{display:none}
+body .uim-confirm-heading{min-width:0;display:grid;gap:.65rem}
+body .uim-confirm-eyebrow{display:flex;align-items:center;gap:.6rem;color:var(--ink-soft);font-size:.7rem;font-weight:700;letter-spacing:.13em;line-height:1.2;text-transform:uppercase}
+body .uim-confirm-eyebrow::before{content:"";width:4px;height:1.15rem;flex:none;background:var(--pine);border-radius:1px}
+body .uim-confirm-title-row{display:flex;align-items:flex-start;gap:.65rem;min-width:0}
+body .uim-confirm-title-row .uim-modal-title{overflow-wrap:anywhere}
+body .uim-confirm-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.5rem;height:1.5rem;margin-top:.03rem;color:var(--pine)}
+body .uim-confirm-icon .icon{width:1.35rem;height:1.35rem}
+body .uim-confirm-modal[data-variant=warning] .uim-confirm-icon{color:#8A6500}
+body .uim-confirm-modal[data-variant=danger] .uim-confirm-icon{color:var(--danger)}
+body .uim-confirm-modal[data-variant=warning] .uim-confirm-eyebrow::before{background:#B98A00}
+body .uim-confirm-modal[data-variant=danger] .uim-confirm-eyebrow::before{background:var(--danger)}
+body .uim-confirm-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.25rem;height:2.25rem;border:1px solid transparent;border-radius:5px;color:var(--ink-soft);background:transparent;cursor:pointer}
+body .uim-confirm-close:hover{border-color:var(--line);background:var(--paper-2);color:var(--ink)}
+body .uim-confirm-close .icon{width:1.1rem;height:1.1rem}
+body .uim-confirm-message{max-width:58ch;overflow-wrap:anywhere}
+body .uim-confirm-foot{align-items:center;justify-content:space-between;gap:1rem}
+body .uim-confirm-context{color:var(--ink-soft);font-size:.75rem;font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere}
+body .uim-confirm-actions{display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap;margin-left:auto}
+body .uim-confirm-actions .btn{flex:none}
+body .uim-confirm-go-arrow{font-size:1rem;line-height:1}
+body .uim-confirm-go-arrow[hidden]{display:none}
+@media(max-width:639px){
+  body .uim-confirm-panel{width:100%;margin:0;padding:1.25rem;border-radius:12px 12px 0 0}
+  body .uim-confirm-foot{align-items:stretch;flex-direction:column;gap:1rem}
+  body .uim-confirm-context{width:100%}
+  body .uim-confirm-actions{width:100%;align-items:stretch;flex-direction:column;gap:.55rem;margin-left:0}
+  body .uim-confirm-actions .btn{width:100%;justify-content:center}
+  body .uim-confirm-actions #uimConfirmGo{order:-1}
+}
+@media(prefers-reduced-motion:reduce){
+  body .uim-modal-backdrop,body .uim-modal-panel{transition:none!important}
+}
 /* Cards/alerts: never fixed-width, always shrink-safe */
 body .card,body .section-card,body .toast,body .alert,
 body .notice-banner,body .notice-warning,body .notice-bar{min-width:0}

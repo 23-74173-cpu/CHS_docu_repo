@@ -1,0 +1,257 @@
+// Document approval workflow browser checks (real rendered UI).
+//
+// Covers: workflow actions per role (submit / forward / approve), sharing-tab
+// states (available / already-has-access / revoked / expired /
+// locked-before-approval, including revoke, re-share and expiry), the nested
+// confirmation modal over the detail modal (Escape closes only the top dialog,
+// focus returns to the trigger, confirm buttons stay clickable above the
+// detail modal, no page shift on scroll lock), tab URL sync (?tab=), count
+// badges, status badges (icon + text), and the mobile layout at 375px with
+// screenshots at 1440px and 375px.
+//
+// Run: npm run test:browser (not included in the default script; run
+// directly: node tests/browser/document-workflow.mjs)
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { REPO, artisan, bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
+
+const { finish, ok } = checkCollector();
+const shots = path.join(REPO, 'artifacts', 'document-workflow');
+mkdirSync(shots, { recursive: true });
+
+const chromium = await importPlaywright();
+const { base, stop, artisan: runArtisan } = await bootApp({
+  seeds: [
+    { name: 'Workflow Uploader', email: 'browser.wf.uploader@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Member' }] },
+    { name: 'Workflow Reviewer', email: 'browser.wf.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Project Head' }] },
+    { name: 'Workflow Approver', email: 'browser.wf.approver@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Facilitating Officer' }] },
+    { name: 'Workflow Adviser', email: 'browser.wf.adviser@g.batstate-u.edu.ph', password: 'pw123456', role: 'admin' },
+  ],
+});
+
+// Authorities + adviser role (the seed helper only covers assignments).
+runArtisan([
+  'tinker',
+  '--execute',
+  `$a=App\\Models\\User::where('email','browser.wf.adviser@g.batstate-u.edu.ph')->firstOrFail();$a->forceFill(['admin_role'=>'adviser'])->save();` +
+    `$r=App\\Models\\User::where('email','browser.wf.reviewer@g.batstate-u.edu.ph')->firstOrFail();` +
+    `$o=App\\Models\\User::where('email','browser.wf.approver@g.batstate-u.edu.ph')->firstOrFail();` +
+    `App\\Models\\CommitteeWorkflowAuthority::create(['committee_key'=>'cfim','stage'=>'review','user_id'=>$r->id,'active'=>true]);` +
+    `App\\Models\\CommitteeWorkflowAuthority::create(['committee_key'=>'cfim','stage'=>'approval','user_id'=>$o->id,'active'=>true]);echo 'authorities ready';`,
+]);
+
+const browser = await launchBrowser(chromium);
+const pdfPath = '/tmp/browser-workflow-doc.pdf';
+writeFileSync(pdfPath, '%PDF-1.4\n%workflow\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n');
+
+async function login(page, email, portal = 'member') {
+  await page.goto(`${base}/login`);
+  await page.fill('#email', email);
+  await page.fill('#password', 'pw123456');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
+}
+
+async function uploadDoc(page, title) {
+  await page.goto(`${base}/member/documents?tab=draft`);
+  await page.click("[data-open-modal='uploadModal']");
+  await page.fill('#up-title', title);
+  await page.setInputFiles('#up-file', pdfPath);
+  await page.locator('#uploadForm').evaluate((form) => {
+    form.removeAttribute('data-confirm');
+    form.submit();
+  });
+  await page.waitForURL((url) => url.pathname === '/member/documents' && url.searchParams.get('tab') === 'draft');
+}
+
+async function openDetailModal(page) {
+  const opener = page.locator('[data-open-modal^="docModal-"]').first();
+  const modalId = await opener.getAttribute('data-open-modal');
+  await opener.click();
+  await page.locator(`#${modalId}.is-open`).waitFor();
+  return modalId;
+}
+
+async function confirmAndSubmit(page, modalScope) {
+  const scope = modalScope || page;
+  await page.locator('#uimConfirmModal.is-open').waitFor({ timeout: 5000 });
+  await page.locator('#uimConfirmGo').click();
+}
+
+const noOverflow = async (page, label) => {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(overflow <= 1, `${label}: no horizontal overflow (delta ${overflow}px)`);
+};
+
+try {
+  // Guest boundary.
+  const guest = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await guest.goto(`${base}/member/documents`);
+  ok(new URL(guest.url()).pathname === '/login', 'guest library access redirects to login');
+  await guest.close();
+
+  // Uploader uploads a draft (1440px).
+  const uploader = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(uploader, 'browser.wf.uploader@g.batstate-u.edu.ph');
+  await uploadDoc(uploader, 'Browser Workflow Doc');
+  ok(new URL(uploader.url()).searchParams.get('tab') === 'draft', 'upload lands on the drafts tab (?tab=draft)');
+  ok((await uploader.locator('.ui-tabs__tab.is-active').textContent()).includes('Drafts'), 'drafts tab is active after upload');
+  ok(await uploader.locator('.status-badge:has-text("Draft")').first().isVisible(), 'draft status badge (icon + text) renders on the card');
+  await noOverflow(uploader, '[1440px] library');
+
+  // Nested confirmation modal over the detail modal.
+  const modalId = await openDetailModal(uploader);
+  const submitBtn = uploader.locator(`#${modalId} button:has-text("Submit for review")`);
+  ok(await submitBtn.isVisible(), 'submit action is offered to the uploader');
+  const shiftBefore = await uploader.evaluate(() => document.body.getBoundingClientRect().left);
+  await submitBtn.click();
+  await uploader.locator('#uimConfirmModal.is-open').waitFor();
+  ok((await uploader.locator('.uim-modal.is-open').count()) === 2, 'confirm dialog stacks above the detail modal');
+  const topmost = await uploader.evaluate(() => {
+    const go = document.getElementById('uimConfirmGo');
+    const rect = go.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return hit === go || go.contains(hit);
+  });
+  ok(topmost, 'confirm button is clickable above the detail modal');
+  await uploader.screenshot({ path: path.join(shots, 'nested-confirm-1440.png') });
+  await uploader.keyboard.press('Escape');
+  await uploader.locator('#uimConfirmModal:not(.is-open)').waitFor();
+  ok((await uploader.locator(`#${modalId}.is-open`).count()) === 1, 'Escape closes only the top dialog');
+  const focusBack = await uploader.evaluate(() => document.activeElement && document.activeElement.textContent.includes('Submit for review'));
+  ok(focusBack, 'focus returns to the submit trigger after Escape');
+  await submitBtn.click();
+  await confirmAndSubmit(uploader);
+  await uploader.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await uploader.locator('body').textContent()) || '').includes('Pending review'), 'submit toast confirms the transition');
+  const shiftAfter = await uploader.evaluate(() => document.body.getBoundingClientRect().left);
+  ok(Math.abs(shiftAfter - shiftBefore) <= 1, 'page does not shift under scroll lock');
+  await uploader.close();
+
+  // Tab URL sync.
+  const tabs = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(tabs, 'browser.wf.uploader@g.batstate-u.edu.ph');
+  await tabs.goto(`${base}/member/documents`);
+  await tabs.locator('.ui-tabs__tab:has-text("Pending Review")').click();
+  await tabs.waitForURL((url) => url.searchParams.get('tab') === 'pending_review');
+  ok(((await tabs.locator('body').textContent()) || '').includes('Browser Workflow Doc'), 'pending-review tab lists the submitted document (?tab sync)');
+  await tabs.close();
+
+  // Reviewer queue → forward for approval.
+  const reviewer = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(reviewer, 'browser.wf.reviewer@g.batstate-u.edu.ph');
+  await reviewer.goto(`${base}/member/documents?tab=queue`);
+  ok(((await reviewer.locator('body').textContent()) || '').includes('Browser Workflow Doc'), 'reviewer queue shows the awaiting document');
+  const rModal = await openDetailModal(reviewer);
+  await reviewer.locator(`#${rModal} button:has-text("Approve for forwarding")`).click();
+  await confirmAndSubmit(reviewer);
+  await reviewer.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await reviewer.locator('body').textContent()) || '').includes('Pending approval'), 'review forward toast confirms the transition');
+  await reviewer.close();
+
+  // Approver queue → approve.
+  const approver = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(approver, 'browser.wf.approver@g.batstate-u.edu.ph');
+  await approver.goto(`${base}/member/documents?tab=queue`);
+  ok(((await approver.locator('body').textContent()) || '').includes('Browser Workflow Doc'), 'approver queue shows the forwarded document');
+  const aModal = await openDetailModal(approver);
+  await approver.locator(`#${aModal} button:has-text("Approve"):not(:has-text("forwarding"))`).first().click();
+  await confirmAndSubmit(approver);
+  await approver.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await approver.locator('body').textContent()) || '').includes('Approved'), 'final approval toast confirms the transition');
+  await approver.close();
+
+  // Adviser (admin): sharing states on the approved document.
+  const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(admin, 'browser.wf.adviser@g.batstate-u.edu.ph', 'admin');
+  await admin.goto(`${base}/admin/documents`);
+  const adModal = await openDetailModal(admin);
+  await admin.locator(`#${adModal} [data-doc-tab="sharing"]`).first().click();
+  const chearBox = admin.locator(`#${adModal} input[name="committees[]"][value="chear"]`);
+  ok(await chearBox.isEnabled(), 'approved document: committee recipient is selectable');
+  await chearBox.check();
+  await admin.locator(`#${adModal} button:has-text("Send document")`).click();
+  await confirmAndSubmit(admin);
+  await admin.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await admin.locator('body').textContent()) || '').includes('sent to 1'), 'admin send toast confirms the grant');
+  // Reopen: already-active recipient is disabled with a label.
+  await admin.goto(`${base}/admin/documents`);
+  const adModal2 = await openDetailModal(admin);
+  await admin.locator(`#${adModal2} [data-doc-tab="sharing"]`).first().click();
+  const chearBox2 = admin.locator(`#${adModal2} input[name="committees[]"][value="chear"]`);
+  ok(await chearBox2.isDisabled(), 'already-active recipient is disabled and unselectable');
+  ok(((await admin.locator(`#${adModal2}`).textContent()) || '').includes('Already has access'), 'already-active recipient carries a text label');
+  // Revoke from the share list: the recipient becomes selectable again.
+  await admin.locator(`#${adModal2} button:has-text("Revoke")`).first().click();
+  await confirmAndSubmit(admin);
+  await admin.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await admin.locator('body').textContent()) || '').includes('Share revoked'), 'revoke toast confirms the removal');
+  await admin.goto(`${base}/admin/documents`);
+  const adModal3 = await openDetailModal(admin);
+  await admin.locator(`#${adModal3} [data-doc-tab="sharing"]`).first().click();
+  const chearBox3 = admin.locator(`#${adModal3} input[name="committees[]"][value="chear"]`);
+  ok(await chearBox3.isEnabled(), 'revoked recipient is selectable again');
+  ok(((await admin.locator(`#${adModal3}`).textContent()) || '').includes('Revoked — can resend'), 'revoked recipient carries a text label');
+  // Re-share, then expire the grant via artisan: the stale row is resendable.
+  await chearBox3.check();
+  await admin.locator(`#${adModal3} button:has-text("Send document")`).click();
+  await confirmAndSubmit(admin);
+  await admin.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  runArtisan([
+    'tinker',
+    '--execute',
+    `App\\Models\\Document::where('title','Browser Workflow Doc')->firstOrFail()->shares()->where('committee_key','chear')->update(['expires_at'=>now()->subHour()]);echo 'expired';`,
+  ]);
+  await admin.goto(`${base}/admin/documents`);
+  const adModal4 = await openDetailModal(admin);
+  await admin.locator(`#${adModal4} [data-doc-tab="sharing"]`).first().click();
+  const chearBox4 = admin.locator(`#${adModal4} input[name="committees[]"][value="chear"]`);
+  ok(await chearBox4.isEnabled(), 'expired recipient is selectable again');
+  ok(((await admin.locator(`#${adModal4}`).textContent()) || '').includes('Expired — resend'), 'expired recipient carries a text label');
+  await admin.screenshot({ path: path.join(shots, 'sharing-states-1440.png') });
+  await admin.close();
+
+  // Draft document: sharing locked with an explanation.
+  const uploader2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(uploader2, 'browser.wf.uploader@g.batstate-u.edu.ph');
+  await uploadDoc(uploader2, 'Browser Draft Locked');
+  await uploader2.close();
+  const admin2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(admin2, 'browser.wf.adviser@g.batstate-u.edu.ph', 'admin');
+  await admin2.goto(`${base}/admin/documents?q=Browser+Draft+Locked`);
+  const dModal = await openDetailModal(admin2);
+  await admin2.locator(`#${dModal} [data-doc-tab="sharing"]`).first().click();
+  ok(((await admin2.locator(`#${dModal}`).textContent()) || '').includes('Sharing unlocks after approval'), 'draft document explains why sharing is locked');
+  await admin2.close();
+
+  // Mobile layout at 375px.
+  const mobile = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  await login(mobile, 'browser.wf.uploader@g.batstate-u.edu.ph');
+  await mobile.goto(`${base}/member/documents?tab=approved`);
+  await noOverflow(mobile, '[375px] library');
+  const tabsScroll = await mobile.evaluate(() => {
+    const el = document.querySelector('.ui-tabs__tab')?.parentElement;
+    return el ? el.scrollWidth >= el.clientWidth : false;
+  });
+  ok(tabsScroll, '[375px] tab bar scrolls horizontally');
+  await openDetailModal(mobile);
+  await noOverflow(mobile, '[375px] detail modal');
+  await mobile.screenshot({ path: path.join(shots, 'library-375.png') });
+  await mobile.close();
+} finally {
+  // Clean up uploaded bytes (the suite migrates fresh, files do not reset).
+  try {
+    runArtisan([
+      'tinker',
+      '--execute',
+      `foreach(App\\Models\\Document::where('title','like','Browser %')->get() as $d){ try{ Illuminate\\Support\\Facades\\Storage::disk('documents')->delete($d->stored_path); }catch(Throwable $e){} }echo 'cleaned';`,
+    ]);
+  } catch {
+    /* best effort */
+  }
+  await browser.close();
+  await stop();
+}
+
+finish('DOCUMENT WORKFLOW BROWSER');

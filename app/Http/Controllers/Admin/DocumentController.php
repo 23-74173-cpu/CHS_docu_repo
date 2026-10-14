@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\DocumentStatus;
+use App\Exceptions\DocumentTransitionException;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Requests\Document\AdminSendRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
+use App\Http\Requests\Document\TransitionDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
@@ -12,6 +15,7 @@ use App\Models\DocumentShare;
 use App\Models\User;
 use App\Notifications\AdminSendReceived;
 use App\Services\DocumentRequests;
+use App\Services\DocumentWorkflow;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +39,10 @@ class DocumentController extends MemberDocumentController
 
         if ($request->filled('committee')) {
             $query->where('committee_key', $request->query('committee'));
+        }
+
+        if ($request->filled('status') && in_array($request->query('status'), DocumentStatus::values(), true)) {
+            $query->where('status', $request->query('status'));
         }
 
         if ($request->filled('uploader')) {
@@ -61,11 +69,12 @@ class DocumentController extends MemberDocumentController
         }
 
         $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
-        $documents->load(['activities.user', 'uploader']);
+        $documents->load(['activities.user', 'statusHistories.actor', 'uploader']);
 
         return view('admin.documents', [
             'documents' => $documents,
             'committees' => $this->committeeOptions(),
+            'statuses' => DocumentStatus::values(),
             // Keep the filter bounded; the UI is not an unbounded directory.
             'uploaders' => User::orderBy('name')->limit(100)->get(['id', 'name']),
             'typeKinds' => $this->typeKinds(),
@@ -119,6 +128,52 @@ class DocumentController extends MemberDocumentController
         return $this->stream($request, $doc);
     }
 
+    /** Admin workflow transitions, including the Adviser emergency override. */
+    public function transition(TransitionDocumentRequest $request, int $document): RedirectResponse
+    {
+        $user = $request->user();
+        $doc = Document::findOrFail($document);
+        $this->authorize('view', $doc);
+
+        $to = DocumentStatus::tryFrom((string) $request->input('to_status'));
+        abort_if($to === null, 422, 'Unknown target state.');
+
+        $from = $doc->statusEnum();
+        $isOverride = $request->boolean('override');
+
+        // Idempotent double-submit: already in the target state means the
+        // first click applied; report success without a duplicate history row.
+        if (! $isOverride && $from->value === $to->value) {
+            return back()->with('status', 'Document is already '.$to->label().'.');
+        }
+
+        // Terminal documents surface a toast, never a 403 or 500: the way
+        // forward is a new draft, not another transition.
+        if (! $isOverride && $doc->isTerminal()) {
+            return back()->withErrors(['workflow' => 'This document is '.$from->label().' and cannot move further. Create a new draft instead.']);
+        }
+
+        $this->authorize(match (true) {
+            $isOverride => 'override',
+            $to === DocumentStatus::PendingReview && ($from === DocumentStatus::Draft || $from === DocumentStatus::RevisionRequired) => 'submit',
+            $from === DocumentStatus::PendingReview => 'review',
+            $from === DocumentStatus::PendingApproval => 'decide',
+            default => 'submit',
+        }, $doc);
+
+        try {
+            if ($isOverride) {
+                DocumentWorkflow::override($user, $doc, $to, (string) $request->feedbackText());
+            } else {
+                DocumentWorkflow::transition($user, $doc, $to, $request->feedbackText(), false);
+            }
+        } catch (DocumentTransitionException $e) {
+            return back()->withErrors(['workflow' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Document moved to '.$to->label().'.');
+    }
+
     public function update(UpdateDocumentRequest $request, int $document): RedirectResponse
     {
         $doc = Document::findOrFail($document);
@@ -151,7 +206,11 @@ class DocumentController extends MemberDocumentController
         return redirect()->route('admin.documents')->with('status', 'Document deleted.');
     }
 
-    /** Admin Send: works for any document, including restricted ones. */
+    /**
+     * Admin Send: works for any approved document, including restricted ones.
+     * Only approved documents may be shared; already-active recipients are
+     * rejected with a 422 naming the committee (no duplicate grants).
+     */
     public function share(AdminSendRequest $request, int $document): RedirectResponse
     {
         $doc = Document::findOrFail($document);
@@ -164,46 +223,62 @@ class DocumentController extends MemberDocumentController
         $targets = collect($request->input('committees', []))
             ->reject(fn ($key) => $key === $doc->committee_key)
             ->filter(fn ($key) => UimContent::isKnownCommitteeKey($key))
-            ->unique();
-
-        foreach ($targets as $key) {
-            DocumentRequests::grantShare($doc, $key, $request->user()->id, [
-                'note' => $request->input('note'),
-                'source' => DocumentShare::SOURCE_ADMIN,
-                'expires_at' => $expiresAt,
-            ]);
-            DocumentActivity::create([
-                'document_id' => $doc->id,
-                'user_id' => $request->user()->id,
-                'action' => DocumentActivity::SHARED,
-                'meta' => ['to' => $key, 'note' => $request->input('note')],
-            ]);
-            DocumentRequests::notifyCommittee($key, new AdminSendReceived(1));
-        }
+            ->unique()
+            ->values()
+            ->all();
 
         $executives = User::query()
             ->whereIn('id', $request->input('users', []))
             ->where('role', User::ROLE_ADMIN)
             ->where('admin_role', User::ADMIN_ROLE_EXECUTIVE)
-            ->get();
-        foreach ($executives as $executive) {
-            DocumentRequests::grantUserShare($doc, $executive, $request->user()->id, [
-                'note' => $request->input('note'),
-                'source' => DocumentShare::SOURCE_ADMIN,
-                'expires_at' => $expiresAt,
-            ]);
-            DocumentActivity::create([
-                'document_id' => $doc->id,
-                'user_id' => $request->user()->id,
-                'action' => DocumentActivity::SHARED,
-                'meta' => ['to_user_id' => $executive->id, 'to_name' => $executive->name, 'note' => $request->input('note')],
-            ]);
-            $executive->notify(new AdminSendReceived(1));
+            ->get()
+            ->all();
+
+        if ($targets === [] && $executives === []) {
+            return back()->with('status', 'Nothing new to share.');
         }
 
-        $recipientCount = $targets->count() + $executives->count();
+        try {
+            if ($targets !== []) {
+                DocumentRequests::shareToCommittees($doc, $targets, $request->user()->id, [
+                    'note' => $request->input('note'),
+                    'source' => DocumentShare::SOURCE_ADMIN,
+                    'expires_at' => $expiresAt,
+                ]);
+                foreach ($targets as $key) {
+                    DocumentActivity::create([
+                        'document_id' => $doc->id,
+                        'user_id' => $request->user()->id,
+                        'action' => DocumentActivity::SHARED,
+                        'meta' => ['to' => $key, 'note' => $request->input('note')],
+                    ]);
+                    DocumentRequests::notifyCommittee($key, new AdminSendReceived(1));
+                }
+            }
 
-        return back()->with('status', $recipientCount === 0 ? 'Nothing new to share.' : 'Document sent to '.$recipientCount.' recipient(s).');
+            if ($executives !== []) {
+                DocumentRequests::shareToUsers($doc, $executives, $request->user()->id, [
+                    'note' => $request->input('note'),
+                    'source' => DocumentShare::SOURCE_ADMIN,
+                    'expires_at' => $expiresAt,
+                ]);
+                foreach ($executives as $executive) {
+                    DocumentActivity::create([
+                        'document_id' => $doc->id,
+                        'user_id' => $request->user()->id,
+                        'action' => DocumentActivity::SHARED,
+                        'meta' => ['to_user_id' => $executive->id, 'to_name' => $executive->name, 'note' => $request->input('note')],
+                    ]);
+                    $executive->notify(new AdminSendReceived(1));
+                }
+            }
+        } catch (DocumentTransitionException $e) {
+            return back()->withErrors(['committees' => $e->getMessage()]);
+        }
+
+        $recipientCount = count($targets) + count($executives);
+
+        return back()->with('status', 'Document sent to '.$recipientCount.' recipient(s).');
     }
 
     public function revoke(Request $request, int $document, string $committee): RedirectResponse

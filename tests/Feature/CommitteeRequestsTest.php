@@ -73,6 +73,53 @@ class CommitteeRequestsTest extends TestCase
             ->assertOk();
     }
 
+    public function test_public_landing_uses_the_shared_login_required_modal_for_all_request_gates(): void
+    {
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee('id="uimConfirmModal"', false)
+            ->assertSee('data-confirm-icon="login"', false)
+            ->assertSee('js/uim-confirm.js', false)
+            ->assertSee('function lockScroll(on)', false)
+            ->assertDontSee('requestLoginWrap', false);
+
+        $confirmScript = file_get_contents(public_path('js/uim-confirm.js'));
+        $this->assertStringContainsString('Log in to submit a request', $confirmScript);
+        $this->assertStringContainsString('Your session expired', $confirmScript);
+        $this->assertStringContainsString('Account not authorized', $confirmScript);
+        $this->assertStringContainsString('Sign in with an authorized CHS Student Council account to continue.', $confirmScript);
+        $this->assertStringContainsString('Not now', $confirmScript);
+        $this->assertStringContainsString('Log in to continue', $confirmScript);
+        // The live page creates three operational buttons and three request-row
+        // buttons from these two shared templates at runtime.
+        $this->assertSame(2, substr_count((string) $response->getContent(), 'data-open-request='));
+    }
+
+    public function test_login_redirect_parameter_returns_a_member_to_the_selected_request_form(): void
+    {
+        $member = $this->member('cfim');
+        $this->assign($member, 'cfim');
+        $target = route('member.committee-requests.create', 'cfim', false);
+
+        $this->get(route('login', ['redirect' => $target]))
+            ->assertOk();
+
+        $this->assertSame($target, session('url.intended'));
+
+        $this->post(route('login.store'), [
+            'email' => $member->email,
+            'password' => 'member-pass-1',
+        ])->assertRedirect($target);
+    }
+
+    public function test_login_redirect_parameter_rejects_external_destinations(): void
+    {
+        $this->get(route('login', ['redirect' => 'https://example.test/phishing']))
+            ->assertOk()
+            ->assertSessionMissing('url.intended');
+    }
+
     public function test_members_can_submit_to_another_committee(): void
     {
         $this->actingAs($this->member('chear'))
@@ -100,6 +147,27 @@ class CommitteeRequestsTest extends TestCase
             ->get(route('member.committee-requests.create', 'cfim'))
             ->assertOk()
             ->assertSee('CFIM request', false);
+    }
+
+    public function test_administrators_can_submit_request_creation_through_the_existing_policy(): void
+    {
+        Storage::fake('documents');
+        $admin = $this->admin();
+        $this->configureAuthorities('cfim');
+
+        $this->actingAs($admin)->post(route('member.committee-requests.store', 'cfim'), [
+            'submission_key' => '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a3',
+            'description' => 'Request funding for the council activity.',
+            'org' => 'CHS Student Council',
+            'request_type' => 'Fund request',
+            'amount' => '1250.00',
+            'consent' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('committee_requests', [
+            'created_by' => $admin->id,
+            'committee_key' => 'cfim',
+        ]);
     }
 
     public function test_authenticated_member_submission_is_persisted_and_idempotent(): void

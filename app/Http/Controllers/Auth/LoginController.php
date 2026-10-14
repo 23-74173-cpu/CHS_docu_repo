@@ -17,10 +17,15 @@ class LoginController extends Controller
      * Single sign-in for members and administrators. The account role
      * decides the destination; unknown roles are never let through.
      */
-    public function show(): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->intended($this->dashboardUrl(Auth::user()));
+        }
+
+        $redirect = $request->query('redirect');
+        if (is_string($redirect) && $this->isSafeRedirect($redirect)) {
+            $request->session()->put('url.intended', $redirect);
         }
 
         return view('auth.login');
@@ -64,5 +69,12 @@ class LoginController extends Controller
         return $user->isAdmin()
             ? route('admin.dashboard')
             : route('member.dashboard');
+    }
+
+    private function isSafeRedirect(string $redirect): bool
+    {
+        return str_starts_with($redirect, '/')
+            && ! str_starts_with($redirect, '//')
+            && ! str_contains($redirect, '\\');
     }
 }
