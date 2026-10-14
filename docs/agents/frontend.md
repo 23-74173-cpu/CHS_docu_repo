@@ -1,0 +1,26 @@
+# Frontend and Design-System Rules
+
+Part of the [agent guide](../../AGENTS.md) (§8 Frontend and Design-System
+Rules). Read [AGENTS.md](../../AGENTS.md) first.
+
+- Keep important content/forms server-rendered. Do not move core fetching or
+  pagination into a new client state layer.
+- Vite inputs are `resources/css/app.css` and `resources/js/app.js`; Tailwind 4
+  uses `@tailwindcss/vite`. The established shell stylesheet is `public/css/ui.css`.
+- Every new server-rendered image uses `x-ui.img` with dimensions or a ratio;
+  use at most one `priority` image per page and use `x-avatar` for avatars.
+- Use `x-ui.lazy-section` for non-critical below-fold panels with a skeleton,
+  reserved minimum height, SSR content, and a no-JS fallback.
+- `public/js/ui.js` owns lazy sections, image settling, navigation progress,
+  connectivity, form loading, dirty forms, and marker-based dynamic modules.
+  Page modules live in `public/js/pages/*.js` and must follow the init pattern.
+- Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
+  actions. Never use native `confirm()` or `alert()`.
+- The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,
+  restoration, nesting, scroll lock, and reduced motion; do not duplicate it.
+- The sidebar boundary is 1024px in CSS and `public/js/sidebar.js`; do not add
+  competing breakpoints without a concrete requirement.
+- Preserve tap targets, labels, focus-visible outlines, keyboard paths, error
+  text, and `prefers-reduced-motion`. Test mobile widths for layout/modal work.
+- Keep public CMS data email-free through `UimContent` sanitization and its
+  published/draft contract.

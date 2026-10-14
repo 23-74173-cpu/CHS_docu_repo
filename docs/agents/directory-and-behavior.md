@@ -1,0 +1,110 @@
+# Directory Map and Behavior Locations
+
+Part of the [agent guide](../../AGENTS.md) (§4 Directory Map and Read-First
+Files, §6 Where Behavior Lives). Read [AGENTS.md](../../AGENTS.md) first.
+
+## Directory map
+
+Depth-two map:
+
+```text
+app/
+  Console/Commands/       custom Artisan commands
+  Http/Controllers/       public, auth, member, and admin actions
+  Http/Middleware/        role and active-session middleware
+  Http/Requests/          validation Form Requests
+  Models/                 Eloquent models and scopes
+  Notifications/          database notifications
+  Policies/               authorization source of truth
+  Providers/              view composers and boot logic
+  Services/               domain workflows and reusable operations
+bootstrap/                application and exception configuration
+config/                   application, auth, committee, document, and UAT config
+database/
+  factories/              model factories
+  migrations/             additive schema history
+  seeders/                application and isolated UAT fixtures
+docs/                     operations, UAT, deployment, design, and UI guidance
+public/
+  css/                    static shared stylesheet
+  images/                 public assets
+  js/                     shared runtime and page modules
+resources/
+  css/                    Vite/Tailwind entry
+  js/                     Vite JavaScript entry
+  views/                  Blade layouts, components, pages, and errors
+routes/                   web and console routes
+scripts/                  isolated UAT wrapper
+storage/                  runtime files; do not hand-edit generated content
+tests/
+  Feature/                HTTP, authorization, workflow, and convention tests
+  Unit/                   focused service/unit tests
+  browser/                Playwright checks and browser server helper
+```
+
+Read these first:
+
+- `routes/web.php`: route names, middleware, throttles, and route families.
+- `bootstrap/app.php`: middleware aliases, guest redirects, and branded errors.
+- `app/Models/User.php`: roles, assignments, and committee helpers.
+- `app/Policies/`: authorization decisions.
+- `app/Services/DocumentRequests.php` and `CommitteeRequests.php`: writes.
+- `resources/views/layouts/base.blade.php` and
+  `resources/views/components/app-shell.blade.php`: shared shell.
+- `public/js/ui.js` and `public/js/uim-confirm.js`: global browser behavior.
+- `docs/FRONTEND-CONVENTIONS.md`: images, lazy sections, loading, responsive UI.
+- `phpunit.xml`, `tests/Feature/`, and `tests/browser/README.md`: test contracts.
+
+## Routes and controllers
+
+- Public: `/` -> `LandingController`; `/contact` -> `ContactController` with
+  `throttle:5,10`.
+- Auth: `/login` -> `Auth\LoginController`; Google -> `Auth\GoogleController`;
+  `/member/login` and `/admin/login` redirect to `/login`.
+- Notifications: `/notifications/*` uses `auth` and `active.session`.
+- Member routes (`auth`, `role:member`, `active.session`): dashboard, profile,
+  documents, access requests, and context selection.
+- Committee request routes use `auth` and `active.session`; policies decide the
+  assignment-level action.
+- Admin routes (`auth`, `role:admin`, `active.session`): CMS, committees, people,
+  documents, access requests, and workflow admin.
+
+## Domain behavior
+
+- `Member\DocumentController` lists owned/shared tabs, uploads into the current
+  committee, streams downloads, and updates/deletes owned documents.
+- `Admin\DocumentController` extends it, adds global listing/upload, and owns
+  Admin Send, revoke, and expiry extension.
+- `DocumentRequests` creates requests/offers, decides them in transactions,
+  grants expiring shares, records activities, and notifies users/committees.
+- `DocumentWorkflow` is the single source of truth for document status moves:
+  transactions with row locks, history rows, activity entries, notifications.
+- `CommitteeRequests` owns submission, review, approval, reassignment, override,
+  comments, deadlines, completion, notifications, and activity records. Writes
+  use row locks and transactions.
+- `CommitteeWorkflowAuthorities` defines `cfim`, `chear`, and `cads`, eligible
+  Project Heads, eligible Facilitating Officers, and Super Admin configuration.
+- `CommitteeContext` stores `active_committee_key` and rejects unassigned keys.
+- `AccountSession` establishes, caches, revokes, and checks one active session.
+- `UimContent` owns public draft/published payloads, known committees, request
+  labels, and email stripping. The landing page reads published content only.
+
+## Persistence
+
+- `Document` / `DocumentShare`: private files and committee/direct grants;
+  `Document::visibleTo()` and `DocumentShare::active()` are key scopes.
+- `DocumentRequest`: cross-committee access requests and offers.
+- `CommitteeRequest`, `CommitteeRequestActivity`, `CommitteeWorkflowAuthority`,
+  and `CommitteeWorkflowAuthorityEvent`: operational workflow and audit trail.
+- `UserCommitteeAssignment`: normalized assignments; preserve legacy fallbacks.
+- `DocumentStatusHistory`: per-document status trail backing the timeline UI.
+- `SiteContent` (draft/published), `CouncilContact` (directory), `DocumentActivity` (audit).
+
+## UI sources
+
+- `layouts/base.blade.php`: tokens, modals, notifications, sidebar, page shell.
+- `x-app-shell`, `x-topbar`, `x-toast`, `x-quick-actions`, and `x-icon`: portal.
+- `x-modal` and `x-confirm-modal`: `public/js/uim-confirm.js` runtime.
+- `resources/views/components/ui/`: cards, tabs, tables, filters, skeletons,
+  lazy sections, badges, images, stats, and status badges (`x-ui.status-badge`).
+- `resources/views/documents/`: cards, fragments, upload, detail/share modals.
