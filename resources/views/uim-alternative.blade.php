@@ -51,7 +51,8 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
+html.locked{position:relative;overflow:hidden;height:100%}
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 section[id],footer[id],#top{scroll-margin-top:6rem}
 img{display:block;max-width:100%}
@@ -648,12 +649,6 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <div class="overlay" id="requestModal" role="dialog" aria-modal="true" aria-labelledby="requestTitle" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="panel">
-    <div id="requestLoginWrap" hidden>
-      <p class="kicker">Committee request</p>
-       <h3 id="requestLoginTitle">{{ config('site.show_login_link', false) ? 'Log in to submit a request' : 'Authorized account required' }}</h3>
-      <p class="form-note">Sign in with an authorized CHS Student Council account to continue.</p>
-       <p style="margin-top:1.25rem"><a class="btn btn-primary" href="{{ route('login') }}">{{ config('site.show_login_link', false) ? 'Log in to continue →' : 'Continue to sign in →' }}</a></p>
-    </div>
     <div id="requestFormWrap">
       <p class="kicker">Request</p>
       <h3 id="requestTitle">Request</h3>
@@ -668,6 +663,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
     </div>
   </div>
 </div>
+
+@php($publicConfirmContext = data_get($uim ?? [], 'council.shortName') ?: 'CHS SC · UIM')
+<x-confirm-modal :context="$publicConfirmContext" />
 
 <script>
 /* DATA CONTRACT: identical to uim.blade.php (server $uim merged over fallback). */
@@ -737,7 +735,10 @@ const knownCommitteeIds = new Set((DATA.committees || []).map(function(c){ retur
 PROVISIONAL_DIRECTORY.forEach(function(c){ if(!knownCommitteeIds.has(c.id)) DATA.committees.push(c); });
 DATA.committees.sort(function(a, b){ return (a.display_order || 99) - (b.display_order || 99); });
 const REQUEST_STORE_ROUTE_TEMPLATE = @json(route('member.committee-requests.store', ['committee' => '__COMMITTEE__']));
-const IS_MEMBER = @json(auth()->user()?->isMember() === true);
+const REQUEST_CREATE_ROUTE_TEMPLATE = @json(route('member.committee-requests.create', ['committee' => '__COMMITTEE__'], false));
+const LOGIN_ROUTE = @json(route('login'));
+const IS_AUTHENTICATED = @json(auth()->check());
+const CAN_CREATE_COMMITTEE_REQUEST = @json(auth()->user()?->can('create', \App\Models\CommitteeRequest::class) === true);
 const CSRF_TOKEN = @json(csrf_token());
 
 const FORM_DEFS = {
@@ -1125,8 +1126,13 @@ document.addEventListener("keydown", function(e){
 
 const contactModal = document.getElementById("contactModal");
 const requestModal = document.getElementById("requestModal");
+function lockScroll(on){ document.documentElement.style.overflow = on ? "hidden" : ""; }
 function openOverlay(el){ el.classList.add("open"); el.setAttribute("aria-hidden","false"); document.documentElement.style.overflow="hidden"; const f = el.querySelector("input:not([readonly]),textarea,select"); if(f) setTimeout(function(){ f.focus(); }, 80); }
 function closeOverlay(el){ el.classList.remove("open"); el.setAttribute("aria-hidden","true"); document.documentElement.style.overflow=""; }
+document.addEventListener("uim:modal-open", function(){ lockScroll(true); });
+document.addEventListener("uim:modal-close", function(){
+  if(!contactModal.classList.contains("open") && !requestModal.classList.contains("open") && !mobileMenu.classList.contains("open")) lockScroll(false);
+});
  function openContact(recipientId, to){
   document.getElementById("contactFormWrap").style.display = "";
   document.getElementById("contactSuccess").classList.remove("show");
@@ -1141,23 +1147,26 @@ const FIELD_TPL = {
   number: function(f){ return '<div class="field" data-amount><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="number" min="0" step="0.01" /></div>'; },
   textarea: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><textarea name="'+esc(f.name)+'" '+(f.required?"required":"")+'></textarea></div>'; },
   select: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><select name="'+esc(f.name)+'" '+(f.required?"required":"") +'>'+f.options.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join("")+'</select></div>'; },
-  file: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="file" /></div>'; }
+ file: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="file" /></div>'; }
 };
-function openRequest(type, committeeId){
+function requestCreateTarget(committeeId){
+  return REQUEST_CREATE_ROUTE_TEMPLATE.replace('__COMMITTEE__', encodeURIComponent(committeeId));
+}
+function openRequest(type, committeeId, trigger){
   const def = FORM_DEFS[type]; if(!def) return;
   closeMenu();
-  const loginWrap = document.getElementById("requestLoginWrap");
   const formWrap = document.getElementById("requestFormWrap");
-  if(!IS_MEMBER){
-    formWrap.hidden = true;
-    loginWrap.hidden = false;
-    requestModal.setAttribute("aria-labelledby", "requestLoginTitle");
-    openOverlay(requestModal);
-    const loginLink = loginWrap.querySelector("a");
-    if(loginLink){ loginLink.focus(); }
+  if(!IS_AUTHENTICATED){
+    if(window.UIMConfirm) window.UIMConfirm.openPreset("login-required", {
+      trigger: trigger,
+      redirect: requestCreateTarget(committeeId)
+    });
     return;
   }
-  loginWrap.hidden = true;
+  if(!CAN_CREATE_COMMITTEE_REQUEST){
+    if(window.UIMConfirm) window.UIMConfirm.openPreset("not-authorized", { trigger: trigger });
+    return;
+  }
   formWrap.hidden = false;
   requestModal.setAttribute("aria-labelledby", "requestTitle");
   formWrap.style.display = "";
@@ -1168,13 +1177,14 @@ function openRequest(type, committeeId){
   form.method = "post";
   form.action = REQUEST_STORE_ROUTE_TEMPLATE.replace('__COMMITTEE__', encodeURIComponent(committeeId));
   form.enctype = "multipart/form-data";
-  form.dataset.formType = type; form.dataset.endpoint = form.action;
+  form.dataset.formType = type; form.dataset.endpoint = form.action; form.dataset.committee = committeeId;
   const submissionKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now())+"-"+Math.random().toString(16).slice(2);
   form.innerHTML = '<input type="hidden" name="_token" value="'+esc(CSRF_TOKEN)+'" />'+
     '<input type="hidden" name="kind" value="'+esc(type)+'" />'+
     '<input type="hidden" name="submission_key" value="'+esc(submissionKey)+'" />'+
     '<div class="field"><label><input type="checkbox" name="consent" value="1" required /> I consent to CHS Student Council processing this request for committee operations.</label></div>'+
     def.fields.map(function(f){ return FIELD_TPL[f.type](f); }).join("") +
+    '<p class="form-error" id="requestError" role="alert" hidden></p>'+
     '<button class="btn btn-primary" type="submit">Submit request →</button><p class="form-note">'+esc(def.note)+'</p>';
   const sel = form.querySelector('select[name="request_type"]'), amt = form.querySelector("[data-amount]");
   if(sel && amt){ const toggle = function(){ amt.style.display = sel.value === "Fund request" ? "" : "none"; }; sel.addEventListener("change", toggle); toggle(); }
@@ -1184,12 +1194,13 @@ document.addEventListener("click", function(e){
  if(e.target.closest("[data-open-contact]")){ openContact(DATA.council.contact_id, DATA.council.shortName); return; }
   const dc = e.target.closest("[data-contact]");
  if(dc){ openContact(dc.dataset.recipientId, dc.dataset.to || "CHS Student Council"); return; }
-   const rq = e.target.closest("[data-open-request]");
-    if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee); return; }
-  if(e.target.closest("[data-close]")){ const ov = e.target.closest(".overlay"); if(ov) closeOverlay(ov); return; }
+    const rq = e.target.closest("[data-open-request]");
+     if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee, rq); return; }
+   const ov = e.target.closest(".overlay");
+   if(ov && (e.target === ov || e.target.classList.contains("backdrop") || e.target.closest("[data-close]"))){ closeOverlay(ov); return; }
 });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(true); } });
- document.getElementById("contactForm").addEventListener("submit", async function(e){
+  document.getElementById("contactForm").addEventListener("submit", async function(e){
    e.preventDefault();
    const form = this, error = document.getElementById("contactError"), button = form.querySelector("button[type=submit]");
    error.hidden = true; button.disabled = true;
@@ -1207,9 +1218,56 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
    } catch (err) {
      error.textContent = "We could not send your message. Please try again.";
      error.hidden = false;
-   } finally { button.disabled = false; }
- });
+    } finally { button.disabled = false; }
+  });
+  document.getElementById("requestForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    const form = this, error = form.querySelector("#requestError"), button = form.querySelector("button[type=submit]");
+    if(!form.reportValidity() || !button) return;
+    error.hidden = true; button.disabled = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+          "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: new FormData(form)
+      });
+      const body = await response.json().catch(() => ({}));
+      const responsePath = response.url ? new URL(response.url, window.location.origin).pathname : "";
+      const loginPath = new URL(LOGIN_ROUTE, window.location.origin).pathname;
+      if(response.status === 401 || response.status === 419 || (response.redirected && responsePath === loginPath)){
+        window.UIMConfirm.openPreset("session-expired", {
+          trigger: button,
+          redirect: requestCreateTarget(form.dataset.committee)
+        });
+        return;
+      }
+      if(response.status === 403){
+        window.UIMConfirm.openPreset("not-authorized", { trigger: button });
+        return;
+      }
+      if(!response.ok){
+        error.textContent = body.message || Object.values(body.errors || {}).flat()[0] || "We could not submit your request. Please try again.";
+        error.hidden = false;
+        return;
+      }
+      if(response.redirected){
+        window.location.assign(response.url);
+        return;
+      }
+      document.getElementById("requestFormWrap").style.display = "none";
+      document.getElementById("requestSuccess").classList.add("show");
+    } catch (err) {
+      error.textContent = "We could not submit your request. Please try again.";
+      error.hidden = false;
+    } finally { button.disabled = false; }
+  });
 </script>
+<script src="{{ asset('js/uim-confirm.js') }}" defer></script>
 <script type="module" src="{{ asset('js/ui.js') }}"></script>
 </body>
 </html>

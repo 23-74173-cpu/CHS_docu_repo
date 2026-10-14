@@ -46,8 +46,11 @@
   'use strict';
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var lastTrigger = null;   // element that opened the current dialog (focus restore)
-  var pending = null;       // { type: 'form'|'link', form, submitter } awaiting confirmation
+  var pending = null;       // action awaiting confirmation
+  var modalStack = [];
+  var inertedElements = [];
+  var compensatedElements = [];
+  var pageLockActive = false;
   var TRANSITION_MS = 180;
 
   function modalEl(id) {
@@ -64,15 +67,105 @@
     });
   }
 
+  function restoreBackground() {
+    inertedElements.forEach(function (entry) {
+      entry.element.inert = entry.inert;
+    });
+    inertedElements = [];
+  }
+
+  function focusBackground(root) {
+    restoreBackground();
+
+    var protectedElement = root;
+    var targets = [];
+
+    // Keep every ancestor between the modal and body interactive so a modal
+    // nested inside the app shell is not made inert with its own container.
+    while (protectedElement && protectedElement !== document.body) {
+      var parent = protectedElement.parentElement;
+      if (!parent) break;
+
+      Array.prototype.slice.call(parent.children).forEach(function (element) {
+        if (element === protectedElement || element.classList.contains('notify-root') || targets.indexOf(element) !== -1) return;
+        targets.push(element);
+      });
+
+      protectedElement = parent;
+    }
+
+    inertedElements = targets.map(function (element) {
+      return { element: element, inert: element.inert };
+    });
+    inertedElements.forEach(function (entry) {
+      entry.element.inert = true;
+    });
+  }
+
+  function lockPage() {
+    if (pageLockActive) return;
+    pageLockActive = true;
+    var html = document.documentElement;
+    var body = document.body;
+    var measured = Math.max(0, window.innerWidth - html.clientWidth);
+
+    html.classList.add('uim-modal-open');
+    body.classList.add('uim-locked');
+
+    // scrollbar-gutter handles modern browsers; the delta keeps older engines
+    // from shifting body content or sticky headers when the scrollbar vanishes.
+    var afterLock = Math.max(0, window.innerWidth - html.clientWidth);
+    var compensation = Math.max(0, measured - afterLock);
+    body.style.setProperty('--uim-scrollbar-width', compensation + 'px');
+    if (compensation > 0) {
+      compensatePadding(body, compensation);
+      Array.prototype.slice.call(document.querySelectorAll('header, .topbar-main, [data-uim-fixed], [data-uim-sticky]'))
+        .filter(function (element) {
+          var position = window.getComputedStyle(element).position;
+          return position === 'fixed' || position === 'sticky';
+        })
+        .forEach(function (element) {
+          compensatePadding(element, compensation);
+        });
+    }
+  }
+
+  function compensatePadding(element, amount) {
+    var current = parseFloat(window.getComputedStyle(element).paddingRight) || 0;
+    compensatedElements.push({ element: element, inline: element.style.paddingRight });
+    element.style.paddingRight = (current + amount) + 'px';
+  }
+
+  function unlockPage() {
+    if (!pageLockActive) return;
+    pageLockActive = false;
+    document.documentElement.classList.remove('uim-modal-open');
+    document.body.classList.remove('uim-locked');
+    document.body.style.removeProperty('--uim-scrollbar-width');
+    compensatedElements.forEach(function (entry) {
+      entry.element.style.paddingRight = entry.inline;
+    });
+    compensatedElements = [];
+  }
+
   function openModal(id, options) {
     var root = typeof id === 'string' ? modalEl(id) : id;
     if (!root || !root.classList.contains('uim-modal')) return;
-    lastTrigger = document.activeElement;
+    var trigger = options && options.trigger ? options.trigger : document.activeElement;
+    var existing = modalStack.find(function (entry) { return entry.root === root; });
+    if (existing) existing.trigger = trigger;
+    else modalStack.push({ root: root, trigger: trigger });
+    if (root._uimCloseTimer) {
+      window.clearTimeout(root._uimCloseTimer);
+      root._uimCloseTimer = null;
+    }
     root.hidden = false;
+    root.setAttribute('aria-hidden', 'false');
+    focusBackground(root);
+    lockPage();
     // Force reflow so the enter transition runs.
     void root.offsetWidth;
     root.classList.add('is-open');
-    document.body.classList.add('uim-locked');
     var target = null;
     if (options && options.focus) {
       target = root.querySelector(options.focus);
@@ -88,19 +181,30 @@
   function closeModal(id) {
     var root = typeof id === 'string' ? modalEl(id) : id;
     if (!root || !root.classList.contains('uim-modal')) return;
+    var stackIndex = modalStack.findIndex(function (entry) { return entry.root === root; });
+    if (stackIndex === -1) return;
+    var entry = modalStack[stackIndex];
+    modalStack.splice(stackIndex, 1);
     // If the confirm dialog is cancelled, the pending action dies with it.
     if (root.id === 'uimConfirmModal') pending = null;
     root.classList.remove('is-open');
+    root.setAttribute('aria-hidden', 'true');
     var hide = function () {
       root.hidden = true;
-      if (!document.querySelector('.uim-modal.is-open')) {
-        document.body.classList.remove('uim-locked');
+      restoreBackground();
+      var next = modalStack[modalStack.length - 1];
+      if (next) {
+        focusBackground(next.root);
+      } else {
+        unlockPage();
       }
-      if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
-      lastTrigger = null;
+      if (entry.trigger && document.contains(entry.trigger)) entry.trigger.focus();
     };
     if (reduceMotion) hide();
-    else window.setTimeout(hide, TRANSITION_MS);
+    else root._uimCloseTimer = window.setTimeout(function () {
+      root._uimCloseTimer = null;
+      hide();
+    }, TRANSITION_MS);
     root.dispatchEvent(new CustomEvent('uim:modal-close', { bubbles: true }));
   }
 
@@ -108,7 +212,8 @@
 
   /* ---- confirm dialog wiring ---------------------------------------- */
 
-  var confirmRoot, confirmTitle, confirmMessage, confirmGo;
+  var confirmRoot, confirmTitle, confirmMessage, confirmGo, confirmGoLabel, confirmGoArrow;
+  var confirmCancel, confirmContext, confirmEyebrow, confirmIcons;
 
   function textsFrom(el) {
     var ds = el.dataset;
@@ -116,21 +221,121 @@
       title: ds.confirmTitle || 'Are you sure?',
       message: ds.confirmMessage || ds.confirm || 'This action cannot be undone.',
       action: ds.confirmAction || 'Confirm',
-      variant: ds.confirmVariant === 'danger' ? 'danger' : 'default',
+      variant: ds.confirmVariant === 'danger' || ds.confirmVariant === 'warning' ? ds.confirmVariant : 'default',
     };
   }
 
-  function askConfirmation(trigger, texts, onConfirm) {
-    confirmTitle.textContent = texts.title;
-    confirmMessage.textContent = texts.message;
-    confirmGo.textContent = texts.action;
+  function setConfirmState(state) {
+    confirmRoot.dataset.variant = state.variant || 'default';
+    confirmEyebrow.textContent = state.eyebrow || 'Confirmation';
+    confirmTitle.textContent = state.title || 'Are you sure?';
+    confirmMessage.textContent = state.message || 'This action cannot be undone.';
+    confirmGoLabel.textContent = state.action || 'Confirm';
     confirmGo.disabled = false;
+    confirmGo.hidden = Boolean(state.hidePrimary);
     confirmGo.removeAttribute('aria-busy');
-    confirmGo.classList.remove('btn-primary', 'btn-danger', 'is-loading');
-    confirmGo.classList.add(texts.variant === 'danger' ? 'btn-danger-solid' : 'btn-primary');
-    pending = { run: onConfirm, label: texts.action };
-    openModal(confirmRoot);
+    confirmGo.classList.remove('btn-primary', 'btn-danger-solid', 'is-loading');
+    confirmGo.classList.add(state.variant === 'danger' ? 'btn-danger-solid' : 'btn-primary');
+    confirmGoArrow.hidden = !state.arrow;
+    confirmCancel.textContent = state.cancel || 'Cancel';
+    confirmContext.textContent = state.context || confirmRoot.dataset.context || '';
+    confirmContext.hidden = !confirmContext.textContent;
+    confirmIcons.forEach(function (icon) {
+      icon.hidden = icon.getAttribute('data-confirm-icon') !== (state.icon || state.variant || 'default');
+    });
+    if (state.hidePrimary) {
+      confirmCancel.focus();
+    }
   }
+
+  function askConfirmation(trigger, texts, onConfirm) {
+    openCustom(trigger, {
+      title: texts.title,
+      message: texts.message,
+      action: texts.action,
+      variant: texts.variant,
+      icon: texts.variant,
+    }, onConfirm);
+  }
+
+  function loginUrl(redirect) {
+    var url = new URL(confirmRoot.dataset.loginUrl || '/login', window.location.origin);
+    if (redirect) url.searchParams.set('redirect', redirect);
+    return url.toString();
+  }
+
+  function openPreset(name, options) {
+    options = options || {};
+    if (!confirmRoot) return;
+
+    var presets = {
+      'login-required': {
+        eyebrow: 'Committee request',
+        title: 'Log in to submit a request',
+        message: 'Sign in with an authorized CHS Student Council account to continue.',
+        action: 'Log in to continue',
+        cancel: 'Not now',
+        variant: 'default',
+        icon: 'login',
+        arrow: true,
+        run: function () { window.location.assign(loginUrl(options.redirect)); },
+      },
+      'session-expired': {
+        eyebrow: 'Committee request',
+        title: 'Your session expired',
+        message: 'Log in again to submit your request. Your entries are kept.',
+        action: 'Log in to continue',
+        cancel: 'Not now',
+        variant: 'default',
+        icon: 'login',
+        arrow: true,
+        run: function () { window.location.assign(loginUrl(options.redirect)); },
+      },
+      'not-authorized': {
+        eyebrow: 'Committee request',
+        title: 'Account not authorized',
+        message: "This account can't submit committee requests. Contact your council adviser.",
+        cancel: 'Close',
+        variant: 'default',
+        icon: 'danger',
+        hidePrimary: true,
+      },
+    };
+    var preset = presets[name];
+    if (!preset) return;
+    setConfirmState({
+      eyebrow: preset.eyebrow,
+      title: preset.title,
+      message: preset.message,
+      action: preset.action,
+      cancel: preset.cancel,
+      variant: preset.variant,
+      icon: preset.icon,
+      arrow: preset.arrow,
+      hidePrimary: preset.hidePrimary,
+      context: options.context,
+    });
+    pending = preset.run ? { run: preset.run, label: preset.action } : null;
+    openModal(confirmRoot, {
+      trigger: options.trigger || document.activeElement,
+      focus: preset.hidePrimary ? '#uimConfirmCancel' : '#uimConfirmGo',
+    });
+  }
+
+  function openCustom(trigger, state, onConfirm) {
+    if (!confirmRoot) return;
+    state = state || {};
+    setConfirmState(state);
+    pending = typeof onConfirm === 'function'
+      ? { run: onConfirm, label: state.action || 'Confirm' }
+      : null;
+    openModal(confirmRoot, {
+      trigger: trigger,
+      focus: state.hidePrimary ? '#uimConfirmCancel' : '#uimConfirmGo',
+    });
+  }
+
+  window.UIMConfirm = { open: openCustom, openPreset: openPreset };
 
   function runPending() {
     if (!pending) return;
@@ -140,7 +345,7 @@
     confirmGo.disabled = true;
     confirmGo.setAttribute('aria-busy', 'true');
     confirmGo.classList.add('is-loading');
-    confirmGo.textContent = 'Working…';
+    confirmGoLabel.textContent = 'Working…';
     try {
       job.run();
     } finally {
@@ -150,7 +355,7 @@
         confirmGo.disabled = false;
         confirmGo.removeAttribute('aria-busy');
         confirmGo.classList.remove('is-loading');
-        confirmGo.textContent = job.label;
+        confirmGoLabel.textContent = job.label;
         closeModal(confirmRoot);
       }, reduceMotion ? 0 : 250);
     }
@@ -166,7 +371,8 @@
     }
     e.preventDefault();
     e.stopPropagation();
-    askConfirmation(form, textsFrom(form), function () {
+    var trigger = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]') || form;
+    askConfirmation(trigger, textsFrom(form), function () {
       form.dataset.confirmed = '1';
       if (e.submitter && typeof form.requestSubmit === 'function') {
         form.requestSubmit(e.submitter);
@@ -184,6 +390,12 @@
     if (opener) {
       e.preventDefault();
       openModal(opener.getAttribute('data-open-modal'));
+      return;
+    }
+    var modal = e.target.closest('.uim-modal');
+    if (modal && (e.target === modal || e.target.classList.contains('uim-modal-backdrop'))) {
+      e.preventDefault();
+      closeModal(modal);
       return;
     }
     var closer = e.target.closest('[data-close-modal]');
@@ -222,6 +434,12 @@
     confirmTitle = document.getElementById('uimConfirmTitle');
     confirmMessage = document.getElementById('uimConfirmMessage');
     confirmGo = document.getElementById('uimConfirmGo');
+    confirmGoLabel = document.getElementById('uimConfirmGoLabel');
+    confirmGoArrow = document.getElementById('uimConfirmGoArrow');
+    confirmCancel = document.getElementById('uimConfirmCancel');
+    confirmContext = document.getElementById('uimConfirmContext');
+    confirmEyebrow = document.getElementById('uimConfirmEyebrow');
+    confirmIcons = Array.prototype.slice.call(confirmRoot.querySelectorAll('[data-confirm-icon]'));
     confirmGo.addEventListener('click', runPending);
 
     // Auto-open helper: ?modal=<id> (used by GET create/edit redirects).

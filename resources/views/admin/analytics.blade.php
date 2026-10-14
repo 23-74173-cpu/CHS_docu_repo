@@ -19,11 +19,11 @@
 
 <x-ui.card kicker="Key metrics" title="Performance at a glance" subtitle="Filtered totals for the selected period.">
   <x-ui.stat-grid label="Filtered analytics totals">
-    <x-ui.stat :value="$pendingRequests" label="Pending requests" />
-    <x-ui.stat :value="$overdueRequests" label="Overdue requests" />
-    <x-ui.stat :value="$completedRequests" label="Completed in range" />
-    <x-ui.stat :value="$awaitingCompletionCount" label="Approved awaiting completion" />
-    <x-ui.stat :value="$pendingDocuments" label="Pending document requests" />
+    <x-ui.stat-card :value="$pendingRequests" label="Pending requests" icon="clock" tone="pending" />
+    <x-ui.stat-card :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" />
+    <x-ui.stat-card :value="$completedRequests" label="Completed in range" icon="check-circle" />
+    <x-ui.stat-card :value="$awaitingCompletionCount" label="Approved awaiting completion" icon="timer" tone="pending" />
+    <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests" icon="lock" tone="pending" />
   </x-ui.stat-grid>
 </x-ui.card>
 
@@ -121,5 +121,9 @@
     <x-ui.empty-state title="No document access requests match these filters." />
   @endif
 </x-ui.card>
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="x" /><span>Reset filters</span></a>
+@endpush
  </div>
 @endsection

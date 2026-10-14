@@ -89,6 +89,12 @@
       error.appendChild(message);
       error.appendChild(retry);
       region.insertBefore(error, region.firstChild.nextSibling);
+      if (window.notify) {
+        window.notify.error(label + ' could not be updated', {
+          message: 'Check your connection and try again.',
+          action: { label: 'Retry', onClick: function () { retry.click(); } }
+        });
+      }
     }
 
     function settleRequest(sequence) {

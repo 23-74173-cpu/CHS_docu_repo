@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\DocumentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Request\DecideAccessRequest;
 use App\Models\Document;
@@ -57,6 +58,7 @@ class RequestController extends Controller
             'requests' => $query->orderBy($column, $direction)->paginate(15)->withQueryString(),
             'committees' => $this->committeeOptions(),
             'docsByCommittee' => Document::where('restricted', false)
+                ->where('status', DocumentStatus::Approved->value)
                 ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key'])
                 ->groupBy('committee_key'),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
@@ -71,13 +73,21 @@ class RequestController extends Controller
         $note = $request->input('response_note');
 
         if ($decision === 'approve' && ! $req->isOffer()) {
-            DocumentRequests::approve($request->user(), $req, $request->input('document_ids', []), $note);
+            $decided = DocumentRequests::approve($request->user(), $req, $request->input('document_ids', []), $note);
+
+            if (($decided->alreadySharedCount ?? 0) > 0) {
+                return back()->with('status', 'Request approved. The recipient already had active access, so no duplicate grant was created.');
+            }
 
             return back()->with('status', 'Request approved and documents shared.');
         }
 
         if ($decision === 'accept' && $req->isOffer()) {
-            DocumentRequests::acceptOffer($request->user(), $req, $note);
+            $decided = DocumentRequests::acceptOffer($request->user(), $req, $note);
+
+            if (($decided->alreadySharedCount ?? 0) > 0) {
+                return back()->with('status', 'Offer accepted. The recipient already had active access, so no duplicate grant was created.');
+            }
 
             return back()->with('status', 'Offer accepted.');
         }

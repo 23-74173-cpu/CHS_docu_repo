@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\CommitteeRequest;
 
+use App\Models\CommitteeRequest;
 use App\Services\UimContent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,7 +11,7 @@ class StoreCommitteeRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isMember() === true
+        return $this->user()?->can('create', CommitteeRequest::class) === true
             && UimContent::isKnownCommitteeKey((string) $this->route('committee'));
     }
 

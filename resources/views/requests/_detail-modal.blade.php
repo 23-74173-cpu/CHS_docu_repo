@@ -84,9 +84,15 @@
 
   @if($req->isPending() && $canDecide)
     <form method="POST" action="{{ route($prefix.'.requests.decide', $req) }}" class="document-sharing-form"
-      data-confirm data-confirm-title="Decline?" data-confirm-message="The other side sees “Declined” and your note — nothing else." data-confirm-action="Decline" data-confirm-variant="danger">
+      data-confirm data-confirm-title="Decline?" data-confirm-message="The other side sees “Declined” and your reason — nothing else." data-confirm-action="Decline" data-confirm-variant="danger">
       @csrf
-      <div class="field"><label for="dn-{{ $req->id }}">Response note (optional)</label><input id="dn-{{ $req->id }}" type="text" name="response_note" maxlength="2000" /></div>
+      <div class="field"><label for="dn-{{ $req->id }}">Reason (required)</label><input id="dn-{{ $req->id }}" type="text" name="response_note" required minlength="3" maxlength="2000" placeholder="Why is this declined?" /></div>
+      @if($restoreDecision && old('decision') === 'decline')
+        @error('response_note')
+          <p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>
+        @enderror
+      @endif
+      <input type="hidden" name="request_id" value="{{ $req->id }}" />
       <input type="hidden" name="decision" value="decline" />
       <div class="document-form-actions"><button class="btn btn-danger" type="submit">Decline</button></div>
     </form>

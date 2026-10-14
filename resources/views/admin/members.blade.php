@@ -76,4 +76,10 @@
 </div>
 
 @include('admin.member-modal', ['modalMember' => $modalMember, 'committees' => $committees, 'modalMode' => $modalMode])
+@push('quick-actions')
+  @can('manageMembers', \App\Models\User::class)
+    <a class="qa-item" href="{{ route('admin.members.create') }}"><x-icon name="plus" /><span>Add member</span></a>
+  @endcan
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+@endpush
 @endsection

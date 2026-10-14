@@ -18,7 +18,7 @@
 <div class="stack ui-stack">
   <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS." />
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-  <x-ui.card kicker="New submission" title="Start a request">
+  <x-ui.card kicker="New submission" title="Start a request" id="start-request">
     <x-ui.toolbar label="New committee requests">
       <a class="btn btn-primary" href="{{ route('member.committee-requests.create', 'cfim') }}">CFIM request</a>
       <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
@@ -28,6 +28,7 @@
 
   <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel">
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
+      @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       <div class="field span-2">
         <label for="q">Search subject</label>
         <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Subject" /></span>
@@ -41,7 +42,6 @@
           @endforeach
         </select>
       </div>
-      <label class="check-field"><input type="checkbox" name="overdue" value="1" {{ request()->boolean('overdue') ? 'checked' : '' }} /> <span>Overdue only</span></label>
       <div class="filter-actions">
         <a class="btn btn-quiet" href="{{ route('member.committee-requests') }}" data-async-reset>Reset</a>
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
@@ -55,5 +55,11 @@
       'resetUrl' => route('member.committee-requests'),
     ])
   @endfragment
+@push('quick-actions')
+  @can('create', \App\Models\CommitteeRequest::class)
+    <button type="button" class="qa-item" data-qa-scroll="#start-request"><x-icon name="plus" /><span>New submission</span></button>
+    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  @endcan
+@endpush
 </div>
 @endsection

@@ -8,16 +8,16 @@
 
 <x-ui.stat-grid label="Workspace totals">
   @unless(auth()->user()->isExecutiveAdmin())
-  <x-ui.stat :href="route('admin.documents')" :value="$documentCount" label="Documents managed" />
-  <x-ui.stat :href="route('admin.members')" :value="$memberCount" label="Member accounts" />
-  <x-ui.stat :href="route('admin.committees')" :value="$committeeCount" label="Committees" />
+  <x-ui.stat-card :href="route('admin.documents')" :value="$documentCount" label="Documents managed" icon="file" />
+  <x-ui.stat-card :href="route('admin.members')" :value="$memberCount" label="Member accounts" icon="members" />
+  <x-ui.stat-card :href="route('admin.committees')" :value="$committeeCount" label="Committees" icon="committees" />
   @endunless
-  <x-ui.stat :href="route('admin.analytics')" :value="$pendingRequests" label="Pending committee requests" />
-  <x-ui.stat :href="route('admin.analytics')" :value="$overdueRequests" label="Overdue" />
+  <x-ui.stat-card :href="route('admin.analytics')" :value="$pendingRequests" label="Pending committee requests" icon="clock" tone="pending" />
+  <x-ui.stat-card :href="route('admin.analytics')" :value="$overdueRequests" label="Overdue" icon="alert" tone="danger" />
 </x-ui.stat-grid>
 
 @if(auth()->user()->isExecutiveAdmin())
-<x-ui.card kicker="Your documents" title="Authorized documents" subtitle="Your uploads and documents shared directly with you.">
+<x-ui.card kicker="Your documents" title="Authorized documents" subtitle="Your uploads and documents shared directly with you." id="authorized-docs">
   @if($recentUploads->count())
     <ul class="dashboard-queue">
       @foreach($recentUploads as $document)
@@ -30,18 +30,18 @@
 </x-ui.card>
 @endif
 
-<x-ui.card kicker="Needs attention" title="Pending work" subtitle="Items that may need an officer's next action.">
+<x-ui.card kicker="Needs attention" title="Pending work" subtitle="Items that may need an officer's next action." id="pending-work">
   <div class="admin-pending-grid">
     @if(auth()->user()->isExecutiveAdmin())
-      <a class="pending-tile" href="{{ route('admin.committee-requests') }}"><strong>{{ $pendingRequests }}</strong><span>Council-wide pending requests</span></a>
-      <a class="pending-tile" href="{{ route('admin.committee-requests', ['overdue' => 1]) }}"><strong>{{ $overdueRequests }}</strong><span>Overdue requests</span></a>
-      <a class="pending-tile" href="{{ route('admin.committee-requests') }}"><strong>{{ $assignedRequests->count() }}</strong><span>Assigned to you</span></a>
-      <a class="pending-tile" href="{{ route('admin.analytics') }}"><strong>{{ $operationalCommitteeCount }}</strong><span>Operational committees</span></a>
+      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$pendingRequests" label="Council-wide pending requests" icon="inbox" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$assignedRequests->count()" label="Assigned to you" icon="profile" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.analytics')" :value="$operationalCommitteeCount" label="Operational committees" icon="committees" :soft="true" />
     @else
-      <a class="pending-tile" href="{{ route('admin.requests') }}"><strong>{{ $pendingDocumentRequestCount }}</strong><span>Pending document access</span></a>
-      <a class="pending-tile" href="{{ route('admin.committee-requests') }}"><strong>{{ $pendingCommitteeRequestCount }}</strong><span>Committee requests</span></a>
-      <a class="pending-tile" href="{{ route('admin.committee-requests') }}"><strong>{{ $unassignedCommitteeRequestCount }}</strong><span>Unassigned requests</span></a>
-      <a class="pending-tile" href="{{ route('admin.documents') }}"><strong>{{ $upcomingShareCount }}</strong><span>Shares expiring soon</span></a>
+      <x-ui.stat-card :href="route('admin.requests')" :value="$pendingDocumentRequestCount" label="Pending document access" icon="lock" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$pendingCommitteeRequestCount" label="Committee requests" icon="inbox" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$unassignedCommitteeRequestCount" label="Unassigned requests" icon="user-x" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.documents')" :value="$upcomingShareCount" label="Shares expiring soon" icon="timer" tone="pending" :soft="true" />
     @endif
   </div>
   @if(auth()->user()->isExecutiveAdmin())
@@ -108,5 +108,19 @@
   </x-ui.toolbar>
 </x-ui.card>
 @endunless
+@push('quick-actions')
+  <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="chart" /><span>Open analytics</span></a>
+  @if(isset($assignedRequests))
+    <button type="button" class="qa-item" data-qa-scroll="#pending-work"><x-icon name="profile" /><span>Open assigned items</span></button>
+  @else
+    <button type="button" class="qa-item" data-qa-scroll="#pending-work"><x-icon name="inbox" /><span>Go to Pending work</span></button>
+  @endif
+  @can('manageMembers', \App\Models\User::class)
+    <a class="qa-item" href="{{ route('admin.requests') }}"><x-icon name="inbox" /><span>Open requests</span></a>
+  @endcan
+  @if(isset($recentUploads))
+    <button type="button" class="qa-item" data-qa-scroll="#authorized-docs"><x-icon name="documents" /><span>Open my documents</span></button>
+  @endif
+@endpush
  </div>
 @endsection

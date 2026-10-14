@@ -60,7 +60,7 @@
 /* Reset */
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
-html{scroll-behavior:auto}
+html{scroll-behavior:auto;scrollbar-gutter:stable}
 html.locked{position:relative;overflow:hidden;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{display:block;max-width:100%}
@@ -793,6 +793,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-close]")) {
     const ov = e.target.closest(".overlay"); if (ov) closeOverlay(ov); return;
   }
+  const ov = e.target.closest(".overlay");
+  if (ov && (e.target === ov || e.target.classList.contains("backdrop"))) { closeOverlay(ov); return; }
   if (e.target.closest("#menuLinks a, #menuAbbr a")) { closeMenu(); return; }
 });
 burger.addEventListener("click", () => menu.classList.contains("open") ? closeMenu() : openMenu());

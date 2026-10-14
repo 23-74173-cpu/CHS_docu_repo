@@ -101,6 +101,8 @@ class DocumentsTest extends TestCase
     {
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
+        // Only approved documents may be shared (workflow rule).
+        $doc->update(['status' => 'approved']);
         $recipient = $this->member('chear');
         $admin = $this->admin();
 
@@ -117,10 +119,26 @@ class DocumentsTest extends TestCase
         $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertNotFound();
     }
 
+    public function test_admin_document_cards_open_the_sharing_panel(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+        // The Send form only renders for approved documents.
+        $doc->update(['status' => 'approved']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/documents')
+            ->assertOk()
+            ->assertSee('data-doc-open-tab="sharing"', false)
+            ->assertSee('data-doc-tab="sharing"', false)
+            ->assertSee(route('admin.documents.shares.store', $doc), false);
+    }
+
     public function test_recipients_cannot_reshare_edit_or_delete(): void
     {
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
+        $doc->update(['status' => 'approved']);
         $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", ['committees' => ['chear']]);
 
         $recipient = $this->member('chear');
@@ -280,7 +298,7 @@ class DocumentsTest extends TestCase
 
         $response = $this->actingAs($cfimMember)
             ->withHeader('X-UIM-Fragment', 'document-results')
-            ->get('/member/documents?tab=owned');
+            ->get('/member/documents?tab=draft');
 
         $response->assertOk()
             ->assertSee('data-document-results', false)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Member;
 
+use App\Enums\DocumentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Request\DecideAccessRequest;
 use App\Http\Requests\Request\StoreAccessRequest;
@@ -74,8 +75,10 @@ class RequestController extends Controller
             'requestTypes' => collect($this->committeeOptions($user->committeeKeys()))
                 ->mapWithKeys(fn ($label, $key): array => [$key => UimContent::requestTypeOptions($key)])
                 ->all(),
+            // Reviewers can only select approved documents owned by their own
+            // committee; drafts and rejected files are never pickable.
             'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
-                ->where('restricted', false)->orderBy('title')->limit(200)->get(['id', 'title']),
+                ->where('restricted', false)->where('status', DocumentStatus::Approved->value)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
     }
@@ -120,13 +123,21 @@ class RequestController extends Controller
         $note = $request->input('response_note');
 
         if ($decision === 'approve' && ! $req->isOffer()) {
-            DocumentRequests::approve($user, $req, $request->input('document_ids', []), $note);
+            $decided = DocumentRequests::approve($user, $req, $request->input('document_ids', []), $note);
+
+            if (($decided->alreadySharedCount ?? 0) > 0) {
+                return back()->with('status', 'Request approved. The recipient already had active access, so no duplicate grant was created.');
+            }
 
             return back()->with('status', 'Request approved and documents shared.');
         }
 
         if ($decision === 'accept' && $req->isOffer()) {
-            DocumentRequests::acceptOffer($user, $req, $note);
+            $decided = DocumentRequests::acceptOffer($user, $req, $note);
+
+            if (($decided->alreadySharedCount ?? 0) > 0) {
+                return back()->with('status', 'Offer accepted. The recipient already had active access, so no duplicate grant was created.');
+            }
 
             return back()->with('status', 'Offer accepted.');
         }

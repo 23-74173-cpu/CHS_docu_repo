@@ -14,6 +14,7 @@
   if (request()->filled('committee')) $chips[] = ['label' => explode(' — ', $committees[request('committee')] ?? request('committee'))[0], 'url' => $baseQuery('committee')];
   if (request()->filled('type')) $chips[] = ['label' => $typeKinds[request('type')] ?? request('type'), 'url' => $baseQuery('type')];
   if (request()->filled('uploader')) $chips[] = ['label' => ($uploaders->firstWhere('id', (int) request('uploader'))->name ?? 'Uploader'), 'url' => $baseQuery('uploader')];
+  if (request()->filled('status')) $chips[] = ['label' => ucfirst(str_replace('_', ' ', request('status'))), 'url' => $baseQuery('status')];
   $hasFilters = $chips !== [];
   $committeeAbbr = collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all();
 @endphp
@@ -57,6 +58,15 @@
         @endforeach
       </select>
     </div>
+    <div class="field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        @foreach($statuses as $s)
+          <option value="{{ $s }}" {{ request('status') === $s ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $s)) }}</option>
+        @endforeach
+      </select>
+    </div>
     <div class="filter-actions">
       <a class="btn btn-quiet" href="{{ route('admin.documents') }}" data-document-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
@@ -86,4 +96,10 @@
   'maxMb' => (int) round(config('documents.max_kb') / 1024),
 ])
 
+@push('quick-actions')
+  @can('upload', [\App\Models\Document::class, null])
+    <button type="button" class="qa-item" data-qa-click="[data-open-modal='uploadModal']"><x-icon name="upload" /><span>Upload document</span></button>
+  @endcan
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+@endpush
 @endsection

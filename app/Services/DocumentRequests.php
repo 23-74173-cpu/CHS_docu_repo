@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\DocumentTransitionException;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
@@ -62,6 +63,8 @@ class DocumentRequests
         $fromCommittee = CommitteeContext::current(request(), $user);
         abort_unless($fromCommittee !== null && $document->committee_key === $fromCommittee, 403);
         abort_if($document->restricted, 403, 'Restricted documents cannot be offered.');
+        abort_unless($document->isApproved(), 422, 'Only approved documents can be offered.');
+        abort_unless($user->can('offer', $document), 403);
 
         $request = DocumentRequest::create([
             'kind' => DocumentRequest::KIND_OFFER,
@@ -109,7 +112,7 @@ class DocumentRequests
             $owningKey = $request->to_committee_key;
             abort_unless($decider->isAdmin() || $decider->belongsToCommittee($owningKey), 403);
 
-            $documents = Document::whereIn('id', $documentIds)->get();
+            $documents = Document::whereIn('id', $documentIds)->lockForUpdate()->get();
             abort_if($documents->isEmpty(), 422, 'Choose at least one document.');
 
             foreach ($documents as $doc) {
@@ -117,6 +120,9 @@ class DocumentRequests
                 // Restricted documents move only through Admin Send, never
                 // through request approval — not even as an admin override.
                 abort_if($doc->restricted, 403, 'Restricted documents can only be sent by an admin.');
+                // Reviewers can only select approved documents owned by their
+                // own committee.
+                abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
             }
 
             $request->update([
@@ -126,14 +132,31 @@ class DocumentRequests
                 'response_note' => $note,
             ]);
 
+            $alreadyShared = 0;
             foreach ($documents as $doc) {
-                self::grantShare($doc, $request->from_committee_key, $decider->id, [
+                // Same sharing service as Admin Send: duplicate-grant
+                // protection is shared. If the recipient already has active
+                // access, do not create a second grant; the request still
+                // completes and the reviewer is told via alreadySharedCount.
+                $locked = Document::query()->lockForUpdate()->findOrFail($doc->id);
+                if (self::hasActiveCommitteeShare($locked, $request->from_committee_key)) {
+                    $alreadyShared++;
+                    DocumentActivity::create([
+                        'document_id' => $locked->id,
+                        'user_id' => $decider->id,
+                        'action' => DocumentActivity::SHARED,
+                        'meta' => ['to' => $request->from_committee_key, 'request_id' => $request->id, 'duplicate_skipped' => true],
+                    ]);
+
+                    continue;
+                }
+                self::grantShare($locked, $request->from_committee_key, $decider->id, [
                     'source' => DocumentShare::SOURCE_REQUEST,
                     'request_id' => $request->id,
                     'expires_at' => now()->addDays((int) config('documents.share_expiry_days', 7)),
                 ]);
                 DocumentActivity::create([
-                    'document_id' => $doc->id,
+                    'document_id' => $locked->id,
                     'user_id' => $decider->id,
                     'action' => DocumentActivity::SHARED,
                     'meta' => ['to' => $request->from_committee_key, 'request_id' => $request->id],
@@ -148,10 +171,13 @@ class DocumentRequests
             ]);
 
             self::notifyCreator($request, new RequestDecided(
-                $request->id, $request->subject, 'approved', $note, $documents->count(), $request->requestedItemLabel()
+                $request->id, $request->subject, 'approved', $note, $documents->count() - $alreadyShared, $request->requestedItemLabel()
             ));
 
-            return $request->fresh();
+            $result = $request->fresh();
+            $result->alreadySharedCount = $alreadyShared;
+
+            return $result;
         });
     }
 
@@ -165,9 +191,10 @@ class DocumentRequests
             abort_unless($request->isPending() && $request->isOffer() && $request->document_id, 409);
             abort_unless($decider->isAdmin() || $decider->belongsToCommittee($request->to_committee_key), 403);
 
-            $doc = Document::findOrFail($request->document_id);
+            $doc = Document::query()->lockForUpdate()->findOrFail($request->document_id);
             abort_unless($doc->committee_key === $request->from_committee_key, 409, 'The offered document moved.');
             abort_if($doc->restricted, 403, 'Restricted documents can only be sent by an admin.');
+            abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
 
             $request->update([
                 'status' => DocumentRequest::STATUS_APPROVED,
@@ -176,17 +203,19 @@ class DocumentRequests
                 'response_note' => $note,
             ]);
 
-            self::grantShare($doc, $request->to_committee_key, $decider->id, [
-                'source' => DocumentShare::SOURCE_OFFER,
-                'request_id' => $request->id,
-                'expires_at' => now()->addDays((int) config('documents.share_expiry_days', 7)),
-            ]);
-
+            $alreadyShared = self::hasActiveCommitteeShare($doc, $request->to_committee_key);
+            if (! $alreadyShared) {
+                self::grantShare($doc, $request->to_committee_key, $decider->id, [
+                    'source' => DocumentShare::SOURCE_OFFER,
+                    'request_id' => $request->id,
+                    'expires_at' => now()->addDays((int) config('documents.share_expiry_days', 7)),
+                ]);
+            }
             DocumentActivity::create([
                 'document_id' => $doc->id,
                 'user_id' => $decider->id,
                 'action' => DocumentActivity::SHARED,
-                'meta' => ['to' => $request->to_committee_key, 'request_id' => $request->id],
+                'meta' => array_filter(['to' => $request->to_committee_key, 'request_id' => $request->id, 'duplicate_skipped' => $alreadyShared ?: null]),
             ]);
             DocumentActivity::create([
                 'document_id' => $doc->id,
@@ -196,16 +225,21 @@ class DocumentRequests
             ]);
 
             self::notifyCreator($request, new RequestDecided(
-                $request->id, $request->subject, 'approved', $note, 1, $request->requestedItemLabel()
+                $request->id, $request->subject, 'approved', $note, $alreadyShared ? 0 : 1, $request->requestedItemLabel()
             ));
 
-            return $request->fresh();
+            $result = $request->fresh();
+            $result->alreadySharedCount = $alreadyShared ? 1 : 0;
+
+            return $result;
         });
     }
 
-    /** Decline: neutral outcome, no share, optional note. Nothing is revealed. */
+    /** Decline: neutral outcome, no share. A reason is required. Nothing is revealed. */
     public static function decline(User $decider, DocumentRequest $request, ?string $note = null): DocumentRequest
     {
+        abort_if($note === null || trim($note) === '', 422, 'A reason is required to decline.');
+
         $requestId = $request->getKey();
 
         return DB::transaction(function () use ($decider, $requestId, $note) {
@@ -256,16 +290,123 @@ class DocumentRequests
         });
     }
 
+    public static function hasActiveCommitteeShare(Document $doc, string $committeeKey): bool
+    {
+        return $doc->shares()->active()->where('committee_key', $committeeKey)->exists();
+    }
+
+    public static function hasActiveUserShare(Document $doc, User $recipient): bool
+    {
+        return $doc->shares()->active()->where('recipient_user_id', $recipient->id)->exists();
+    }
+
+    /**
+     * Share one document with several committees atomically. Only approved
+     * documents may be shared. Every recipient is validated against current
+     * DB state inside a transaction with a document lock; already-active
+     * recipients are rejected with a 422 naming the committee. Expired or
+     * previously revoked recipients are selectable again: the old row keeps
+     * its history via the activity log and a new active grant is created
+     * (reactivating the refreshed row, whichever the unique pair allows).
+     *
+     * MySQL note: the driver has no partial unique indexes, so the
+     * application lock plus this check is the guard. The unique
+     * (document, committee) pair additionally prevents duplicate rows.
+     *
+     * @param  array<int, string>  $committeeKeys
+     * @return array{granted: array<int, string>, skipped: array<int, string>}
+     */
+    public static function shareToCommittees(Document $doc, array $committeeKeys, ?int $sharedBy, array $attrs): array
+    {
+        abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
+
+        $documentId = $doc->getKey();
+
+        return DB::transaction(function () use ($documentId, $committeeKeys, $sharedBy, $attrs): array {
+            $locked = Document::query()->lockForUpdate()->findOrFail($documentId);
+            abort_unless($locked->isApproved(), 422, 'Only approved documents can be shared.');
+
+            $granted = [];
+            $skipped = [];
+            foreach (array_values(array_unique($committeeKeys)) as $committeeKey) {
+                if ($locked->shares()->active()->where('committee_key', $committeeKey)->exists()) {
+                    $skipped[] = $committeeKey;
+
+                    continue;
+                }
+                self::grantShare($locked, $committeeKey, $sharedBy, $attrs);
+                $granted[] = $committeeKey;
+            }
+
+            if ($skipped !== []) {
+                $names = collect($skipped)->map(fn (string $key): string => self::abbr($key))->join(', ');
+                throw new DocumentTransitionException('Already shared with '.$names.'; no duplicate grant was created.');
+            }
+
+            return ['granted' => $granted, 'skipped' => $skipped];
+        }, attempts: 3);
+    }
+
+    /**
+     * Share one document with executive users atomically (same guards as committees).
+     *
+     * @param  array<int, User>  $recipients
+     * @return array{granted: array<int, int>, skipped: array<int, int>}
+     */
+    public static function shareToUsers(Document $doc, array $recipients, ?int $sharedBy, array $attrs): array
+    {
+        abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
+
+        $documentId = $doc->getKey();
+
+        return DB::transaction(function () use ($documentId, $recipients, $sharedBy, $attrs): array {
+            $locked = Document::query()->lockForUpdate()->findOrFail($documentId);
+            abort_unless($locked->isApproved(), 422, 'Only approved documents can be shared.');
+
+            $granted = [];
+            $skipped = [];
+            foreach ($recipients as $recipient) {
+                if ($locked->shares()->active()->where('recipient_user_id', $recipient->id)->exists()) {
+                    $skipped[] = $recipient->id;
+
+                    continue;
+                }
+                self::grantUserShare($locked, $recipient, $sharedBy, $attrs);
+                $granted[] = $recipient->id;
+            }
+
+            if ($skipped !== []) {
+                throw new DocumentTransitionException('One or more selected executives already have active access; no duplicate grant was created.');
+            }
+
+            return ['granted' => $granted, 'skipped' => $skipped];
+        }, attempts: 3);
+    }
+
     /**
      * Create the share, or refresh an existing (even expired) row.
-     * The unique (document, committee) pair must never 500 on re-grant.
+     * Already-active recipients are rejected with a 422 naming the committee
+     * instead of silently refreshing. The unique (document, committee) pair
+     * must never 500 on re-grant.
      */
     public static function grantShare(Document $doc, string $committeeKey, ?int $sharedBy, array $attrs): DocumentShare
     {
-        $share = DocumentShare::firstOrNew([
+        abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
+
+        $existing = DocumentShare::query()
+            ->where('document_id', $doc->id)
+            ->where('committee_key', $committeeKey)
+            ->first();
+
+        if ($existing && $existing->isActive()) {
+            throw new DocumentTransitionException('Already shared with '.self::abbr($committeeKey).'; no duplicate grant was created.');
+        }
+
+        $share = $existing ?? new DocumentShare([
             'document_id' => $doc->id,
             'committee_key' => $committeeKey,
         ]);
+        $share->committee_key = $committeeKey;
         $share->shared_by = $sharedBy;
         $share->recipient_user_id = null;
         $share->note = $attrs['note'] ?? $share->note;
@@ -280,12 +421,23 @@ class DocumentRequests
     public static function grantUserShare(Document $doc, User $recipient, ?int $sharedBy, array $attrs): DocumentShare
     {
         abort_unless($recipient->isExecutiveAdmin(), 422, 'Direct document access is limited to executive accounts.');
+        abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
 
-        $share = DocumentShare::firstOrNew([
+        $existing = DocumentShare::query()
+            ->where('document_id', $doc->id)
+            ->where('recipient_user_id', $recipient->id)
+            ->first();
+
+        if ($existing && $existing->isActive()) {
+            throw new DocumentTransitionException('This executive already has active access; no duplicate grant was created.');
+        }
+
+        $share = $existing ?? new DocumentShare([
             'document_id' => $doc->id,
             'recipient_user_id' => $recipient->id,
         ]);
         $share->committee_key = null;
+        $share->recipient_user_id = $recipient->id;
         $share->shared_by = $sharedBy;
         $share->note = $attrs['note'] ?? $share->note;
         $share->source = $attrs['source'] ?? DocumentShare::SOURCE_ADMIN;

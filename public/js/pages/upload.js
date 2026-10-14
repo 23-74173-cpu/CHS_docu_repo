@@ -92,6 +92,7 @@
     if (track) track.hidden = true;
     delete form.dataset.uiBusy;
     setButtonsEnabled(true);
+    if (window.notify) window.notify.error('Upload failed', { message: message });
   }
 
   if (form && 'XMLHttpRequest' in window && 'FormData' in window) {

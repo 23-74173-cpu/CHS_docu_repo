@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\User;
+use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\UimContent;
 
 /**
@@ -58,10 +60,113 @@ class DocumentPolicy
     /**
      * Direct sharing (Admin Send). Members always get false: committee
      * sharing happens only via approved requests / accepted offers.
+     * Only approved documents can be shared externally.
      */
     public function share(User $user, Document $document): bool
     {
-        return $user->canBypassCommitteeScope();
+        return $document->isApproved() && $user->canBypassCommitteeScope();
+    }
+
+    /**
+     * Offer a document to another committee (member flow). The document must
+     * be approved and owned by the actor's committee; restricted files stay
+     * admin-only. Mirrors the checks in DocumentRequests::createOffer.
+     */
+    public function offer(User $user, Document $document): bool
+    {
+        return $document->isApproved()
+            && ! $document->restricted
+            && $user->isMember()
+            && $user->belongsToCommittee($document->committee_key);
+    }
+
+    /** Submit a draft (or resubmit after revision) for Project Head review. */
+    public function submit(User $user, Document $document): bool
+    {
+        $status = $document->statusEnum();
+
+        if ($status !== DocumentStatus::Draft && $status !== DocumentStatus::RevisionRequired) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && $user->belongsToCommittee($document->committee_key)
+            && (int) $document->uploaded_by === (int) $user->id;
+    }
+
+    /** Project Head review step: forward to approval or return for revision. */
+    public function review(User $user, Document $document): bool
+    {
+        if ($document->statusEnum() !== DocumentStatus::PendingReview) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && (int) $document->uploaded_by !== (int) $user->id
+            && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $document->committee_key);
+    }
+
+    /** Facilitating Officer decision step: approve, send back, or reject. */
+    public function decide(User $user, Document $document): bool
+    {
+        if ($document->statusEnum() !== DocumentStatus::PendingApproval) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && (int) $document->uploaded_by !== (int) $user->id
+            && CommitteeWorkflowAuthorities::isEligibleApprover($user, $document->committee_key);
+    }
+
+    /** Adviser emergency override of any non-terminal workflow state. */
+    public function override(User $user, Document $document): bool
+    {
+        return $user->isSuperAdmin() && ! $document->isTerminal();
+    }
+
+    /** Create a new draft from a rejected document (uploader, same committee). */
+    public function copyFromRejected(User $user, Document $document): bool
+    {
+        if ($document->statusEnum() !== DocumentStatus::Rejected) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && $user->belongsToCommittee($document->committee_key)
+            && (int) $document->uploaded_by === (int) $user->id;
+    }
+
+    /** Awaiting-my-action queue: eligible reviewer/approver for the current stage. */
+    public function hasQueuedAction(User $user, Document $document): bool
+    {
+        if ($user->canBypassCommitteeScope()) {
+            return false;
+        }
+
+        if (! $user->isMember() || (int) $document->uploaded_by === (int) $user->id) {
+            return false;
+        }
+
+        return ($document->statusEnum() === DocumentStatus::PendingReview
+                && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $document->committee_key))
+            || ($document->statusEnum() === DocumentStatus::PendingApproval
+                && CommitteeWorkflowAuthorities::isEligibleApprover($user, $document->committee_key));
     }
 
     /** Revoking or extending a share: admin-only, same as sharing. */

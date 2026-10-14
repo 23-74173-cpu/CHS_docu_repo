@@ -29,6 +29,24 @@ class DocumentActivity extends Model
 
     public const EXPIRY_REMINDED = 'expiry_reminded';
 
+    public const SUBMITTED = 'submitted';
+
+    public const RESUBMITTED = 'resubmitted';
+
+    public const REVIEW_FORWARDED = 'review_forwarded';
+
+    public const REVIEW_RETURNED = 'review_returned';
+
+    public const APPROVAL_RETURNED = 'approval_returned';
+
+    public const REJECTED = 'rejected';
+
+    public const OVERRIDE = 'override';
+
+    public const ROUTED_TO_ADVISER = 'routed_to_adviser';
+
+    public const COPIED = 'copied';
+
     protected $fillable = [
         'document_id',
         'user_id',

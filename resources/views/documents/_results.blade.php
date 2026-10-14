@@ -42,6 +42,11 @@
           <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
         @elseif($prefix === 'member' && $tab === 'shared')
           <p>No documents shared with your committee yet.</p>
+        @elseif($prefix === 'member' && $tab === 'queue')
+          <p>Nothing is waiting for your review or approval.</p>
+        @elseif($prefix === 'member' && in_array($tab, ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected'], true))
+          <p>No {{ strtolower(str_replace('_', ' ', $tab)) }} documents yet. Upload the first one.</p>
+          <p><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
         @else
           <p>No documents yet. Upload the first one.</p>
           <p><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
@@ -57,7 +62,7 @@
       'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc),
       'canEdit' => $prefix === 'admin' || auth()->user()->can('update', $doc),
       'canDelete' => $prefix === 'admin' || auth()->user()->can('delete', $doc),
-      'showActivity' => $prefix === 'admin' || $doc->committee_key === $activeCommittee,
+      'showActivity' => $prefix === 'admin' || auth()->user()->belongsToCommittee($doc->committee_key),
        'shareOptions' => $prefix === 'admin'
          ? collect($otherCommittees)->reject(fn ($label, $id) => $id === $doc->committee_key)->all()
          : $otherCommittees,

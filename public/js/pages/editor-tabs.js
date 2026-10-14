@@ -1,100 +1,271 @@
-/* Top-level editor tabs (committee edit screen, CMS site content). Loaded
-   via dynamic import() only on pages that render [data-editor-tabs].
-   Display-only switching: every panel belongs to one shared form, so tab
-   changes never touch input values and unsaved edits survive. Keyboard
-   follows the tablist pattern (arrows/Home/End); the active tab is
-   remembered in the URL hash and edits mark their tab with a dot. */
+/* Shared tab engine: one implementation for every tab bar.
+   - [data-editor-tabs]: JS panel tabs (CMS site content, committee editor,
+     member profile). Panels stay in the DOM (hidden, not removed) so input
+     survives switches. Active tab syncs to ?tab= (legacy #hash honored,
+     with aliases); back/forward restores via popstate. Roots with
+     [data-warn-dirty] confirm before leaving unsaved changes behind.
+     Edits mark their tab with a dot.
+   - [data-doc-tabs]: modal panel tabs (document detail dialogs, including
+     async-swapped copies observed via MutationObserver). No URL sync.
+   - [data-link-tabs]: server-driven link tabs (requests, documents,
+     submissions). Arrow keys move focus; Enter follows natively.
+   Keyboard everywhere follows the tablist pattern (arrows/Home/End); the
+   active tab scrolls into view and mobile gets an edge fade (see CSS).
+   Loaded via dynamic import() only on pages that render one of the roots. */
 (function () {
   'use strict';
 
-  function initRoot(root) {
-    if (root.dataset.editorTabsReady) return;
-    root.dataset.editorTabsReady = '1';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var LEGACY_HASH = { site: 'hero' };
 
-    var panelsHost = document.getElementById(root.getAttribute('aria-controls') || '');
-    if (!panelsHost) return;
+  function tabsOf(root) {
+    var sel = root.hasAttribute('data-doc-tabs') ? '[data-doc-tab]' : '[data-editor-tab]';
+    return Array.prototype.slice.call(root.querySelectorAll(sel));
+  }
 
-    function tabs() {
-      return Array.prototype.slice.call(root.querySelectorAll('[data-editor-tab]'));
-    }
+  function tabName(control) {
+    return control.getAttribute('data-editor-tab') || control.getAttribute('data-doc-tab');
+  }
 
-    function activate(name, focus, remember) {
-      var controls = tabs();
-      var selected = null;
-       controls.forEach(function (control) {
-          var active = control.getAttribute('data-editor-tab') === name;
-          control.setAttribute('aria-selected', active ? 'true' : 'false');
-          control.classList.toggle('is-active', active);
-          control.tabIndex = active ? 0 : -1;
-        if (active) selected = control;
-      });
-      if (!selected) return;
-       panelsHost.querySelectorAll('[data-editor-panel]').forEach(function (panel) {
-          var active = panel.getAttribute('data-editor-panel') === name;
-          panel.hidden = !active;
-          panel.setAttribute('aria-hidden', active ? 'false' : 'true');
-          if (active && window.UIMLazy) {
-            panel.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
-              window.UIMLazy.hydrate(sec);
-            });
-            if (window.UIMPage) window.UIMPage.init(panel);
-          }
+  function panelsHostOf(root) {
+    if (root.hasAttribute('data-doc-tabs')) return root;
+    var host = document.getElementById(root.getAttribute('aria-controls') || '');
+    return host || document;
+  }
+
+  function panelAttr(root) {
+    return root.hasAttribute('data-doc-tabs') ? 'data-doc-panel' : 'data-editor-panel';
+  }
+
+  function reveal(tab) {
+    try {
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    } catch (err) { /* old engine: skip */ }
+  }
+
+  function activate(root, name, focus, remember) {
+    var controls = tabsOf(root);
+    var selected = null;
+    controls.forEach(function (control) {
+      var active = tabName(control) === name;
+      control.setAttribute('aria-selected', active ? 'true' : 'false');
+      control.classList.toggle('is-active', active);
+      control.tabIndex = active ? 0 : -1;
+      if (active) selected = control;
+    });
+    if (!selected) return false;
+    var attr = panelAttr(root);
+    var host = panelsHostOf(root);
+    host.querySelectorAll('[' + attr + ']').forEach(function (panel) {
+      var active = panel.getAttribute(attr) === name;
+      panel.hidden = !active;
+      panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+      if (active && window.UIMLazy) {
+        panel.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
+          window.UIMLazy.hydrate(sec);
         });
-      if (remember !== false) {
-        try { history.replaceState(null, '', '#' + name); } catch (err) { /* file:// or old engine */ }
+        if (window.UIMPage) window.UIMPage.init(panel);
       }
-      if (focus) selected.focus();
+    });
+    if (remember && root.hasAttribute('data-editor-tabs')) {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set('tab', name);
+        if (remember === 'push') history.pushState({ tab: name }, '', url.toString());
+        else history.replaceState(null, '', url.toString());
+      } catch (err) { /* file:// or old engine */ }
+    }
+    reveal(selected);
+    if (focus) selected.focus();
+    root.dispatchEvent(new CustomEvent('uim:tab-switch', { bubbles: true, detail: { name: name } }));
+    return true;
+  }
+
+  function activeNameInDom(root) {
+    var controls = tabsOf(root);
+    for (var i = 0; i < controls.length; i++) {
+      if (controls[i].getAttribute('aria-selected') === 'true') return tabName(controls[i]);
+    }
+    var attr = panelAttr(root);
+    var visible = panelsHostOf(root).querySelector('[' + attr + ']:not([hidden])');
+    if (visible) return visible.getAttribute(attr);
+    return controls.length ? tabName(controls[0]) : null;
+  }
+
+  function initialName(root) {
+    try {
+      var tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab && root.querySelector('[data-editor-tab="' + tab + '"]')) return tab;
+      var hash = (window.location.hash || '').replace('#', '');
+      if (hash) {
+        if (LEGACY_HASH[hash]) hash = LEGACY_HASH[hash];
+        if (root.querySelector('[data-editor-tab="' + hash + '"]')) return hash;
+      }
+    } catch (err) { /* invalid selector: fall through */ }
+    return activeNameInDom(root);
+  }
+
+  function showConfirm(invoker, onSwitch) {
+    if (!window.UIMConfirm || typeof window.UIMConfirm.open !== 'function') return;
+
+    window.UIMConfirm.open(invoker, {
+      eyebrow: 'Unsaved changes',
+      title: 'Switch tabs?',
+      message: 'You have unsaved changes. They stay in the form — nothing is lost by switching.',
+      action: 'Switch tabs',
+      cancel: 'Stay',
+      variant: 'warning',
+      icon: 'warning',
+    }, onSwitch);
+  }
+
+  function hasUnsavedChanges() {
+    return !!document.querySelector('form[data-track-dirty][data-dirty]');
+  }
+
+  function requestActivate(root, name, focus, invoker) {
+    if (root.hasAttribute('data-warn-dirty') && hasUnsavedChanges()) {
+      var current = activeNameInDom(root);
+      if (current !== name) {
+        showConfirm(invoker, function () { activate(root, name, true, 'push'); });
+        return;
+      }
+    }
+    activate(root, name, focus, 'push');
+  }
+
+  /* ---- root initializers ---- */
+
+  function initPanelRoot(root, kind) {
+    if (root.dataset.tabsReady) return;
+    root.dataset.tabsReady = '1';
+
+    function controls() {
+      return tabsOf(root);
     }
 
     root.addEventListener('click', function (event) {
-      var control = event.target.closest('[data-editor-tab]');
-      if (control) activate(control.getAttribute('data-editor-tab'), false);
+      var control = event.target.closest(kind === 'doc' ? '[data-doc-tab]' : '[data-editor-tab]');
+      if (control) requestActivate(root, tabName(control), false, control);
     });
 
     root.addEventListener('keydown', function (event) {
-      var control = event.target.closest('[data-editor-tab]');
+      var control = event.target.closest(kind === 'doc' ? '[data-doc-tab]' : '[data-editor-tab]');
       if (!control || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(event.key) === -1) return;
       event.preventDefault();
-      var controls = tabs();
-      var index = controls.indexOf(control);
+      var list = controls();
+      var index = list.indexOf(control);
       if (event.key === 'Home') index = 0;
-      else if (event.key === 'End') index = controls.length - 1;
-      else if (event.key === 'ArrowRight') index = (index + 1) % controls.length;
-      else index = (index - 1 + controls.length) % controls.length;
-      activate(controls[index].getAttribute('data-editor-tab'), true);
+      else if (event.key === 'End') index = list.length - 1;
+      else if (event.key === 'ArrowRight') index = (index + 1) % list.length;
+      else index = (index - 1 + list.length) % list.length;
+      requestActivate(root, tabName(list[index]), true, control);
     });
 
-    // Unsaved-changes dot: any edit inside a panel marks its tab. Panels
-    // stay in the DOM (hidden, not removed) so input is never lost.
-    var form = root.closest('form');
-    (form || document).addEventListener('input', function (event) {
-      markDirty(event.target);
-    });
-    (form || document).addEventListener('change', function (event) {
-      markDirty(event.target);
-    });
-    function markDirty(control) {
-      var panel = control && control.closest ? control.closest('[data-editor-panel]') : null;
-      if (!panel || !panelsHost.contains(panel)) return;
-      var tab = root.querySelector('[data-editor-tab="' + panel.getAttribute('data-editor-panel') + '"]');
-      if (tab) tab.classList.add('has-edits');
+    if (kind === 'editor') {
+      // Unsaved-changes dot: any edit inside a panel marks its tab. Panels
+      // stay in the DOM (hidden, not removed) so input is never lost.
+      var form = root.closest('form');
+      (form || document).addEventListener('input', function (event) {
+        markDirty(event.target);
+      });
+      (form || document).addEventListener('change', function (event) {
+        markDirty(event.target);
+      });
+      var host = panelsHostOf(root);
+      var attr = panelAttr(root);
+      function markDirty(control) {
+        var panel = control && control.closest ? control.closest('[' + attr + ']') : null;
+        if (!panel || !host.contains(panel)) return;
+        var tab = root.querySelector('[data-editor-tab="' + panel.getAttribute(attr) + '"]');
+        if (tab) tab.classList.add('has-edits');
+      }
+
+      var first = initialName(root);
+      if (first) activate(root, first, false, false);
+      // Normalize snap URLs (?tab= missing) so refresh/back/shared links
+      // always carry the visible tab. Replaces, never pushes.
+      try {
+        if (!new URLSearchParams(window.location.search).has('tab') && first) {
+          var clean = new URL(window.location.href);
+          clean.searchParams.set('tab', first);
+          history.replaceState(null, '', clean.toString());
+        }
+      } catch (err) { /* file:// or old engine */ }
+
+      window.addEventListener('popstate', function () {
+        var name = initialName(root);
+        if (name) activate(root, name, false, false);
+      });
+    } else {
+      var start = activeNameInDom(root) || (controls()[0] && tabName(controls()[0]));
+      if (start) activate(root, start, false, false);
     }
-
-    // Hash memory: #site, #leadership, #branding. Server renders the first
-    // tab visible, so a valid hash only ever switches away from it.
-    var initial = tabs()[0];
-    try {
-      var hash = (window.location.hash || '').replace('#', '');
-      var match = hash && root.querySelector('[data-editor-tab="' + hash + '"]');
-      if (match) initial = match;
-    } catch (err) { /* invalid selector: keep default */ }
-    if (initial) activate(initial.getAttribute('data-editor-tab'), false, false);
   }
 
+  function initLinkRoot(root) {
+    if (root.dataset.tabsReady) return;
+    root.dataset.tabsReady = '1';
+    root.addEventListener('keydown', function (event) {
+      var control = event.target.closest('a.ui-tabs__tab');
+      if (!control || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(event.key) === -1) return;
+      event.preventDefault();
+      var list = Array.prototype.slice.call(root.querySelectorAll('a.ui-tabs__tab'));
+      var index = list.indexOf(control);
+      if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = list.length - 1;
+      else if (event.key === 'ArrowRight') index = (index + 1) % list.length;
+      else index = (index - 1 + list.length) % list.length;
+      if (list[index]) {
+        list[index].focus();
+        reveal(list[index]);
+      }
+    });
+    var active = root.querySelector('a.ui-tabs__tab.is-active, a.ui-tabs__tab[aria-current="page"]');
+    if (active) reveal(active);
+  }
+
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest('[data-doc-open-tab][data-open-modal]');
+    if (!opener) return;
+
+    var modal = document.getElementById(opener.getAttribute('data-open-modal'));
+    var root = modal && modal.querySelector('[data-doc-tabs]');
+    var name = opener.getAttribute('data-doc-open-tab');
+    if (!root || !name) return;
+    if (!root.dataset.tabsReady) initPanelRoot(root, 'doc');
+    activate(root, name, false);
+  });
+
   function init(scope) {
-    (scope || document).querySelectorAll('[data-editor-tabs]').forEach(initRoot);
+    (scope || document).querySelectorAll('[data-editor-tabs]').forEach(function (root) {
+      initPanelRoot(root, 'editor');
+    });
+    (scope || document).querySelectorAll('[data-doc-tabs]').forEach(function (root) {
+      initPanelRoot(root, 'doc');
+    });
+    (scope || document).querySelectorAll('[data-link-tabs]').forEach(initLinkRoot);
   }
 
   init(document);
+
+  // Async fragment swaps can land after this module loads; observe additions
+  // so replacement dialogs and panels always get tab behavior.
+  if ('MutationObserver' in window) {
+    new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        mutation.addedNodes.forEach(function (node) {
+          if (!node || node.nodeType !== 1) return;
+          if (node.matches && (node.matches('[data-doc-tabs]') || node.matches('[data-editor-tabs]') || node.matches('[data-link-tabs]'))) init(node.parentNode || document);
+          else init(node);
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('uim:documents-updated', function (event) {
+    init(event.detail && event.detail.region ? event.detail.region : document);
+  });
+
   window.UIMEditorTabs = { init: init };
 })();

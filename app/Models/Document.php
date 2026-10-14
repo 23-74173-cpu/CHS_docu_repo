@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DocumentStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ class Document extends Model
         'size',
         'hash',
         'restricted',
+        'status',
     ];
 
     protected function casts(): array
@@ -31,6 +33,31 @@ class Document extends Model
             'size' => 'integer',
             'restricted' => 'boolean',
         ];
+    }
+
+    public function statusEnum(): DocumentStatus
+    {
+        return DocumentStatus::tryFrom((string) ($this->status ?? DocumentStatus::Draft->value)) ?? DocumentStatus::Draft;
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->statusEnum()->label();
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->statusEnum() === DocumentStatus::Approved;
+    }
+
+    public function isTerminal(): bool
+    {
+        return $this->statusEnum()->isTerminal();
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(DocumentStatusHistory::class)->orderBy('created_at');
     }
 
     public function uploader(): BelongsTo

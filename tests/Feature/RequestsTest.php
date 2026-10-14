@@ -121,6 +121,7 @@ class RequestsTest extends TestCase
         $requester = $this->member('cfim');
         $approver = $this->member('chear');
         $doc = $this->uploadAs($approver, 'Shared Figures');
+        $doc->update(['status' => 'approved']);
 
         $req = $this->fileRequest($requester, 'chear');
 
@@ -202,6 +203,8 @@ class RequestsTest extends TestCase
         $approver = $this->member('chear');
         $mine = $this->uploadAs($approver, 'Mine Doc');
         $theirs = $this->uploadAs($requester, 'Theirs Doc');
+        $mine->update(['status' => 'approved']);
+        $theirs->update(['status' => 'approved']);
 
         $req = $this->fileRequest($requester, 'chear');
 
@@ -248,11 +251,13 @@ class RequestsTest extends TestCase
         $approver = $this->member('chear');
         $stranger = $this->member('cads');
         $doc = $this->uploadAs($approver, 'Gated Doc');
+        $doc->update(['status' => 'approved']);
 
         // Outsider committee: the row itself 404s.
         $req = $this->fileRequest($requester, 'chear');
         $this->actingAs($stranger)->post("/member/requests/{$req->id}/decide", [
             'decision' => 'decline',
+            'response_note' => 'No access',
         ])->assertNotFound();
 
         // Requester cannot approve their own row.
@@ -285,7 +290,7 @@ class RequestsTest extends TestCase
         $req->update(['status' => DocumentRequest::STATUS_APPROVED]);
 
         $this->actingAs($this->admin())
-            ->post("/admin/requests/{$req->id}/decide", ['decision' => 'decline'])
+            ->post("/admin/requests/{$req->id}/decide", ['decision' => 'decline', 'response_note' => 'Too late'])
             ->assertStatus(409);
     }
 
@@ -404,6 +409,7 @@ class RequestsTest extends TestCase
         $owner = $this->member('cfim');
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Offered Doc');
+        $doc->update(['status' => 'approved']);
 
         $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
             'to_committee_key' => 'chear',
@@ -422,12 +428,14 @@ class RequestsTest extends TestCase
 
         // Second offer, declined: no share.
         $doc2 = $this->uploadAs($owner, 'Declined Offer Doc');
+        $doc2->update(['status' => 'approved']);
         $this->actingAs($owner)->post("/member/documents/{$doc2->id}/offers", [
             'to_committee_key' => 'chear',
         ])->assertRedirect();
         $offer2 = DocumentRequest::orderByDesc('id')->firstOrFail();
         $this->actingAs($target)->post("/member/requests/{$offer2->id}/decide", [
             'decision' => 'decline',
+            'response_note' => 'Not needed',
         ])->assertRedirect();
         $this->assertSame(0, $doc2->shares()->count());
         $this->actingAs($target)->get("/member/documents/{$doc2->id}/download")->assertNotFound();
@@ -439,7 +447,7 @@ class RequestsTest extends TestCase
         $owner = $this->member('cfim');
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Secret Doc');
-        $doc->update(['restricted' => true]);
+        $doc->update(['status' => 'approved', 'restricted' => true]);
 
         // Members cannot offer restricted documents.
         $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
@@ -475,6 +483,7 @@ class RequestsTest extends TestCase
         $vicePresident = $this->executive('-vp');
         $owner = $this->member('cfim', '-direct-share');
         $document = $this->uploadAs($owner, 'Executive briefing');
+        $document->update(['status' => 'approved']);
 
         $this->actingAs($admin)->post('/admin/documents/'.$document->id.'/shares', [
             'users' => [$president->id],
@@ -661,6 +670,7 @@ class RequestsTest extends TestCase
         $approver = $this->member('chear');
         $stranger = $this->member('cads');
         $doc = $this->uploadAs($approver, 'Notified Doc');
+        $doc->update(['status' => 'approved']);
 
         $req = $this->fileRequest($requester, 'chear');
 
@@ -705,6 +715,7 @@ class RequestsTest extends TestCase
         $owner = $this->member('cfim');
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Fading Doc');
+        $doc->update(['status' => 'approved']);
 
         $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],

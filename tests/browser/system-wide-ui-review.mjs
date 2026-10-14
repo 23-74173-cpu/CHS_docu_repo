@@ -125,7 +125,7 @@ async function capture(page, base, account, viewportKey, route, index) {
       const style = getComputedStyle(el);
       return style.overflowX === 'auto' || style.overflowX === 'scroll' || el.scrollWidth <= el.clientWidth + 1;
     });
-    const statTiles = [...document.querySelectorAll('.stat-tile, .ui-stat')].filter((el) => el.offsetParent !== null);
+    const statTiles = [...document.querySelectorAll('.stat-tile, .ui-stat, .stat-card')].filter((el) => el.offsetParent !== null);
     const statRadii = [...new Set(statTiles.map((el) => getComputedStyle(el).borderTopLeftRadius))];
     return {
       cardCount: cards.length,

@@ -67,6 +67,7 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::get('/documents/{document}/download', [MemberDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
     Route::put('/documents/{document}', [MemberDocumentController::class, 'update'])->name('documents.update');
     Route::delete('/documents/{document}', [MemberDocumentController::class, 'destroy'])->name('documents.destroy');
+    Route::post('/documents/{document}/transitions', [MemberDocumentController::class, 'transition'])->middleware('throttle:20,1')->name('documents.transitions');
 
     Route::get('/requests', [MemberRequestController::class, 'index'])->name('requests');
     Route::post('/requests', [MemberRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
@@ -75,7 +76,7 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::post('/requests/{docRequest}/cancel', [MemberRequestController::class, 'cancel'])->name('requests.cancel');
 });
 
-// Committee submissions are available to signed-in members and administrators;
+// Committee requests are available to signed-in members and administrators;
 // the policy remains the source of truth for assignment-level permissions.
 Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')->group(function () {
     Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
@@ -122,6 +123,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
     Route::put('/documents/{document}', [AdminDocumentController::class, 'update'])->name('documents.update');
     Route::delete('/documents/{document}', [AdminDocumentController::class, 'destroy'])->name('documents.destroy');
+    Route::post('/documents/{document}/transitions', [AdminDocumentController::class, 'transition'])->middleware('throttle:20,1')->name('documents.transitions');
     Route::post('/documents/{document}/shares', [AdminDocumentController::class, 'share'])->name('documents.shares.store');
     Route::delete('/documents/{document}/shares/{committee}', [AdminDocumentController::class, 'revoke'])->name('documents.shares.destroy');
     Route::delete('/documents/{document}/shares/user/{user}', [AdminDocumentController::class, 'revokeUser'])->name('documents.shares.user.destroy');
