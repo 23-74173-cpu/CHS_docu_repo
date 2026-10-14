@@ -1,0 +1,45 @@
+# Roles and Policy Map
+
+Part of the [agent guide](../../AGENTS.md) (§5 Roles and Policy Map). Read
+[AGENTS.md](../../AGENTS.md) first.
+
+Roles are stored in `users.role` and represented by constants on `User`:
+
+- `member`: committee member. Active `user_committee_assignments` rows determine
+  membership; legacy `committee_key` and `position` remain fallback fields.
+- `admin`: administrator. `admin_role=adviser` is Super Admin. Executive admins
+  require `president`, `vp_internal`, or `vp_external` in `admin_position`.
+- `admin_role=null` is a legacy admin state retained during transition.
+
+Helpers:
+
+- `isAdmin()` / `isMember()` identify route-level roles.
+- `isSuperAdmin()`, `isExecutiveAdmin()`, and `isLegacyAdmin()` identify admin
+  subtypes.
+- `canManageSensitiveAdministration()` allows Super Admin and legacy admins to
+  manage members, content, and other sensitive administration.
+- `canBypassCommitteeScope()` currently has the same result.
+- `committeeKeys()` returns active known assignments and uses legacy fields only
+  when needed.
+
+Middleware:
+
+- `role:member`/`role:admin` alias `EnsureRole` (cross-portal is 403);
+  `active.session` invalidates stale sessions back to the login page.
+- `auth` is the `web` guard; guest redirects live in `bootstrap/app.php`.
+
+Policy source of truth:
+
+- `DocumentPolicy`: view, upload, edit, delete, direct share, revoke, shares,
+  plus workflow `submit`/`review`/`decide`/`override`/`copyFromRejected`.
+  Only `approved` documents pass `share`/`offer`.
+- `DocumentRequestPolicy`: visibility, request/offer creation, pending decisions,
+  and creator/admin cancellation.
+- `CommitteeRequestPolicy`: visibility, review, approval, assignment, override,
+  comments, remarks, completion, and cancellation. `decide()` is intentionally
+  false; workflow methods are explicit.
+- `UserPolicy`: self-profile updates, member administration, and authority admin.
+- `SiteContentPolicy`: CMS management by sensitive administrators only.
+
+Sidebar visibility is not authorization. Controllers and policies must enforce
+every action even when layouts hide the link.
