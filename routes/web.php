@@ -15,6 +15,10 @@ use App\Http\Controllers\Admin\RequestController as AdminRequestController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CouncilRosterController;
+use App\Http\Controllers\GuestDownloadController;
+use App\Http\Controllers\GuestFormRedirectController;
+use App\Http\Controllers\GuestRequestController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\CommitteeContextController;
 use App\Http\Controllers\Member\CommitteeRequestController as MemberCommitteeRequestController;
@@ -26,6 +30,21 @@ use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::get('/guest-delivery/{grant}', [GuestDownloadController::class, '__invoke'])->middleware('throttle:60,1')->name('guest-delivery.download');
+
+Route::middleware(['auth', 'active.session'])->group(function () {
+    Route::get('/member/guest-requests', [GuestRequestController::class, 'index'])->name('guest-requests.index');
+    Route::post('/member/guest-requests/{guestRequest}/transition', [GuestRequestController::class, 'transition'])->middleware('throttle:20,1')->name('guest-requests.transition');
+    Route::get('/member/guest-requests/{guestRequest}/attachments/{attachment}', [GuestRequestController::class, 'attachment'])->name('guest-requests.attachment');
+    Route::post('/member/guest-requests/{guestRequest}/confirm-email', [GuestRequestController::class, 'confirmEmail'])->name('guest-requests.confirm-email');
+    Route::post('/member/guest-requests/{guestRequest}/deliver', [GuestRequestController::class, 'deliver'])->middleware('throttle:10,1')->name('guest-requests.deliver');
+});
+Route::middleware(['auth', 'role:admin', 'active.session'])->group(function () {
+    Route::get('/admin/council-roster', [CouncilRosterController::class, 'index'])->name('council-roster.index');
+    Route::post('/admin/council-roster', [CouncilRosterController::class, 'store'])->name('council-roster.store');
+});
+Route::get('/request/{committee}', GuestFormRedirectController::class)
+    ->whereIn('committee', ['cfim', 'chear', 'cads'])->name('guest-forms.redirect');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
 
 // Single sign-in: members and administrators use one page and are routed

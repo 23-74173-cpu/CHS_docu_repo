@@ -199,6 +199,7 @@ class UimContent
         }
 
         foreach ($committees as &$committee) {
+            $committee['google_form_url'] = null;
             if (is_array($committee['head'] ?? null)) {
                 $committee['head']['contact_key'] ??= ContactDirectory::keyForName($committee['head']['name'] ?? null);
             }

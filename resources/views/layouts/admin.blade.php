@@ -14,6 +14,7 @@
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*'), 'can' => ['manageMembers', \App\Models\User::class]],
       ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0, 'can' => ['manageMembers', \App\Models\User::class]],
       ['label' => 'Committee Requests', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*', 'member.committee-requests.create'), 'can' => ['viewAny', \App\Models\CommitteeRequest::class]],
+      ['label' => 'Guest Requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*'), 'can' => ['viewAny', \App\Models\GuestRequest::class]],
     ]],
     ['label' => 'Publishing', 'items' => [
       ['label' => 'Site content', 'icon' => 'content', 'url' => route('admin.content'), 'active' => request()->routeIs('admin.content'), 'can' => ['manage', \App\Models\SiteContent::class]],
@@ -21,6 +22,7 @@
     ]],
     ['label' => 'People', 'items' => [
       ['label' => 'Members', 'icon' => 'members', 'url' => route('admin.members'), 'active' => request()->routeIs('admin.members*'), 'can' => ['manageMembers', \App\Models\User::class]],
+      ['label' => 'Council roster', 'icon' => 'members', 'url' => route('council-roster.index'), 'active' => request()->routeIs('council-roster.*'), 'can' => ['manageMembers', \App\Models\User::class]],
       ['label' => 'Administrator access', 'icon' => 'profile', 'url' => route('admin.administrators'), 'active' => request()->routeIs('admin.administrators*'), 'can' => ['manageMembers', \App\Models\User::class]],
     ]],
   ];

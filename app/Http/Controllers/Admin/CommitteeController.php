@@ -45,6 +45,7 @@ class CommitteeController extends Controller
         $current['blurb'] = $data['blurb'] ?? '';
         $current['display_order'] = (int) ($data['display_order'] ?? $current['display_order'] ?? ($idx + 1));
         $current['form'] = ($current['directory_only'] ?? false) ? null : ($data['form'] ?? null);
+        $current['google_form_url'] = ($current['directory_only'] ?? false) ? null : ($data['google_form_url'] ?? null);
         $current['head'] = filled($data['head']['name'] ?? null) || filled($data['head']['position'] ?? null)
             ? [
                 'name' => $data['head']['name'] ?? '',

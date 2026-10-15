@@ -736,6 +736,10 @@ PROVISIONAL_DIRECTORY.forEach(function(c){ if(!knownCommitteeIds.has(c.id)) DATA
 DATA.committees.sort(function(a, b){ return (a.display_order || 99) - (b.display_order || 99); });
 const REQUEST_STORE_ROUTE_TEMPLATE = @json(route('member.committee-requests.store', ['committee' => '__COMMITTEE__']));
 const REQUEST_CREATE_ROUTE_TEMPLATE = @json(route('member.committee-requests.create', ['committee' => '__COMMITTEE__'], false));
+const GUEST_FORM_ROUTE_TEMPLATE = @json(route('guest-forms.redirect', ['committee' => '__COMMITTEE__'], false));
+function guestFormTarget(committeeId){
+  return GUEST_FORM_ROUTE_TEMPLATE.replace('__COMMITTEE__', encodeURIComponent(committeeId));
+}
 const LOGIN_ROUTE = @json(route('login'));
 const IS_AUTHENTICATED = @json(auth()->check());
 const CAN_CREATE_COMMITTEE_REQUEST = @json(auth()->user()?->can('create', \App\Models\CommitteeRequest::class) === true);
@@ -839,7 +843,7 @@ function renderCommitteeArticle(c, i, isMain){
       ? '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact</button></div></div>'
       : '<div class="comm-head-card comm-head-empty"><p class="muted">Committee head to be confirmed.</p></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
-       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><button class="btn btn-primary" type="button" data-open-request="'+esc(c.form)+'" data-committee="'+esc(c.id)+'">Submit a committee request →</button></div></div>'
+       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><a class="btn btn-primary" href="'+esc(guestFormTarget(c.id))+'">Submit a committee request →</a></div></div>'
        : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div>'+(c.head ? '<div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div>' : '')+'</div>';
     sec.innerHTML = '<div class="wrap">'+
       '<p class="kicker">'+esc(c.abbr)+'</p>'+
@@ -992,7 +996,7 @@ renderDirectory("");
     const owner = DATA.committees.find(function(c){ return c.form === key; });
     const ownerAbbr = owner ? owner.abbr : owners[key];
     return '<div class="request-row"><div><h3>'+esc(d.title)+'</h3><p>'+esc(d.note)+' ('+esc(ownerAbbr)+')</p></div>'+
-       '<div class="actions"><button class="btn btn-primary btn-small" type="button" data-open-request="'+esc(key)+'" data-committee="'+esc(owner?owner.id:owners[key].toLowerCase())+'">Submit a committee request →</button></div></div>';
+       '<div class="actions"><a class="btn btn-primary btn-small" href="'+esc(guestFormTarget(owner?owner.id:owners[key].toLowerCase()))+'">Submit a committee request →</a></div></div>';
   }).join("");
 })();
 
