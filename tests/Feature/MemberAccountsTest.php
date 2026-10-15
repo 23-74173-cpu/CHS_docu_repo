@@ -176,6 +176,39 @@ class MemberAccountsTest extends TestCase
         $this->assertFalse($member->isAdmin());
     }
 
+    public function test_member_cards_use_accessible_edit_labels_and_collapse_extra_assignments(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/members', [
+            'name' => 'Alexandria Constantine Member',
+            'email' => 'alexandria-constantine@g.batstate-u.edu.ph',
+            'password' => 'new-pass-12',
+            'password_confirmation' => 'new-pass-12',
+            'assignments' => [
+                ['committee_key' => 'cfim', 'position' => 'Auditor'],
+                ['committee_key' => 'chear', 'position' => 'Facilitating Officer'],
+                ['committee_key' => 'chear', 'position' => 'Member'],
+                ['committee_key' => 'cads', 'position' => 'Member'],
+            ],
+        ])->assertRedirect('/admin/members');
+
+        $member = User::where('email', 'alexandria-constantine@g.batstate-u.edu.ph')->firstOrFail();
+        $active = $member->committeeAssignments->where('active', true)->values();
+        $this->assertCount(4, $active);
+        $overflow = $active->skip(3)->map(fn ($a) => config('committees.operational.'.$a->committee_key.'.abbr', $a->committee_key).' · '.$a->position)->join(', ');
+
+        $this->get('/admin/members')
+            ->assertOk()
+            ->assertSee('member-card-side', false)
+            ->assertSee('aria-label="Edit Alexandria Constantine Member"', false)
+            ->assertSee('title="Alexandria Constantine Member"', false)
+            ->assertSee('>+1<', false)
+            ->assertSee('CFIM · Auditor', false)
+            ->assertDontSee('No committee yet', false)
+            ->assertSee('title="'.$overflow.'"', false);
+    }
+
     public function test_other_position_is_saved_as_custom_text_without_granting_admin_access(): void
     {
         $this->actingAs($this->admin());

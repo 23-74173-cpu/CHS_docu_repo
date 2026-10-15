@@ -36,27 +36,14 @@
 <x-ui.card kicker="Members" title="Member accounts">
   <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
   @if($members->count())
-    <div class="member-card-grid" style="margin-top:.75rem">
+      <div class="member-card-grid" style="margin-top:.75rem">
       @foreach($members as $m)
-        <article class="card member-card" aria-labelledby="member-{{ $m->id }}-name">
-          <div class="member-card-top">
-            <x-avatar :user="$m" size="md" />
-            <div class="member-card-identity">
-              <h3 class="member-card-name" id="member-{{ $m->id }}-name">{{ $m->name }}</h3>
-              <p class="member-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</p>
-            </div>
-          </div>
-          <div class="member-card-assignments">
-            @forelse($m->committeeAssignments->where('active', true) as $assignment)
-              <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
-            @empty
-              <span class="badge badge-muted">Unassigned</span>
-            @endforelse
-          </div>
-          <div class="member-card-foot">
-            <a class="btn btn-quiet btn-small" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}">Edit</a>
-          </div>
-        </article>
+        <x-admin.member-card
+          :user="$m"
+          :assignments="$m->committeeAssignments->where('active', true)->values()"
+          :committee-abbr="$committeeAbbr"
+          :aria-labelledby="'member-'.$m->id.'-name'"
+        />
       @endforeach
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
