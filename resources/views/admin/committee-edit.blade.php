@@ -60,6 +60,14 @@
         <label for="blurb">One-line description (leave empty to hide)</label>
         <input id="blurb" form="committee-form" type="text" name="blurb" value="{{ old('blurb', $committee['blurb'] ?? '') }}" maxlength="500" />
       </div>
+      @if(!($committee['directory_only'] ?? false))
+      <div class="field">
+        <label for="google-form-url">Public Google Form URL (optional)</label>
+        <input id="google-form-url" form="committee-form" type="url" name="google_form_url" value="{{ old('google_form_url', $committee['google_form_url'] ?? '') }}" maxlength="2048" aria-describedby="google-form-url-hint" />
+        <p class="field-hint" id="google-form-url-hint">HTTPS docs.google.com/forms/ or forms.gle links only. Leave blank until available. Changes go live only after Publish.</p>
+        @error('google_form_url')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+      </div>
+      @endif
     </div>
   </section>
 

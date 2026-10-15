@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SiteContent;
+use App\Rules\GoogleFormUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,7 @@ class UpdateCommitteeRequest extends FormRequest
             'blurb' => ['nullable', 'string', 'max:500'],
             'display_order' => ['nullable', 'integer', 'min:1', 'max:99'],
             'form' => ['nullable', Rule::in(['funds', 'assistance', 'tracking'])],
+            'google_form_url' => ['nullable', 'string', 'max:2048', new GoogleFormUrl],
             'head' => ['nullable', 'array'],
             'head.name' => ['nullable', 'string', 'max:120'],
             'head.position' => ['nullable', 'string', 'max:120'],
