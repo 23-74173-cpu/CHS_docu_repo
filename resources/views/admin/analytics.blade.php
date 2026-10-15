@@ -7,13 +7,23 @@
 <x-page-header title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
 
 <x-ui.filter-card label="Filters" label-id="analyticsFiltersLabel">
-  <form method="GET" class="filter-bar" aria-label="Analytics filters">
-    <label>From<input type="date" name="from" value="{{ $from->toDateString() }}"></label>
-    <label>To<input type="date" name="to" value="{{ $to->toDateString() }}"></label>
-    <label>Committee<select name="committee"><option value="">All operational committees</option>@foreach($committeeOptions as $key => $label)<option value="{{ $key }}" @selected($committeeKey === $key)>{{ $label }}</option>@endforeach</select></label>
-    <x-ui.toolbar label="Analytics filter actions">
+  <form method="GET" class="filter-grid" role="search" aria-labelledby="analyticsFiltersLabel">
+    <div class="field">
+      <label for="analytics-from">From</label>
+      <input id="analytics-from" type="date" name="from" value="{{ $from->toDateString() }}">
+    </div>
+    <div class="field">
+      <label for="analytics-to">To</label>
+      <input id="analytics-to" type="date" name="to" value="{{ $to->toDateString() }}">
+    </div>
+    <div class="field">
+      <label for="analytics-committee">Committee</label>
+      <select id="analytics-committee" name="committee"><option value="">All committees</option>@foreach($committeeOptions as $key => $label)<option value="{{ $key }}" @selected($committeeKey === $key)>{{ $label }}</option>@endforeach</select>
+    </div>
+    <div class="filter-actions">
+      <a class="btn btn-quiet" href="{{ route('admin.analytics') }}">Reset</a>
       <button class="btn btn-primary" type="submit">Apply filters</button>
-    </x-ui.toolbar>
+    </div>
   </form>
 </x-ui.filter-card>
 

@@ -134,6 +134,42 @@ class DocumentsTest extends TestCase
             ->assertSee(route('admin.documents.shares.store', $doc), false);
     }
 
+    public function test_document_modal_has_header_close_and_friendly_file_type(): void
+    {
+        $owner = $this->member('cfim');
+        $this->uploadAs($owner, 'cfim');
+        $admin = $this->admin();
+
+        $page = $this->actingAs($admin)->get('/admin/documents')->assertOk();
+
+        // Sticky header owns the single title/status row and the close control.
+        $page->assertSee('document-modal-head', false)
+            ->assertSee('document-modal-title', false)
+            ->assertSee('data-close-modal', false)
+            ->assertSee('aria-label="Close document details"', false)
+            ->assertSee('document-modal-close', false)
+            ->assertSee('document-detail-grid', false)
+            ->assertDontSee('<div class="document-section-head">', false);
+
+        // Friendly type first, raw MIME kept only as supporting detail.
+        $page->assertSee('PDF document', false)
+            ->assertSee('application/pdf', false);
+    }
+
+    public function test_shared_documents_expose_jump_to_sharing_chips(): void
+    {
+        $owner = $this->member('cfim');
+        $doc = $this->uploadAs($owner, 'cfim');
+        $doc->update(['status' => 'approved']);
+        $admin = $this->admin();
+        $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", ['committees' => ['chear']]);
+
+        $this->actingAs($admin)->get('/admin/documents')
+            ->assertOk()
+            ->assertSee('data-doc-goto="sharing"', false)
+            ->assertSee('document-chip-jump', false);
+    }
+
     public function test_recipients_cannot_reshare_edit_or_delete(): void
     {
         $owner = $this->member('cfim');

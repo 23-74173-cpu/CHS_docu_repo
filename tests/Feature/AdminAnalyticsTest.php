@@ -251,6 +251,19 @@ class AdminAnalyticsTest extends TestCase
             ->assertSessionHasErrors('to');
     }
 
+    public function test_analytics_filter_bar_uses_the_shared_pattern_with_reset(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics')
+            ->assertOk()
+            ->assertSee('role="search"', false)
+            ->assertSee('id="analytics-from"', false)
+            ->assertSee('id="analytics-committee"', false)
+            ->assertSee('>Reset<', false)
+            ->assertSee('Apply filters', false)
+            ->assertDontSee('filter-bar', false);
+    }
+
     public function test_expiring_shares_counts_only_shares_expiring_in_the_next_thirty_days(): void
     {
         $member = $this->member('cfim', '-expiry');
@@ -305,5 +318,13 @@ class AdminAnalyticsTest extends TestCase
         ]);
 
         $this->assertSame(1, $range()['expiringShares']);
+    }
+
+    public function test_portal_uses_neutral_surfaces_but_sidebar_keeps_tan(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics')
+            ->assertOk()
+            ->assertSee('body:has(.layout)', false);
     }
 }

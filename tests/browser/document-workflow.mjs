@@ -6,8 +6,10 @@
 // confirmation modal over the detail modal (Escape closes only the top dialog,
 // focus returns to the trigger, confirm buttons stay clickable above the
 // detail modal, no page shift on scroll lock), tab URL sync (?tab=), count
-// badges, status badges (icon + text), and the mobile layout at 375px with
-// screenshots at 1440px and 375px.
+// badges, status badges (icon + text), modal chrome (sticky header with one
+// status badge, header close button, friendly file type, shared-with chip
+// jump, ArrowLeft/ArrowRight tab keys), and layouts at 1440/1280/768/375px
+// with screenshots.
 //
 // Run: npm run test:browser (not included in the default script; run
 // directly: node tests/browser/document-workflow.mjs)
@@ -102,6 +104,22 @@ try {
 
   // Nested confirmation modal over the detail modal.
   const modalId = await openDetailModal(uploader);
+  // Modal chrome: sticky header owns one status badge, close control, friendly type.
+  const headBadges = await uploader.locator(`#${modalId} .document-modal-head .status-badge`).count();
+  ok(headBadges === 1, 'header renders exactly one status badge (no duplicate status row)');
+  ok(await uploader.locator(`#${modalId} .document-modal-close`).isVisible(), 'detail modal exposes a header close button');
+  const headText = (await uploader.locator(`#${modalId} .document-modal-head`).textContent()) || '';
+  ok(headText.includes('PDF document') === false, 'header keeps filename, not file type');
+  const typeCell = (await uploader.locator(`#${modalId} [data-doc-panel="details"]`).textContent()) || '';
+  ok(typeCell.includes('PDF document'), 'details grid shows the friendly file type');
+  ok(typeCell.includes('application/pdf'), 'raw MIME stays as supporting detail');
+  ok((await uploader.locator(`#${modalId} .document-section-head`).count()) === 0, 'legacy duplicate Details heading is gone');
+  // Keyboard: ArrowRight/ArrowLeft move between tabs, then back to Details.
+  await uploader.locator(`#${modalId} [data-doc-tab="details"]`).focus();
+  await uploader.keyboard.press('ArrowRight');
+  ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) !== 'details', 'ArrowRight activates the next tab');
+  await uploader.keyboard.press('ArrowLeft');
+  ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) === 'details', 'ArrowLeft returns to the details tab');
   const submitBtn = uploader.locator(`#${modalId} button:has-text("Submit for review")`);
   ok(await submitBtn.isVisible(), 'submit action is offered to the uploader');
   const shiftBefore = await uploader.evaluate(() => document.body.getBoundingClientRect().left);
@@ -182,6 +200,13 @@ try {
   const chearBox2 = admin.locator(`#${adModal2} input[name="committees[]"][value="chear"]`);
   ok(await chearBox2.isDisabled(), 'already-active recipient is disabled and unselectable');
   ok(((await admin.locator(`#${adModal2}`).textContent()) || '').includes('Already has access'), 'already-active recipient carries a text label');
+  // Shared-with chips in the details grid jump to the Sharing tab.
+  await admin.locator(`#${adModal2} [data-doc-tab="details"]`).click();
+  const chip = admin.locator(`#${adModal2} [data-doc-goto="sharing"]`).first();
+  ok(await chip.isVisible(), 'shared-with chip renders in the details grid');
+  await chip.click();
+  await admin.locator(`#${adModal2} [data-doc-panel="sharing"]:not([hidden])`).waitFor();
+  ok(true, 'chip jump activates the Sharing panel');
   // Revoke from the share list: the recipient becomes selectable again.
   await admin.locator(`#${adModal2} button:has-text("Revoke")`).first().click();
   await confirmAndSubmit(admin);
@@ -223,7 +248,22 @@ try {
   const dModal = await openDetailModal(admin2);
   await admin2.locator(`#${dModal} [data-doc-tab="sharing"]`).first().click();
   ok(((await admin2.locator(`#${dModal}`).textContent()) || '').includes('Sharing unlocks after approval'), 'draft document explains why sharing is locked');
+  // Header close button dismisses the dialog.
+  await admin2.locator(`#${dModal} .document-modal-close`).click();
+  await admin2.locator(`#${dModal}`).waitFor({ state: 'hidden' });
+  ok(!(await admin2.locator(`#${dModal}`).evaluate((el) => el.classList.contains('is-open'))), 'header close button dismisses the detail modal');
   await admin2.close();
+
+  // Tablet (768px) and laptop (1280px) modal layout: no horizontal overflow.
+  for (const [w, h, label] of [[768, 900, '[768px]'], [1280, 800, '[1280px]']]) {
+    const vp = await browser.newPage({ viewport: { width: w, height: h } });
+    await login(vp, 'browser.wf.uploader@g.batstate-u.edu.ph');
+    await vp.goto(`${base}/member/documents`);
+    await openDetailModal(vp);
+    await noOverflow(vp, `${label} detail modal`);
+    await vp.screenshot({ path: path.join(shots, `detail-modal-${w}.png`) });
+    await vp.close();
+  }
 
   // Mobile layout at 375px.
   const mobile = await browser.newPage({ viewport: { width: 375, height: 800 } });

@@ -170,6 +170,30 @@
     proxy.remove();
   });
 
+  /* ---- selection-gated submits --------------------------------------------
+     Forms with [data-require-selection] keep their submitter disabled until
+     at least one enabled checkbox/radio is checked (progressive enhancement:
+     without JS the button stays enabled and the server validates). */
+  function syncRequireSelection(form) {
+    var boxes = form.querySelectorAll('input[type="checkbox"]:not([disabled]), input[type="radio"]:not([disabled])');
+    if (!boxes.length) return;
+    var checked = form.querySelector('input[type="checkbox"]:checked, input[type="radio"]:checked');
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+      btn.disabled = !checked;
+    });
+  }
+  document.addEventListener('change', function (e) {
+    var form = e.target.closest ? e.target.closest('form[data-require-selection]') : null;
+    if (form) syncRequireSelection(form);
+  });
+  document.addEventListener('uim:modal-open', function (e) {
+    if (!e.target.querySelectorAll) return;
+    e.target.querySelectorAll('form[data-require-selection]').forEach(syncRequireSelection);
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-require-selection]').forEach(syncRequireSelection);
+  });
+
   document.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form || form.tagName !== 'FORM' || e.defaultPrevented || form.hasAttribute('data-document-filter') || form.hasAttribute('data-async-filter')) return;

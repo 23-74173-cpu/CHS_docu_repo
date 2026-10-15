@@ -225,7 +225,20 @@
     if (active) reveal(active);
   }
 
+  // In-modal shortcuts (e.g. "Shared with" chips): activate the named
+  // panel and move focus to its tab, following the roving-tabindex pattern.
   document.addEventListener('click', function (event) {
+    var jump = event.target.closest ? event.target.closest('[data-doc-goto]') : null;
+    if (jump) {
+      var host = jump.closest('[data-doc-tabs]');
+      var target = jump.getAttribute('data-doc-goto');
+      var control = host && host.querySelector('[data-doc-tab="' + target + '"]');
+      if (host && control) {
+        requestActivate(host, target, false, control);
+        control.focus();
+      }
+      return;
+    }
     var opener = event.target.closest('[data-doc-open-tab][data-open-modal]');
     if (!opener) return;
 

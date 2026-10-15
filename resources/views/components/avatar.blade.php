@@ -12,13 +12,18 @@
   $isGoogleAvatar = $src === null && empty($user->photo_path ?? null) && ! empty($user->avatar ?? null);
   // Pixel box matching the avatar-* CSS sizes (prevents layout shift).
   $px = ['sm' => 32, 'md' => 44, 'lg' => 80][$size] ?? 44;
-  // Deterministic muted green/gold tint from the name.
-  $hues = [ [30, 32, 22], [90, 32, 26], [150, 28, 24], [200, 30, 24], [260, 22, 28] ];
+  // Deterministic muted cool tint from the name (no brown/tan hues: the
+  // authenticated UI stays on neutral + pine surfaces).
+  $hues = [ [90, 32, 26], [150, 28, 24], [180, 30, 24], [200, 30, 24], [260, 22, 28] ];
   $pick = $hues[abs(crc32($displayName)) % count($hues)];
   $initials = collect(explode(' ', trim($displayName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
 @endphp
 @if($photo)
-  <x-ui.img :src="$photo" :alt="'Photo of '.$displayName" :width="$px" :height="$px" class="avatar avatar-{{ $size }}" :referrerpolicy="$isGoogleAvatar ? 'no-referrer' : null" />
+  <x-ui.img :src="$photo" :alt="'Photo of '.$displayName" :width="$px" :height="$px" class="avatar avatar-{{ $size }}" :referrerpolicy="$isGoogleAvatar ? 'no-referrer' : null">
+    <x-slot:fallback>
+      <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff" aria-hidden="true">{{ $initials }}</span>
+    </x-slot:fallback>
+  </x-ui.img>
 @else
-  <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#F7F3EB" aria-hidden="true">{{ $initials }}</span>
+  <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff" aria-hidden="true">{{ $initials }}</span>
 @endif

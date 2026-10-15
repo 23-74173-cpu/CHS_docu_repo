@@ -27,44 +27,37 @@
       </select>
     </div>
     <div class="filter-actions">
-      <a class="btn btn-ghost" href="{{ route('admin.members') }}">Reset</a>
+      <a class="btn btn-quiet" href="{{ route('admin.members') }}">Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>
 </x-ui.filter-card>
 
-<x-ui.table-card kicker="Members" title="Member accounts">
+<x-ui.card kicker="Members" title="Member accounts">
   <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
   @if($members->count())
-    <div class="table-scroll" style="margin-top:.75rem">
-      <table class="docs-table">
-        <thead>
-            <tr><th>Name</th><th>Email</th><th>Assignments</th><th><span class="visually-hidden">Actions</span></th></tr>
-        </thead>
-        <tbody>
-          @foreach($members as $m)
-            <tr>
-              <td>
-                <span style="display:inline-flex;gap:.6rem;align-items:center">
-                  <x-avatar :user="$m" size="sm" />
-                  <strong>{{ $m->name }}</strong>
-                </span>
-              </td>
-               <td class="muted" data-label="Email">{{ $m->email }}</td>
-                <td data-label="Assignments">
-                 @forelse($m->committeeAssignments->where('active', true) as $assignment)
-                   <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
-                 @empty
-                   <span class="badge badge-muted">Unassigned</span>
-                 @endforelse
-               </td>
-               <td data-label="Actions" style="white-space:nowrap">
-                <a class="btn btn-quiet btn-small" href="{{ route('admin.members.edit', $m) }}">Edit</a>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
+    <div class="member-card-grid" style="margin-top:.75rem">
+      @foreach($members as $m)
+        <article class="card member-card" aria-labelledby="member-{{ $m->id }}-name">
+          <div class="member-card-top">
+            <x-avatar :user="$m" size="md" />
+            <div class="member-card-identity">
+              <h3 class="member-card-name" id="member-{{ $m->id }}-name">{{ $m->name }}</h3>
+              <p class="member-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</p>
+            </div>
+          </div>
+          <div class="member-card-assignments">
+            @forelse($m->committeeAssignments->where('active', true) as $assignment)
+              <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
+            @empty
+              <span class="badge badge-muted">Unassigned</span>
+            @endforelse
+          </div>
+          <div class="member-card-foot">
+            <a class="btn btn-quiet btn-small" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}">Edit</a>
+          </div>
+        </article>
+      @endforeach
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
   @else
@@ -72,7 +65,7 @@
       <p style="margin-top:.75rem"><a class="btn btn-quiet" href="{{ route('admin.members') }}">Reset filters</a></p>
     </x-ui.empty-state>
   @endif
-</x-ui.table-card>
+</x-ui.card>
 </div>
 
 @include('admin.member-modal', ['modalMember' => $modalMember, 'committees' => $committees, 'modalMode' => $modalMode])

@@ -73,7 +73,7 @@ class CommitteeRequestsTest extends TestCase
             ->assertOk();
     }
 
-    public function test_public_landing_uses_the_shared_login_required_modal_for_all_request_gates(): void
+    public function test_public_landing_links_to_guest_forms_without_request_login_gates(): void
     {
         $response = $this->get(route('home'));
 
@@ -91,9 +91,11 @@ class CommitteeRequestsTest extends TestCase
         $this->assertStringContainsString('Sign in with an authorized CHS Student Council account to continue.', $confirmScript);
         $this->assertStringContainsString('Not now', $confirmScript);
         $this->assertStringContainsString('Log in to continue', $confirmScript);
-        // The live page creates three operational buttons and three request-row
-        // buttons from these two shared templates at runtime.
-        $this->assertSame(2, substr_count((string) $response->getContent(), 'data-open-request='));
+        // Both public entry templates use ordinary links; internal gates above stay intact.
+        $response->assertSee('GUEST_FORM_ROUTE_TEMPLATE', false)
+            ->assertSee('const GUEST_FORM_ROUTE_TEMPLATE = '.json_encode(route('guest-forms.redirect', '__COMMITTEE__', false)).';', false)
+            ->assertDontSee('data-open-request=', false);
+        $this->assertSame(2, substr_count((string) $response->getContent(), 'esc(guestFormTarget('));
     }
 
     public function test_login_redirect_parameter_returns_a_member_to_the_selected_request_form(): void

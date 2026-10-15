@@ -98,10 +98,11 @@ body{animation:ui-enter .18s ease-out}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip}
 body{overflow-x:clip;min-height:100dvh}
 /* Flex/grid children default to min-width:auto (a classic overflow source);
-   long strings wrap anywhere instead of forcing the page wider. */
+   long strings wrap instead of forcing the page wider. break-word (not
+   anywhere) breaks only unbreakable strings, never mid-word. */
 body :where(div,section,article,main,aside,header,footer,nav,ul,ol,li,p,
   h1,h2,h3,h4,figure,figcaption,form,fieldset,table,thead,tbody,tr,td,th){min-width:0}
-body :where(a,p,li,td,th,span,dd,dt,address){overflow-wrap:anywhere}
+body :where(a,p,li,td,th,span,dd,dt,address){overflow-wrap:break-word}
 body :where(img,video,svg){max-width:100%}
 body :where(img,video){height:auto}
 
@@ -109,7 +110,7 @@ body :where(img,video){height:auto}
    NOTE: this file loads BEFORE page <style> blocks, so overrides below use
    body-prefixed selectors for the specificity to win (never !important). */
 /* Buttons: 44px targets, labels wrap cleanly, full-width in narrow cards */
-body .btn{white-space:normal;text-align:center;overflow-wrap:anywhere}
+body .btn{white-space:normal;text-align:center;overflow-wrap:break-word}
 @media(max-width:639px){
   body .card .btn,body .section-card .btn,body .auth-card .btn,
   body .uim-modal-foot .btn,body .contact-band .btn{flex:1 1 100%;justify-content:center}
