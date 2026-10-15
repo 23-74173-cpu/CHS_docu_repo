@@ -268,6 +268,35 @@ class MemberAccountsTest extends TestCase
         $this->assertFalse($member->belongsToCommittee('cfim'));
     }
 
+    public function test_member_index_renders_cards_with_named_edit_actions(): void
+    {
+        $this->actingAs($this->admin());
+        $member = $this->member('Dana Member', 'cfim');
+        $member->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Member', 'active' => true]);
+
+        $this->get('/admin/members')
+            ->assertOk()
+            ->assertSee('member-card-grid', false)
+            ->assertSee('member-card-name', false)
+            ->assertSee('aria-label="Edit Dana Member"', false)
+            ->assertSee('btn btn-quiet', false)
+            ->assertDontSee('<table class="docs-table">', false);
+    }
+
+    public function test_member_avatar_falls_back_to_initials(): void
+    {
+        $this->actingAs($this->admin());
+        $member = $this->member('Dana Member', 'cfim');
+        $member->photo_path = '/storage/uim/profiles/missing-photo.webp';
+        $member->save();
+
+        // A broken photo URL still renders the initials fallback (never a broken-image icon).
+        $this->get('/admin/members')
+            ->assertOk()
+            ->assertSee('avatar-fallback', false)
+            ->assertSee('DM', false);
+    }
+
     public function test_member_can_switch_only_to_an_active_assigned_committee(): void
     {
         $member = $this->member('Context Member', 'cfim');

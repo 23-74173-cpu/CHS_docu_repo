@@ -1,8 +1,8 @@
 # CHS SC / UIM Agent Guide
 ## 1. Header and Table of Contents
 
-> Last verified: 2026-10-14
-> Commit checked: `64b802b`
+> Last verified: 2026-10-15
+> Commit checked: `1882d86`
 > Worktree status at verification: dirty; preserve unrelated changes.
 
 Read this repository-root guide before changing application code. It describes
@@ -178,3 +178,48 @@ Before finalizing future changes:
   `npm run build` for asset changes; record unrelated failures.
 - Check `git diff` and `git status --short`; stage/commit only when requested.
 - Refresh the verified date and commit hash when this guide changes.
+
+## 15. UI Session Notes (verified 2026-10-15)
+
+- Tokens live in `:root` in `public/css/ui.css`; page `<style>` in
+  `resources/views/layouts/base.blade.php` consumes them. Shared Blade:
+  `x-page-header`, `x-ui.card`, `x-ui.filter-card` (`.filter-grid` /
+  `.filter-actions`), `x-ui.status-badge`, `x-ui.empty-state`, `x-modal`,
+  `x-avatar` (initials fallback, including broken images), `x-app-shell`
+  (`admin-wrap` full-width column, also for `guest-requests.*` when admin).
+- Global text default is `overflow-wrap:break-word` (`ui.css`); reserve
+  `anywhere` for unbreakable tokens (`.document-mime`, filenames). Emails use
+  `<wbr>` after `@`/`.` plus `break-word`.
+- `public/js/uim-confirm.js` owns modal focus/ESC/trap/scroll-lock;
+  `public/js/pages/editor-tabs.js` owns ARIA tablist + arrow keys. Card grids
+  use `repeat(auto-fit,minmax(min(100%,19rem),1fr))`; targets ≥44px;
+  honor `prefers-reduced-motion`.
+- Verified commands: `php artisan test --compact <file>` (MySQL `chs_uim_test`);
+  full `php artisan test --compact`; `vendor/bin/pint --dirty --format agent`;
+  `npm run build`. Playwright via UAT (`php scripts/uat.php check/seed/serve`,
+  port 8001, isolated): temp users via factories on testing only, reseed after,
+  screenshots to `/tmp`, never the repo. No `pdo_sqlite` here, so the sqlite
+  browser harness cannot boot; serve + scripted Chromium instead.
+- See `docs/GUEST_REQUEST_WORKFLOW.md` (guest scope/policy, simulated imports)
+  and `docs/UI_OVERHAUL_RECOMMENDATIONS.md` (CONFIRMED Analytics expiry-label
+  bug, recommended order).
+- Style that helped: targeted tests per change, full suite once at the end. The
+  only full-suite failure is the known pre-existing `PublishingTest` panel-count
+  mismatch (3 vs 4), unrelated to UI work. NOTE 2026-10-15: full runs are
+  currently flaky on the shared MySQL test DB — `Phase3BConcurrencyTest` (the
+  only `DatabaseMigrations` user) coexists badly with the `RefreshDatabase`
+  suites (mass missing-table/column errors mid-run); it passes in isolation
+  (13/13) and the suite passes without it. Pre-existing infra issue, not UI.
+- Neutral portal surfaces (verified 2026-10-15): `--paper/--paper-2/--card/
+  --surface/--card-bg` are white/near-white (`#fff`, `#F1F2F1`) under
+  `body:has(.layout)` in `layouts/base.blade.php`. No brown/tan backgrounds
+  in the authenticated UI — the public site keeps its warm palette because it
+  never renders a `.layout` shell. Keep `--card-bg` re-pinned there (`:root`
+  `var(--surface)` does not follow the body override); keep avatar fallback
+  hues out of 18–55° and semantic amber/red/green tints as-is.
+- Brown scan method: boot UAT (`check/seed/serve`, port 8001), log in per
+  role, run a computed-style walk flagging effective backgrounds with hue
+  18–55°/sat>20%/light 8–96% (plus near-white warm `#FFFDF7`-class surfaces),
+  across pages, open modals/drawers/dropdowns, and hover/focus/disabled
+  states. Guard tests live in `tests/Feature/FrontendConventionsTest.php`
+  (portal scoping, landing warmth, avatar hues).

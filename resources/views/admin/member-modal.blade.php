@@ -127,12 +127,20 @@
     other.hidden = !isOther;
     if (input) input.disabled = !isOther;
   };
-  list.querySelectorAll('[data-assignment-row]').forEach(syncPosition);
+  // Committee labels are longer than the select box: mirror the selected
+  // option text into a tooltip so the full committee name stays readable.
+  const syncCommitteeTitle = (row) => {
+    const select = row.querySelector('select[id*="-committee"]');
+    const option = select?.selectedOptions[0];
+    if (select && option) select.title = option.textContent.trim();
+  };
+  const syncRow = (row) => { syncPosition(row); syncCommitteeTitle(row); };
+  list.querySelectorAll('[data-assignment-row]').forEach(syncRow);
   add.addEventListener('click', () => {
     const index = list.querySelectorAll('[data-assignment-row]').length;
     const template = atob(list.dataset.assignmentTemplate).replaceAll('__INDEX__', String(index));
     list.insertAdjacentHTML('beforeend', template);
-    syncPosition(list.querySelector('[data-assignment-row]:last-child'));
+    syncRow(list.querySelector('[data-assignment-row]:last-child'));
   });
   document.getElementById('memberModalForm')?.addEventListener('submit', () => {
     list.querySelectorAll('[data-assignment-row]').forEach((row) => {
@@ -140,7 +148,10 @@
     });
   });
   list.addEventListener('change', (event) => {
-    if (event.target.closest('[data-position-preset]')) syncPosition(event.target.closest('[data-assignment-row]'));
+    const row = event.target.closest('[data-assignment-row]');
+    if (!row) return;
+    if (event.target.closest('[data-position-preset]')) syncPosition(row);
+    syncCommitteeTitle(row);
   });
   list.addEventListener('click', (event) => {
     if (event.target.closest('[data-remove-assignment]')) {

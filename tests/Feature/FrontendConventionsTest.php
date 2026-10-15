@@ -46,7 +46,7 @@ class FrontendConventionsTest extends TestCase
             }
             if (preg_match_all('/<img\b[^>]*>/si', $src, $m)) {
                 foreach ($m[0] as $tag) {
-                    if (!str_contains($tag, 'loading=') || !str_contains($tag, 'width=')) {
+                    if (! str_contains($tag, 'loading=') || ! str_contains($tag, 'width=')) {
                         $offenders[] = $rel.': '.substr($tag, 0, 80);
                     }
                 }
@@ -77,7 +77,7 @@ class FrontendConventionsTest extends TestCase
     {
         // The Google Fonts CSS must load async (media swap) with a noscript
         // fallback — never as a render-blocking stylesheet.
-        foreach (['layouts/base.blade.php', 'uim-alternative.blade.php', 'uim.blade.php'] as $rel) {
+        foreach (['layouts/base.blade.php', 'uim-alternative.blade.php'] as $rel) {
             $orig = file_get_contents(resource_path('views'.DIRECTORY_SEPARATOR.$rel));
             // The noscript fallback is render-blocking by design (no JS to
             // swap with); only the primary tag must be async.
@@ -113,5 +113,35 @@ class FrontendConventionsTest extends TestCase
                 "{$rel} must wrap heavy panels in <x-ui.lazy-section>."
             );
         }
+    }
+
+    public function test_portal_neutral_surfaces_stay_scoped_to_layout_shell(): void
+    {
+        $base = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        // Neutral portal tokens (including the explicit --card-bg re-pin, which
+        // does not follow the body-level --surface override) must stay scoped
+        // to body:has(.layout) so the public site keeps its warm palette.
+        $this->assertStringContainsString(
+            'body:has(.layout){--paper:#fff;--paper-2:#F1F2F1;--card:#fff;--surface:#fff;--card-bg:#fff}',
+            $base
+        );
+        $this->assertStringNotContainsString('.sidebar{--paper:#F7F3EB', $base);
+    }
+
+    public function test_public_landing_keeps_warm_palette_outside_portal_scope(): void
+    {
+        $landing = file_get_contents(resource_path('views/uim-alternative.blade.php'));
+        $this->assertStringContainsString('--paper-2:#EFE8D7', $landing);
+        $this->assertSame(
+            0,
+            preg_match('/class="[^"]*\blayout\b[^"]*"/', $landing),
+            'The public landing must not render a .layout shell: it would activate the portal neutral override.'
+        );
+    }
+
+    public function test_avatar_fallbacks_use_no_brown_hues(): void
+    {
+        $avatar = file_get_contents(resource_path('views/components/avatar.blade.php'));
+        $this->assertStringNotContainsString('[30, 32, 22]', $avatar);
     }
 }

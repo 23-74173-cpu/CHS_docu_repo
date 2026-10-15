@@ -19,7 +19,7 @@
     <tbody>
       @foreach($administrators as $administrator)
         <tr>
-           <td data-label="Account"><strong>{{ $administrator->name }}</strong><span class="muted">{{ $administrator->email }}</span></td>
+           <td data-label="Account"><strong>{{ $administrator->name }}</strong><span class="muted">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($administrator->email)) !!}</span></td>
            <td data-label="Current scope"><span class="scope-badge scope-{{ $administrator->admin_role ?: 'legacy' }}">{{ $administrator->administrativeTitle() ?? 'Legacy administrator' }}</span></td>
            <td data-label="Executive position">{{ $administrator->isExecutiveAdmin() ? $administrator->administrativeTitle() : 'Not applicable' }}</td>
            <td data-label="Change scope">
