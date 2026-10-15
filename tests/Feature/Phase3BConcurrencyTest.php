@@ -7,14 +7,39 @@ use App\Models\CommitteeWorkflowAuthority;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class Phase3BConcurrencyTest extends TestCase
 {
     use DatabaseMigrations;
+
+    /**
+     * DatabaseMigrations rolls back the last batch after each test. The
+     * shared test database is migrated as a single batch, so without this
+     * the schema would be left empty for every suite running after this
+     * class in the same process (RefreshDatabase migrates only once per
+     * process and would cascade into missing-table errors).
+     *
+     * This runs in a subprocess because the test application is already
+     * torn down when after-class hooks run: in-process Artisan calls can no
+     * longer resolve console commands here.
+     */
+    public static function tearDownAfterClass(): void
+    {
+        try {
+            $process = new Process(
+                [PHP_BINARY, 'artisan', 'migrate', '--force', '--no-interaction'],
+                base_path()
+            );
+            $process->setTimeout(120);
+            $process->mustRun();
+        } finally {
+            parent::tearDownAfterClass();
+        }
+    }
 
     public function test_simultaneous_reviewer_claims_allow_only_one_winner_on_mysql(): void
     {
