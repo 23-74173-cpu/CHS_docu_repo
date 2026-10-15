@@ -70,6 +70,8 @@ $paths = [
   'arrow-up' => '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
   // refresh (reload results)
   'refresh' => '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  // pencil (edit)
+  'edit' => '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
 ];
 @endphp
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $paths[$name] ?? $paths['dashboard'] !!}</svg>

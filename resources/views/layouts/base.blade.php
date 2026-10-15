@@ -838,7 +838,7 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 .member-form-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1rem}
 .member-form-section-head h3{font-family:var(--font-display);font-size:1.05rem;font-weight:500;margin:.2rem 0 0}
 .member-form-section-head .muted{max-width:18rem;text-align:right}
-.member-assignment-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:.75rem;align-items:start;margin-top:.75rem;padding:.9rem;background:var(--paper-2);border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
+.member-assignment-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:.75rem;align-items:start;margin-top:.75rem;padding:.9rem;background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
 .member-assignment-row .field{margin:0}
 .member-assignment-row .btn{align-self:end}
 #addMemberAssignment{margin-top:.75rem}
@@ -1065,14 +1065,23 @@ img{max-width:100%}
 .committee-card-operational .committee-type-badge,.scope-adviser{background:rgba(30,78,60,.1);color:var(--pine)}
 .committee-card-directory .committee-type-badge,.scope-legacy{background:var(--paper-2);color:var(--ink-soft)}
 .scope-executive{background:rgba(139,119,84,.14);color:#6f5730}
-.member-card-grid{display:grid;gap:.75rem;margin-top:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
-.member-card{display:flex;flex-direction:column;gap:.7rem;min-width:0}
-.member-card-top{display:flex;gap:.75rem;align-items:center;min-width:0}
-.member-card-identity{min-width:0;display:grid;gap:.1rem}
-.member-card-name{font-size:.95rem;font-weight:700;margin:0;overflow-wrap:break-word}
-.member-card-email{color:var(--ink-soft);font-size:.78rem;margin:0;overflow-wrap:break-word}
-.member-card-assignments{display:flex;flex-wrap:wrap;gap:.35rem}
-.member-card-foot{display:flex;justify-content:flex-end;margin-top:auto}
+.member-card-grid{display:grid;gap:.75rem;margin-top:.75rem;grid-template-columns:minmax(0,1fr)}
+/* Members directory tiles: 1 column below 640px, 2 columns 640–1023px, 3 columns at 1024px+. */
+@media(min-width:640px){.admin-members .member-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.admin-members .member-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.member-card{display:flex;flex-direction:column;gap:.7rem;min-width:0;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.member-card:hover{transform:translateY(-1px);border-color:var(--pine);box-shadow:0 5px 16px rgba(30,78,60,.08)}
+.member-card:focus-within{border-color:var(--pine)}
+.member-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(7rem,9rem);gap:.75rem;align-items:center;min-width:0}
+.member-card-identity{flex:1 1 auto;min-width:0;display:grid;gap:.1rem}
+.member-card-name{min-width:0;font-size:.95rem;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-card-email{color:var(--ink-soft);font-size:.8125rem;margin:0;overflow-wrap:anywhere}
+.member-card-side{display:grid;justify-items:end;gap:.35rem;min-width:0}
+.member-card-edit{min-height:44px}
+.member-card-assignments{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem;align-items:center;min-width:0}
+.member-card-assignments .badge{max-width:100%;text-align:right;overflow-wrap:anywhere}
+.member-card-hint{font-size:.78rem}
+@media(max-width:479px){.member-card-top{grid-template-columns:auto minmax(0,1fr)}.member-card-side{grid-column:1 / -1;justify-items:stretch}.member-card-edit{justify-self:end}.member-card-assignments{justify-content:flex-start}.member-card-hint{text-align:left}}
 .admin-administrators .notice-banner{margin:0 0 1rem;padding:1rem 1.1rem}
 .admin-administrators>.card{padding:1rem 1.2rem}
 .admin-administrators table{min-width:0}

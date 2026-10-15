@@ -223,3 +223,7 @@ Before finalizing future changes:
   across pages, open modals/drawers/dropdowns, and hover/focus/disabled
   states. Guard tests live in `tests/Feature/FrontendConventionsTest.php`
   (portal scoping, landing warmth, avatar hues).
+- Members directory tiles use the shared `x-admin.member-card` component and a
+  1/2/3-column grid; `x-avatar` initials are given + surname and never brown
+  (hue 18–55°); inputs need an explicit `type=` or the shared input styles
+  will not match them.

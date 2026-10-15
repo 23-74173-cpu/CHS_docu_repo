@@ -16,7 +16,10 @@
   // authenticated UI stays on neutral + pine surfaces).
   $hues = [ [90, 32, 26], [150, 28, 24], [180, 30, 24], [200, 30, 24], [260, 22, 28] ];
   $pick = $hues[abs(crc32($displayName)) % count($hues)];
-  $initials = collect(explode(' ', trim($displayName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
+  // Given + surname initials (matches the public directory convention);
+  // single-word names render one initial.
+  $words = collect(explode(' ', trim($displayName)))->filter()->values();
+  $initials = mb_strtoupper(mb_substr($words->first() ?? '?', 0, 1)).($words->count() > 1 ? mb_strtoupper(mb_substr($words->last(), 0, 1)) : '');
 @endphp
 @if($photo)
   <x-ui.img :src="$photo" :alt="'Photo of '.$displayName" :width="$px" :height="$px" class="avatar avatar-{{ $size }}" :referrerpolicy="$isGoogleAvatar ? 'no-referrer' : null">
