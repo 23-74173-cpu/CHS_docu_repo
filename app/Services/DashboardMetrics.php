@@ -193,7 +193,7 @@ class DashboardMetrics
                 'completedRequests' => $analytics['completedCount'],
                 'pendingDocuments' => (int) ($analytics['documentRequestStatusDistribution'][DocumentRequest::STATUS_PENDING] ?? 0),
                 'documentActivityCount' => $analytics['documentActivityCount'],
-                'expiringShares' => DocumentShare::query()->whereNotNull('expires_at')->whereBetween('expires_at', [$from, $to])->whereHas('document', fn (Builder $document) => $document->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))->count(),
+                'expiringShares' => DocumentShare::query()->whereNotNull('expires_at')->whereBetween('expires_at', [$now, $now->copy()->addDays(30)])->whereHas('document', fn (Builder $document) => $document->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))->count(),
                 'unpublishedCmsSections' => 0,
                 'pendingCommitteeRequests' => CommitteeRequest::query()
                     ->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys)

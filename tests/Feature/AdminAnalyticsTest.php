@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
+use App\Models\DocumentShare;
 use App\Models\User;
 use App\Services\DashboardMetrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -248,5 +249,61 @@ class AdminAnalyticsTest extends TestCase
             ->get('/admin/analytics?from=2024-01-01&to=2026-01-01')
             ->assertRedirect()
             ->assertSessionHasErrors('to');
+    }
+
+    public function test_expiring_shares_counts_only_shares_expiring_in_the_next_thirty_days(): void
+    {
+        $member = $this->member('cfim', '-expiry');
+        $document = Document::create([
+            'committee_key' => 'cfim',
+            'uploaded_by' => $member->id,
+            'title' => 'Shared report',
+            'original_name' => 'shared.pdf',
+            'stored_path' => 'shared.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 100,
+            'hash' => str_repeat('c', 64),
+        ]);
+        DocumentShare::create([
+            'document_id' => $document->id,
+            'committee_key' => 'cads',
+            'shared_by' => $member->id,
+            'expires_at' => now()->subDays(5),
+        ]);
+        $later = Document::create([
+            'committee_key' => 'cfim',
+            'uploaded_by' => $member->id,
+            'title' => 'Later report',
+            'original_name' => 'later.pdf',
+            'stored_path' => 'later.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 100,
+            'hash' => str_repeat('d', 64),
+        ]);
+        DocumentShare::create([
+            'document_id' => $later->id,
+            'committee_key' => 'chear',
+            'shared_by' => $member->id,
+            'expires_at' => now()->addDays(45),
+        ]);
+
+        $range = fn (): array => DashboardMetrics::admin(
+            Carbon::now()->subDays(30)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            'cfim',
+        );
+
+        // Lapsed and far-future shares are never "expiring within 30 days".
+        // (The previous past-range window counted the lapsed share here.)
+        $this->assertSame(0, $range()['expiringShares']);
+
+        DocumentShare::create([
+            'document_id' => $document->id,
+            'committee_key' => 'chear',
+            'shared_by' => $member->id,
+            'expires_at' => now()->addDays(10),
+        ]);
+
+        $this->assertSame(1, $range()['expiringShares']);
     }
 }
