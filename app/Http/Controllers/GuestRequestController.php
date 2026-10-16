@@ -22,9 +22,10 @@ class GuestRequestController extends Controller
     {
         $this->authorize('viewAny', GuestRequest::class);
         $query = GuestRequest::visibleTo($request->user())
-            ->with(['attachments', 'activities.actor', 'deliveryAttempts', 'confirmer', 'rosterEntry']);
+            ->with(['attachments', 'activities.actor', 'deliveryAttempts', 'confirmer', 'rosterEntry', 'trackingAssignee']);
         if ($request->filled('q')) {
-            $query->where('reference', $request->string('q')->toString());
+            $term = $request->string('q')->toString();
+            $query->where(fn ($nested) => $nested->where('reference', $term)->orWhere('tracking_number', $term));
         }
         if (in_array($request->query('status'), ['pending_review', 'pending_approval', 'approved', 'rejected', 'corrections_requested'], true)) {
             $query->where('status', $request->query('status'));

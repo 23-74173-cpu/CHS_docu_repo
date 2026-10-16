@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Mail\GuestStatusMail;
+use App\Mail\GuestTrackingNumberAssignedMail;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Notifications\GuestRequestUpdated;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -15,40 +17,72 @@ class GuestRequests
 {
     public function transition(GuestRequest $request, User $actor, array $data): GuestRequest
     {
-        return DB::transaction(function () use ($request, $actor, $data): GuestRequest {
-            $locked = GuestRequest::query()->lockForUpdate()->findOrFail($request->id);
-            $action = $data['action'];
-            Gate::forUser($actor)->authorize($action, $locked);
-            $from = $locked->status;
-            $notes = $data['notes'] ?? 'Claimed for review.';
-            $changes = match ($action) {
-                'claim' => ['reviewer_id' => $actor->id, 'review_claimed_at' => now()],
-                'forward' => ['status' => GuestRequest::PENDING_APPROVAL, 'reviewed_at' => now(), 'approval_assignee_id' => $data['approval_assignee_id']],
-                'approve' => ['status' => GuestRequest::APPROVED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
-                'reject' => ['status' => GuestRequest::REJECTED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
-                'corrections' => ['status' => GuestRequest::CORRECTIONS_REQUESTED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
-            };
-            if ($action === 'forward') {
-                $approver = User::findOrFail($data['approval_assignee_id']);
-                if (! CommitteeWorkflowAuthorities::isEligibleApprover($approver, $locked->committee_key)) {
-                    throw ValidationException::withMessages(['approval_assignee_id' => 'Choose a configured Facilitating Officer for this committee.']);
+        try {
+            return DB::transaction(function () use ($request, $actor, $data): GuestRequest {
+                $locked = GuestRequest::query()->lockForUpdate()->findOrFail($request->id);
+                $action = $data['action'];
+                $ability = $action === 'assign_tracking_number' ? 'assignTrackingNumber' : $action;
+                Gate::forUser($actor)->authorize($ability, $locked);
+                $from = $locked->status;
+                $notes = match ($action) {
+                    'claim' => $data['notes'] ?? 'Claimed for review.',
+                    'assign_tracking_number' => $data['tracking_note'] ?? null,
+                    default => $data['notes'] ?? null,
+                };
+                $changes = match ($action) {
+                    'claim' => ['reviewer_id' => $actor->id, 'review_claimed_at' => now()],
+                    'forward' => ['status' => GuestRequest::PENDING_APPROVAL, 'reviewed_at' => now(), 'approval_assignee_id' => $data['approval_assignee_id']],
+                    'approve' => ['status' => GuestRequest::APPROVED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
+                    'reject' => ['status' => GuestRequest::REJECTED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
+                    'corrections' => ['status' => GuestRequest::CORRECTIONS_REQUESTED, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $notes],
+                    'assign_tracking_number' => [
+                        'tracking_number' => trim((string) $data['tracking_number']),
+                        'tracking_assigned_by' => $actor->id,
+                        'tracking_assigned_at' => now(),
+                        'tracking_assignment_note' => ($data['tracking_note'] ?? null) !== null && trim((string) $data['tracking_note']) !== ''
+                            ? trim((string) $data['tracking_note']) : null,
+                    ],
+                };
+                if ($action === 'forward') {
+                    $approver = User::findOrFail($data['approval_assignee_id']);
+                    if (! CommitteeWorkflowAuthorities::isEligibleApprover($approver, $locked->committee_key)) {
+                        throw ValidationException::withMessages(['approval_assignee_id' => 'Choose a configured Facilitating Officer for this committee.']);
+                    }
                 }
-            }
-            $locked->update($changes);
-            $locked->activities()->create(['actor_id' => $actor->id, 'action' => $action,
-                'from_status' => $from, 'to_status' => $locked->status, 'notes' => $notes]);
-            if ($action === 'forward') {
-                $approver->notify(new GuestRequestUpdated($locked->id, $locked->reference));
-            }
-            if (in_array($action, ['approve', 'reject', 'corrections'], true)) {
-                // Recipient-safe: reference, decision, and officer notes only.
-                Mail::to($locked->requester_email)->queue(
-                    new GuestStatusMail($locked->status, $locked->reference, $action === 'approve' ? null : $notes)
-                );
+                $locked->update($changes);
+                $locked->activities()->create(['actor_id' => $actor->id, 'action' => $action === 'assign_tracking_number' ? 'tracking_number_assigned' : $action,
+                    'from_status' => $from, 'to_status' => $locked->status, 'notes' => $notes,
+                    'meta' => $action === 'assign_tracking_number' ? ['tracking_number' => $locked->tracking_number] : null]);
+                if ($action === 'forward') {
+                    $approver->notify(new GuestRequestUpdated($locked->id, $locked->reference));
+                }
+                if (in_array($action, ['approve', 'reject', 'corrections'], true)) {
+                    // Recipient-safe: reference, decision, and officer notes only.
+                    Mail::to($locked->requester_email)->queue(
+                        new GuestStatusMail($locked->status, $locked->reference, $action === 'approve' ? null : $notes)
+                    );
+                }
+                if ($action === 'assign_tracking_number') {
+                    Mail::to($locked->requester_email)->queue(
+                        (new GuestTrackingNumberAssignedMail(
+                            $locked->reference,
+                            (string) $locked->tracking_number,
+                            $locked->tracking_assignment_note,
+                        ))->afterCommit()
+                    );
+                }
+
+                return $locked;
+            });
+        } catch (QueryException $exception) {
+            if (($data['action'] ?? null) === 'assign_tracking_number' && $exception->getCode() === '23000') {
+                throw ValidationException::withMessages([
+                    'tracking_number' => 'That tracking number is already assigned.',
+                ]);
             }
 
-            return $locked;
-        });
+            throw $exception;
+        }
     }
 
     public function confirmEmail(GuestRequest $request, User $actor, string $email, string $notes): void

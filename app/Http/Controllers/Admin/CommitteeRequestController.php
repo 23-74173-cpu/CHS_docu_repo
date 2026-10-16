@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CommitteeRequest;
+use App\Services\CommitteeRequestFiles;
 use App\Services\CommitteeRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,7 +22,7 @@ class CommitteeRequestController extends Controller
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
         $requests = CommitteeRequest::visibleTo($request->user())
-            ->with(['creator', 'decider', 'assignee', 'activities.user'])
+            ->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user'])
             ->when($request->filled('committee'), fn ($query) => $query->where('committee_key', $request->query('committee')))
             ->when($request->filled('status') && in_array($request->query('status'), $statuses, true), fn ($query) => $query->where('status', $request->query('status')))
             ->when($request->filled('q'), function ($query) use ($request) {
@@ -211,13 +211,15 @@ class CommitteeRequestController extends Controller
     public function download(CommitteeRequest $committeeRequest): StreamedResponse
     {
         $this->authorize('view', $committeeRequest);
-        $attachment = $committeeRequest->payload['attachment'] ?? null;
-        abort_unless(is_array($attachment) && isset($attachment['path']), 404);
-        abort_unless(Storage::disk('documents')->exists($attachment['path']), 404);
 
-        return Storage::disk('documents')->download(
-            $attachment['path'],
-            basename((string) ($attachment['name'] ?? 'attachment')),
-        );
+        return CommitteeRequestFiles::downloadFirst($committeeRequest);
+    }
+
+    public function attachment(Request $request, int $committeeRequest, int $attachment): StreamedResponse
+    {
+        $submission = CommitteeRequest::visibleTo($request->user())->findOrFail($committeeRequest);
+        $this->authorize('view', $submission);
+
+        return CommitteeRequestFiles::response($submission, $attachment, $request->boolean('download'));
     }
 }

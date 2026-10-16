@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\CouncilRosterEntry;
 use App\Models\GuestImportReceipt;
 use App\Models\GuestRequest;
+use App\Models\User;
+use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -18,6 +20,7 @@ class GuestImportTest extends TestCase
         parent::setUp();
         Storage::fake('documents');
         config(['guest_forms.forms.cfim' => ['id' => 'simulated-cfim', 'secret' => str_repeat('f', 32), 'verified_email' => true]]);
+        config(['guest_forms.forms.cads' => ['id' => 'simulated-cads', 'secret' => str_repeat('c', 32), 'verified_email' => false, 'source' => 'Google Forms / CADS Document Tracking']]);
     }
 
     private function payload(): array
@@ -41,8 +44,10 @@ class GuestImportTest extends TestCase
 
     public function test_simulated_signed_import_is_idempotent_and_committee_is_trusted(): void
     {
-        $this->import($this->payload())->assertOk();
-        $this->import($this->payload())->assertOk()->assertJsonPath('status', 'pending_review');
+        $payload = $this->payload();
+        $first = $this->import($payload)->assertOk()->assertJsonPath('duplicate', false);
+        $this->import($payload, time() + 1)->assertOk()->assertJsonPath('status', 'pending_review')
+            ->assertJsonPath('duplicate', true)->assertJsonPath('reference', $first->json('reference'));
         $this->assertDatabaseCount('guest_requests', 1);
         $this->assertDatabaseCount('guest_import_receipts', 1);
         $this->assertDatabaseHas('guest_requests', ['committee_key' => 'cfim', 'source' => 'Google Forms / Guest', 'eligibility_status' => 'unverified']);
@@ -66,6 +71,22 @@ class GuestImportTest extends TestCase
         $this->import([...$this->payload(), 'committee' => 'chear'])->assertUnprocessable();
         $this->import([...$this->payload(), 'requester_email' => 'not-email'])->assertUnprocessable();
         $this->assertDatabaseCount('guest_requests', 0);
+    }
+
+    public function test_shared_form_secrets_are_rejected_to_prevent_cross_committee_replay(): void
+    {
+        config(['guest_forms.forms.chear' => ['id' => 'other-form', 'secret' => str_repeat('f', 32)]]);
+        $this->import($this->payload())->assertUnauthorized();
+        $this->import($this->payload(), form: 'other-form')->assertUnauthorized();
+        $this->assertDatabaseCount('guest_requests', 0);
+    }
+
+    public function test_missing_email_is_rejected_without_creating_receipts_or_requests(): void
+    {
+        $this->import([...$this->payload(), 'requester_email' => ''])->assertUnprocessable()
+            ->assertJsonValidationErrors('requester_email');
+        $this->assertDatabaseCount('guest_requests', 0);
+        $this->assertDatabaseCount('guest_import_receipts', 0);
     }
 
     public function test_verified_roster_match_is_required_not_just_email_claim(): void
@@ -117,5 +138,78 @@ class GuestImportTest extends TestCase
             $response = $this->import($this->payload());
         }
         $response->assertStatus(429);
+    }
+
+    public function test_notification_failure_does_not_delete_a_committed_private_attachment(): void
+    {
+        User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
+        $this->mock(Dispatcher::class, function ($mock): void {
+            $mock->shouldReceive('send')->once()->andThrow(new \RuntimeException('Fixture queue outage'));
+        });
+        $payload = [...$this->payload(), 'attachments' => [
+            ['drive_file_id' => 'fixture-file', 'name' => 'note.txt', 'content_base64' => base64_encode('Fixture private attachment')],
+        ]];
+        $this->import($payload)->assertStatus(500);
+        $guest = GuestRequest::sole();
+        Storage::disk('documents')->assertExists($guest->attachments()->sole()->stored_path);
+        $this->assertDatabaseCount('guest_import_receipts', 1);
+        $this->import($payload, time() + 1)->assertOk()->assertJsonPath('duplicate', true);
+        Storage::disk('documents')->assertExists($guest->attachments()->sole()->stored_path);
+        $this->assertDatabaseCount('guest_requests', 1);
+    }
+
+    public function test_cads_import_preserves_structured_answers_and_canonical_fields(): void
+    {
+        $payload = [
+            'google_response_id' => 'cads-response-1',
+            'requester_name' => 'CADS Officer',
+            'requester_email' => 'cads@example.test',
+            'email_verified' => false,
+            'request_type' => 'document_tracking',
+            'details' => 'Document project title',
+            'submitted_at' => '2026-10-16T09:30:00+08:00',
+            'cads' => [
+                'position_category' => 'Committee Head',
+                'specified_position' => 'CADS Head',
+                'document_types' => ['Endorsement Letter', 'Resolution'],
+                'document_url' => 'https://docs.google.com/document/d/cads-document/edit',
+                'project_title' => 'Academic documents',
+                'finalization_status' => 'Completed',
+                'requester_remarks' => 'Please review the final copy.',
+            ],
+            'answers' => [
+                'Data Privacy Consent' => ['I consent'],
+                'Document Type' => ['Endorsement Letter', 'Resolution'],
+                'Remarks (For Secretariat Use Only)' => ['Please review the final copy.'],
+            ],
+        ];
+
+        $response = $this->import($payload, form: 'simulated-cads', secret: str_repeat('c', 32));
+
+        $response->assertOk()->assertJsonPath('duplicate', false)->assertJsonPath('status', 'pending_review');
+        $request = GuestRequest::sole();
+        $this->assertSame('UIM-', substr($request->reference, 0, 4));
+        $this->assertSame('Google Forms / CADS Document Tracking', $request->source);
+        $this->assertSame('2026-10-16 01:30:00', $request->submitted_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('Resolution', $request->raw_payload['cads']['document_types'][1]);
+        $this->assertSame(['Endorsement Letter', 'Resolution'], $request->raw_payload['answers']['Document Type']);
+    }
+
+    public function test_cads_document_url_must_be_a_safe_http_or_https_url(): void
+    {
+        $payload = [
+            'google_response_id' => 'cads-response-unsafe-url',
+            'requester_name' => 'CADS Officer',
+            'requester_email' => 'cads@example.test',
+            'email_verified' => false,
+            'request_type' => 'document_tracking',
+            'details' => 'Document project title',
+            'submitted_at' => now()->subMinute()->toIso8601String(),
+            'cads' => ['document_url' => 'javascript:alert(1)'],
+        ];
+
+        $this->import($payload, form: 'simulated-cads', secret: str_repeat('c', 32))
+            ->assertUnprocessable()->assertJsonValidationErrors('cads.document_url');
+        $this->assertDatabaseCount('guest_requests', 0);
     }
 }

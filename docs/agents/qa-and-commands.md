@@ -11,6 +11,10 @@ PHP tests:
 - Feature tests use MySQL `chs_uim_test` unless a browser helper creates its
   own environment.
 - Start with `php artisan test --compact tests/Feature/<RelevantTest>.php`.
+- If schema resets are prohibited, use `UIM_TEST_EXISTING_SCHEMA=1` against an
+  already provisioned, empty `chs_uim_test` schema. `tests/TestCase.php` skips
+  RefreshDatabase migrations and rejects migration/wipe commands in this mode;
+  tests still use rollback transactions. Do not use DatabaseMigrations suites.
 - Authorization changes should include the policy, route boundary, and UAT
   fixture tests; `UatAuthorizationTest` is the role/scope matrix.
 - `DocumentWorkflowTest` covers the approval workflow and sharing guards;
@@ -25,6 +29,10 @@ Browser tests:
   PHP 8.5, GD, SQLite, MySQL, Node 25, and Chromium.
 - Use `npm run test:browser`, `npm run test:responsive`, or an individual
   `node tests/browser/<name>.mjs`. Run `php artisan up` if maintenance is left on.
+- The shared `bootApp()` currently uses `migrate:fresh`; do not run it when
+  destructive migrations are prohibited. For Google Forms public navigation,
+  `node tests/browser/google-forms-local-smoke.mjs` starts a read-only local
+  HTTP smoke server, without migrations, seeds, or real Google submissions.
 
 UAT:
 
@@ -79,7 +87,14 @@ php artisan uat:check
 php scripts/uat.php check
 php scripts/uat.php seed
 php scripts/uat.php serve
+php artisan db:seed --class=DemoDataSeeder --no-interaction
+php artisan demo:remove --force
 ```
+
+Demo data is localhost-dev only: it needs `DEMO_PASSWORD` (min 8 chars) in
+local `.env` (see `DEMO_WALKTHROUGH.md`), refuses other environments and
+databases, never modifies existing rows, and tracks created rows in a
+gitignored manifest for `demo:remove`.
 
 Use `--help` before destructive or environment-specific commands. Never run
 UAT seed/reset behavior against the development database.

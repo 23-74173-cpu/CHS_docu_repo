@@ -64,6 +64,30 @@ class GuestDeliveryTest extends TestCase
         ]);
     }
 
+    public function test_delivery_history_displays_philippine_time(): void
+    {
+        $officer = $this->officer('chear', 'approval', 'timezone-officer@example.test');
+        $request = $this->eligibleRequest('chear', 'timezone-requester@example.test', $officer);
+        $grant = GuestDeliveryGrant::factory()->create(['guest_request_id' => $request->id]);
+        foreach ([
+            ['status' => 'queued', 'queued_at' => '2026-10-16 15:45:00'],
+            ['status' => 'sent', 'queued_at' => '2026-10-16 15:45:00', 'sent_at' => '2026-10-16 16:05:00'],
+            ['status' => 'failed', 'queued_at' => '2026-10-16 15:45:00', 'failed_at' => '2026-10-16 17:10:00'],
+        ] as $attempt) {
+            GuestDeliveryAttempt::factory()->create([
+                'guest_delivery_grant_id' => $grant->id,
+                'guest_request_id' => $request->id,
+                ...$attempt,
+            ]);
+        }
+
+        $this->actingAs($officer)->get(route('guest-requests.index'))
+            ->assertOk()
+            ->assertSee('Oct 16, 2026 11:45 PM PHT')
+            ->assertSee('Oct 17, 2026 12:05 AM PHT')
+            ->assertSee('Oct 17, 2026 1:10 AM PHT');
+    }
+
     public function test_authorized_delivery_queues_sends_and_tracks_attempt(): void
     {
         Queue::fake();

@@ -144,4 +144,13 @@ class FrontendConventionsTest extends TestCase
         $avatar = file_get_contents(resource_path('views/components/avatar.blade.php'));
         $this->assertStringNotContainsString('[30, 32, 22]', $avatar);
     }
+
+    public function test_member_portal_uses_full_width_canvas_inside_app_shell(): void
+    {
+        $base = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        $this->assertStringContainsString(
+            'body:has(.layout) .wrap{max-width:none}',
+            $base
+        );
+    }
 }

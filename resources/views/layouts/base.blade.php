@@ -998,6 +998,18 @@ img{max-width:100%}
 .auth-stack .btn{width:100%;justify-content:center;box-sizing:border-box;min-height:3rem}
 .auth-divider{display:flex;align-items:center;gap:.75rem;color:var(--ink-soft);font-size:.8rem;margin:1rem 0 0}
 .auth-divider::before,.auth-divider::after{content:"";height:1px;background:var(--line);flex:1}
+/* Local demo shortcuts: identifier-only one-click sign-in, never rendered
+   unless the app runs locally with the explicit flag (see Blade gate). */
+.demo-login{margin-top:1rem;text-align:left}
+.demo-login-note{font-size:.78rem;color:var(--ink-soft);line-height:1.5;margin:0 0 .75rem}
+.demo-login-group{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin:.9rem 0 .4rem}
+.demo-login-list{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.demo-login-user{display:flex;align-items:center;gap:.65rem;width:100%;padding:.5rem .6rem;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius-md);font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:44px}
+.demo-login-user:hover{border-color:var(--pine)}
+.demo-login-avatar{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:50%;background:var(--pine);color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.02em}
+.demo-login-identity{display:grid;gap:.05rem;min-width:0}
+.demo-login-identity strong{font-size:.82rem;line-height:1.3}
+.demo-login-identity span{font-size:.72rem;color:var(--ink-soft);line-height:1.3}
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 .uim-modal-backdrop,.uim-modal-panel{transition:none!important}
@@ -1160,6 +1172,9 @@ img{max-width:100%}
 }
 /* Shared workspace system: one card spec, one spacing scale, full-width canvas. */
 .admin-wrap{max-width:none;width:100%;padding:1.5rem var(--page-gutter) 3rem}
+/* Member portal uses the same full-width canvas as admin. Scoped to the app
+   shell so the public site keeps its centered container. */
+body:has(.layout) .wrap{max-width:none}
 .admin-redesign>.page-head,.admin-redesign>.page-head-card .page-head{max-width:none;margin-bottom:0}
 .admin-redesign .btn{white-space:nowrap;min-height:2.35rem}
 .admin-dashboard,.admin-analytics,.admin-content,.admin-committee-edit,.admin-documents,.admin-requests,.admin-submissions,.admin-committees,.admin-members,.admin-administrators{display:grid;gap:var(--card-gap);align-content:start}

@@ -5,6 +5,10 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 
 - Keep important content/forms server-rendered. Do not move core fetching or
   pagination into a new client state layer.
+- Guest Request submission, tracking assignment, delivery, and activity dates
+  display in `Asia/Manila` with a `PHT` label; storage and the application
+  timezone remain UTC. `GuestTrackingNumberTest` and `GuestDeliveryTest` guard
+  the conversion, including next-day rollover.
 - Vite inputs are `resources/css/app.css` and `resources/js/app.js`; Tailwind 4
   uses `@tailwindcss/vite`. The established shell stylesheet is `public/css/ui.css`.
 - Every new server-rendered image uses `x-ui.img` with dimensions or a ratio;

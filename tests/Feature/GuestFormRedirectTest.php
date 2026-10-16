@@ -22,6 +22,35 @@ class GuestFormRedirectTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_test_form_override_is_environment_gated_and_does_not_change_cms(): void
+    {
+        $published = 'https://forms.gle/PUBLISHED_FIXTURE';
+        $override = 'https://forms.gle/TEST_FIXTURE';
+        $this->publishUrl('cfim', $published);
+        config(['guest_forms.forms.cfim.url_override' => $override]);
+
+        $environment = $this->app['env'];
+        try {
+            foreach (['local', 'testing', 'production', 'staging'] as $env) {
+                $this->app['env'] = $env;
+                $this->get('/request/cfim')->assertRedirect(in_array($env, ['local', 'testing']) ? $override : $published);
+            }
+        } finally {
+            $this->app['env'] = $environment;
+        }
+
+        $this->assertSame($published, collect(UimContent::publishedOf(UimContent::KEY_COMMITTEES))->firstWhere('id', 'cfim')['google_form_url']);
+    }
+
+    #[DataProvider('unsafeForms')]
+    public function test_unsafe_override_fails_closed_even_with_a_valid_published_url(string $url): void
+    {
+        $this->publishUrl('cfim', 'https://forms.gle/PUBLISHED_FIXTURE');
+        config(['guest_forms.forms.cfim.url_override' => $url]);
+
+        $this->get('/request/cfim')->assertOk()->assertSee('Form not available yet');
+    }
+
     public static function validForms(): array
     {
         return [
@@ -33,7 +62,7 @@ class GuestFormRedirectTest extends TestCase
 
     public function test_unconfigured_committees_show_a_public_unavailable_page(): void
     {
-        foreach (['cfim', 'chear', 'cads'] as $committee) {
+        foreach (['cfim', 'chear'] as $committee) {
             $this->get(route('guest-forms.redirect', $committee))->assertOk()
                 ->assertSee('Form not available yet')
                 ->assertSee('css/ui.css')
@@ -43,6 +72,15 @@ class GuestFormRedirectTest extends TestCase
 
         $this->publishUrl('chear', '');
         $this->get('/request/chear')->assertOk()->assertSee('Form not available yet');
+    }
+
+    public function test_cads_uses_the_configured_public_responder_when_cms_has_no_url(): void
+    {
+        $url = 'https://docs.google.com/forms/d/e/CADS_RESPONDER/viewform?usp=header';
+        config(['guest_forms.forms.cads.public_url' => $url]);
+
+        $this->get(route('guest-forms.redirect', 'cads'))->assertRedirect($url);
+        $this->assertGuest();
     }
 
     public function test_unknown_and_directory_slugs_are_not_found(): void
@@ -128,10 +166,17 @@ class GuestFormRedirectTest extends TestCase
 
     public function test_public_entry_uses_safe_named_route_links(): void
     {
-        $this->get(route('home'))->assertOk()
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
             ->assertSee('const GUEST_FORM_ROUTE_TEMPLATE = '.json_encode(route('guest-forms.redirect', '__COMMITTEE__', false)).';', false)
             ->assertSee('href="\'+esc(guestFormTarget(', false)
             ->assertDontSee('data-open-request=', false);
+
+        $content = (string) $response->getContent();
+        $this->assertSame(2, substr_count($content, 'esc(guestFormTarget('));
+        $this->assertSame(2, substr_count($content, 'target="_blank" rel="noopener noreferrer"'));
+        $this->assertSame(2, substr_count($content, 'class="visually-hidden">(opens in a new tab)</span>'));
     }
 
     private function publishUrl(string $committee, ?string $url): void

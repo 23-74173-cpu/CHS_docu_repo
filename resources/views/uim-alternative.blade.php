@@ -843,7 +843,7 @@ function renderCommitteeArticle(c, i, isMain){
       ? '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact</button></div></div>'
       : '<div class="comm-head-card comm-head-empty"><p class="muted">Committee head to be confirmed.</p></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
-       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><a class="btn btn-primary" href="'+esc(guestFormTarget(c.id))+'">Submit a committee request →</a></div></div>'
+       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><a class="btn btn-primary" href="'+esc(guestFormTarget(c.id))+'" target="_blank" rel="noopener noreferrer">Submit a committee request → <span class="visually-hidden">(opens in a new tab)</span></a></div></div>'
        : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div>'+(c.head ? '<div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div>' : '')+'</div>';
     sec.innerHTML = '<div class="wrap">'+
       '<p class="kicker">'+esc(c.abbr)+'</p>'+
@@ -995,8 +995,8 @@ renderDirectory("");
     const d = FORM_DEFS[key];
     const owner = DATA.committees.find(function(c){ return c.form === key; });
     const ownerAbbr = owner ? owner.abbr : owners[key];
-    return '<div class="request-row"><div><h3>'+esc(d.title)+'</h3><p>'+esc(d.note)+' ('+esc(ownerAbbr)+')</p></div>'+
-       '<div class="actions"><a class="btn btn-primary btn-small" href="'+esc(guestFormTarget(owner?owner.id:owners[key].toLowerCase()))+'">Submit a committee request →</a></div></div>';
+     return '<div class="request-row"><div><h3>'+esc(d.title)+'</h3><p>'+esc(d.note)+' ('+esc(ownerAbbr)+')</p></div>'+
+        '<div class="actions"><a class="btn btn-primary btn-small" href="'+esc(guestFormTarget(owner?owner.id:owners[key].toLowerCase()))+'" target="_blank" rel="noopener noreferrer">Submit a committee request → <span class="visually-hidden">(opens in a new tab)</span></a></div></div>';
   }).join("");
 })();
 

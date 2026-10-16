@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\MemberAccountController;
 use App\Http\Controllers\Admin\PublishController;
 use App\Http\Controllers\Admin\RequestController as AdminRequestController;
+use App\Http\Controllers\Auth\DemoLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
@@ -53,6 +54,9 @@ Route::post('/contact', [ContactController::class, 'store'])->middleware('thrott
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+    // Fictional demo accounts only: the controller 404s unless the app runs
+    // locally with the explicit flag, and only demo.* addresses are accepted.
+    Route::post('/demo-login', [DemoLoginController::class, 'store'])->middleware('throttle:10,1')->name('demo.login');
 });
 Route::match(['get', 'post'], '/member/login', fn () => redirect()->route('login', [], 302));
 Route::match(['get', 'post'], '/admin/login', fn () => redirect()->route('login', [], 302));
@@ -109,6 +113,7 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
     Route::post('/committee-requests/{committeeRequest}/comments', [MemberCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
     Route::post('/committee-requests/{committeeRequest}/complete', [MemberCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
     Route::get('/committee-requests/{committeeRequest}/attachment', [MemberCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
+    Route::get('/committee-requests/{committeeRequest}/attachments/{attachment}', [MemberCommitteeRequestController::class, 'attachment'])->whereNumber('attachment')->name('committee-requests.attachments.show');
     Route::put('/committee-requests/{committeeRequest}/remarks', [MemberCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
 
@@ -162,6 +167,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::post('/committee-requests/{committeeRequest}/comments', [AdminCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
     Route::post('/committee-requests/{committeeRequest}/complete', [AdminCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
     Route::get('/committee-requests/{committeeRequest}/attachment', [AdminCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
+    Route::get('/committee-requests/{committeeRequest}/attachments/{attachment}', [AdminCommitteeRequestController::class, 'attachment'])->whereNumber('attachment')->name('committee-requests.attachments.show');
     Route::put('/committee-requests/{committeeRequest}/remarks', [AdminCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
 
