@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
+use App\Mail\CommitteeRequestDecisionMail;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\CommitteeWorkflowAuthority;
@@ -15,6 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -267,6 +269,7 @@ class CommitteeRequests
                 'decision',
                 ucfirst($status).'.',
             ));
+            self::notifyRequesterOfDecision($request, $status, $note);
 
             return $request->fresh();
         }, attempts: 3);
@@ -355,6 +358,7 @@ class CommitteeRequests
                 'decision',
                 ucfirst($status).'.',
             ));
+            self::notifyRequesterOfDecision($request, $status, $reason);
 
             return $request->fresh();
         }, attempts: 3);
@@ -610,6 +614,24 @@ class CommitteeRequests
     private static function notifyParticipants(CommitteeRequest $request, User $actor, Notification $notification): void
     {
         self::notifyUsers($request, $actor, [$request->created_by, $request->assigned_to], $notification);
+    }
+
+    private static function notifyRequesterOfDecision(CommitteeRequest $request, string $status, ?string $note = null): void
+    {
+        $email = $request->requester_email;
+
+        if ($email === null || trim($email) === '') {
+            return;
+        }
+
+        // Recipient-safe: reference, decision, and officer notes only.
+        DB::afterCommit(function () use ($email, $request, $status, $note): void {
+            Mail::to($email)->queue(new CommitteeRequestDecisionMail(
+                $status,
+                $request->reference(),
+                $status === CommitteeRequest::STATUS_DECLINED ? $note : null,
+            ));
+        });
     }
 
     /** @param array<int|string|null> $userIds */

@@ -37,6 +37,7 @@ class AuthenticateGoogleFormImport
             'id' => $id,
             'committee_key' => $matches->keys()->first(),
             'verified_email' => (bool) ($form['verified_email'] ?? false),
+            'pipeline' => (string) ($form['pipeline'] ?? 'guest'),
             'signature_hash' => hash('sha256', $id.'.'.$signature),
             'signed_at' => (int) $timestamp,
         ]);

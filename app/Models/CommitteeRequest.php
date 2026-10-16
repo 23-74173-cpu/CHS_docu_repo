@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\CommitteeRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CommitteeRequest extends Model
 {
+    /** @use HasFactory<CommitteeRequestFactory> */
+    use HasFactory;
+
     public const KIND_FUNDS = 'funds';
 
     public const KIND_ASSISTANCE = 'assistance';
@@ -35,13 +40,22 @@ class CommitteeRequest extends Model
 
     public const ACTION_REMARKS_UPDATED = 'remarks_updated';
 
+    public const SOURCE_INTERNAL = 'internal';
+
+    public const SOURCE_IMPORTED = 'imported';
+
     protected $fillable = [
         'committee_key',
         'kind',
+        'source',
         'submission_key',
         'created_by',
         'assigned_to',
         'subject',
+        'requester_name',
+        'requester_email',
+        'external_form_id',
+        'external_response_id',
         'payload',
         'status',
         'workflow_stage',
@@ -152,6 +166,11 @@ class CommitteeRequest extends Model
     public function isInStage(string $stage): bool
     {
         return $this->isPending() && $this->workflow_stage === $stage;
+    }
+
+    public function reference(): string
+    {
+        return 'CR-'.$this->id;
     }
 
     public function stageLabel(): string
