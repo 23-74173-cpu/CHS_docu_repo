@@ -176,7 +176,7 @@ class MemberAccountsTest extends TestCase
         $this->assertFalse($member->isAdmin());
     }
 
-    public function test_member_cards_use_accessible_edit_labels_and_collapse_extra_assignments(): void
+    public function test_member_table_uses_accessible_edit_labels_and_collapses_extra_assignments(): void
     {
         $this->actingAs($this->admin());
 
@@ -200,7 +200,7 @@ class MemberAccountsTest extends TestCase
 
         $this->get('/admin/members')
             ->assertOk()
-            ->assertSee('member-card-side', false)
+            ->assertSee('member-table-actions', false)
             ->assertSee('aria-label="Edit Alexandria Constantine Member"', false)
             ->assertSee('title="Alexandria Constantine Member"', false)
             ->assertSee('>+1<', false)
@@ -301,7 +301,7 @@ class MemberAccountsTest extends TestCase
         $this->assertFalse($member->belongsToCommittee('cfim'));
     }
 
-    public function test_member_index_renders_cards_with_named_edit_actions(): void
+    public function test_member_index_renders_table_with_named_edit_actions(): void
     {
         $this->actingAs($this->admin());
         $member = $this->member('Dana Member', 'cfim');
@@ -309,8 +309,8 @@ class MemberAccountsTest extends TestCase
 
         $this->get('/admin/members')
             ->assertOk()
-            ->assertSee('member-card-grid', false)
-            ->assertSee('member-card-name', false)
+            ->assertSee('member-table', false)
+            ->assertSee('member-table-name', false)
             ->assertSee('aria-label="Edit Dana Member"', false)
             ->assertSee('btn btn-quiet', false)
             ->assertDontSee('<table class="docs-table">', false);

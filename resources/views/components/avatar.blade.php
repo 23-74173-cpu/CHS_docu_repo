@@ -22,11 +22,13 @@
   $initials = mb_strtoupper(mb_substr($words->first() ?? '?', 0, 1)).($words->count() > 1 ? mb_strtoupper(mb_substr($words->last(), 0, 1)) : '');
 @endphp
 @if($photo)
-  <x-ui.img :src="$photo" :alt="'Photo of '.$displayName" :width="$px" :height="$px" class="avatar avatar-{{ $size }}" :referrerpolicy="$isGoogleAvatar ? 'no-referrer' : null">
-    <x-slot:fallback>
-      <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff" aria-hidden="true">{{ $initials }}</span>
-    </x-slot:fallback>
-  </x-ui.img>
+  {{-- Single circular element for both states: the initials sit behind the
+    photo, so a failed image falls back to initials inside the same circle
+    (no square ui-img box behind the avatar). --}}
+  <span class="avatar avatar-{{ $size }} avatar-photo avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff">
+    <span class="avatar-initials" aria-hidden="true">{{ $initials }}</span>
+    <img class="avatar-photo-img" src="{{ $photo }}" alt="{{ 'Photo of '.$displayName }}" loading="lazy" decoding="async" width="{{ $px }}" height="{{ $px }}"@if($isGoogleAvatar) referrerpolicy="no-referrer"@endif onload="this.classList.add('is-loaded')" onerror="this.remove()" />
+  </span>
 @else
   <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff" aria-hidden="true">{{ $initials }}</span>
 @endif
