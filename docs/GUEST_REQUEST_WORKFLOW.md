@@ -4,11 +4,12 @@
 
 Implemented. The earlier stop rule on missing Google Form URLs was revoked:
 URLs are runtime configuration, not a build dependency, so no real URLs were
-needed to build. CFIM, CADS, and CHEAR form URLs remain unconfigured (empty by
-default); tests use fake, clearly labelled placeholder URLs set inside the
-test only. No URLs, Google form identities, Apps Script deployment IDs, or
-secrets have been invented. No real Google integration has been exercised;
-imports are tested with signed fixtures labelled simulated.
+needed to build. The CFIM (CBRRS) form URL was supplied and saved in the local
+CMS draft + published on 2026-10-16 (see the addendum); CADS and CHEAR remain
+unconfigured (empty by default). Tests use fake, clearly labelled placeholder
+URLs set inside the test only; no form identities, Apps Script deployment IDs,
+or secrets have been invented, and no real Google integration has been
+exercised — imports are tested with signed fixtures labelled simulated.
 
 ## Framework and Skills
 
@@ -173,9 +174,10 @@ this work and is unrelated (CMS panel count).
 
 ## Needs Your Input
 
-URLs were not provided, so all real form URLs are still empty:
+No URLs were provided up front; the CFIM URL has since been supplied:
 
-- Exact CFIM Google Form URL (leave empty until supplied).
+- CFIM (CBRRS) Google Form URL — supplied and saved in the local CMS
+  (2026-10-16); still to be entered in production.
 - Exact CADS Google Form URL (leave empty until supplied).
 
 Required for external activation and deployment verification:
@@ -195,8 +197,9 @@ Required for external activation and deployment verification:
 
 ## Known Limitations and Follow-Ups
 
-- Real CFIM/CADS/CHEAR form URLs are unconfigured; guests see the unavailable
-  state until an admin saves and publishes them.
+- CADS/CHEAR form URLs are unconfigured; guests see the unavailable state
+  until an admin saves and publishes them. The CFIM URL is saved locally but
+  still needs entering in production.
 - No real Google Forms call has been exercised; Apps Script deployment,
   trigger installation, Drive authorization, and verified-email settings per
   form remain owner actions.
@@ -205,4 +208,20 @@ Required for external activation and deployment verification:
 - Delivery/status emails queue on `notifications` with no automatic job retries;
   failures surface as failed attempts with a one-time officer retry.
 - Existing internal request, document approval, and sharing flows are unchanged.
-- Nothing was committed or pushed.
+- Committed 2026-10-16 (see git history); not yet verified in production.
+
+## Addendum (2026-10-16): CFIM routed to the committee pipeline
+
+CFIM's public form slot now feeds the operational committee workflow instead of
+the guest queue: `config/guest_forms.php` sets `'pipeline' => 'committee'` for
+`cfim`, so HMAC-signed imports create `CommitteeRequest` records (`kind: funds`,
+`source: imported`, no creator account) with `CR-` references, dedupe on
+`(external_form_id, external_response_id)`, private `documents`-disk
+attachments, decision emails to the requester, and an internal-vs-imported
+source split in admin analytics. The CFIM form slot currently serves the CBRRS
+financial-assistance form. CHEAR and CADS remain on the guest flow described
+above. See `docs/integrations/google-forms/README.md` §4.
+
+The council supplied the CFIM (CBRRS) form URL on 2026-10-16; it is saved in
+the local CMS (`committees` draft + published) and still needs entering in
+production. No other Needs Your Input values have been supplied.

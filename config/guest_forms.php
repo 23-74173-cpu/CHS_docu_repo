@@ -11,6 +11,7 @@ return [
             'id' => env('GUEST_CFIM_FORM_ID'),
             'secret' => env('GUEST_CFIM_FORM_SECRET'),
             'verified_email' => (bool) env('GUEST_CFIM_VERIFIED_EMAIL', false),
+            'pipeline' => 'committee',
         ],
         'chear' => [
             'id' => env('GUEST_CHEAR_FORM_ID'),

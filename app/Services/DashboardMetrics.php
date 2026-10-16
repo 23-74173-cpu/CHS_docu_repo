@@ -284,6 +284,7 @@ class DashboardMetrics
             'uploadsByMonth' => (clone $documentQuery)->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as period, COUNT(*) as total")->groupBy('period')->orderBy('period')->get(),
             'requestTotal' => (clone $requestQuery)->count(),
             'requestStatusDistribution' => (clone $requestQuery)->select('status')->selectRaw('COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'requestSourceDistribution' => (clone $requestQuery)->select('source')->selectRaw('COUNT(*) as total')->groupBy('source')->pluck('total', 'source'),
             'requestsByCommittee' => (clone $requestQuery)->select('committee_key')->selectRaw('COUNT(*) as total')->groupBy('committee_key')->pluck('total', 'committee_key'),
             'requestsByMonth' => (clone $requestQuery)->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as period, COUNT(*) as total")->groupBy('period')->orderBy('period')->get(),
             'averageDecisionSeconds' => $decisionSeconds !== null ? (float) $decisionSeconds : null,

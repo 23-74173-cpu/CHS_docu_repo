@@ -59,7 +59,7 @@ LIMITATIONS (static analysis only where noted):
 
 ### Core workflow completion
 
-- [ ] GUEST-01 (High): configure real CFIM/CADS/CHEAR form URLs + IDs + per-form HMAC secrets + verified-email flags; deploy Apps Script per `docs/integrations/google-forms/README.md`.
+- [ ] GUEST-01 (High): configure real CFIM/CADS/CHEAR form URLs + IDs + per-form HMAC secrets + verified-email flags; deploy Apps Script per `docs/integrations/google-forms/README.md`. Progress (2026-10-16): the CFIM (CBRRS) URL was supplied and saved in the local CMS draft + published; `/request/cfim` verified redirecting (302). Still open: CADS/CHEAR URLs, form IDs + secrets + verified-email flags, Apps Script deployment, and the production CFIM URL.
 - [ ] GUEST-02 (High): verify end-to-end live import → roster eligibility → review → delivery email → signed download against real forms (staging first).
 - [ ] CMS-01 (Medium): decide whether rich text is ever needed — today all CMS validation is plain-string (`UpdateContentRequest:17-31`) and output is escaped; if HTML is added later, add server-side sanitization then.
 - [ ] DOC-01 (Low): audit remaining `overflow-wrap:anywhere` overrides in `layouts/base.blade.php` (keep only for MIME/filename tokens) — visual only.
@@ -188,7 +188,7 @@ Next milestone — "Staging-trustworthy": definition of done = (a) one-process `
 
 Real values stay out of the repo/chat — provide via Railway variables / Script Properties only:
 
-- Exact CFIM, CADS, CHEAR Google Form URLs (all empty today → guests see the unavailable page, `GuestFormRedirectController.php:21-23`).
+- CFIM (CBRRS) Google Form URL: supplied and saved in the local CMS draft + published (2026-10-16); production CMS still needs it. CADS and CHEAR URLs remain empty → guests see the unavailable page (`GuestFormRedirectController.php:21-23`).
 - Trusted Google Form ID + owning Google account/Workspace per form; each form's verified-email collection setting + field mapping.
 - Per-form HMAC secrets (≥32 chars; `AuthenticateGoogleFormImport.php:33`) in UIM env AND Apps Script Properties.
 - Google account installing each form-bound submit trigger + Drive access for attachments.

@@ -3,14 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Guest\ImportGuestRequest;
+use App\Services\CommitteeImports;
 use App\Services\GuestImports;
 use Illuminate\Http\JsonResponse;
 
 class GoogleFormImportController extends Controller
 {
-    public function __invoke(ImportGuestRequest $request, GuestImports $imports): JsonResponse
+    public function __invoke(ImportGuestRequest $request, GuestImports $guestImports, CommitteeImports $committeeImports): JsonResponse
     {
-        $guest = $imports->import($request->validated(), $request->attributes->get('guest_form'));
+        $identity = $request->attributes->get('guest_form');
+
+        if (($identity['pipeline'] ?? 'guest') === 'committee') {
+            $committeeRequest = $committeeImports->import($request->validated(), $identity);
+
+            return response()->json(['reference' => $committeeRequest->reference(), 'status' => $committeeRequest->status]);
+        }
+
+        $guest = $guestImports->import($request->validated(), $identity);
 
         return response()->json(['reference' => $guest->reference, 'status' => $guest->status]);
     }

@@ -1,10 +1,14 @@
 /**
- * UIM Guest Request importer — form-bound Google Apps Script.
+ * UIM Google Forms importer — form-bound Google Apps Script.
  *
- * Attach this script to ONE Google Form (Extensions > Apps Script), configure
- * an installable "On form submit" trigger pointing at `onGuestFormSubmit`,
- * and fill every value below via Project Settings > Script Properties.
- * Nothing form-specific is hardcoded in this file.
+ * Serves every committee form regardless of pipeline: guest forms
+ * (CHEAR/CADS) land in the guest queue, and forms whose UIM config sets
+ * `'pipeline' => 'committee'` (CFIM/CBRRS) become operational committee
+ * requests. Attach this script to ONE Google Form (Extensions > Apps Script),
+ * configure an installable "On form submit" trigger pointing at
+ * `onGuestFormSubmit` (name kept for existing deployments; pick it verbatim
+ * when adding a new trigger), and fill every value below via Project
+ * Settings > Script Properties. Nothing form-specific is hardcoded here.
  *
  * Required Script Properties (exact names):
  *   UIM_IMPORT_URL      Full import endpoint, e.g.

@@ -73,6 +73,7 @@
   <x-ui.card kicker="Status" title="Request distribution">
     @if($requestStatusDistribution->count())
       <ul class="metric-list">@foreach($requestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
+      <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
     @else
       <x-ui.empty-state title="No request status data for this period." />
     @endif

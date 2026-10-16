@@ -192,6 +192,39 @@ class AdminAnalyticsTest extends TestCase
         $this->assertArrayNotHasKey('chear', $metrics['requestsByCommittee']->all());
     }
 
+    public function test_request_source_split_separates_internal_and_imported_submissions(): void
+    {
+        $member = $this->member('cfim', '-sources');
+        $this->committeeRequest($member, 'cfim', 'Internal request', CommitteeRequest::STATUS_PENDING);
+        CommitteeRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'created_by' => null,
+            'subject' => 'Imported request',
+            'source' => CommitteeRequest::SOURCE_IMPORTED,
+            'requester_name' => 'Form Respondent',
+            'requester_email' => 'respondent@example.test',
+            'external_form_id' => 'cfim-form',
+            'external_response_id' => 'response-1',
+        ]);
+        $this->committeeRequest($member, 'chear', 'Other committee request', CommitteeRequest::STATUS_PENDING);
+
+        $metrics = DashboardMetrics::analytics(
+            Carbon::now()->subDays(7)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            'cfim',
+        );
+
+        $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_INTERNAL]);
+        $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_IMPORTED]);
+        $this->assertSame(2, $metrics['requestTotal']);
+
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics?range=30&committee=cfim')
+            ->assertOk()
+            ->assertSee('internal submissions')
+            ->assertSee('imported submissions');
+    }
+
     public function test_empty_analytics_return_zero_counts_and_meaningful_duration_labels(): void
     {
         $metrics = DashboardMetrics::analytics(

@@ -35,6 +35,7 @@
     <div class="document-labels">
       <span class="document-committee">{{ $abbr }}</span>
       <span class="document-status">{{ ucfirst($req->kind) }} request</span>
+      @if($req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED)<span class="document-status">Imported submission</span>@endif
       @if($req->isOverdue())<span class="request-overdue">Overdue</span>@endif
     </div>
     @if($req->response_note)
@@ -45,7 +46,7 @@
   <p class="request-status is-{{ $req->status }}">{{ $req->stageLabel() }}</p>
 
   <dl class="document-meta">
-    <div><dt>Submitted by</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>
+    <div><dt>Submitted by</dt><dd>{{ $req->creator?->name ?? $req->requester_name ?? 'Former member' }}@if($req->requester_email)<br />{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($req->requester_email)) !!}@endif</dd></div>
     <div><dt>Date</dt><dd>{{ $req->created_at->diffForHumans() }}</dd></div>
     <div><dt>Decision</dt><dd>{{ $req->decided_at ? ($req->decider?->name ?? 'Former member').' · '.$req->decided_at->diffForHumans() : ($req->workflow_stage === 'approval' ? ($req->approvalAssignee?->name ?? 'Approver unavailable') : 'Awaiting review') }}</dd></div>
     <div><dt>Reviewer</dt><dd>{{ $req->assignee?->name ?? 'Unassigned' }}</dd></div>
@@ -57,6 +58,15 @@
     @if(isset($req->payload['attachment']['path']))
       <a class="btn btn-small btn-quiet" href="{{ route($prefix.'.committee-requests.attachment', $req) }}">Supporting document</a>
     @endif
+    @php($requestDetails = trim((string) ($req->payload['description'] ?? $req->payload['details'] ?? '')))
+    @if($requestDetails !== '')
+      <details class="request-details">
+        <summary class="btn btn-small btn-outline">Request details</summary>
+        <div class="request-details-body">
+          <p>{!! nl2br(e($requestDetails)) !!}</p>
+        </div>
+      </details>
+    @endif
     <details class="request-details">
       <summary class="btn btn-small btn-outline">Timeline and workflow</summary>
       <div class="request-details-body">
@@ -67,7 +77,7 @@
                 <strong>{{ $activityLabels[$activity->action] ?? ucfirst(str_replace('_', ' ', $activity->action)) }}</strong>
                 <time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time>
               </div>
-              <span class="muted">{{ $activity->user?->name ?? 'Former member' }}</span>
+              <span class="muted">{{ $activity->user?->name ?? ($req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED ? 'Google Forms import' : 'Former member') }}</span>
               @if(isset($activity->meta['body']))<p>{{ $activity->meta['body'] }}</p>@endif
             </li>
           @endforeach
