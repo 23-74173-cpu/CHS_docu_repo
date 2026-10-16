@@ -36,15 +36,41 @@
 <x-ui.card kicker="Members" title="Member accounts">
   <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
   @if($members->count())
-      <div class="member-card-grid" style="margin-top:.75rem">
-      @foreach($members as $m)
-        <x-admin.member-card
-          :user="$m"
-          :assignments="$m->committeeAssignments->where('active', true)->values()"
-          :committee-abbr="$committeeAbbr"
-          :aria-labelledby="'member-'.$m->id.'-name'"
-        />
-      @endforeach
+    <div class="table-scroll" style="margin-top:.75rem">
+      <table class="member-table">
+        <thead><tr><th scope="col">Member</th><th scope="col">Assignments</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          @foreach($members as $m)
+            @php($assignments = $m->committeeAssignments->where('active', true)->values())
+            <tr>
+              <td data-label="Member">
+                <span class="member-table-member">
+                  <x-avatar :user="$m" size="md" />
+                  <span class="member-table-identity">
+                    <strong class="member-table-name" id="member-{{ $m->id }}-name" title="{{ $m->name }}">{{ $m->name }}</strong>
+                    <span class="muted member-table-email" title="{{ $m->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
+                  </span>
+                </span>
+              </td>
+              <td data-label="Assignments">
+                <span class="member-table-assignments">
+                  @forelse($assignments->take(3) as $assignment)
+                    <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
+                  @empty
+                    <span class="badge badge-muted">Unassigned</span>
+                  @endforelse
+                  @if($assignments->count() > 3)
+                    <span class="badge badge-muted" title="{{ $assignments->skip(3)->map(fn ($assignment) => ($committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key).' · '.$assignment->position)->join(', ') }}">+{{ $assignments->count() - 3 }}</span>
+                  @endif
+                </span>
+              </td>
+              <td data-label="Actions" class="member-table-actions">
+                <a class="btn btn-ghost member-table-edit" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
   @else

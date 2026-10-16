@@ -133,6 +133,13 @@ body.uim-locked{overflow:hidden}
 .avatar-md{width:2.75rem;height:2.75rem;font-size:.95rem}
 .avatar-lg{width:5rem;height:5rem;font-size:1.6rem}
 .avatar-fallback{display:inline-flex;align-items:center;justify-content:center;font-weight:600}
+/* Single-circle photo avatar (x-avatar): initials render behind the photo,
+   so both states share one circular element — no square box behind it. */
+.avatar-photo{position:relative;display:inline-flex;overflow:hidden}
+.avatar-photo .avatar-initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.avatar-photo-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;opacity:0;transition:opacity .3s ease}
+.avatar-photo-img.is-loaded{opacity:1}
+@media(prefers-reduced-motion:reduce){.avatar-photo-img{transition:none}}
 .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0}
 .page-head-card{margin-top:0}
 .page-title{margin:0}
@@ -871,10 +878,6 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 /* Unsaved-changes dot on tabs with edits (set by editor-tabs.js). */
 .cms-nav-tab .dirty-dot,.ui-connected__tab .dirty-dot{display:none;color:var(--danger);margin-left:.35rem}
 .cms-nav-tab.has-edits .dirty-dot,.ui-connected__tab.has-edits .dirty-dot{display:inline}
-/* Avatar wrapper: shrink-wrap the circular image, no square backdrop. */
-.ui-img:has(> img.avatar){display:inline-block;vertical-align:middle;background:none}
-/* When the photo fails, the initials fallback replaces the gray image box. */
-.ui-img.is-broken .ui-img-fallback:has(> .avatar){background:none;min-height:0;padding:0}
 .alert{border-radius:var(--radius-md);padding:1rem 1.25rem;margin-top:1.25rem;font-size:.9375rem;line-height:1.5}
 .alert-notice{display:flex;gap:12px;align-items:flex-start;background:var(--success-bg);border:1px solid var(--pine);color:var(--pine-hover)}
 .alert-notice .icon{flex:none;margin-top:.15rem}
@@ -1065,23 +1068,36 @@ img{max-width:100%}
 .committee-card-operational .committee-type-badge,.scope-adviser{background:rgba(30,78,60,.1);color:var(--pine)}
 .committee-card-directory .committee-type-badge,.scope-legacy{background:var(--paper-2);color:var(--ink-soft)}
 .scope-executive{background:rgba(139,119,84,.14);color:#6f5730}
-.member-card-grid{display:grid;gap:.75rem;margin-top:.75rem;grid-template-columns:minmax(0,1fr)}
-/* Members directory tiles: 1 column below 640px, 2 columns 640–1023px, 3 columns at 1024px+. */
-@media(min-width:640px){.admin-members .member-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1024px){.admin-members .member-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.member-card{display:flex;flex-direction:column;gap:.7rem;min-width:0;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
-.member-card:hover{transform:translateY(-1px);border-color:var(--pine);box-shadow:0 5px 16px rgba(30,78,60,.08)}
-.member-card:focus-within{border-color:var(--pine)}
-.member-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(7rem,9rem);gap:.75rem;align-items:center;min-width:0}
-.member-card-identity{flex:1 1 auto;min-width:0;display:grid;gap:.1rem}
-.member-card-name{min-width:0;font-size:.95rem;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.member-card-email{color:var(--ink-soft);font-size:.8125rem;margin:0;overflow-wrap:anywhere}
-.member-card-side{display:grid;justify-items:end;gap:.35rem;min-width:0}
-.member-card-edit{min-height:44px}
-.member-card-assignments{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem;align-items:center;min-width:0}
-.member-card-assignments .badge{max-width:100%;text-align:right;overflow-wrap:anywhere}
-.member-card-hint{font-size:.78rem}
-@media(max-width:479px){.member-card-top{grid-template-columns:auto minmax(0,1fr)}.member-card-side{grid-column:1 / -1;justify-items:stretch}.member-card-edit{justify-self:end}.member-card-assignments{justify-content:flex-start}.member-card-hint{text-align:left}}
+/* Members directory table: avatar + identity in the first column, badges in
+   the second, one ghost Edit per row right-aligned. Long emails wrap only
+   after @/. via <wbr> (never mid-address); the full address stays in the
+   title tooltip. */
+.admin-members .member-table{min-width:0}
+.admin-members .member-table-member{display:flex;align-items:center;gap:.75rem;min-width:0}
+.admin-members .member-table-identity{display:grid;gap:.1rem;min-width:0}
+.admin-members .member-table-name{display:block}
+.admin-members .member-table-email{display:block}
+.admin-members .member-table-assignments{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.admin-members .member-table-actions{white-space:nowrap;text-align:right}
+/* Plain ghost Edit: no outline, no fill — border-color stays transparent
+   (keeps the 1px .btn box for size) in all states; only the text tints
+   pine on hover. Focus-visible outline is untouched (global rule). */
+.admin-members .member-table-edit{margin:0;min-height:44px;border-color:transparent;background:transparent;color:var(--ink-soft)}
+.admin-members .member-table-edit:hover{border-color:transparent;color:var(--pine);background:transparent}
+@media(max-width:767px){
+ .admin-members .member-table{display:block;min-width:0}
+ .admin-members .member-table thead{display:none}
+ .admin-members .member-table tbody,.admin-members .member-table tr,.admin-members .member-table td{display:block}
+ .admin-members .member-table tr{padding:1rem 0;border-top:1px solid var(--line-soft)}
+ .admin-members .member-table tr:first-child{border-top:0}
+ .admin-members .member-table td{padding:.3rem 0;border:0}
+ .admin-members .member-table td::before{content:attr(data-label);display:block;color:var(--ink-soft);font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.2rem}
+ .admin-members .member-table td:first-child::before{display:none}
+ .admin-members .member-table-actions{text-align:left}
+ /* Full-width row action on phones (shared body .card .btn rule needs a flex
+    parent to take effect; column keeps the data-label stacked above). */
+ .admin-members .member-table td.member-table-actions{display:flex;flex-direction:column;align-items:stretch}
+}
 .admin-administrators .notice-banner{margin:0 0 1rem;padding:1rem 1.1rem}
 .admin-administrators>.card{padding:1rem 1.2rem}
 .admin-administrators table{min-width:0}
