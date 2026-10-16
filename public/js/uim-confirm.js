@@ -185,6 +185,21 @@
     if (stackIndex === -1) return;
     var entry = modalStack[stackIndex];
     modalStack.splice(stackIndex, 1);
+    // A dialog opened via ?modal=<id> leaves that query in the address bar
+    // after close, so a refresh would resurrect it. Strip the modal state
+    // (and its companion edit id) without touching other query keys
+    // (search, filters, pagination) and without adding history entries.
+    // Only the matching dialog strips: stacked dialogs (e.g. the confirm
+    // prompt) never equal the ?modal= id. Validation-error redirects still
+    // reopen the modal because that full-page load carries a fresh query.
+    try {
+      if (root.id && new URLSearchParams(window.location.search).get('modal') === root.id) {
+        var url = new URL(window.location.href);
+        url.searchParams.delete('modal');
+        url.searchParams.delete('edit');
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch (err) { /* ignore */ }
     // If the confirm dialog is cancelled, the pending action dies with it.
     if (root.id === 'uimConfirmModal') pending = null;
     root.classList.remove('is-open');
@@ -443,9 +458,30 @@
     confirmGo.addEventListener('click', runPending);
 
     // Auto-open helper: ?modal=<id> (used by GET create/edit redirects).
+    // A refresh is a request for the underlying page, not the transient
+    // dialog: skip the auto-open on reload navigations and drop the modal
+    // state so the dialog stays shut (and stays shut on further refreshes).
+    // Validation-error redirects arrive as fresh navigations and still
+    // reopen with their errors; back/forward restores preserved DOM as-is.
     try {
       var want = new URLSearchParams(window.location.search).get('modal');
-      if (want && modalEl(want)) openModal(want);
+      if (want && modalEl(want)) {
+        var navType = null;
+        try {
+          var nav = window.performance && window.performance.getEntriesByType
+            ? window.performance.getEntriesByType('navigation')[0]
+            : null;
+          navType = nav && nav.type ? nav.type : null;
+        } catch (navErr) { navType = null; }
+        if (navType === 'reload') {
+          var cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('modal');
+          cleanUrl.searchParams.delete('edit');
+          window.history.replaceState(null, '', cleanUrl.toString());
+        } else {
+          openModal(want);
+        }
+      }
     } catch (err) { /* ignore */ }
 
     var requestModal = document.querySelector('[data-open-request-modal]');
