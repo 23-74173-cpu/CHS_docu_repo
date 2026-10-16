@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
 use App\Models\CommitteeRequest;
+use App\Services\CommitteeRequestFiles;
 use App\Services\CommitteeRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,7 +24,7 @@ class CommitteeRequestController extends Controller
 
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
-        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'activities.user']);
+        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user']);
 
         if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
             $query->where('status', $request->query('status'));
@@ -148,14 +148,16 @@ class CommitteeRequestController extends Controller
     {
         $committeeRequest = $this->findVisible($request, $committeeRequest);
         $this->authorize('view', $committeeRequest);
-        $attachment = $committeeRequest->payload['attachment'] ?? null;
-        abort_unless(is_array($attachment) && isset($attachment['path']), 404);
-        abort_unless(Storage::disk('documents')->exists($attachment['path']), 404);
 
-        return Storage::disk('documents')->download(
-            $attachment['path'],
-            basename((string) ($attachment['name'] ?? 'attachment')),
-        );
+        return CommitteeRequestFiles::downloadFirst($committeeRequest);
+    }
+
+    public function attachment(Request $request, int $committeeRequest, int $attachment): StreamedResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('view', $committeeRequest);
+
+        return CommitteeRequestFiles::response($committeeRequest, $attachment, $request->boolean('download'));
     }
 
     public function updateRemarks(Request $request, int $committeeRequest): RedirectResponse

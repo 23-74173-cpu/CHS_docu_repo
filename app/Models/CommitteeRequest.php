@@ -173,6 +173,32 @@ class CommitteeRequest extends Model
         return 'CR-'.$this->id;
     }
 
+    /**
+     * A stable, read-only index across imported files, unavailable references,
+     * and the legacy single-file payload. Paths remain server-side only.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function supportingAttachments(): array
+    {
+        $payload = $this->payload ?? [];
+        $files = array_values(array_filter($payload['attachments'] ?? [], 'is_array'));
+        if ($files === [] && is_array($payload['attachment'] ?? null)) {
+            $files = [$payload['attachment']];
+        }
+        $references = array_values(array_filter($payload['import_attachment_references'] ?? [], 'is_array'));
+        $result = [];
+        foreach ($references as $reference) {
+            $file = ($reference['status'] ?? '') === 'available' ? array_shift($files) : null;
+            $result[] = array_merge($reference, $file ?? [], ['status' => isset($file['path']) ? 'available' : 'unavailable']);
+        }
+        foreach ($files as $file) {
+            $result[] = array_merge($file, ['status' => isset($file['path']) ? 'available' : 'unavailable']);
+        }
+
+        return $result;
+    }
+
     public function stageLabel(): string
     {
         return match ($this->workflow_stage) {

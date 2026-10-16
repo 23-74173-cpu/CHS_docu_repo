@@ -32,6 +32,8 @@ class GuestRequest extends Model
         'request_type', 'details', 'submitted_at', 'raw_payload', 'source',
         'status', 'reviewer_id', 'review_claimed_at', 'reviewed_at',
         'approval_assignee_id', 'decided_by', 'decided_at', 'decision_note',
+        'tracking_number', 'tracking_assigned_by', 'tracking_assigned_at',
+        'tracking_assignment_note',
     ];
 
     protected static function booted(): void
@@ -51,6 +53,7 @@ class GuestRequest extends Model
             'review_claimed_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'decided_at' => 'datetime',
+            'tracking_assigned_at' => 'datetime',
         ];
     }
 
@@ -72,6 +75,11 @@ class GuestRequest extends Model
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'email_confirmed_by');
+    }
+
+    public function trackingAssignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tracking_assigned_by');
     }
 
     public function activities(): HasMany
@@ -118,5 +126,38 @@ class GuestRequest extends Model
                 ->where('committee_key', $this->committee_key)
                 ->whereRaw('LOWER(TRIM(email)) = ?', [Str::lower(trim($this->requester_email))])
                 ->exists();
+    }
+
+    /** @return array<string, mixed> */
+    public function cadsFields(): array
+    {
+        $fields = $this->raw_payload['cads'] ?? [];
+
+        return is_array($fields) ? $fields : [];
+    }
+
+    /** @return array<string, array<int, string>> */
+    public function cadsAnswers(): array
+    {
+        $answers = $this->raw_payload['answers'] ?? [];
+
+        return is_array($answers) ? $answers : [];
+    }
+
+    public function safeCadsDocumentUrl(): ?string
+    {
+        $url = $this->cadsFields()['document_url'] ?? null;
+        if (! is_string($url) || filter_var($url, FILTER_VALIDATE_URL) === false
+            || preg_match('/[\x00-\x1F\x7F]/', $url) === 1) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts) || ! in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+            || ! isset($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        return $url;
     }
 }

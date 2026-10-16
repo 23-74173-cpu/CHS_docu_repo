@@ -33,11 +33,17 @@ class AuthenticateGoogleFormImport
         abort_unless(is_string($secret) && strlen($secret) >= 32
             && hash_equals(hash_hmac('sha256', $timestamp.'.'.$raw, $secret), $signature), 401, 'Invalid import authentication.');
 
+        // The established signature covers timestamp/body, so keys must be per-form.
+        $sharedKeys = collect(config('guest_forms.forms'))->filter(fn (array $candidate): bool => is_string($candidate['id'] ?? null) && $candidate['id'] !== ''
+            && is_string($candidate['secret'] ?? null) && hash_equals($secret, $candidate['secret']));
+        abort_unless($sharedKeys->count() === 1, 401, 'Invalid import authentication.');
+
         $request->attributes->set('guest_form', [
             'id' => $id,
             'committee_key' => $matches->keys()->first(),
             'verified_email' => (bool) ($form['verified_email'] ?? false),
             'pipeline' => (string) ($form['pipeline'] ?? 'guest'),
+            'source' => (string) ($form['source'] ?? 'Google Forms / Guest'),
             'signature_hash' => hash('sha256', $id.'.'.$signature),
             'signed_at' => (int) $timestamp,
         ]);

@@ -22,7 +22,7 @@ class ImportGuestRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'google_response_id' => ['required', 'string', 'max:191'],
             'requester_name' => ['required', 'string', 'max:120'],
             'requester_email' => ['required', 'email:rfc', 'max:255'],
@@ -39,6 +39,20 @@ class ImportGuestRequest extends FormRequest
             'attachments.*.name' => ['required', 'string', 'max:255'],
             'attachments.*.content_base64' => ['nullable', 'string'],
             'attachments.*.unavailable' => ['sometimes', 'boolean'],
+            'answers' => ['sometimes', 'array', 'max:100'],
+            'answers.*' => ['array', 'max:30'],
+            'answers.*.*' => ['string', 'max:10000'],
+            'cads' => ['sometimes', 'array'],
+            'cads.position_category' => ['sometimes', 'string', 'max:120'],
+            'cads.specified_position' => ['sometimes', 'string', 'max:160'],
+            'cads.document_types' => ['sometimes', 'array', 'max:20'],
+            'cads.document_types.*' => ['string', 'max:120'],
+            'cads.document_url' => ['sometimes', 'url:http,https', 'max:2048'],
+            'cads.project_title' => ['sometimes', 'string', 'max:200'],
+            'cads.finalization_status' => ['sometimes', 'string', 'max:80'],
+            'cads.requester_remarks' => ['nullable', 'string', 'max:5000'],
         ];
+
+        return $rules;
     }
 }

@@ -8,6 +8,7 @@ use App\Models\CommitteeRequest;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
+use App\Services\DashboardMetrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -162,7 +163,8 @@ class CommitteeImportTest extends TestCase
 
     public function test_signed_cfim_import_creates_imported_request_and_is_idempotent(): void
     {
-        $response = $this->import($this->payload())->assertOk()->assertJsonPath('status', 'pending');
+        $payload = $this->payload();
+        $response = $this->import($payload)->assertOk()->assertJsonPath('status', 'pending')->assertJsonPath('duplicate', false);
 
         $request = CommitteeRequest::sole();
         $this->assertSame('CR-'.$request->id, $response->json('reference'));
@@ -183,7 +185,8 @@ class CommitteeImportTest extends TestCase
         $this->assertDatabaseHas('committee_import_receipts', ['committee_request_id' => $request->id]);
         $this->assertDatabaseHas('committee_request_activities', ['committee_request_id' => $request->id, 'action' => 'submitted', 'user_id' => null]);
 
-        $this->import($this->payload())->assertOk()->assertJsonPath('status', 'pending');
+        $this->import($payload, time() + 1)->assertOk()->assertJsonPath('status', 'pending')
+            ->assertJsonPath('duplicate', true)->assertJsonPath('reference', $response->json('reference'));
         $this->assertDatabaseCount('committee_requests', 1);
         $this->assertDatabaseCount('committee_import_receipts', 1);
         $this->assertDatabaseCount('committee_request_activities', 1);
@@ -201,11 +204,77 @@ class CommitteeImportTest extends TestCase
 
     public function test_forms_without_committee_pipeline_still_create_guest_requests(): void
     {
-        config(['guest_forms.forms.chear' => ['id' => 'simulated-chear', 'secret' => str_repeat('f', 32), 'verified_email' => false]]);
-        $this->import($this->payload(), form: 'simulated-chear')->assertOk();
+        config(['guest_forms.forms.chear' => ['id' => 'simulated-chear', 'secret' => str_repeat('e', 32), 'verified_email' => false]]);
+        $this->import($this->payload(), secret: str_repeat('e', 32), form: 'simulated-chear')->assertOk();
         $this->assertSame(0, CommitteeRequest::count());
         $this->assertDatabaseHas('guest_requests', ['committee_key' => 'chear', 'google_response_id' => 'simulated-response', 'status' => 'pending_review']);
         $this->assertStringStartsWith('UIM-', GuestRequest::sole()->reference);
+    }
+
+    public function test_cads_keeps_the_guest_pipeline(): void
+    {
+        config(['guest_forms.forms.cads' => ['id' => 'simulated-cads', 'secret' => str_repeat('d', 32), 'verified_email' => false]]);
+        $this->import($this->payload(), secret: str_repeat('d', 32), form: 'simulated-cads')
+            ->assertOk()->assertJsonPath('duplicate', false);
+        $this->assertDatabaseCount('committee_requests', 0);
+        $this->assertSame('cads', GuestRequest::sole()->committee_key);
+        $this->assertStringStartsWith('UIM-', GuestRequest::sole()->reference);
+    }
+
+    public function test_historical_import_completes_workflow_without_reimport_reset_or_extra_mail(): void
+    {
+        Mail::fake();
+        $reviewer = $this->workflowMember('history-reviewer@example.test', 'Project Head');
+        $approver = $this->workflowMember('history-approver@example.test', 'Facilitating Officer');
+        $ordinary = $this->workflowMember('history-member@example.test', 'Member');
+        $this->configureWorkflowAuthorities($reviewer, $approver);
+        $payload = [...$this->payload(), 'submitted_at' => now()->subYear()->toIso8601String()];
+        $this->import($payload)->assertOk();
+        Mail::assertNothingQueued();
+        $request = CommitteeRequest::sole();
+        $this->assertSame($payload['submitted_at'], $request->payload['submitted_at']);
+        $this->actingAs($ordinary)->post(route('member.committee-requests.claim', $request))->assertForbidden();
+        $this->actingAs($reviewer)->post(route('member.committee-requests.claim', $request))->assertRedirect();
+        $this->assertSame(CommitteeRequest::STAGE_REVIEW, $request->refresh()->workflow_stage);
+        $this->actingAs($reviewer)->post(route('member.committee-requests.review.complete', $request), [
+            'approval_assignee_id' => $approver->id, 'review_note' => 'Fixture review.', 'recommendation' => 'approve',
+        ])->assertRedirect();
+        $this->assertSame(CommitteeRequest::STAGE_APPROVAL, $request->refresh()->workflow_stage);
+        $this->actingAs($ordinary)->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])->assertForbidden();
+        $this->actingAs($reviewer)->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])->assertForbidden();
+        $this->actingAs($approver)->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])->assertRedirect();
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
+        $activityCount = $request->activities()->count();
+        $this->assertGreaterThan(1, $activityCount);
+        $this->import([...$payload, 'details' => 'Do not overwrite a processed request.'], time() + 1)
+            ->assertOk()->assertJsonPath('duplicate', true)->assertJsonPath('status', 'approved');
+        $this->assertSame('Simulated CBRRS financial request.', $request->refresh()->payload['description']);
+        $this->assertSame($activityCount, $request->activities()->count());
+        Mail::assertQueued(CommitteeRequestDecisionMail::class, 1);
+        Mail::assertQueued(CommitteeRequestDecisionMail::class, fn (CommitteeRequestDecisionMail $mail): bool => $mail->hasTo('fixture.requester@example.test') && $mail->status === 'approved');
+    }
+
+    public function test_import_is_visible_to_authorized_admin_and_counted_separately_in_analytics(): void
+    {
+        $this->import($this->payload())->assertOk();
+        CommitteeRequest::factory()->create(['committee_key' => 'cfim', 'source' => CommitteeRequest::SOURCE_INTERNAL]);
+        $this->actingAs($this->adviser())->get(route('admin.committee-requests'))
+            ->assertOk()->assertSee('Imported submission')->assertSee('Fixture Requester');
+        $metrics = DashboardMetrics::analytics(now()->subDay(), now()->endOfDay(), 'cfim');
+        $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_IMPORTED]);
+        $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_INTERNAL]);
+    }
+
+    public function test_outside_committee_cannot_see_import_or_download_its_private_attachment(): void
+    {
+        $this->import([...$this->payload(), 'attachments' => [
+            ['drive_file_id' => 'private-fixture', 'name' => 'budget.txt', 'content_base64' => base64_encode('Private fixture budget')],
+        ]])->assertOk();
+        $request = CommitteeRequest::sole();
+        $outsider = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'chear']);
+        UserCommitteeAssignment::create(['user_id' => $outsider->id, 'committee_key' => 'chear', 'position' => 'Member', 'active' => true]);
+        $this->actingAs($outsider)->get(route('member.committee-requests'))->assertOk()->assertDontSee('Fixture Requester');
+        $this->get(route('member.committee-requests.attachment', $request))->assertNotFound();
     }
 
     public function test_imported_request_card_shows_requester_identity_and_details(): void
@@ -242,6 +311,14 @@ class CommitteeImportTest extends TestCase
         Storage::disk('documents')->assertExists($attachments[0]['path']);
         $this->assertSame('budget.txt', $attachments[0]['name']);
         $this->assertSame($attachments[0], CommitteeRequest::sole()->payload['attachment']);
+        $references = CommitteeRequest::sole()->payload['import_attachment_references'];
+        $this->assertCount(3, $references);
+        $this->assertSame(['available', 'unavailable', 'unavailable'], array_column($references, 'status'));
+        $this->assertSame('fixture-2', $references[1]['drive_file_id']);
         $this->assertStringNotContainsString('content_base64', json_encode(CommitteeRequest::sole()->payload));
+
+        $viewer = $this->workflowMember('attachment-viewer@example.test', 'Member');
+        $this->actingAs($viewer)->get(route('member.committee-requests'))->assertOk()
+            ->assertSee('Some supporting files could not be imported.');
     }
 }

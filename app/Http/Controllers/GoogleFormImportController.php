@@ -16,11 +16,19 @@ class GoogleFormImportController extends Controller
         if (($identity['pipeline'] ?? 'guest') === 'committee') {
             $committeeRequest = $committeeImports->import($request->validated(), $identity);
 
-            return response()->json(['reference' => $committeeRequest->reference(), 'status' => $committeeRequest->status]);
+            return response()->json([
+                'reference' => $committeeRequest->reference(),
+                'status' => $committeeRequest->status,
+                'duplicate' => ! $committeeRequest->wasRecentlyCreated,
+            ]);
         }
 
         $guest = $guestImports->import($request->validated(), $identity);
 
-        return response()->json(['reference' => $guest->reference, 'status' => $guest->status]);
+        return response()->json([
+            'reference' => $guest->reference,
+            'status' => $guest->status,
+            'duplicate' => ! $guest->wasRecentlyCreated,
+        ]);
     }
 }

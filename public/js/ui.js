@@ -448,6 +448,7 @@
      if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');
      if (document.querySelector('[data-document-filter]')) loadModule('document-filter.js');
     if (document.querySelector('[data-async-filter]')) loadModule('async-filter.js');
+    if (document.querySelector('[data-committee-request-results]')) loadModule('committee-request-details.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
   }

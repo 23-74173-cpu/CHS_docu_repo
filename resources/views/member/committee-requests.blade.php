@@ -20,11 +20,21 @@
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
   <x-ui.card kicker="New submission" title="Start a request" id="start-request">
     <x-ui.toolbar label="New committee requests">
+      <button type="button" class="btn btn-primary" data-open-modal="committeePickerModal" aria-haspopup="dialog">Start a request</button>
+    </x-ui.toolbar>
+  </x-ui.card>
+
+  <x-modal id="committeePickerModal" title="Choose a committee">
+    <p class="muted">Select which committee should receive your request. You will continue to that committee's request form.</p>
+    <div class="committee-picker">
       <a class="btn btn-primary" href="{{ route('member.committee-requests.create', 'cfim') }}">CFIM request</a>
       <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
       <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'cads') }}">CADS submission</a>
-    </x-ui.toolbar>
-  </x-ui.card>
+    </div>
+    <x-slot:footer>
+      <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
+    </x-slot:footer>
+  </x-modal>
 
   <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel">
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">

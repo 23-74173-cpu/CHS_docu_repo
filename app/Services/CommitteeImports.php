@@ -43,10 +43,14 @@ class CommitteeImports
                     'status' => CommitteeRequest::STATUS_PENDING,
                     'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
                 ]);
-                $attachments = self::storeAttachments($request->id, $data['attachments'] ?? [], $paths);
-                if ($attachments !== []) {
+                $references = [];
+                $attachments = self::storeAttachments($request->id, $data['attachments'] ?? [], $paths, $references);
+                if ($references !== []) {
                     $payload = $request->payload ?? [];
-                    $payload['attachment'] = $attachments[0];
+                    $payload['import_attachment_references'] = $references;
+                    if ($attachments !== []) {
+                        $payload['attachment'] = $attachments[0];
+                    }
                     $payload['attachments'] = $attachments;
                     $request->update(['payload' => $payload]);
                 }
@@ -106,14 +110,16 @@ class CommitteeImports
     /**
      * @param  array<int, array<string, mixed>>  $attachments
      * @param  array<int, string>  $paths
+     * @param  array<int, array{drive_file_id: string, name: string, status: string}>  $references
      * @return array<int, array{path: string, name: string, mime: string, size: int}>
      */
-    private static function storeAttachments(int $requestId, array $attachments, array &$paths): array
+    private static function storeAttachments(int $requestId, array $attachments, array &$paths, array &$references): array
     {
         $stored = [];
 
         foreach ($attachments as $attachment) {
             $name = basename(str_replace('\\', '/', (string) ($attachment['name'] ?? 'attachment')));
+            $references[] = ['drive_file_id' => $attachment['drive_file_id'], 'name' => $name, 'status' => 'unavailable'];
             $bytes = isset($attachment['content_base64']) && ! ($attachment['unavailable'] ?? false)
                 ? base64_decode((string) $attachment['content_base64'], true) : false;
             if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > (int) config('guest_forms.attachment_max_bytes')) {
@@ -131,6 +137,7 @@ class CommitteeImports
                 continue;
             }
             $paths[] = $path;
+            $references[array_key_last($references)]['status'] = 'available';
             $stored[] = ['path' => $path, 'name' => $name, 'mime' => $mime, 'size' => strlen($bytes)];
         }
 

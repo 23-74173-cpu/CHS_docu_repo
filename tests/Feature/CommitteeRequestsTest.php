@@ -524,4 +524,27 @@ class CommitteeRequestsTest extends TestCase
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('adminCrFiltersLabel', false);
     }
+
+    public function test_member_start_request_uses_a_committee_picker_modal(): void
+    {
+        $member = $this->member('cfim');
+        $this->assign($member, 'cfim');
+
+        $response = $this->actingAs($member)->get(route('member.committee-requests'));
+
+        $response->assertOk()
+            ->assertSee('data-open-modal="committeePickerModal"', false)
+            ->assertSee('id="committeePickerModal"', false)
+            ->assertSee(route('member.committee-requests.create', 'cfim'), false)
+            ->assertSee(route('member.committee-requests.create', 'chear'), false)
+            ->assertSee(route('member.committee-requests.create', 'cads'), false);
+        $this->assertSame(1, substr_count($response->getContent(), 'data-open-modal="committeePickerModal"'));
+    }
+
+    public function test_admin_list_has_no_committee_picker_modal(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.committee-requests'))
+            ->assertOk()
+            ->assertDontSee('committeePickerModal', false);
+    }
 }

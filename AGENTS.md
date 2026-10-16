@@ -1,8 +1,8 @@
 # CHS SC / UIM Agent Guide
 ## 1. Header and Table of Contents
 
-> Last verified: 2026-10-15
-> Commit checked: `1882d86`
+> Last verified: 2026-10-16
+> Commit checked: `cbfef6f` (Google Forms changes verified in dirty worktree)
 > Worktree status at verification: dirty; preserve unrelated changes.
 
 Read this repository-root guide before changing application code. It describes
@@ -57,6 +57,20 @@ Domain constraints:
 - The public landing page reads published CMS content; admins edit drafts and
   explicitly publish them.
 - Only one active browser session is allowed per account.
+- Google Forms import responses include `duplicate`; local/testing-only
+  `GUEST_*_FORM_URL_OVERRIDE` values select test destinations without publishing
+  CMS changes. See `LOCALHOST_GOOGLE_FORMS_SETUP.md`; regression coverage lives
+  in `GuestFormRedirectTest`, `GuestImportTest`, `CommitteeImportTest`, and
+  `tests/browser/google-forms-script.test.mjs`.
+- Import HMAC keys must be unique per configured form. Apps Script pins the
+  bound form using `UIM_GOOGLE_FORM_ID`; backfill uses bounded offset batches
+  and stops at failures. Under a no-destructive-migrations restriction, use
+  `UIM_TEST_EXISTING_SCHEMA=1` for transaction-based PHP checks and
+  `tests/browser/google-forms-local-smoke.mjs`, not the resetting browser harness.
+- CADS guest imports preserve labelled answers and canonical tracking fields in
+  `GuestRequest`; Secretariat tracking assignment is one-time, auditable, and
+  does not grant document delivery. See `GuestTrackingNumberTest` and
+  `LOCALHOST_GOOGLE_FORMS_SETUP.md`.
 - `resources/js/app.js` is an empty Vite entry; most browser behavior lives in
   static modules under `public/js/`.
 
@@ -181,6 +195,9 @@ Before finalizing future changes:
 
 ## 15. UI Session Notes (verified 2026-10-15)
 
+- Guest Request timestamps display in Philippine time (`Asia/Manila`, `PHT`)
+  while UTC persistence and `config('app.timezone')` stay unchanged; see
+  `GuestTrackingNumberTest`, `GuestDeliveryTest`, and `docs/agents/frontend.md`.
 - Tokens live in `:root` in `public/css/ui.css`; page `<style>` in
   `resources/views/layouts/base.blade.php` consumes them. Shared Blade:
   `x-page-header`, `x-ui.card`, `x-ui.filter-card` (`.filter-grid` /

@@ -215,7 +215,7 @@
       }
       if (entry.trigger && document.contains(entry.trigger)) entry.trigger.focus();
     };
-    if (reduceMotion) hide();
+    if (reduceMotion || !root.isConnected) hide();
     else root._uimCloseTimer = window.setTimeout(function () {
       root._uimCloseTimer = null;
       hide();
@@ -224,6 +224,14 @@
   }
 
   window.UIMModal = { open: openModal, close: closeModal };
+
+  // Async filtering can replace a region containing a dialog. Release its
+  // focus/inert/scroll ownership even when the old backdrop is detached.
+  document.addEventListener('uim:results-updated', function () {
+    modalStack.slice().reverse().forEach(function (entry) {
+      if (!entry.root.isConnected || (entry.trigger && !entry.trigger.isConnected)) closeModal(entry.root);
+    });
+  });
 
   /* ---- confirm dialog wiring ---------------------------------------- */
 
@@ -506,9 +514,8 @@
 
   // Keyboard: Esc closes the top dialog; Tab is trapped inside it.
   document.addEventListener('keydown', function (e) {
-    var open = Array.prototype.slice.call(document.querySelectorAll('.uim-modal.is-open'));
-    if (!open.length) return;
-    var top = open[open.length - 1];
+    if (!modalStack.length) return;
+    var top = modalStack[modalStack.length - 1].root;
     if (e.key === 'Escape') {
       e.preventDefault();
       closeModal(top);

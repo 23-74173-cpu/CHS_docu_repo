@@ -53,6 +53,29 @@
         Continue with Google
       </a>
     </div>
+    @if(in_array(app()->environment(), ['local', 'testing'], true) && config('demo.shortcuts') === true)
+      <div class="auth-divider" aria-hidden="true">demo shortcuts</div>
+      <div class="demo-login" aria-label="One-click demo sign-in">
+        <p class="demo-login-note">Local demonstration only. Pick an account to sign in instantly — no password needed here and none is shown.</p>
+        @foreach(config('demo.shortcut_accounts', []) as $group => $accounts)
+          <p class="demo-login-group">{{ $group }}</p>
+          <ul class="demo-login-list">
+            @foreach($accounts as $account)
+              <li>
+                <form method="POST" action="{{ route('demo.login') }}">
+                  @csrf
+                  <input type="hidden" name="email" value="{{ $account['email'] }}" />
+                  <button class="demo-login-user" type="submit" aria-label="Sign in as {{ $account['name'] }}, {{ $account['role'] }}">
+                    <span class="demo-login-avatar" aria-hidden="true">{{ $account['initials'] }}</span>
+                    <span class="demo-login-identity"><strong>{{ $account['name'] }}</strong><span>{{ $account['role'] }}</span></span>
+                  </button>
+                </form>
+              </li>
+            @endforeach
+          </ul>
+        @endforeach
+      </div>
+    @endif
   </div>
   </div>
 </div>

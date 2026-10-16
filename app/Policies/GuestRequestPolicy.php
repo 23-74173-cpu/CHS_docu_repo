@@ -58,9 +58,21 @@ class GuestRequestPolicy
 
     public function deliver(User $user, GuestRequest $request): bool
     {
-        return $request->status === GuestRequest::APPROVED && $this->view($user, $request)
+        return $request->committee_key !== 'cads'
+            && $request->status === GuestRequest::APPROVED && $this->view($user, $request)
             && ($user->canManageSensitiveAdministration()
                 || ((int) $request->approval_assignee_id === (int) $user->id
                     && CommitteeWorkflowAuthorities::isEligibleApprover($user, $request->committee_key)));
+    }
+
+    public function assignTrackingNumber(User $user, GuestRequest $request): bool
+    {
+        return $request->committee_key === 'cads'
+            && $request->status !== GuestRequest::REJECTED
+            && $request->tracking_number === null
+            && $this->view($user, $request)
+            && $user->isMember()
+            && $user->belongsToCommittee('cads')
+            && $user->isSecretariat();
     }
 }

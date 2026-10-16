@@ -7,6 +7,7 @@ use App\Models\GuestImportReceipt;
 use App\Models\GuestRequest;
 use App\Notifications\GuestRequestUpdated;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ class GuestImports
     {
         $paths = [];
         try {
-            return DB::transaction(function () use ($data, $identity, &$paths): GuestRequest {
+            $request = DB::transaction(function () use ($data, $identity, &$paths): GuestRequest {
                 $existing = GuestRequest::query()->where('form_id', $identity['id'])
                     ->where('google_response_id', $data['google_response_id'])->first();
                 if ($existing) {
@@ -41,8 +42,10 @@ class GuestImports
                     'eligibility_status' => $roster ? 'verified' : 'unverified',
                     'request_type' => $data['request_type'],
                     'details' => $data['details'],
-                    'submitted_at' => $data['submitted_at'],
+                    'submitted_at' => Carbon::parse($data['submitted_at'])->utc(),
                     'raw_payload' => $safe,
+                    'source' => $identity['source'] ?? 'Google Forms / Guest',
+                    'status' => GuestRequest::PENDING_REVIEW,
                 ]);
                 foreach ($data['attachments'] ?? [] as $attachment) {
                     $record = $request->attachments()->create([
@@ -72,8 +75,6 @@ class GuestImports
                     'signature_hash' => $identity['signature_hash'], 'signed_at' => $identity['signed_at'], 'guest_request_id' => $request->id,
                 ]);
                 $request->activities()->create(['action' => 'imported', 'to_status' => $request->status]);
-                DocumentRequests::notifyCommittee($request->committee_key,
-                    new GuestRequestUpdated($request->id, $request->reference));
 
                 return $request;
             });
@@ -91,5 +92,13 @@ class GuestImports
             }
             throw $exception;
         }
+
+        // Dispatch failures must not trigger rollback cleanup for committed files.
+        if ($request->wasRecentlyCreated) {
+            DocumentRequests::notifyCommittee($request->committee_key,
+                new GuestRequestUpdated($request->id, $request->reference));
+        }
+
+        return $request;
     }
 }

@@ -22,6 +22,7 @@ const TEST_GUEST_FORM_SECRET = 'abcdef0123456789abcdef0123456789abcdef0123456789
 const TEST_FORM_URL = 'https://docs.google.com/forms/d/e/TEST-CFIM-BROWSER/viewform';
 process.env.GUEST_CFIM_FORM_ID = TEST_COMMITTEE_FORM_ID;
 process.env.GUEST_CFIM_FORM_SECRET = TEST_COMMITTEE_FORM_SECRET;
+process.env.GUEST_CFIM_FORM_URL_OVERRIDE = TEST_FORM_URL;
 process.env.GUEST_CHEAR_FORM_ID = TEST_GUEST_FORM_ID;
 process.env.GUEST_CHEAR_FORM_SECRET = TEST_GUEST_FORM_SECRET;
 
@@ -44,7 +45,7 @@ artisan([
   `$u=App\\Models\\User::where('email','browser.guest.reviewer@g.batstate-u.edu.ph')->firstOrFail();` +
     `App\\Models\\CommitteeWorkflowAuthority::create(['user_id'=>$u->id,'committee_key'=>'cfim','stage'=>'review','active'=>true]);` +
     `$c=App\\Services\\UimContent::defaultCommittees();` +
-    `foreach($c as $i=>$row){ if(($row['id']??'')==='cfim'){ $c[$i]['google_form_url']='${TEST_FORM_URL}'; } }` +
+     `foreach($c as $i=>$row){ if(($row['id']??'')==='cfim'){ $c[$i]['google_form_url']='https://forms.gle/PUBLISHED-BROWSER-FIXTURE'; } }` +
     `App\\Services\\UimContent::saveDraft(App\\Services\\UimContent::KEY_COMMITTEES,$c,$u);` +
     `App\\Services\\UimContent::publishAll($u);echo 'cms ready';`,
 ]);

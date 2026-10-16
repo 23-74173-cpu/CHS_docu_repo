@@ -84,6 +84,14 @@ Read these first:
   use row locks and transactions.
 - `CommitteeWorkflowAuthorities` defines `cfim`, `chear`, and `cads`, eligible
   Project Heads, eligible Facilitating Officers, and Super Admin configuration.
+- `CommitteeImports` creates imported CFIM funds requests; `GuestImports` keeps
+  CHEAR/CADS separate. Both use the HMAC-authenticated API route and durable
+  response-ID deduplication. Setup and limitations live in
+  `LOCALHOST_GOOGLE_FORMS_SETUP.md` and `docs/integrations/google-forms/LOCAL_AUDIT.md`.
+- CADS guest records retain labelled answers/canonical document fields in
+  `raw_payload`; `GuestRequests` assigns a unique tracking number once through
+  the CADS Secretariat policy boundary, records activity metadata, and queues
+  a number-only notification without enabling document delivery.
 - `CommitteeContext` stores `active_committee_key` and rejects unassigned keys.
 - `AccountSession` establishes, caches, revokes, and checks one active session.
 - `UimContent` owns public draft/published payloads, known committees, request
