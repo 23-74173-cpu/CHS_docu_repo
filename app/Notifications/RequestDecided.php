@@ -28,6 +28,7 @@ class RequestDecided extends Notification implements ShouldQueue
         public readonly string $requestedItem = 'General document access',
     ) {
         $this->onQueue('notifications');
+        $this->afterCommit();
     }
 
     public function via(object $notifiable): array

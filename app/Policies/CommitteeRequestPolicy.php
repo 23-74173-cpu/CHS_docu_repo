@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\CommitteeRequest;
 use App\Models\User;
+use App\Services\CommitteeContext;
 use App\Services\CommitteeWorkflowAuthorities;
 
 class CommitteeRequestPolicy
@@ -11,6 +12,12 @@ class CommitteeRequestPolicy
     public function viewAny(User $user): bool
     {
         return $user->isAdmin() || ($user->isMember() && $user->committeeKeys() !== []);
+    }
+
+    public function linkFulfillment(User $user, CommitteeRequest $request): bool
+    {
+        return $user->canManageSensitiveAdministration() || ($user->isMember() && $user->belongsToCommittee($request->committee_key)
+            && CommitteeContext::current(request(), $user) === $request->committee_key);
     }
 
     public function view(User $user, CommitteeRequest $committeeRequest): bool

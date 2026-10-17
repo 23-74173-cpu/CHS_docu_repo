@@ -24,6 +24,7 @@ class ShareExpiring extends Notification implements ShouldQueue
         public readonly string $documentTitle,
     ) {
         $this->onQueue('notifications');
+        $this->afterCommit();
     }
 
     public function via(object $notifiable): array

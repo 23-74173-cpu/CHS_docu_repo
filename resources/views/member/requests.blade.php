@@ -3,6 +3,7 @@
 @section('title', 'Requests')
 
 @section('content')
+<x-request-workflow-help />
 @php
   $tabQuery = fn ($t) => route('member.requests', array_merge(collect(request()->query())->except('page')->all(), ['tab' => $t]));
   $sort = request('sort', 'created_at');
@@ -73,6 +74,7 @@
       </label>
     </div>
     <div class="filter-actions">
+      <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
       <a class="btn btn-quiet" href="{{ route('member.requests', ['tab' => $tab]) }}" data-async-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
@@ -129,6 +131,9 @@
       <label for="nr-subject">Subject</label>
       <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" placeholder="Q3 budget figures" />
     </div>
+    <div class="field"><label for="nr-known-document">Specific known document (optional)</label><select id="nr-known-document" name="requested_document_id"><option value="">Describe the request without choosing a document</option>
+    @foreach($knownDocuments as $known)<option value="{{ $known->id }}">{{ strtoupper($known->committee_key) }} · {{ $known->title }}</option>@endforeach
+    </select><p class="muted">Only approved, non-restricted documents already accessible to your acting committee are listed. Match the target committee, or use free text for unknown documents.</p></div>
     <div class="field">
       <label for="nr-purpose">Purpose</label>
       <textarea id="nr-purpose" name="purpose" required maxlength="2000" placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
@@ -137,6 +142,7 @@
       <label for="nr-ref">Reference number (optional)</label>
       <input id="nr-ref" type="text" name="reference_no" value="{{ old('reference_no') }}" maxlength="60" />
     </div>
+    <div class="field"><label for="nr-due">Requested by date (optional, PHT)</label><input id="nr-due" type="date" name="due_at" value="{{ old('due_at') }}" /></div>
     <div class="uim-modal-foot">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
       <button type="submit" class="btn btn-primary">Send request</button>

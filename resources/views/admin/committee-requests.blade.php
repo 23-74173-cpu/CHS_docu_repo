@@ -3,6 +3,7 @@
 @section('title', 'Committee requests')
 
 @section('content')
+<x-request-workflow-help />
 @php
   $sort = request('sort', 'created_at');
   $dir = request('dir', 'desc') === 'asc' ? 'asc' : 'desc';

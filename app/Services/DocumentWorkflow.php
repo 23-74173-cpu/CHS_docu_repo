@@ -6,10 +6,15 @@ use App\Enums\DocumentStatus;
 use App\Exceptions\DocumentTransitionException;
 use App\Models\Document;
 use App\Models\DocumentActivity;
+use App\Models\DocumentRequest;
 use App\Models\DocumentStatusHistory;
 use App\Models\User;
 use App\Notifications\DocumentWorkflowUpdated;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Single source of truth for the internal document approval state machine.
@@ -25,6 +30,38 @@ use Illuminate\Support\Facades\DB;
  */
 class DocumentWorkflow
 {
+    public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data): Document
+    {
+        $stored = null;
+        try {
+            return DB::transaction(function () use ($actor, $committee, $file, $data, &$stored): Document {
+                $actor = $actor->fresh();
+                Gate::forUser($actor)->authorize('upload', [Document::class, $committee]);
+                $request = null;
+                if (! empty($data['fulfillment_request_id'])) {
+                    $request = DocumentRequest::visibleTo($actor)->lockForUpdate()->findOrFail($data['fulfillment_request_id']);
+                    Gate::forUser($actor)->authorize('prepare', $request);
+                    abort_if($request->fulfillment_document_id !== null, 409, 'A document is already being prepared for this request.');
+                }
+                $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
+                $doc = Document::create(['committee_key' => $committee, 'uploaded_by' => $actor->id,
+                    'title' => $data['title'], 'description' => $data['description'] ?? null,
+                    'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'stored_path' => $stored,
+                    'mime_type' => (string) $file->getMimeType(), 'size' => $file->getSize(), 'hash' => hash_file('sha256', $file->getRealPath())]);
+                $request?->update(['fulfillment_document_id' => $doc->id]);
+                DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id, 'action' => DocumentActivity::UPLOADED,
+                    'meta' => array_filter(['title' => $doc->title, 'size' => $doc->size, 'request_id' => $request?->id])]);
+
+                return $doc;
+            });
+        } catch (\Throwable $e) {
+            if ($stored) {
+                Storage::disk('documents')->delete($stored);
+            }
+            throw $e;
+        }
+    }
+
     /** @var array<string, array<int, string>> from => allowed to-states (non-override) */
     public const TRANSITIONS = [
         'draft' => ['pending_review'],
@@ -158,6 +195,9 @@ class DocumentWorkflow
             ]);
 
             self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride);
+            if ($to === DocumentStatus::Approved) {
+                DocumentRequests::deliverPreparedDocument($actor, $doc);
+            }
 
             return $doc->fresh();
         }, attempts: 3);

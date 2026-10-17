@@ -19,6 +19,7 @@ use App\Services\DocumentWorkflow;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -209,7 +210,7 @@ class DocumentController extends MemberDocumentController
     /**
      * Admin Send: works for any approved document, including restricted ones.
      * Only approved documents may be shared; already-active recipients are
-     * rejected with a 422 naming the committee (no duplicate grants).
+     * skipped with accurate feedback (no duplicate grants or notifications).
      */
     public function share(AdminSendRequest $request, int $document): RedirectResponse
     {
@@ -238,14 +239,18 @@ class DocumentController extends MemberDocumentController
             return back()->with('status', 'Nothing new to share.');
         }
 
-        try {
+        $counts = DB::transaction(function () use ($doc, $targets, $executives, $request, $expiresAt): array {
+            $granted = 0;
+            $skipped = 0;
             if ($targets !== []) {
-                DocumentRequests::shareToCommittees($doc, $targets, $request->user()->id, [
+                $result = DocumentRequests::shareToCommittees($doc, $targets, $request->user()->id, [
                     'note' => $request->input('note'),
                     'source' => DocumentShare::SOURCE_ADMIN,
                     'expires_at' => $expiresAt,
                 ]);
-                foreach ($targets as $key) {
+                $granted += count($result['granted']);
+                $skipped += count($result['skipped']);
+                foreach ($result['granted'] as $key) {
                     DocumentActivity::create([
                         'document_id' => $doc->id,
                         'user_id' => $request->user()->id,
@@ -257,12 +262,14 @@ class DocumentController extends MemberDocumentController
             }
 
             if ($executives !== []) {
-                DocumentRequests::shareToUsers($doc, $executives, $request->user()->id, [
+                $result = DocumentRequests::shareToUsers($doc, $executives, $request->user()->id, [
                     'note' => $request->input('note'),
                     'source' => DocumentShare::SOURCE_ADMIN,
                     'expires_at' => $expiresAt,
                 ]);
-                foreach ($executives as $executive) {
+                $granted += count($result['granted']);
+                $skipped += count($result['skipped']);
+                foreach (collect($executives)->whereIn('id', $result['granted']) as $executive) {
                     DocumentActivity::create([
                         'document_id' => $doc->id,
                         'user_id' => $request->user()->id,
@@ -272,13 +279,11 @@ class DocumentController extends MemberDocumentController
                     $executive->notify(new AdminSendReceived(1));
                 }
             }
-        } catch (DocumentTransitionException $e) {
-            return back()->withErrors(['committees' => $e->getMessage()]);
-        }
 
-        $recipientCount = count($targets) + count($executives);
+            return [$granted, $skipped];
+        });
 
-        return back()->with('status', 'Document sent to '.$recipientCount.' recipient(s).');
+        return back()->with('status', 'Document sent to '.$counts[0].' recipient(s).'.($counts[1] ? ' Skipped '.$counts[1].' already-active recipient(s).' : ''));
     }
 
     public function revoke(Request $request, int $document, string $committee): RedirectResponse

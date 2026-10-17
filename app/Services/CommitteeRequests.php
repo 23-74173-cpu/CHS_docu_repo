@@ -7,6 +7,7 @@ use App\Mail\CommitteeRequestDecisionMail;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\CommitteeWorkflowAuthority;
+use App\Models\DocumentRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\CommitteeRequestUpdated;
@@ -16,12 +17,32 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class CommitteeRequests
 {
+    public static function linkDocumentFulfillment(CommitteeRequest $request, User $actor, ?int $documentRequestId): void
+    {
+        DB::transaction(function () use ($request, $actor, $documentRequestId): void {
+            $actor = $actor->fresh();
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($request->id);
+            Gate::forUser($actor)->authorize('linkFulfillment', $request);
+            if ($documentRequestId !== null) {
+                $fulfillment = DocumentRequest::visibleTo($actor)->lockForUpdate()->findOrFail($documentRequestId);
+                abort_unless(! $fulfillment->isOffer() && in_array($request->committee_key, [$fulfillment->from_committee_key, $fulfillment->to_committee_key], true), 422, 'Choose a document request involving this committee.');
+            }
+            if ($request->document_request_id === $documentRequestId) {
+                return;
+            }
+            $previous = $request->document_request_id;
+            $request->update(['document_request_id' => $documentRequestId]);
+            $request->activities()->create(['user_id' => $actor->id, 'action' => 'fulfillment_linked', 'meta' => ['previous_request_id' => $previous, 'document_request_id' => $documentRequestId]]);
+        });
+    }
+
     public static function create(User $user, StoreCommitteeRequest $request): CommitteeRequest
     {
         $validated = $request->validated();

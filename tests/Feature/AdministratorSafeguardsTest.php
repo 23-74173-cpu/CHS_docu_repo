@@ -312,27 +312,30 @@ class AdministratorSafeguardsTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{string, int}> */
     public static function executiveDeniedRoutes(): array
     {
         return [
-            'administrators index' => ['/admin/administrators'],
-            'member accounts' => ['/admin/members'],
-            'cms content' => ['/admin/content'],
-            'cms preview' => ['/admin/preview'],
-            'committee directory' => ['/admin/committees'],
-            'documents' => ['/admin/documents'],
-            'document requests' => ['/admin/requests'],
+            'administrators index' => ['/admin/administrators', 403],
+            'member accounts' => ['/admin/members', 403],
+            'cms content' => ['/admin/content', 403],
+            'cms preview' => ['/admin/preview', 403],
+            'committee directory' => ['/admin/committees', 403],
+            'documents' => ['/admin/documents', 403],
+            'document request metadata oversight' => ['/admin/requests', 200],
         ];
     }
 
     #[DataProvider('executiveDeniedRoutes')]
-    public function test_executive_is_denied_super_admin_functionality(string $path): void
+    public function test_executive_sensitive_routes_follow_the_permission_matrix(string $path, int $status): void
     {
         $this->adviser();
         $executive = $this->executive();
 
-        $this->actingAs($executive)->get($path)->assertForbidden();
+        $response = $this->actingAs($executive)->get($path)->assertStatus($status);
+        if ($status === 200) {
+            $response->assertSee('Executive oversight is read-only')->assertDontSee('Approve and share')->assertDontSee('Recover request');
+        }
     }
 
     public function test_executive_is_denied_super_admin_write_routes(): void

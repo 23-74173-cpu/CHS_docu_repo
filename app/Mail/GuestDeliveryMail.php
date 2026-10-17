@@ -13,7 +13,7 @@ class GuestDeliveryMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $reference, public readonly string $downloadUrl, public readonly int $downloadLimit) {}
+    public function __construct(public readonly string $reference, public readonly string $downloadUrl, public readonly int $downloadLimit, public readonly ?string $acknowledgementUrl = null) {}
 
     /**
      * Get the message envelope.

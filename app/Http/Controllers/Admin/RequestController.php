@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\DocumentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Request\DecideAccessRequest;
+use App\Http\Requests\Request\RecoverDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
+use App\Models\DocumentShare;
 use App\Models\User;
 use App\Services\DocumentRequests;
 use App\Services\UimContent;
@@ -23,9 +25,12 @@ class RequestController extends Controller
 {
     public function index(Request $request): View|string
     {
-        $this->authorize('manageMembers', User::class);
+        $this->authorize('viewAny', DocumentRequest::class);
 
-        $query = DocumentRequest::with(['creator', 'decider']);
+        $query = DocumentRequest::visibleTo($request->user())->with(['creator', 'decider']);
+        if ($request->boolean('overdue')) {
+            $query->overdue();
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -54,10 +59,15 @@ class RequestController extends Controller
         $column = $columns[$request->query('sort', 'created_at')] ?? 'created_at';
         $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
+        $requests = $query->orderBy($column, $direction)->paginate(15)->withQueryString();
+        $requests->load('shares.document');
+        DocumentRequests::loadHistory($requests);
+
         return view('admin.requests', [
-            'requests' => $query->orderBy($column, $direction)->paginate(15)->withQueryString(),
+            'requests' => $requests,
             'committees' => $this->committeeOptions(),
-            'docsByCommittee' => Document::where('restricted', false)
+            'activeShares' => DocumentShare::active()->whereNotNull('committee_key')->whereHas('document')->latest('id')->paginate(15, ['id', 'document_id', 'committee_key', 'source', 'expires_at'], 'shares_page'),
+            'docsByCommittee' => $request->user()->isExecutiveAdmin() ? collect() : Document::where('restricted', false)
                 ->where('status', DocumentStatus::Approved->value)
                 ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key'])
                 ->groupBy('committee_key'),
@@ -114,5 +124,12 @@ class RequestController extends Controller
     private function committeeOptions(): array
     {
         return UimContent::operationalCommitteeOptions();
+    }
+
+    public function recover(RecoverDocumentRequest $request, int $docRequest): RedirectResponse
+    {
+        DocumentRequests::recover($request->user(), DocumentRequest::findOrFail($docRequest), $request->validated('reason'));
+
+        return back()->with('status', 'Request recovery recorded.');
     }
 }

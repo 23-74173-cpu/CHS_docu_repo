@@ -3,7 +3,9 @@
 namespace App\Policies;
 
 use App\Models\DocumentRequest;
+use App\Models\DocumentShare;
 use App\Models\User;
+use App\Services\CommitteeContext;
 
 /**
  * Access-request / offer authorization.
@@ -23,8 +25,7 @@ class DocumentRequestPolicy
         }
 
         if ($user->isExecutiveAdmin()) {
-            return (int) $request->created_by === (int) $user->id
-                || (int) $request->decided_by === (int) $user->id;
+            return true;
         }
 
         if (! $user->isMember() || $user->committeeKeys() === []) {
@@ -41,6 +42,47 @@ class DocumentRequestPolicy
         return $user->isMember() && $user->committeeKeys() !== [];
     }
 
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function acknowledge(User $user, DocumentRequest $request): bool
+    {
+        return $user->isMember() && $request->status === DocumentRequest::STATUS_APPROVED
+            && ($request->isOffer() || (int) $request->decided_by !== (int) $user->id)
+            && $user->belongsToCommittee($request->receivingCommittee())
+            && CommitteeContext::current(request(), $user) === $request->receivingCommittee();
+    }
+
+    public function prepare(User $user, DocumentRequest $request): bool
+    {
+        return ! $request->isOffer() && $this->decide($user, $request) && $user->isMember()
+            && CommitteeContext::current(request(), $user) === $request->to_committee_key;
+    }
+
+    public function comment(User $user, DocumentRequest $request): bool
+    {
+        return ! $user->isExecutiveAdmin() && $this->view($user, $request);
+    }
+
+    public function recover(User $user, DocumentRequest $request): bool
+    {
+        return $user->canManageSensitiveAdministration() && $request->fulfilled_at === null && $request->delivered_at === null
+            && in_array($request->status, ['pending', 'declined', 'cancelled'], true);
+    }
+
+    public function manageGrant(User $user, DocumentRequest $request, DocumentShare $share): bool
+    {
+        return ! $request->isOffer() && $share->source === 'committee_request'
+            && (int) $share->request_id === (int) $request->id && $share->committee_key === $request->receivingCommittee()
+            && $share->document && ! $share->document->restricted && $share->document->isApproved()
+            && $share->document->committee_key === $request->to_committee_key
+            && ($user->canManageSensitiveAdministration() || ($user->isMember()
+                && $user->belongsToCommittee($request->to_committee_key)
+                && CommitteeContext::current(request(), $user) === $request->to_committee_key));
+    }
+
     /** Can the user propose an offer? Same bar; document checks live in the service. */
     public function createOffer(User $user): bool
     {
@@ -54,7 +96,7 @@ class DocumentRequestPolicy
      */
     public function decide(User $user, DocumentRequest $request): bool
     {
-        if (! $request->isPending()) {
+        if (! $request->isPending() || (int) $request->created_by === (int) $user->id) {
             return false;
         }
 
@@ -63,10 +105,6 @@ class DocumentRequestPolicy
         }
 
         if (! $user->isMember() || $user->committeeKeys() === []) {
-            return false;
-        }
-
-        if ((int) $request->created_by === (int) $user->id) {
             return false;
         }
 

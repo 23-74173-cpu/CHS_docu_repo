@@ -1,4 +1,6 @@
 <div class="stack" style="margin-top:1rem">
+<p><strong>{{ $guest->lifecycleLabel() }}</strong>. Email queued, sent, downloaded and guest-confirmed receipt are separate events.</p>
+@if($guest->fulfilled_at)<p>Guest confirmed receipt {{ $guest->fulfilled_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT.</p>@endif
 @if($guest->committee_key === 'cads')
 @php($cads = $guest->cadsFields())
 @php($documentUrl = $guest->safeCadsDocumentUrl())
@@ -92,4 +94,30 @@
 <ol class="document-activity-list">
 @forelse($guest->activities as $activity)<li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><p>{{ $activity->actor?->name ?? 'Google Forms import' }} · {{ $activity->created_at->copy()->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT · {{ $activity->from_status }} → {{ $activity->to_status }}</p><p>{{ $activity->notes }}</p></div></li>@empty<li class="muted">No activity recorded yet.</li>@endforelse
 </ol>
+@foreach($guest->deliveryGrants as $grant)
+<div class="document-share-row"><span>Downloads {{ $grant->download_count }}/{{ $grant->download_limit }} · {{ $grant->revoked_at ? 'Revoked' : ($grant->expires_at->isPast() ? 'Expired' : 'Active') }}</span><span>{{ $grant->expires_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</span></div>
+@can('revoke', $guest)
+@if(!$grant->revoked_at)
+<form method="POST" action="{{ route('guest-requests.revoke', [$guest, $grant]) }}" class="stack" data-confirm data-confirm-title="Revoke delivery link?" data-confirm-message="The link and its receipt capability stop granting access. Files and history are retained." data-confirm-action="Revoke">@csrf
+<label for="revoke-{{ $grant->id }}">Revocation reason</label><input id="revoke-{{ $grant->id }}" type="text" name="reason" required minlength="3" maxlength="2000" /><button class="btn btn-danger" type="submit">Revoke delivery link</button>
+</form>
+@endif
+@endcan
+@endforeach
+@can('inviteReceipt', $guest)
+<form method="POST" action="{{ route('guest-requests.invite-receipt', $guest) }}" data-confirm data-confirm-title="Send tracking receipt invitation?" data-confirm-message="The verified guest receives a separate expiring confirmation link. This does not mark the request fulfilled." data-confirm-action="Send invitation">@csrf
+<button class="btn btn-outline" type="submit">Send tracking receipt invitation</button>
+</form>
+@endcan
+@can('recover', $guest)
+<form method="POST" action="{{ route('guest-requests.recover', $guest) }}" class="stack" data-confirm data-confirm-title="Recover guest review?" data-confirm-message="Assign a current configured reviewer or approver. No approval stage is bypassed." data-confirm-action="Recover review">@csrf
+<div class="field"><label for="recover-stage-{{ $guest->id }}">Review stage</label><select id="recover-stage-{{ $guest->id }}" name="stage"><option value="review">Review</option><option value="approval">Approval (review must be complete)</option></select></div>
+<div class="field"><label for="recover-user-{{ $guest->id }}">Configured officer</label><select id="recover-user-{{ $guest->id }}" name="user_id" required>
+@foreach($reviewers[$guest->committee_key] ?? [] as $reviewer)<option value="{{ $reviewer->id }}">Reviewer · {{ $reviewer->name }}</option>@endforeach
+@foreach($approvers[$guest->committee_key] ?? [] as $approver)<option value="{{ $approver['id'] }}">Approver · {{ $approver['name'] }}</option>@endforeach
+</select></div>
+<div class="field"><label for="recover-reason-{{ $guest->id }}">Recovery reason</label><textarea id="recover-reason-{{ $guest->id }}" name="reason" required minlength="3" maxlength="2000"></textarea></div>
+<button class="btn btn-outline" type="submit">Recover guest review</button>
+</form>
+@endcan
 </div>

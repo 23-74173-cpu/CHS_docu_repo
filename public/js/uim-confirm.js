@@ -60,10 +60,11 @@
   function focusables(panel) {
     return Array.prototype.slice.call(
       panel.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
       )
     ).filter(function (el) {
-      return el.offsetParent !== null;
+      return el.tabIndex >= 0 && !el.matches(':disabled') && el.offsetParent !== null
+        && (!el.checkVisibility || el.checkVisibility());
     });
   }
 

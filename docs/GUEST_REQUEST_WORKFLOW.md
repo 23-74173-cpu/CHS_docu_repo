@@ -1,5 +1,43 @@
 # Guest Committee Request Workflow
 
+## Current fulfillment extension (2026-10-17)
+
+The dated discovery notes below describe the original implementation. Current
+behavior is guarded by `GuestDeliveryTest`, `GuestReviewTest`,
+`GuestTrackingNumberTest` and `DocumentFulfillmentTest`:
+
+- Approval, queued mail, sending, sent mail, downloaded files and guest-confirmed
+  receipt are separate facts. Nullable `delivered_at` is written only after a
+  successful application mail send and recheck. `fulfilled_at` requires the
+  explicit guest receipt POST; it is the final operational state (no `closed`).
+- `/guest-receipt/{guestRequest}` uses a separately hashed 256-bit token and
+  temporary signature; GET is nonmutating and POST is CSRF-protected, throttled,
+  single-use, recipient-bound and expiry/eligibility checked. It exposes no
+  requester identity, queue data or document binary. Delivery tokens cannot
+  acknowledge. Receipt links expire with the document grant (CADS: 24 hours).
+- CADS tracking assignment remains one-time and does not grant document access
+  or acknowledge receipt. Secretariat/sensitive admin can send a separate
+  receipt invitation only after requester eligibility is verified. The guest,
+  not an officer assertion, confirms receipt. No officer-assisted substitution
+  for guest acknowledgement has been implemented.
+- Current committee reviewers/approvers may revoke a guest delivery with a
+  reason, and sensitive admins retain override. A retry supersedes the failed
+  grant. Failures create generic database notifications without provider errors
+  or tokens; sensitive-admin recovery requires current configured authorities
+  and cannot skip review/separation of duties.
+- Executives see only reference, committee, approval state and submission time
+  through a separate allowlisted query/view. They cannot see requester contact
+  details, answers, attachments, capabilities or write controls.
+- `guest-deliveries:expire` runs hourly, records expiry once and clears expired
+  receipt hashes. It **does not delete files, grants or history**. There is no
+  verified retention policy authorizing deletion. Download-count checks and
+  consumption are serialized under transaction locks.
+- Existing guest email delivery remains; no extra internal email channel was
+  enabled. Array/fake mail tests prove application state changes, not receipt by
+  an external provider. Deployment must apply the new additive migrations,
+  restart queue workers and run the scheduler; verify private storage and secure
+  mail separately. Full evidence is in the autonomous prompts/results record.
+
 ## Status
 
 Implemented. The earlier stop rule on missing Google Form URLs was revoked:

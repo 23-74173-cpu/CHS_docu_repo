@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Guest\DeliverGuestRequest;
+use App\Http\Requests\Guest\ManageGuestDelivery;
+use App\Http\Requests\Guest\RecoverGuestRequest;
 use App\Http\Requests\Guest\ReviewGuestRequest;
 use App\Models\Document;
 use App\Models\GuestRequest;
 use App\Services\CommitteeRequests;
+use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\GuestDeliveries;
 use App\Services\GuestRequests;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +24,11 @@ class GuestRequestController extends Controller
     public function index(Request $request): View
     {
         $this->authorize('viewAny', GuestRequest::class);
+        if ($request->user()->isExecutiveAdmin()) {
+            return view('guest-requests.oversight', ['requests' => GuestRequest::oversightFor($request->user())->latest('id')->paginate(12)]);
+        }
         $query = GuestRequest::visibleTo($request->user())
-            ->with(['attachments', 'activities.actor', 'deliveryAttempts', 'confirmer', 'rosterEntry', 'trackingAssignee']);
+            ->with(['attachments', 'activities.actor', 'deliveryAttempts.grant', 'deliveryGrants', 'confirmer', 'rosterEntry', 'trackingAssignee']);
         if ($request->filled('q')) {
             $term = $request->string('q')->toString();
             $query->where(fn ($nested) => $nested->where('reference', $term)->orWhere('tracking_number', $term));
@@ -38,7 +44,15 @@ class GuestRequestController extends Controller
             'approvers' => CommitteeRequests::eligibleApproversByCommittee($keys),
             'documents' => Document::visibleTo($request->user())->whereIn('committee_key', $keys)
                 ->where('status', 'approved')->where('restricted', false)->orderBy('title')->limit(500)->get()->groupBy('committee_key'),
+            'committeeAbbr' => $this->committeeAbbr(),
+            'reviewers' => collect($keys)->mapWithKeys(fn ($key) => [$key => CommitteeWorkflowAuthorities::eligibleUsers($key, 'Project Head')])->all(),
         ]);
+    }
+
+    /** @return array<string, string> */
+    protected function committeeAbbr(): array
+    {
+        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
     }
 
     public function transition(ReviewGuestRequest $request, int $guestRequest, GuestRequests $workflow): RedirectResponse
@@ -77,5 +91,29 @@ class GuestRequestController extends Controller
         $deliveries->queue($guest, $request->user(), (int) $validated['document_id'], isset($validated['retry_attempt_id']) ? (int) $validated['retry_attempt_id'] : null);
 
         return back()->with('status', 'Document delivery queued.');
+    }
+
+    public function revoke(ManageGuestDelivery $request, int $guestRequest, string $grant, GuestDeliveries $deliveries): RedirectResponse
+    {
+        $guest = GuestRequest::visibleTo($request->user())->findOrFail($guestRequest);
+        $deliveries->revoke($guest, $request->user(), $grant, $request->validated('reason'));
+
+        return back()->with('status', 'Delivery link revoked.');
+    }
+
+    public function inviteReceipt(Request $request, int $guestRequest, GuestDeliveries $deliveries): RedirectResponse
+    {
+        $guest = GuestRequest::visibleTo($request->user())->findOrFail($guestRequest);
+        $deliveries->inviteTrackingReceipt($guest, $request->user());
+
+        return back()->with('status', 'Tracking receipt invitation queued.');
+    }
+
+    public function recover(RecoverGuestRequest $request, int $guestRequest, GuestRequests $workflow): RedirectResponse
+    {
+        $guest = GuestRequest::visibleTo($request->user())->findOrFail($guestRequest);
+        $workflow->recover($guest, $request->user(), $request->validated());
+
+        return back()->with('status', 'Guest review recovery recorded.');
     }
 }

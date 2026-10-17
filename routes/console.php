@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('shares:expire')->daily();
+Schedule::command('guest-deliveries:expire')->hourly()->withoutOverlapping();

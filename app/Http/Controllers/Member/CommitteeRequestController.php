@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CommitteeRequest\LinkDocumentFulfillment;
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
 use App\Models\CommitteeRequest;
 use App\Services\CommitteeRequestFiles;
@@ -24,7 +25,7 @@ class CommitteeRequestController extends Controller
 
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
-        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user']);
+        $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user', 'documentFulfillment' => fn ($query) => $query->visibleTo($user)]);
 
         if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
             $query->where('status', $request->query('status'));
@@ -228,5 +229,14 @@ class CommitteeRequestController extends Controller
     private function findVisible(Request $request, int $committeeRequest): CommitteeRequest
     {
         return CommitteeRequest::visibleTo($request->user())->findOrFail($committeeRequest);
+    }
+
+    public function linkFulfillment(LinkDocumentFulfillment $request, int $committeeRequest): RedirectResponse
+    {
+        $operation = $this->findVisible($request, $committeeRequest);
+        $id = $request->validated('document_request_id');
+        CommitteeRequests::linkDocumentFulfillment($operation, $request->user(), $id === null ? null : (int) $id);
+
+        return back()->with('status', 'Optional document fulfillment link updated.');
     }
 }

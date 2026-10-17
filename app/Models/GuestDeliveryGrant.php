@@ -20,8 +20,10 @@ class GuestDeliveryGrant extends Model
 
     protected $fillable = [
         'id', 'guest_request_id', 'document_id', 'created_by', 'recipient_email',
-        'token_hash', 'expires_at', 'download_limit', 'download_count', 'revoked_at',
+        'token_hash', 'expires_at', 'download_limit', 'download_count', 'revoked_at', 'expired_at',
     ];
+
+    protected $hidden = ['token_hash'];
 
     protected static function booted(): void
     {
@@ -35,6 +37,7 @@ class GuestDeliveryGrant extends Model
         return [
             'expires_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'expired_at' => 'datetime',
             'download_limit' => 'integer',
             'download_count' => 'integer',
         ];

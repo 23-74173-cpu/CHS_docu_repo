@@ -2,7 +2,7 @@
   Workflow status badge: icon plus text, never color alone.
   Props: status (document status string), showIcon (bool, default true).
 --}}
-@props(['status' => 'draft', 'showIcon' => true])
+@props(['status' => 'draft', 'showIcon' => true, 'label' => null])
 @php
   $map = [
     'draft' => ['icon' => 'file', 'label' => 'Draft', 'class' => 'is-draft'],
@@ -14,4 +14,4 @@
   ];
   $badge = $map[$status] ?? ['icon' => 'info', 'label' => ucfirst(str_replace('_', ' ', $status)), 'class' => 'is-draft'];
 @endphp
-<span class="status-badge {{ $badge['class'] }}">@if($showIcon)<x-icon name="{{ $badge['icon'] }}" />@endif{{ $badge['label'] }}</span>
+<span class="status-badge {{ $badge['class'] }}">@if($showIcon)<x-icon name="{{ $badge['icon'] }}" />@endif{{ $label ?? $badge['label'] }}</span>

@@ -1,6 +1,7 @@
 @extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
 @section('title', 'Guest Requests')
 @section('content')
+<x-request-workflow-help />
 <div class="stack ui-stack">
 <x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery." />
 <x-ui.filter-card label="Guest request filters" label-id="guest-filter-label">
@@ -13,27 +14,11 @@
 </div>
 </form>
 </x-ui.filter-card>
-@forelse($requests as $guest)
-<x-ui.card :title="$guest->reference">
-<div class="ui-toolbar"><span class="badge">{{ strtoupper($guest->committee_key) }}</span><span class="badge">{{ ucfirst(str_replace('_', ' ', $guest->status)) }}</span><span class="badge">{{ $guest->eligibility_status === 'verified' ? 'Verified council member' : ($guest->eligibility_status === 'officer_confirmed' ? 'Officer confirmed' : 'Unverified') }}</span></div>
-<p>{{ $guest->requester_name }} · {!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($guest->requester_email)) !!}</p><p class="muted">{{ $guest->request_type }} · {{ $guest->attachments->count() ? $guest->attachments->count().' '.\Illuminate\Support\Str::plural('attachment', $guest->attachments->count()) : 'No attachments' }} · {{ $guest->source }} · {{ $guest->submitted_at->copy()->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>
-@if($guest->committee_key === 'cads')
-<button type="button" class="btn btn-small btn-outline" data-open-modal="guest-request-{{ $guest->id }}">Review details and history</button>
-<x-modal id="guest-request-{{ $guest->id }}" title="CADS tracking request {{ $guest->reference }}" wide="true" panel-class="guest-request-modal">
-@include('guest-requests._details', ['guest' => $guest, 'approvers' => $approvers, 'documents' => $documents])
-<x-slot:footer><button type="button" class="btn btn-outline" data-close-modal>Close details</button></x-slot:footer>
-</x-modal>
-@else
-<details><summary class="btn btn-small btn-outline">Review details and history</summary>
-@include('guest-requests._details', ['guest' => $guest, 'approvers' => $approvers, 'documents' => $documents])
-</details>
-@endif
-</x-ui.card>
-@empty
-<x-ui.empty-state title="No guest requests match these filters.">
-<p style="margin-top:.75rem"><a class="btn btn-quiet" href="{{ route('guest-requests.index') }}">Reset filters</a></p>
-</x-ui.empty-state>
-@endforelse
-{{ $requests->links() }}
+@include('guest-requests._results', [
+  'requests' => $requests,
+  'approvers' => $approvers,
+  'documents' => $documents,
+  'committeeAbbr' => $committeeAbbr,
+])
 </div>
 @endsection

@@ -75,6 +75,7 @@ class CommitteeRequest extends Model
         'due_at',
         'completed_at',
         'resolution_notes',
+        'document_request_id',
     ];
 
     protected function casts(): array
@@ -92,6 +93,11 @@ class CommitteeRequest extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function documentFulfillment(): BelongsTo
+    {
+        return $this->belongsTo(DocumentRequest::class, 'document_request_id');
     }
 
     public function decider(): BelongsTo

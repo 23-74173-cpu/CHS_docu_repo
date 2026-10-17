@@ -73,6 +73,19 @@
 
       @include('committee-requests._files')
 
+      <section class="cr-section" aria-label="Optional document fulfillment">
+        <h3>Optional document fulfillment</h3><p class="muted">This link does not approve, deliver or complete either workflow.</p>
+        @if($req->documentFulfillment && auth()->user()->can('view', $req->documentFulfillment))
+          <p>DR-{{ $req->documentFulfillment->id }} · {{ $req->documentFulfillment->lifecycleLabel() }}</p>
+        @endif
+        @can('linkFulfillment', $req)
+        <form method="POST" action="{{ route('member.committee-requests.fulfillment', $req) }}" class="stack">@csrf
+          <div class="field"><label for="fulfillment-{{ $req->id }}">Document request ID (blank to unlink)</label><input id="fulfillment-{{ $req->id }}" type="number" name="document_request_id" min="1" value="{{ $req->document_request_id }}" /></div>
+          <button class="btn btn-outline" type="submit">Update fulfillment link</button>
+        </form>
+        @endcan
+      </section>
+
       <section class="cr-section" aria-labelledby="{{ $modalId }}-workflow">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-workflow">Approval workflow</h3><p>Project Head review precedes the Facilitating Officer’s final decision. Exceptional overrides are recorded in history.</p></div>
         <ol class="cr-stepper" aria-label="Approval workflow">
@@ -89,6 +102,7 @@
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-history">Audit history</h3><p>Recorded events, officers, and remarks in chronological order.</p></div>
         <ol class="cr-history">
           @forelse($req->activities->sortBy('id') as $activity)
+            @continue($activity->action === 'fulfillment_linked' && !auth()->user()->can('linkFulfillment', $req))
             <li><div class="cr-history-heading"><strong>{{ $activityLabels[$activity->action] ?? ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $formatDate($activity->created_at) }}</time></div><span class="cr-subtext">{{ $activity->user?->name ?? ($req->source === 'imported' && $activity->action === 'submitted' ? 'Google Forms import' : 'Former member') }}</span>
               @foreach($activity->meta ?? [] as $metaKey => $metaValue)
                 @continue(in_array($metaKey, ['committee_key', 'kind', 'source', 'external_form_id', 'external_response_id', 'submitted_at', 'secretariat_remarks'], true))
