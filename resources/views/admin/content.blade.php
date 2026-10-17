@@ -26,6 +26,22 @@
   </div>
 </div>
 
+<x-ui.card kicker="Pre-publish review" title="Draft changes to review">
+  @if(($changedSections ?? collect())->isNotEmpty())
+    <p class="muted">These sections differ from the published site. Review them in Preview before publishing.</p>
+    <ul class="metric-list metric-list-inline" aria-label="Changed content sections">
+      @foreach($changedSections as $section)<li><span>{{ $section }}</span><strong>Changed</strong></li>@endforeach
+    </ul>
+  @else
+    <p class="muted">No draft section changes are waiting to publish.</p>
+  @endif
+  @if($lastPublished)
+    <p class="muted" style="margin-bottom:0">Last published {{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }} by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}.</p>
+  @else
+    <p class="muted" style="margin-bottom:0">No published version is recorded yet.</p>
+  @endif
+</x-ui.card>
+
 <x-ui.connected label="Content sections">
   <x-ui.tabs label="Content sections" role="tablist" data-editor-tabs data-warn-dirty aria-controls="cms-panels">
     <x-ui.tab :active="true" id="cms-hero-tab" role="tab" data-editor-tab="hero" aria-controls="cms-hero-panel">Hero &amp; footer<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>

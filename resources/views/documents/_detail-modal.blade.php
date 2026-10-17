@@ -62,6 +62,7 @@
         @php($docStatus = $doc->status ?? 'draft')
         <div class="document-workflow">
           <h5>Approval workflow</h5>
+          <p class="document-workflow-note">What happens next: submit a draft for Project Head review. If forwarded, the Facilitating Officer makes the final approval decision. Only approved documents can be shared.</p>
           @if($docStatus === 'draft' || $docStatus === 'revision_required')
             <p class="document-workflow-note">{{ $docStatus === 'draft' ? 'This draft is visible to your committee. Submit it for Project Head review to start approval.' : 'A reviewer asked for changes. Upload nothing new here — edit the file by creating a corrected upload, or resubmit this document once it reflects the feedback.' }}</p>
           @elseif($docStatus === 'pending_review')

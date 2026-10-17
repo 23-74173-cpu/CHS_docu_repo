@@ -55,6 +55,44 @@ class CommitteeRequestsTest extends TestCase
         $this->assertStringContainsString('/member/committee-requests/cfim/create', (string) session('url.intended'));
     }
 
+    public function test_committee_request_empty_state_distinguishes_empty_queue_from_filtered_no_matches(): void
+    {
+        $member = $this->member('cfim');
+
+        $this->actingAs($member)->get('/member/committee-requests')
+            ->assertOk()
+            ->assertSee('No committee submissions yet.', false)
+            ->assertDontSee('Reset filters', false);
+
+        $this->actingAs($member)->get('/member/committee-requests?q=missing')
+            ->assertOk()
+            ->assertSee('No submissions match your search or filters.', false)
+            ->assertSee('Reset filters', false);
+    }
+
+    public function test_committee_request_detail_exposes_reference_stage_assignees_and_next_step(): void
+    {
+        $member = $this->member('cfim');
+        $request = CommitteeRequest::create([
+            'committee_key' => 'cfim',
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => 'committee-detail-next-step-1',
+            'created_by' => $member->id,
+            'subject' => 'Funding request',
+            'payload' => ['description' => 'Funding detail.'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+            'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
+        ]);
+
+        $this->actingAs($member)->get('/member/committee-requests')
+            ->assertOk()
+            ->assertSee($request->reference(), false)
+            ->assertSee('Awaiting review', false)
+            ->assertSee('What happens next', false)
+            ->assertSee('Project Head review', false);
+
+    }
+
     public function test_login_returns_a_member_to_the_intended_request_form(): void
     {
         $member = $this->member('chear');

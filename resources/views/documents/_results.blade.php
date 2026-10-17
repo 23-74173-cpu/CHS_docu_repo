@@ -38,7 +38,7 @@
       <div class="empty document-empty">
         <p><x-icon name="documents" /></p>
         @if($hasFilters)
-          <p>No documents match your filters.</p>
+          <p>No documents match your search or filters.</p>
           <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
         @elseif($prefix === 'member' && $tab === 'shared')
           <p>No documents shared with your committee yet.</p>

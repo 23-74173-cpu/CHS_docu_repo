@@ -36,7 +36,7 @@
       <div class="empty document-empty">
         <p><x-icon name="inbox" /></p>
         @if($hasFilters)
-          <p>No submissions match your filters.</p>
+          <p>No submissions match your search or filters.</p>
           <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
         @else
           <p>No committee submissions yet.</p>

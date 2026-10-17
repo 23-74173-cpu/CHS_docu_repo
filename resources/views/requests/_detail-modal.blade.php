@@ -13,6 +13,8 @@
     <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
   </div>
 
+  <p class="muted">What happens next: the target committee reviews the request. If approved, only the selected documents are shared; confirm receipt separately when the delivery state requests it.</p>
+
   <dl class="document-detail-grid">
     <div><dt>Direction</dt><dd><span class="document-committee">{{ $committeeAbbr[$req->from_committee_key] ?? $req->from_committee_key }} → {{ $committeeAbbr[$req->to_committee_key] ?? $req->to_committee_key }}</span></dd></div>
     <div><dt>Filed by</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>

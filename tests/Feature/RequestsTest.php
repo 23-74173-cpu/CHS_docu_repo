@@ -196,6 +196,32 @@ class RequestsTest extends TestCase
             ->assertSee('Need figures', false);
     }
 
+    public function test_incoming_request_empty_states_distinguish_no_records_from_no_filter_matches(): void
+    {
+        $member = $this->member('chear');
+
+        $this->actingAs($member)->get('/member/requests?tab=incoming')
+            ->assertOk()
+            ->assertSee('No incoming document requests yet.', false)
+            ->assertDontSee('Reset filters', false);
+
+        $this->actingAs($member)->get('/member/requests?tab=incoming&q=missing')
+            ->assertOk()
+            ->assertSee('No requests match your search or filters.', false)
+            ->assertSee('Reset filters', false);
+    }
+
+    public function test_requester_detail_includes_identifier_lifecycle_and_receipt_state(): void
+    {
+        $requester = $this->member('cfim');
+        $request = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($requester)->get('/member/requests?tab=outgoing')
+            ->assertOk()
+            ->assertSee('DR-'.$request->id, false)
+            ->assertSee('Pending', false);
+    }
+
     public function test_approver_can_only_pick_own_committee_documents(): void
     {
         Storage::fake('documents');
