@@ -37,6 +37,7 @@ class SiteContent extends Model
         if ($this->draft !== $this->published) {
             return 'changed';
         }
+
         return 'published';
     }
 }

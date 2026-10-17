@@ -29,7 +29,7 @@ class ContactTest extends TestCase
         $this->assertStringNotContainsString('25-73280@g.bastate-u.edu.ph', $json);
     }
 
-    public function test_contact_sends_to_the_stored_recipient_and_uses_sender_as_reply_to(): void
+    public function test_contact_queues_mail_to_the_stored_recipient_and_uses_sender_as_reply_to(): void
     {
         Mail::fake();
         $recipient = CouncilContact::where('key', 'pepino')->firstOrFail();
@@ -42,7 +42,10 @@ class ContactTest extends TestCase
             'message' => 'Please let me know which committee handles this question.',
         ])->assertOk()->assertJson(['message' => 'Your message was sent.']);
 
-        Mail::assertSent(ContactMessage::class, function (ContactMessage $mail) use ($recipient): bool {
+        // The request must not touch a mail transport: the message is queued
+        // (see ContactMessage implements ShouldQueue) and delivered out of band.
+        Mail::assertNothingSent();
+        Mail::assertQueued(ContactMessage::class, function (ContactMessage $mail) use ($recipient): bool {
             return $mail->hasTo($recipient->email)
                 && $mail->hasReplyTo('student@example.com')
                 && $mail->subjectLine === 'Question about the council';
@@ -63,6 +66,7 @@ class ContactTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('message', 'This contact address still needs verification.');
 
         Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function test_contact_recipient_mapping_survives_a_display_name_edit(): void

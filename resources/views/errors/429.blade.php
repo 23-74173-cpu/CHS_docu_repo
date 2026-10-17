@@ -3,7 +3,7 @@
 @section('extra')
   @if(!empty($retryAfter))
     <p class="err-note" style="flex-basis:100%" id="errRetryNote">You can try again in <span id="errRetryIn">{{ $retryAfter }}</span> seconds.</p>
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (function () {
       var left = {{ (int) $retryAfter }};
       var node = document.getElementById('errRetryIn');

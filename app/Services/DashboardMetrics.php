@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
+use App\Models\GuestRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -301,6 +302,40 @@ class DashboardMetrics
             'averageDocumentRequestDecisionSeconds' => $documentRequestDecisionSeconds !== null ? (float) $documentRequestDecisionSeconds : null,
             'documentRequestShareCount' => (clone $documentRequestQuery)->whereHas('shares')->count(),
             'recentActivity' => CommitteeRequestActivity::query()->with(['request', 'user'])->whereHas('request', fn (Builder $request) => $request->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))->whereBetween('created_at', [$from, $to])->orderByDesc('created_at')->limit(10)->get(),
+            'guest' => self::guestAnalytics($from, $to, $committeeKey),
+        ];
+    }
+
+    /**
+     * Aggregate guest/CADS queue metrics for the analytics page.
+     *
+     * Counts only — no requester name, email, reference, or tracking number is
+     * exposed — so this is safe to render for every role that can already see
+     * the guest queue (the analytics page itself is admin-only). Scoped to the
+     * operational committees, or to a single committee when the filter is set.
+     *
+     * @return array<string, mixed>
+     */
+    private static function guestAnalytics(Carbon $from, Carbon $to, ?string $committeeKey): array
+    {
+        $keys = array_keys(config('committees.operational', []));
+        $base = GuestRequest::query()
+            ->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys)
+            ->whereBetween('submitted_at', [$from, $to]);
+
+        $delivered = (clone $base)->whereNotNull('delivered_at')->count();
+        $fulfilled = (clone $base)->whereNotNull('fulfilled_at')->count();
+
+        return [
+            'total' => (clone $base)->count(),
+            'byStatus' => (clone $base)->select('status')->selectRaw('COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'byCommittee' => (clone $base)->select('committee_key')->selectRaw('COUNT(*) as total')->groupBy('committee_key')->pluck('total', 'committee_key'),
+            'delivered' => $delivered,
+            'fulfilled' => $fulfilled,
+            'awaitingReceipt' => (clone $base)->whereNotNull('delivered_at')->whereNull('fulfilled_at')->count(),
+            'trackingAssigned' => (clone $base)->where('committee_key', 'cads')->whereNotNull('tracking_number')->count(),
+            'rejected' => (clone $base)->where('status', GuestRequest::REJECTED)->count(),
+            'receiptRate' => $delivered > 0 ? round($fulfilled / $delivered * 100, 1) : null,
         ];
     }
 

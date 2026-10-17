@@ -9,6 +9,8 @@ RUN npm run build
 FROM dunglas/frankenphp:php8.5-bookworm AS app
 
 RUN install-php-extensions gd pdo_mysql zip
+# Upload/queue/memory limits aligned with the 20 MB document business limit.
+COPY docker/php.ini /usr/local/etc/php/conf.d/zz-uim.ini
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app

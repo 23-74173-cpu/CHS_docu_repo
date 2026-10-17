@@ -75,16 +75,34 @@ but does not deliver mail.
 ## Storage
 
 Private documents use `storage/app/private/documents`; CMS images and portraits
-use the public local disk. For the one-web-replica free-trial setup, attach a
-Railway Volume to `web` at `/app/storage` and set
-`LARAVEL_STORAGE_PATH=/app/storage`. This survives redeployments. Do not mount
-over `/app` or `/app/public`.
+use the public local disk.
 
-Volumes are not shared between replicas or services. Before scaling or requiring
-worker access to file bytes, use an S3-compatible bucket. The existing private
-documents disk supports `DOCUMENTS_DISK=s3` with the AWS credentials, bucket,
-region, and optional `DOCUMENTS_S3_ENDPOINT` variables. Do not move the public
-image disk to object storage without a separate tested change.
+Railway volumes are **per-service**: a volume cannot be mounted on more than one
+service, and it is not shared between replicas. Two consequences follow.
+
+1. **One web replica (launch posture).** Attach a Railway Volume to `web` at
+   `/app/storage` and set `LARAVEL_STORAGE_PATH=/app/storage`. This survives
+   redeployments. Do not mount over `/app` or `/app/public`. The `web` process
+   is the only one that writes uploads and streams document downloads, so it is
+   the only process that needs the bytes.
+2. **`worker` and `scheduler` do not need the volume for the shipped flows.**
+   No queued class reads the `documents` disk: queue jobs and notifications act
+   on database rows, and guest-delivery mail carries signed download URLs that
+   `web` serves. Verified: `grep -rl "disk('documents')" app/` returns no
+   `ShouldQueue` class. Their private filesystem only holds logs and framework
+   cache, which is safe to lose on redeploy.
+
+Before a second process must read bytes — a second web replica, or a new job
+that opens a document — switch the private documents disk to an S3-compatible
+bucket (`DOCUMENTS_DISK=s3` with the AWS credentials, bucket, region, and
+optional `DOCUMENTS_S3_ENDPOINT`). Do not move the public image disk to object
+storage without a separate tested change.
+
+`scripts/smoke/documents-storage.sh` verifies the cross-process contract: it
+writes a file in one PHP process and reads it back in a second. Run it after
+provisioning storage (locally, and against staging with the real
+`DOCUMENTS_DISK`) — it passes for a shared path or bucket and fails when each
+process has a private filesystem.
 
 ## Deployment order
 

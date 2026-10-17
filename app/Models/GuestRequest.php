@@ -150,6 +150,7 @@ class GuestRequest extends Model
             if ($this->ack_sent_at && ($this->ack_expires_at?->isPast() || ! $this->ack_token_hash)) {
                 return 'Receipt link expired or revoked — contact committee';
             }
+
             return $this->ack_sent_at ? 'Tracking notified — awaiting receipt' : 'Tracking assigned — receipt invitation pending';
         }
         $latest = $this->deliveryAttempts->sortByDesc('id')->first();

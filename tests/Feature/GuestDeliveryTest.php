@@ -7,6 +7,7 @@ use App\Jobs\SendGuestDelivery;
 use App\Mail\GuestAcknowledgementMail;
 use App\Mail\GuestDeliveryMail;
 use App\Mail\GuestStatusMail;
+use App\Mail\GuestTrackingNumberAssignedMail;
 use App\Models\CommitteeWorkflowAuthority;
 use App\Models\CouncilRosterEntry;
 use App\Models\Document;
@@ -79,8 +80,11 @@ class GuestDeliveryTest extends TestCase
             $attempt = app(GuestDeliveries::class)->queue($guest, $officer, $doc->id);
             $token = null;
             Queue::assertPushed(SendGuestDelivery::class, function ($job) use ($attempt, &$token): bool {
-                if ($job->attemptId !== $attempt->id) { return false; }
+                if ($job->attemptId !== $attempt->id) {
+                    return false;
+                }
                 $token = $job->token;
+
                 return true;
             });
             if ($case === 'revoked') {
@@ -102,7 +106,7 @@ class GuestDeliveryTest extends TestCase
         $guest = $this->eligibleRequest('cads', 'pending-tracking@example.test');
         $guest->update(['status' => 'pending_review', 'tracking_number' => 'CADS-PENDING']);
         $this->actingAs($secretary)->post(route('guest-requests.invite-receipt', $guest))->assertForbidden();
-        Queue::assertNotPushed(\App\Jobs\SendGuestAcknowledgement::class);
+        Queue::assertNotPushed(SendGuestAcknowledgement::class);
         $guest->update(['status' => 'approved', 'ack_token_hash' => hash('sha256', str_repeat('a', 64)),
             'ack_sent_at' => now()->subDays(2), 'delivered_at' => now()->subDays(2), 'ack_expires_at' => now()->subDay()]);
         $this->assertSame('Receipt link expired or revoked — contact committee', $guest->fresh()->lifecycleLabel());
@@ -112,7 +116,7 @@ class GuestDeliveryTest extends TestCase
     {
         Queue::fake();
         Mail::fake();
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         foreach (['cfim', 'chear', 'cads'] as $committee) {
             $email = 'integrated-'.$committee.'@example.test';
             $reviewer = $this->officer($committee, 'review', 'review-'.$committee.'@example.test');
@@ -138,13 +142,16 @@ class GuestDeliveryTest extends TestCase
             if ($committee === 'cads') {
                 $secretary = User::factory()->create(['role' => 'member', 'committee_key' => 'cads', 'position' => 'Secretariat']);
                 $this->actingAs($secretary)->post($route, ['action' => 'assign_tracking_number', 'tracking_number' => 'CADS-INTEGRATION'])->assertRedirect()->assertSessionHasNoErrors();
-                Mail::assertQueued(\App\Mail\GuestTrackingNumberAssignedMail::class);
+                Mail::assertQueued(GuestTrackingNumberAssignedMail::class);
                 $this->post(route('guest-requests.invite-receipt', $guest))->assertRedirect()->assertSessionHasNoErrors();
-                $job = collect(Queue::pushed(\App\Jobs\SendGuestAcknowledgement::class))->first(fn ($job) => $job->requestId === $guest->id);
+                $job = collect(Queue::pushed(SendGuestAcknowledgement::class))->first(fn ($job) => $job->requestId === $guest->id);
                 $job->handle(app(GuestDeliveries::class));
-                Mail::assertSent(\App\Mail\GuestAcknowledgementMail::class, function ($mail) use ($guest, &$receiptUrl): bool {
-                    if ($mail->reference !== $guest->reference) { return false; }
+                Mail::assertSent(GuestAcknowledgementMail::class, function ($mail) use ($guest, &$receiptUrl): bool {
+                    if ($mail->reference !== $guest->reference) {
+                        return false;
+                    }
                     $receiptUrl = $mail->acknowledgementUrl;
+
                     return true;
                 });
                 $this->assertSame(0, $guest->deliveryGrants()->count());
@@ -156,9 +163,12 @@ class GuestDeliveryTest extends TestCase
                 $job->handle(app(GuestDeliveries::class));
                 $download = null;
                 Mail::assertSent(GuestDeliveryMail::class, function ($mail) use ($guest, &$receiptUrl, &$download): bool {
-                    if ($mail->reference !== $guest->reference) { return false; }
+                    if ($mail->reference !== $guest->reference) {
+                        return false;
+                    }
                     $receiptUrl = $mail->acknowledgementUrl;
                     $download = $mail->downloadUrl;
+
                     return true;
                 });
                 $this->get($download)->assertOk();

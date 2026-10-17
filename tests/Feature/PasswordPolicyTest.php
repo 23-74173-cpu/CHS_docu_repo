@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PasswordPolicyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function member(): User
+    {
+        return User::factory()->create([
+            'role' => User::ROLE_MEMBER,
+            'committee_key' => 'cfim',
+            'password' => Hash::make('Current password 2026!'),
+        ]);
+    }
+
+    private function adviser(): User
+    {
+        return User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+    }
+
+    public function test_member_password_change_rejects_passwords_shorter_than_twelve_characters(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($member)->from('/member/profile')->put('/member/profile/password', [
+            'current_password' => 'Current password 2026!',
+            'password' => 'short-pass',
+            'password_confirmation' => 'short-pass',
+        ])->assertRedirect('/member/profile')->assertSessionHasErrors('password');
+    }
+
+    public function test_compromised_password_is_rejected_with_a_faked_range_response(): void
+    {
+        $member = $this->member();
+        $password = 'Example compromised passphrase 2026!';
+        $hash = strtoupper(sha1($password));
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response(substr($hash, 5).':1')]);
+
+        $this->actingAs($member)->from('/member/profile')->put('/member/profile/password', [
+            'current_password' => 'Current password 2026!',
+            'password' => $password,
+            'password_confirmation' => $password,
+        ])->assertRedirect('/member/profile')->assertSessionHasErrors('password');
+    }
+
+    public function test_valid_passphrase_changes_a_local_password_without_touching_other_sessions_or_oauth_accounts(): void
+    {
+        $member = $this->member();
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+
+        $this->actingAs($member)->from('/member/profile')->put('/member/profile/password', [
+            'current_password' => 'Current password 2026!',
+            'password' => 'A longer valid passphrase 2026!',
+            'password_confirmation' => 'A longer valid passphrase 2026!',
+        ])->assertRedirect('/member/profile')->assertSessionHas('status', 'Password changed.');
+
+        $this->assertTrue(Hash::check('A longer valid passphrase 2026!', $member->fresh()->password));
+
+        $googleOnly = User::factory()->create(['role' => User::ROLE_MEMBER, 'password' => null]);
+        $this->actingAs($googleOnly)->put('/member/profile/password', [])->assertForbidden();
+    }
+
+    public function test_admin_created_member_passwords_use_the_same_policy(): void
+    {
+        $adviser = $this->adviser();
+
+        $this->actingAs($adviser)->from('/admin/members')->post('/admin/members', [
+            'name' => 'Short Password Member',
+            'email' => 'short-password@example.test',
+            'password' => 'short-pass',
+            'password_confirmation' => 'short-pass',
+        ])->assertRedirect('/admin/members')->assertSessionHasErrors('password');
+
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+        $this->actingAs($adviser)->post('/admin/members', [
+            'name' => 'Strong Password Member',
+            'email' => 'strong-password@example.test',
+            'password' => 'A longer valid passphrase 2026!',
+            'password_confirmation' => 'A longer valid passphrase 2026!',
+        ])->assertRedirect('/admin/members');
+    }
+
+    public function test_admin_create_command_uses_the_same_policy(): void
+    {
+        $this->artisan('admin:create', [
+            'email' => 'short-admin@example.test',
+            '--password' => 'short-pass',
+            '--admin-role' => User::ADMIN_ROLE_ADVISER,
+        ])->assertExitCode(1);
+
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+        $this->artisan('admin:create', [
+            'email' => 'valid-admin@example.test',
+            '--password' => 'A longer valid passphrase 2026!',
+            '--admin-role' => User::ADMIN_ROLE_ADVISER,
+        ])->assertExitCode(0);
+
+        $this->assertDatabaseHas('users', ['email' => 'valid-admin@example.test']);
+    }
+
+    public function test_wrong_current_password_is_rejected_before_a_change(): void
+    {
+        $member = $this->member();
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+
+        $this->actingAs($member)->from('/member/profile')->put('/member/profile/password', [
+            'current_password' => 'Wrong current password',
+            'password' => 'A longer valid passphrase 2026!',
+            'password_confirmation' => 'A longer valid passphrase 2026!',
+        ])->assertRedirect('/member/profile')->assertSessionHasErrors('current_password');
+    }
+}

@@ -48,15 +48,20 @@ try {
     check(await page.locator('#contactModal.open').count() === 1, `contact modal did not open for button ${index + 1}`);
     check(await page.locator('#cRecipient').inputValue() === expected, `button ${index + 1} resolved to the wrong recipient`);
     check((await page.locator('#cTo').inputValue()).includes(label.split(' (')[0]), `button ${index + 1} shows the wrong recipient label`);
-    await page.locator('#contactModal .close-x').click();
+    await page.locator('#contactModal .backdrop[data-close]').click({ position: { x: 2, y: 2 } });
+    check(await page.locator('#contactModal.open').count() === 0, `contact modal closes for button ${index + 1}`);
   }
 
-  await page.locator('[data-contact][data-recipient-id]').first().click({ force: true });
+  await buttons.first().click({ force: true });
   await page.route('**/contact', async (route) => {
     await route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ message: 'Validation failed.' }) });
   });
-  await page.locator('#contactForm').evaluate((form) => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-  await page.waitForTimeout(100);
+  await page.fill('#cName', 'A Student');
+  await page.fill('#cEmail', 'student@example.com');
+  await page.fill('#cSubject', 'A question');
+  await page.fill('#cMsg', 'Please help me find the right committee.');
+  await page.locator('#contactForm button[type="submit"]').click();
+  await page.locator('#contactError:not([hidden])').waitFor();
   check(await page.locator('#contactError').textContent() === 'Validation failed.', 'contact error feedback is not displayed');
   await page.unroute('**/contact');
   await page.route('**/contact', async (route) => {
@@ -66,8 +71,8 @@ try {
   await page.fill('#cEmail', 'student@example.com');
   await page.fill('#cSubject', 'A question');
   await page.fill('#cMsg', 'Please help me find the right committee.');
-  await page.locator('#contactForm').dispatchEvent('submit');
-  await page.waitForTimeout(100);
+  await page.locator('#contactForm button[type="submit"]').click();
+  await page.locator('#contactSuccess.show').waitFor();
   check(await page.locator('#contactSuccess.show').count() === 1, 'contact success feedback is not displayed');
 } finally {
   await context.close();

@@ -4,6 +4,7 @@
 <x-request-workflow-help />
 <div class="stack ui-stack">
 <x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery." />
+<p class="muted">Review and approve the request first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery.</p>
 <x-ui.filter-card label="Guest request filters" label-id="guest-filter-label">
 <form method="GET" action="{{ route('guest-requests.index') }}" class="filter-grid" role="search" aria-labelledby="guest-filter-label">
 <div class="field span-2"><label for="guest-reference">UIM reference or tracking number</label><span class="search-wrap"><x-icon name="search" /><input id="guest-reference" type="search" name="q" value="{{ request('q') }}" placeholder="Reference or tracking number" /></span></div>

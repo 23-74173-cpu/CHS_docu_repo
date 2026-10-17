@@ -29,6 +29,7 @@ use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\RequestController as MemberRequestController;
 use App\Http\Controllers\NotificationController;
+use App\Support\BrowserCheckRoutes;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -182,10 +183,12 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::put('/committee-requests/{committeeRequest}/remarks', [AdminCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
 });
 
-// Browser-check hook (testing environment only): deterministic 500 for the
-// error-page Playwright checks. Unregistered everywhere else, throws
-// unconditionally, carries no data.
-if (app()->environment('testing')) {
+// Browser-check hook (harness only): deterministic 500 for the error-page
+// Playwright checks. Gated on App\Support\BrowserCheckRoutes, which requires
+// the testing environment AND an explicit UIM_BROWSER_CHECK_ROUTES opt-in, so
+// it is never registered in production even if APP_ENV is mis-set. Throws
+// unconditionally and carries no data.
+if (BrowserCheckRoutes::enabled()) {
     Route::get('/_test/boom', function () {
         throw new RuntimeException('browser-check-boom');
     });

@@ -12,7 +12,7 @@ class UnifiedLoginTest extends TestCase
 
     public function test_member_is_routed_to_member_dashboard(): void
     {
-        $user = new User();
+        $user = new User;
         $user->name = 'Dana Member';
         $user->email = 'dana@g.batstate-u.edu.ph';
         $user->password = 'member-pass-1';
@@ -27,7 +27,7 @@ class UnifiedLoginTest extends TestCase
 
     public function test_admin_is_routed_to_admin_dashboard(): void
     {
-        $user = new User();
+        $user = new User;
         $user->name = 'Ari Admin';
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
@@ -52,7 +52,7 @@ class UnifiedLoginTest extends TestCase
 
     public function test_signed_in_users_bounce_to_their_dashboard(): void
     {
-        $member = new User();
+        $member = new User;
         $member->name = 'Dana Member';
         $member->email = 'dana@g.batstate-u.edu.ph';
         $member->password = 'member-pass-1';

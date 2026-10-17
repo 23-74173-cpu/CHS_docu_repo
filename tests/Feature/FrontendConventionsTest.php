@@ -75,8 +75,8 @@ class FrontendConventionsTest extends TestCase
 
     public function test_font_stylesheet_never_blocks_first_paint(): void
     {
-        // The Google Fonts CSS must load async (media swap) with a noscript
-        // fallback — never as a render-blocking stylesheet.
+        // The Google Fonts CSS must load async (external media swap) with a
+        // noscript fallback — never as a render-blocking stylesheet or inline handler.
         foreach (['layouts/base.blade.php', 'uim-alternative.blade.php'] as $rel) {
             $orig = file_get_contents(resource_path('views'.DIRECTORY_SEPARATOR.$rel));
             // The noscript fallback is render-blocking by design (no JS to
@@ -86,7 +86,7 @@ class FrontendConventionsTest extends TestCase
             $this->assertNotEmpty($m[0], "{$rel} must load the font CSS.");
             foreach ($m[0] as $tag) {
                 $this->assertStringContainsString('media="print"', $tag, "{$rel}: font CSS must be async.");
-                $this->assertStringContainsString('onload=', $tag, "{$rel}: font CSS must swap in on load.");
+                $this->assertStringContainsString('data-font-stylesheet', $tag, "{$rel}: font CSS must use the external media-swap hook.");
             }
             $this->assertStringContainsString(
                 '<noscript><link href="https://fonts.googleapis.com/css2',
@@ -94,6 +94,10 @@ class FrontendConventionsTest extends TestCase
                 "{$rel} must keep a noscript font fallback."
             );
         }
+
+        $runtime = file_get_contents(public_path('js/csp-dom.js'));
+        $this->assertStringContainsString('[data-font-stylesheet]', $runtime);
+        $this->assertStringContainsString("link.media = 'all'", $runtime);
     }
 
     public function test_heavy_panels_use_lazy_sections(): void
@@ -151,6 +155,57 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString(
             'body:has(.layout) .wrap{max-width:none}',
             $base
+        );
+    }
+
+    public function test_overflow_wrap_anywhere_is_reserved_for_unbreakable_tokens(): void
+    {
+        // The global text default is overflow-wrap:break-word. `anywhere` also
+        // shrinks min-content and can break ordinary words mid-token, so it is
+        // reserved for genuinely unbreakable content: document filenames/MIME,
+        // machine reference tokens, and mail/contact links. Everything else
+        // uses break-word (see docs/FRONTEND-CONVENTIONS.md).
+        $allowed = [
+            '.cr-token',
+            '.cr-file-caption',
+            '.cr-audit-value',
+            '.document-mime',
+            '.utility a',
+            '.drawer-meta a',
+            '.member-card a.btn[href^="mailto:"]',
+        ];
+
+        $files = [
+            public_path('css/ui.css'),
+            resource_path('views/layouts/base.blade.php'),
+            resource_path('views/uim-alternative.blade.php'),
+        ];
+
+        $offenders = [];
+        foreach ($files as $file) {
+            foreach (file($file, FILE_IGNORE_NEW_LINES) as $i => $line) {
+                if (! preg_match('/overflow-wrap:\s*anywhere/', $line)) {
+                    continue;
+                }
+
+                $allowedLine = false;
+                foreach ($allowed as $selector) {
+                    if (str_contains($line, $selector)) {
+                        $allowedLine = true;
+                        break;
+                    }
+                }
+
+                if (! $allowedLine) {
+                    $offenders[] = basename($file).':'.($i + 1).' '.trim($line);
+                }
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $offenders,
+            'overflow-wrap:anywhere is reserved for unbreakable tokens/links; use break-word for prose.'
         );
     }
 }

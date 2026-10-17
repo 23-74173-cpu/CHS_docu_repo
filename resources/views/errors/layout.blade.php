@@ -69,7 +69,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
   <div class="err-actions">
     <a class="err-btn err-btn-primary" href="{{ $primaryUrl }}">{{ $primaryLabel }}</a>
     @yield('extra')
-    <a class="err-btn" href="{{ $primaryUrl }}" onclick="history.back();return false;">Go back</a>
+    <a class="err-btn" href="{{ $primaryUrl }}" data-history-back>Go back</a>
   </div>
 </main>
 </body>

@@ -58,7 +58,10 @@ class DemoRemove extends Command
         }
 
         DB::transaction(function () use ($manifest): void {
-            $ids = fn (string $table): array => array_map('intval', array_filter($manifest[$table] ?? [], 'is_numeric'));
+            // Keys are used verbatim: integer-keyed tables carry ints, while
+            // UUID-keyed tables (guest_delivery_grants) carry strings. Casting
+            // to int corrupts UUIDs and breaks strict-SQL comparisons.
+            $ids = fn (string $table): array => array_values($manifest[$table] ?? []);
             $model = fn (string $class, string $table): int => $class::whereKey($ids($table))->delete();
 
             $model(GuestDeliveryAttempt::class, 'guest_delivery_attempts');
@@ -116,8 +119,8 @@ class DemoRemove extends Command
     /** @param array<int|string> $ids */
     private function remainingCount(string $table, array $ids): int
     {
-        $numeric = array_map('intval', array_filter($ids, 'is_numeric'));
-        if ($numeric === []) {
+        $keys = array_values($ids);
+        if ($keys === []) {
             return 0;
         }
         $models = [
@@ -141,9 +144,9 @@ class DemoRemove extends Command
         ];
 
         if ($table === 'documents') {
-            return Document::withTrashed()->whereKey($numeric)->count();
+            return Document::withTrashed()->whereKey($keys)->count();
         }
 
-        return isset($models[$table]) ? $models[$table]::whereKey($numeric)->count() : 0;
+        return isset($models[$table]) ? $models[$table]::whereKey($keys)->count() : 0;
     }
 }

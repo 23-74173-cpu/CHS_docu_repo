@@ -110,9 +110,14 @@ try {
   const cads = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await login(cads, roles.find((account) => account.key === 'cads'));
   await cads.goto(`${base}/member/committee-requests`, { waitUntil: 'networkidle' });
-  await cads.getByRole('button', { name: 'Approve' }).first().click();
-  await cads.waitForLoadState('networkidle');
-  ok((await cads.locator('body').textContent()).includes('Approved'), 'CADS member can approve the seeded CADS request');
+  await cads.getByRole('button', { name: /view details/i }).first().click();
+  const decision = cads.getByLabel('Final decision');
+  await decision.selectOption('approved');
+  await decision.evaluate((select) => select.form.requestSubmit());
+  await cads.locator('#uimConfirmModal.is-open').waitFor();
+  await cads.locator('#uimConfirmGo').click();
+  await cads.waitForFunction(() => document.body.textContent.includes('Approved'));
+  ok((await cads.locator('body').textContent()).includes('Approved'), 'CADS member can record the seeded CADS final decision');
   await cads.screenshot({ path: path.join(screenshotDir, 'cads-approved-request.png'), fullPage: true });
   await cads.close();
 } finally {

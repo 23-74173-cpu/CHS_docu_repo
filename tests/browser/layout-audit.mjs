@@ -27,10 +27,10 @@ const routes = [
   ['cfim-form', '/member/committee-requests/cfim/create', 'uat.cfim.member@example.test', 'member'],
   ['chear-form', '/member/committee-requests/chear/create', 'uat.chear.member@example.test', 'member'],
   ['cads-form', '/member/committee-requests/cads/create', 'uat.cads.member@example.test', 'member'],
-  ['admin-dashboard', '/admin/dashboard', 'uat.higher.executive@example.test', 'admin'],
-  ['admin-documents', '/admin/documents', 'uat.higher.executive@example.test', 'admin'],
-  ['admin-requests', '/admin/requests', 'uat.higher.executive@example.test', 'admin'],
-  ['committee-edit', '/admin/committees/cfim', 'uat.higher.executive@example.test', 'admin'],
+  ['admin-dashboard', '/admin/dashboard', 'uat.adviser@example.test', 'admin'],
+  ['admin-documents', '/admin/documents', 'uat.adviser@example.test', 'admin'],
+  ['admin-requests', '/admin/requests', 'uat.adviser@example.test', 'admin'],
+  ['committee-edit', '/admin/committees/cfim', 'uat.adviser@example.test', 'admin'],
 ];
 
 fs.mkdirSync(screenshotDir, { recursive: true });

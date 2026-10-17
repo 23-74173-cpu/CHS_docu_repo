@@ -63,13 +63,14 @@ try {
     section.querySelector('.ui-lazy-skel').hidden = true;
     section.classList.add('is-ready');
   });
-  await landing.locator('#mainPanels [data-committee="cfim"]').waitFor();
-  await landing.locator('#mainPanels [data-committee="cfim"]').click();
-  ok(await landing.locator('#requestModal.open').count() === 1, 'public request action opens the login-gated modal');
-  const loginHref = await landing.locator('#requestModal a[href*="/login"]').getAttribute('href');
-  ok(loginHref !== null, 'request modal exposes a login destination');
-  await landing.goto(new URL(loginHref, base).toString(), { waitUntil: 'networkidle' });
-  ok(new URL(landing.url()).pathname === '/login', 'request modal login destination opens the login page');
+  const cfimPanel = landing.locator('#mainPanels #committee-cfim');
+  await cfimPanel.waitFor();
+  const publicRequest = cfimPanel.locator('a[href="/request/cfim"]');
+  ok(await publicRequest.count() === 1, 'public CFIM request action links to its configured form route');
+  ok(await publicRequest.getAttribute('target') === '_blank', 'public form link opens separately from the landing page');
+  ok(new URL(landing.url()).pathname === '/', 'public request form link does not force a member login');
+
+  await landing.goto(`${base}/login`, { waitUntil: 'networkidle' });
   await landing.fill('#email', 'navigation.admin@g.batstate-u.edu.ph');
   await landing.fill('#password', 'pw123456');
   await Promise.all([

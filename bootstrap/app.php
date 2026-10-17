@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureActiveSession;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,7 +26,21 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // URL validation must reject controls, not silently trim them away.
         $middleware->trimStrings(except: ['google_form_url']);
-        $middleware->trustProxies(at: '*');
+        // Baseline security headers on every response (see the middleware for
+        // the header set and report-only CSP).
+        $middleware->append(SecurityHeaders::class);
+
+        // Trusted reverse proxies. Laravel's default (`*`) is kept when
+        // TRUSTED_PROXIES is unset so the single-edge deployment keeps working,
+        // but production should set it to the platform edge IPs/CIDRs so a
+        // directly reachable origin cannot spoof X-Forwarded-For and weaken
+        // IP-throttles. Accepts a comma-separated list of IPs or CIDRs.
+        $trustedProxies = Env::get('TRUSTED_PROXIES');
+        $middleware->trustProxies(
+            at: is_string($trustedProxies) && trim($trustedProxies) !== ''
+                ? array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
+                : '*',
+        );
         $middleware->alias([
             'role' => EnsureRole::class,
             'active.session' => EnsureActiveSession::class,

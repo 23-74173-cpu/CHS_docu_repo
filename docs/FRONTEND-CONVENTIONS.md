@@ -205,9 +205,12 @@ only *consume* these tokens — never re-declare competing scales.
 
 Global safeguards (also in `ui.css`): `text-size-adjust:100%`,
 `overflow-x:clip` on `html`/`body` (clip, not hidden, so sticky keeps
-working), `min-width:0` on flex/grid descendants, `overflow-wrap:anywhere`
-on text runs, `max-width:100%;height:auto` on media, `min-height:100dvh`
-(not `100vh`) for full-height layouts.
+working), `min-width:0` on flex/grid descendants, `overflow-wrap:break-word`
+on text runs (reserve `overflow-wrap:anywhere` for unbreakable content — MIME
+types, filenames, machine reference tokens, and mail/contact links;
+`FrontendConventionsTest::test_overflow_wrap_anywhere_is_reserved_for_unbreakable_tokens`
+enforces the allowlist), `max-width:100%;height:auto` on media,
+`min-height:100dvh` (not `100vh`) for full-height layouts.
 
 ### How to build a responsive component
 

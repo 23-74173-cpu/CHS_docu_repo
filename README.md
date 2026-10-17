@@ -1,6 +1,50 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CHS SC · UIM
 
-## CHS SC · UIM — operator notes
+A Laravel web application for a **College of Health Sciences Student Council**.
+It combines a public marketing site with two authenticated portals for
+committee members and administrators, and it is built around the safe sharing
+and fulfillment of committee documents.
+
+## What this project is
+
+CHS SC · UIM has three surfaces:
+
+- **Public landing page** — CMS-backed; visitors only ever see content an
+  administrator has explicitly published.
+- **Member portal** — committee documents, document access requests/offers,
+  and operational committee requests.
+- **Administrator portal** — CMS, committees, people, documents, and the
+  approval workflows behind the other two surfaces.
+
+The core domain is **document governance**:
+
+- Documents live on a private `documents` disk and are streamed only through
+  policy-checked routes — never exposed as public URLs.
+- New uploads move through a lifecycle (`draft` → `pending_review` →
+  `pending_approval` → `approved`; `revision_required` can loop back and
+  `rejected` is terminal). Only `approved` documents may be shared.
+- Access can be granted to whole committees or directly to executive admins.
+- Operational committee requests use a configured Project Head review followed
+  by a configured Facilitating Officer approval.
+- Guest fulfillment is a separate, identity-free flow: an external requester
+  receives documents only through an explicit, signed, single-use receipt
+  POST, after Secretariat tracking assignment. It never grants internal write
+  access or private binaries.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full component, data
+flow, storage, and async-work map, and [AGENTS.md](AGENTS.md) for the
+repository guide agents and contributors should follow.
+
+## Stack
+
+- PHP 8.5 (repo permits `^8.3`) on Laravel 13.35 (permits `^13.17`).
+- MySQL as the default connection (also stores sessions, cache, and jobs).
+- Blade + Vite 8.3.4 + Tailwind CSS 4.3.3.
+- Google sign-in via Laravel Socialite 5.31.0.
+- Playwright for browser tests, PHPUnit via `php artisan test`.
+- FrankenPHP is used as the web runtime in containers.
+
+## Operator notes
 
 ### Environment values
 
@@ -74,63 +118,24 @@ php artisan test            # full suite (PHPUnit)
 ./vendor/bin/pint --test    # code style check
 ```
 
-Note: one pre-existing test needs the PHP GD extension
-(`PublishingTest::test_image_upload_validates_type_and_slot`); it errors
-where GD is not installed. Everything else passes.
+Note: two GD-dependent cases
+(`PublishingTest::test_image_upload_validates_type_and_slot` and its
+portrait sibling) skip automatically where the PHP GD extension is missing.
+Everything else passes; run `php artisan test` to see the current count.
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Documentation map
 
-## About Laravel
+| Document | What it covers |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, storage, auth, async work |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | How to run and ship it |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Day-to-day operational tasks |
+| [docs/GUEST_REQUEST_WORKFLOW.md](docs/GUEST_REQUEST_WORKFLOW.md) | Guest scope, policy, and simulated imports |
+| [docs/UAT_ENVIRONMENT_GUIDE.md](docs/UAT_ENVIRONMENT_GUIDE.md) | UAT setup and workflow |
+| [AGENTS.md](AGENTS.md) | Repository guide for contributors and coding agents |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Built on Laravel
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+CHS SC · UIM is built on the [Laravel](https://laravel.com) framework. The
+Laravel framework is open-sourced software licensed under the
+[MIT license](https://opensource.org/licenses/MIT).

@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-font-stylesheet />
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <noscript><style>.burger,.nav-backdrop{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}.drawer-nav a.menu-link{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
@@ -209,7 +209,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .directory-card-top{display:grid;gap:1rem;align-items:start}
 .directory-card-top img{width:4rem;height:4rem;object-fit:contain;border:1px solid var(--line);padding:.35rem;background:var(--paper-2)}
 .directory-mark{display:flex;align-items:center;justify-content:center;width:4rem;height:4rem;background:var(--paper-2);color:var(--pine);font-size:.7rem;font-weight:600;letter-spacing:.05em;text-align:center}
-.directory-card h3{font-family:var(--font-display);font-size:1.25rem;font-weight:500;line-height:1.1;margin-top:.35rem;overflow-wrap:anywhere}
+.directory-card h3{font-family:var(--font-display);font-size:1.25rem;font-weight:500;line-height:1.1;margin-top:.35rem;overflow-wrap:break-word}
 .directory-card-copy>p{margin-top:.6rem;color:var(--ink-soft);font-size:.88rem}
 .directory-empty{margin-top:.7rem;font-size:.78rem;color:var(--ink-soft)}
 .directory-card-copy>.directory-empty{margin-top:.8rem}
@@ -218,7 +218,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .directory-roster{display:grid;gap:.6rem;border-top:1px solid var(--line);padding-top:.8rem}
 .directory-person{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.65rem;align-items:center}
 .directory-person-photo{width:3rem;font-size:.8rem}
-.directory-person strong,.directory-person span{display:block;overflow-wrap:anywhere}
+.directory-person strong,.directory-person span{display:block;overflow-wrap:break-word}
 .directory-person strong{font-size:.82rem}
 .directory-person span{font-size:.74rem;color:var(--ink-soft);margin-top:.1rem}
 .committee-panel{background:var(--paper);color:var(--ink)}
@@ -258,7 +258,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @media(max-width:399px){.dir-row{grid-template-columns:1.75rem auto minmax(0,1fr) 1.25rem;gap:.4rem .5rem}.dir-abbr{padding-inline:.35rem;font-size:.7rem}.dir-name{font-size:.9rem}.dir-name small{font-size:.75rem}}
 .dir-num{font-size:.85rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .dir-abbr{white-space:nowrap;flex:none;border:1px solid var(--line);border-radius:3px;padding:.15rem .5rem;font-size:.75rem;font-weight:600;letter-spacing:.06em;color:var(--pine);background:#FFFDF7}
-.dir-name{font-weight:500;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.dir-name{font-weight:500;line-height:1.45;min-width:0;overflow-wrap:break-word}
 .dir-name small{display:block;font-weight:400;font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
 .dir-meta{font-size:.8rem;color:var(--ink-soft);display:none}
 @media(min-width:640px){.dir-meta{display:block;text-align:right}}
@@ -283,8 +283,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .member-card:hover{background:#FFFDF7}
 .member-card .member-photo{width:5.5rem;font-size:1.25rem}
 .member-card .member-info{min-width:0}
-.member-card .mn{font-weight:600;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
-.member-card .mp{font-size:.8rem;line-height:1.35;color:var(--ink-soft);margin-top:.15rem;overflow-wrap:anywhere}
+.member-card .mn{font-weight:600;font-size:.92rem;line-height:1.35;overflow-wrap:break-word}
+.member-card .mp{font-size:.8rem;line-height:1.35;color:var(--ink-soft);margin-top:.15rem;overflow-wrap:break-word}
 .member-card .btn{justify-self:end;min-width:auto;white-space:nowrap;padding:.3rem .45rem;min-height:2rem;border-color:transparent;color:var(--pine);background:transparent;font-size:.76rem;font-weight:600;letter-spacing:.01em;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .member-card .btn:hover{border-color:transparent;background:var(--paper-2);color:var(--pine-hover);text-decoration-color:currentColor}
 .member-card a.btn[href^="mailto:"]{overflow-wrap:anywhere;font-size:.75rem}
@@ -292,7 +292,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .comm-head-card{order:1;background:var(--paper-2);border-left:3px solid var(--pine);padding:1rem;display:grid;gap:.9rem;align-content:start}
 .comm-head-card .comm-head-photo{width:100%;max-width:19rem;margin-inline:auto;font-size:1.6rem}
 .comm-head-card>div:last-child{min-width:0}
-.comm-head-card .nm{font-weight:600;overflow-wrap:anywhere}
+.comm-head-card .nm{font-weight:600;overflow-wrap:break-word}
 .comm-head-card .ps{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
 .comm-head-card .btn{margin-top:.45rem;padding:.15rem 0;min-height:0;border:0;background:transparent;color:var(--pine);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
 .comm-head-card .btn:hover{border:0;background:transparent;color:var(--pine-hover);text-decoration:underline;text-underline-offset:3px}
@@ -325,7 +325,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .portrait-frame.portrait-dark .portrait-fallback{color:var(--paper-on-dark)}
 .request-strip{margin-top:0;padding:1.1rem 1.25rem;background:var(--paper-2);border-left:4px solid var(--pine);display:flex;flex-direction:column;gap:.8rem}
 @media(min-width:640px){.request-strip{flex-direction:row;align-items:center;justify-content:space-between}}
-.request-strip h4{font-size:.98rem;font-weight:600;overflow-wrap:anywhere}
+.request-strip h4{font-size:.98rem;font-weight:600;overflow-wrap:break-word}
 .request-strip p{font-size:.85rem;color:var(--ink-soft);margin-top:.2rem}
 .request-strip>div:first-child{min-width:0}
 .request-strip>div:last-child{flex:none}
@@ -359,7 +359,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .exec-list .leader-frame{width:100%}
 .exec-list .leader-meta{display:flex;flex-direction:column;gap:.15rem;flex:1;min-width:0}
 .exec-list .leader-meta [data-contact]{margin-top:auto;padding-top:.45rem;align-self:flex-start}
-.exec-list .nm{font-weight:600;overflow-wrap:anywhere}
+.exec-list .nm{font-weight:600;overflow-wrap:break-word}
 .exec-list .rl{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
 .leader-card [data-contact]{width:auto;min-height:0;margin-top:.45rem;padding:.15rem 0;border:0;background:transparent;color:var(--pine);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
 .leader-card [data-contact]:hover{border:0;background:transparent;color:var(--pine-hover);text-decoration:underline;text-underline-offset:3px}
@@ -417,7 +417,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   .reveal{opacity:1;transform:none}
 }
 </style>
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
   (function () {
     function redirectMalformedLoginHash() {
       if (!/^#top\/login\/?$/i.test(window.location.hash)) return;
@@ -667,7 +667,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @php($publicConfirmContext = data_get($uim ?? [], 'council.shortName') ?: 'CHS SC · UIM')
 <x-confirm-modal :context="$publicConfirmContext" />
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 /* DATA CONTRACT: identical to uim.blade.php (server $uim merged over fallback). */
 const SHOW_MEMBER_EMAILS = @json(($showMemberEmails ?? false));
 const FALLBACK_DATA = {
@@ -804,7 +804,7 @@ function photoFrame(person, sizeCls, dark){
    return '<span class="' + frameCls + '">' + String.fromCharCode(60) + 'img src="' + esc(person.photo) + '"' +
     (ss ? ' srcset="' + esc(ss) + '" sizes="(max-width:640px) 40vw, 160px"' : "") +
     ' alt="' + esc(person.name) + '" width="600" height="800" loading="lazy" decoding="async"' +
-    ' onerror="this.outerHTML=\'<span class=&quot;portrait-fallback&quot; aria-hidden=&quot;true&quot;>' + esc(initialsOf(person.name)) + '</span>\'" /></span>';
+    ' data-portrait-fallback="' + esc(initialsOf(person.name)) + '" /></span>';
 }
 function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
 
@@ -1043,7 +1043,16 @@ function goToHash(hash){
     if(target.querySelectorAll) target.querySelectorAll("[data-lazy-section]").forEach(function(s){ window.UIMLazy.hydrate(s); });
   }
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(target.scrollIntoView) target.scrollIntoView(reduce ? { behavior: "auto", block: "start" } : { behavior: "smooth", block: "start" });
+  const mobileNavigation = !desktopMQ.matches;
+  if(target.scrollIntoView && mobileNavigation && !reduce){
+    const previousBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
+    target.scrollIntoView({ behavior: "auto", block: "start" });
+    window.scrollBy(0, -document.querySelector(".site-header").getBoundingClientRect().height);
+    requestAnimationFrame(function(){ document.documentElement.style.scrollBehavior = previousBehavior; });
+  } else if(target.scrollIntoView){
+    target.scrollIntoView(reduce ? { behavior: "auto", block: "start" } : { behavior: "smooth", block: "start" });
+  }
    if(window.location.hash !== hash){
      try { history.pushState(null, "", hash); } catch (err) {}
    }
@@ -1071,8 +1080,8 @@ mobileMenu.addEventListener("click", function(e){
   const hash = a.getAttribute("href");
   if(!hash || hash.length < 2) return;
   e.preventDefault();
-   closeMenu(true);
-  setTimeout(function(){ goToHash(hash); }, 60);
+   closeMenu(false);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ goToHash(hash); }); });
 });
 mobileMenu.inert = true;
 const desktopMQ = window.matchMedia("(min-width:1024px)");
@@ -1272,6 +1281,7 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
   });
 </script>
 <script src="{{ asset('js/uim-confirm.js') }}" defer></script>
+<script src="{{ asset('js/csp-dom.js') }}" defer></script>
 <script type="module" src="{{ asset('js/ui.js') }}"></script>
 </body>
 </html>

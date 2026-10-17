@@ -1,0 +1,22 @@
+# Build context for `Dockerfile.browser`.
+#
+# The production `.dockerignore` excludes `tests/`, which would strip the
+# Playwright/browser harnesses this image exists to run. Everything else is
+# dropped to keep the context small.
+.git
+.github
+.env
+node_modules
+vendor
+storage/logs
+storage/framework/cache
+storage/framework/sessions
+storage/framework/testing
+storage/uat
+storage/clockwork
+artifacts
+design-prototypes
+mockups
+docs
+frontend-preview
+.phpunit.result.cache

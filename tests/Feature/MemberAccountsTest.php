@@ -7,11 +7,19 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MemberAccountsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::fake();
+    }
 
     private function admin(): User
     {
@@ -86,8 +94,8 @@ class MemberAccountsTest extends TestCase
         $this->post('/admin/members', [
             'name' => 'New Person',
             'email' => 'new@g.batstate-u.edu.ph',
-            'password' => 'new-pass-12',
-            'password_confirmation' => 'new-pass-12',
+            'password' => 'new-passphrase-12',
+            'password_confirmation' => 'new-passphrase-12',
         ])->assertRedirect('/admin/members')->assertSessionHas('status');
 
         $member = $this->member('Dana Member');
@@ -105,8 +113,8 @@ class MemberAccountsTest extends TestCase
             ->post('/admin/members', [
                 'name' => 'Invalid Assignment',
                 'email' => 'invalid-assignment@g.batstate-u.edu.ph',
-                'password' => 'new-pass-12',
-                'password_confirmation' => 'new-pass-12',
+                'password' => 'new-passphrase-12',
+                'password_confirmation' => 'new-passphrase-12',
                 'committee_key' => 'not-a-committee',
             ])
             ->assertRedirect('/admin/members')
@@ -159,8 +167,8 @@ class MemberAccountsTest extends TestCase
         $this->post('/admin/members', [
             'name' => 'Multi Position Member',
             'email' => 'multi-position@g.batstate-u.edu.ph',
-            'password' => 'new-pass-12',
-            'password_confirmation' => 'new-pass-12',
+            'password' => 'new-passphrase-12',
+            'password_confirmation' => 'new-passphrase-12',
             'assignments' => [
                 ['committee_key' => 'cfim', 'position' => 'Auditor'],
                 ['committee_key' => 'chear', 'position' => 'Facilitating Officer'],
@@ -183,8 +191,8 @@ class MemberAccountsTest extends TestCase
         $this->post('/admin/members', [
             'name' => 'Alexandria Constantine Member',
             'email' => 'alexandria-constantine@g.batstate-u.edu.ph',
-            'password' => 'new-pass-12',
-            'password_confirmation' => 'new-pass-12',
+            'password' => 'new-passphrase-12',
+            'password_confirmation' => 'new-passphrase-12',
             'assignments' => [
                 ['committee_key' => 'cfim', 'position' => 'Auditor'],
                 ['committee_key' => 'chear', 'position' => 'Facilitating Officer'],
@@ -216,8 +224,8 @@ class MemberAccountsTest extends TestCase
         $this->post('/admin/members', [
             'name' => 'Custom Position Member',
             'email' => 'custom-position@g.batstate-u.edu.ph',
-            'password' => 'new-pass-12',
-            'password_confirmation' => 'new-pass-12',
+            'password' => 'new-passphrase-12',
+            'password_confirmation' => 'new-passphrase-12',
             'assignments' => [
                 ['committee_key' => 'cfim', 'position_preset' => 'Other', 'position_other' => 'Records Lead'],
                 ['committee_key' => 'chear', 'position_preset' => 'Member'],
@@ -279,8 +287,8 @@ class MemberAccountsTest extends TestCase
         $this->from('/admin/members')->post('/admin/members', [
             'name' => 'Duplicate Assignment',
             'email' => 'duplicate-assignment@g.batstate-u.edu.ph',
-            'password' => 'new-pass-12',
-            'password_confirmation' => 'new-pass-12',
+            'password' => 'new-passphrase-12',
+            'password_confirmation' => 'new-passphrase-12',
             'assignments' => [
                 ['committee_key' => 'cfim', 'position' => 'Member'],
                 ['committee_key' => 'cfim', 'position' => 'Member'],

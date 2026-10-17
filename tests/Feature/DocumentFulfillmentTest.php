@@ -6,6 +6,7 @@ use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
+use App\Models\DocumentShare;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
@@ -16,6 +17,8 @@ use App\Services\DocumentRequests;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -305,7 +308,7 @@ class DocumentFulfillmentTest extends TestCase
     {
         $owner = $this->member('chear');
         $docRequest = $this->requestFor($this->member('cfim'));
-        $operation = \App\Models\CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $owner->id]);
+        $operation = CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $owner->id]);
         foreach (['adviser', null] as $role) {
             $admin = User::factory()->create(['role' => 'admin', 'admin_role' => $role]);
             $response = $this->actingAs($admin)->get(route('admin.committee-requests'))->assertOk();
@@ -375,12 +378,12 @@ class DocumentFulfillmentTest extends TestCase
         $doc = $this->document($owner);
         $share = $doc->shares()->create(['committee_key' => 'cfim', 'expires_at' => now()->addHours(12)]);
         $first = true;
-        \Illuminate\Support\Facades\Event::listen('eloquent.retrieved: '.\App\Models\DocumentShare::class, function ($model) use ($share, &$first): void {
+        Event::listen('eloquent.retrieved: '.DocumentShare::class, function ($model) use ($share, &$first): void {
             if ($first && $model->id === $share->id) {
                 $first = false;
                 // Simulate the existing admin "no expiry" action after discovery,
                 // before the command re-reads the row under its lock.
-                \Illuminate\Support\Facades\DB::table('document_shares')->where('id', $share->id)->update(['expires_at' => null]);
+                DB::table('document_shares')->where('id', $share->id)->update(['expires_at' => null]);
             }
         });
         $this->artisan('shares:expire')->assertSuccessful();
@@ -393,7 +396,7 @@ class DocumentFulfillmentTest extends TestCase
         $owner = $this->member('chear');
         $doc = $this->document($owner);
         $req = $this->requestFor($this->member('cfim'));
-        $guest = \App\Models\GuestRequest::factory()->create(['committee_key' => 'chear', 'requester_email' => 'private-integration@example.test']);
+        $guest = GuestRequest::factory()->create(['committee_key' => 'chear', 'requester_email' => 'private-integration@example.test']);
         foreach (['president', 'vp_internal', 'vp_external'] as $position) {
             $exec = User::factory()->create(['role' => 'admin', 'admin_role' => 'executive', 'admin_position' => $position]);
             $this->actingAs($exec)->get('/admin/requests')->assertOk()->assertSee($req->subject);

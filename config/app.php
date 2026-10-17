@@ -43,6 +43,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Browser-check routes
+    |--------------------------------------------------------------------------
+    |
+    | When true (and only in the testing environment), the harness-only hook in
+    | routes/web.php (a deterministic 500 for error-page browser checks) is
+    | registered. Off by default so a production deploy never exposes it, even
+    | if APP_ENV is mis-set. See App\Support\BrowserCheckRoutes.
+    |
+    */
+
+    'browser_check_routes' => (bool) env('UIM_BROWSER_CHECK_ROUTES', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |
@@ -66,6 +80,11 @@ return [
     */
 
     'timezone' => 'UTC',
+
+    // The k-anonymity breach check receives only a SHA-1 hash prefix. A short
+    // timeout avoids a long password-change request during provider outages;
+    // Laravel treats an unavailable check as no hit.
+    'password_breach_check_timeout' => env('PASSWORD_BREACH_CHECK_TIMEOUT', 5),
 
     /*
     |--------------------------------------------------------------------------

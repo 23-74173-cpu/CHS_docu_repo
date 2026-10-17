@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AccountSession;
 use App\Services\UimContent;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -80,7 +80,7 @@ class MemberAccountController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
             'committee_key' => ['nullable', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
             'position' => ['nullable', 'string', 'max:120'],
             'assignments' => ['nullable', 'array', 'max:20'],
@@ -128,7 +128,7 @@ class MemberAccountController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member->id)],
-            'password' => ['nullable', 'string', 'confirmed', Password::min(8)],
+            'password' => ['nullable', 'string', 'confirmed', PasswordPolicy::rule()],
             'committee_key' => ['nullable', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
             'position' => ['nullable', 'string', 'max:120'],
             'assignments' => ['nullable', 'array', 'max:20'],

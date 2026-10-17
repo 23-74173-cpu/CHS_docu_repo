@@ -1,5 +1,9 @@
 #!/usr/bin/env php
 <?php
+
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+
 /*
  * Static preview exporter for Vercel (Other preset, no build step).
  *
@@ -29,8 +33,8 @@ $outDir = $repo.'/'.$out;
 
 require $repo.'/vendor/autoload.php';
 $app = require $repo.'/bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-$request = Illuminate\Http\Request::create('/', 'GET');
+$kernel = $app->make(Kernel::class);
+$request = Request::create('/', 'GET');
 $response = $kernel->handle($request);
 $html = $response->getContent();
 $status = $response->getStatusCode();
@@ -98,6 +102,7 @@ foreach ($paths as $path) {
     $source = $repo.'/public'.$path;
     if (! is_file($source)) {
         $missing[] = $path;
+
         continue;
     }
     $target = $outDir.$path;

@@ -23,12 +23,25 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 - Document/workflow transitions must retain activity rows and notifications.
 - Error views must not reveal records, SQL, stack traces, paths, env values,
   tokens, or secrets; `bootstrap/app.php` supplies safe references and links.
+- `App\Http\Middleware\SecurityHeaders` sets nosniff, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, HSTS (production + HTTPS only), and a
+  report-only CSP when a response declares none. It never overwrites a header a
+  response already set.
+- Contact mail is queued (`App\Mail\ContactMessage`); internal notifications stay
+  database-only. Database `queue.connections.database.retry_after` (180 s) must
+  stay greater than the worker `--timeout` (120 s); both are guarded by
+  `DeploymentConfigTest` and `NotificationPrivacyTest`.
+- `TRUSTED_PROXIES` (comma-separated IP/CIDR) configures proxy trust and keeps
+  Laravel's default when unset; real forwarded-header identity is NOT VERIFIED
+  without a proxy in front of the app (`TrustedProxyTest`).
 
 ## Known sharp edges and project-specific gotchas
 
 - `composer.json` holds version ranges; `composer show` holds installed versions.
-- PHPUnit uses MySQL `chs_uim_test`, not SQLite. Browser SQLite is isolated and
-  must not be used to infer production database behavior.
+- PHPUnit uses MySQL `chs_uim_test`. The Playwright harness is **not** SQLite: its
+  `bootApp()` targets MySQL `chs_uim_test` and runs a destructive `migrate:fresh`,
+  so run browser scripts only against an isolated MySQL (the MySQL 8.0 container
+  via `BROWSER_DB_*`), never the shared `chs_uim_test` used by the PHP suite.
 - UAT safety depends on `scripts/uat.php`; `UatEnvironment` refuses unsafe DB,
   session, cache, storage, or credential settings.
 - Legacy `committee_key`, `position`, and legacy-admin fallbacks are intentional
@@ -43,14 +56,35 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
   `@php...@endphp` block uncompiled (raw directives, stray `endif` at runtime).
   Use consecutive inline `@php(...)` statements instead.
 - README and dated operations/UAT counts are historical; trust current commands
-  and tests. The latest full-suite verification had one unrelated failure:
-  `PublishingTest::test_content_page_renders_one_visible_panel_and_no_nested_forms`
-  expected 3 visible panels but found 4.
-- `docs/OPERATIONS.md` requires Redis for one production topology, while
-  `docs/RAILWAY_DEPLOYMENT.md` describes database-backed sessions/cache/queues
-  without Redis. Resolve the target topology before infrastructure changes.
-- `TODO: verify` the authoritative deployment document and target topology.
-- `TODO: verify` whether the panel-count failure remains after dirty changes are
-  integrated.
-- `TODO: verify` production storage, queue, session, and scheduler settings in
-  the actual deployment environment; repository docs are not runtime proof.
+  and tests. The former `PublishingTest::test_content_page_renders_one_visible_panel_and_no_nested_forms`
+  panel-count failure (3 vs 4) is fixed: the test now asserts the four visible
+  panels (`hero`, `nav`, `leadership`, `branding`). The full run on MySQL
+  8.0 (2026-10-17, Prompt 7) reported **513 tests, 511 passed, 2 skipped (both
+  need the GD extension), 4359 assertions, 0 failed**.
+- The production topology is decided: [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
+  §2–§4 is authoritative and records the default as the single-node,
+  database-backed **Option A** posture; Redis, object storage, and the
+  load-balanced topology are optional scale-out overrides. `docs/OPERATIONS.md`
+  and `docs/RAILWAY_DEPLOYMENT.md` now agree with it, so the earlier
+  Redis-vs-database contradiction is resolved.
+- Private document storage: on a one-replica launch only the `web` process needs
+  document bytes; `worker`/`scheduler` never read the `documents` disk. Move to
+  `DOCUMENTS_DISK=s3` before a second web replica or any job that opens a
+  document (`scripts/smoke/documents-storage.sh` proves the cross-process
+  contract).
+- `TODO: verify` (resolved 2026-10-17): the `PublishingTest` panel-count failure
+  no longer reproduces. The residual full-suite instability was
+  `Phase3BConcurrencyTest` versus the `RefreshDatabase` suites on the shared
+  MySQL test database (mass missing-table errors mid-run); P1-01 addressed it by
+  supporting a guarded disposable schema (`scripts/test-disposable.sh`,
+  `UIM_TEST_DISPOSABLE_DB`) and a transaction-only `UIM_TEST_EXISTING_SCHEMA=1`
+  mode, so the suite is deterministic again.
+- Production storage, queue, session, and scheduler settings still need
+  verification in the actual deployment environment; repository documents are
+  configuration intent, not runtime proof.
+- The harness-only `/_test/boom` 500 hook is double-gated by
+  `App\Support\BrowserCheckRoutes` (testing environment **and** the explicit
+  `UIM_BROWSER_CHECK_ROUTES` opt-in). Production carries neither, so the route is
+  never registered even if `APP_ENV` is mis-set. Only `phpunit.xml`,
+  `scripts/uat.php`, and the Playwright boot helper set the opt-in;
+  `ErrorPagesTest` covers the gate.

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\CommitteeRequest;
+use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\GuestRequest;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -28,13 +31,13 @@ class FulfillmentUiTest extends TestCase
         $unassigned = User::factory()->create(['name' => 'Fictional unassigned', 'role' => 'member', 'committee_key' => null]);
         $multi = User::factory()->create(['name' => 'Fictional multi-committee', 'role' => 'member', 'committee_key' => null]);
         foreach (['cfim', 'chear'] as $key) {
-            \App\Models\UserCommitteeAssignment::create(['user_id' => $multi->id, 'committee_key' => $key, 'position' => 'Member', 'active' => true]);
+            UserCommitteeAssignment::create(['user_id' => $multi->id, 'committee_key' => $key, 'position' => 'Member', 'active' => true]);
         }
         Storage::disk('documents')->put('ui-synthetic.pdf', '%PDF-1.4 synthetic');
-        \App\Models\Document::create(['committee_key' => 'chear', 'uploaded_by' => $member->id, 'title' => 'Fictional approved document',
+        Document::create(['committee_key' => 'chear', 'uploaded_by' => $member->id, 'title' => 'Fictional approved document',
             'original_name' => 'ui-synthetic.pdf', 'stored_path' => 'ui-synthetic.pdf', 'mime_type' => 'application/pdf', 'size' => 18,
             'hash' => hash('sha256', 'synthetic'), 'status' => 'approved']);
-        \App\Models\CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $member->id, 'subject' => 'Fictional operational request']);
+        CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $member->id, 'subject' => 'Fictional operational request']);
         $pages = [
             'member' => [$member, '/member/requests?q=Fictional', 'Upload for this request'],
             'admin' => [$admin, '/admin/requests?q=Fictional', 'Recover request'],

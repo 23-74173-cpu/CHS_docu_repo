@@ -93,6 +93,30 @@
   </table></div>
 </x-ui.table-card>
 
+<x-ui.table-card kicker="Guest queue" title="Guest and CADS requests" subtitle="Google Forms / Guest and CADS tracking requests submitted in the selected period. Counts only — no requester identity.">
+  <x-ui.stat-grid label="Guest and CADS queue totals">
+    <x-ui.stat-card :value="$guest['total']" label="Guest requests" icon="inbox" />
+    <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent" icon="timer" />
+    <x-ui.stat-card :value="$guest['fulfilled']" label="Confirmed fulfilled" icon="check-circle" />
+    <x-ui.stat-card :value="$guest['awaitingReceipt']" label="Awaiting receipt" icon="clock" tone="pending" />
+    <x-ui.stat-card :value="$guest['trackingAssigned']" label="CADS tracking assigned" icon="lock" />
+  </x-ui.stat-grid>
+  <div class="metric-summary">
+    <span>{{ $guest['receiptRate'] === null ? 'No receipts sent in range' : $guest['receiptRate'].'% receipt confirmation rate' }}</span>
+    <span>{{ $guest['rejected'] }} rejected</span>
+  </div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Status</th><th>Requests</th></tr></thead>
+    <tbody>
+      @forelse($guest['byStatus'] as $status => $total)
+        <tr><td>{{ ucfirst(str_replace('_', ' ', $status)) }}</td><td>{{ $total }}</td></tr>
+      @empty
+        <tr><td colspan="2" class="muted">No guest requests match these filters.</td></tr>
+      @endforelse
+    </tbody>
+  </table></div>
+</x-ui.table-card>
+
 <x-ui.table-card kicker="Publishing and access" title="Workspace signals">
   <div class="table-scroll"><table>
     <thead><tr><th>Signal</th><th>Value</th></tr></thead>
