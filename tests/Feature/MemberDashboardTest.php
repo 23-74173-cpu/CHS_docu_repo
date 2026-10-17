@@ -147,6 +147,28 @@ class MemberDashboardTest extends TestCase
             ->assertSee('Overdue', false);
     }
 
+    public function test_dashboard_request_items_open_their_exact_authorized_detail_dialog(): void
+    {
+        $member = $this->member('Dana Member', 'cfim');
+        $request = CommitteeRequest::create([
+            'committee_key' => 'cfim',
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => 'dashboard-direct-link-1',
+            'created_by' => $member->id,
+            'assigned_to' => $member->id,
+            'subject' => 'Review this request',
+            'payload' => ['description' => 'Review this budget.'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+            'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
+        ]);
+
+        $this->actingAs($member)->get('/member/dashboard')
+            ->assertOk()
+            ->assertSee('data-open-modal="committee-request-member-'.$request->id.'"', false)
+            ->assertSee('href="'.route('member.committee-requests', ['status' => 'pending']).'"', false);
+
+    }
+
     public function test_multi_committee_dashboard_follows_active_committee_context(): void
     {
         $member = $this->member('Multi Member', 'cfim');

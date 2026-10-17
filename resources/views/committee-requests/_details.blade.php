@@ -30,6 +30,7 @@
     <div class="uim-modal-body cr-modal-body">
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview">Request overview</h3><p>Submitted information and responsible officers.</p></div>
+        <p class="muted">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p>
         <dl class="cr-info-grid">
           <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? $req->requester_name ?? 'Former member' }}</dd></div>
           <div><dt>Email</dt><dd>@if($req->requester_email ?? $req->creator?->email){!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($req->requester_email ?? $req->creator?->email)) !!}@else Not recorded @endif</dd></div>

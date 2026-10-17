@@ -407,6 +407,34 @@ class PublishingTest extends TestCase
         }
     }
 
+    public function test_content_page_summarizes_changed_sections_and_existing_publish_attribution(): void
+    {
+        $admin = $this->admin();
+        $publishedAt = now()->subDay();
+        foreach (UimContent::keys() as $key => $label) {
+            SiteContent::create([
+                'key' => $key,
+                'draft' => UimContent::defaultFor($key),
+                'published' => UimContent::defaultFor($key),
+                'updated_by' => $admin->id,
+                'published_by' => $admin->id,
+                'published_at' => $publishedAt,
+            ]);
+        }
+        $row = SiteContent::where('key', UimContent::KEY_COUNCIL)->firstOrFail();
+        $draft = $row->draft;
+        $draft['logo'] = '/storage/uim/changed-logo.webp';
+        $row->update(['draft' => $draft]);
+
+        $this->actingAs($admin)->get('/admin/content')
+            ->assertOk()
+            ->assertSee('Draft changes to review', false)
+            ->assertSee('Council and hero', false)
+            ->assertSee('Last published', false)
+            ->assertSee($admin->name, false)
+            ->assertSee('Publish', false);
+    }
+
     public function test_save_draft_preserves_uploaded_council_and_portrait_images(): void
     {
         $admin = $this->admin();

@@ -15,12 +15,26 @@ class ContentController extends Controller
     {
         $this->authorize('manage', SiteContent::class);
 
+        $contentRows = SiteContent::with('publishedBy')
+            ->whereIn('key', array_keys(UimContent::keys()))
+            ->get()
+            ->keyBy('key');
+        $changedSections = collect(UimContent::keys())
+            ->filter(fn (string $label, string $key): bool => $contentRows->get($key)?->status() !== 'published')
+            ->values();
+        $lastPublished = $contentRows
+            ->filter(fn (SiteContent $row): bool => $row->published_at !== null)
+            ->sortByDesc('published_at')
+            ->first();
+
         return view('admin.content', [
             'council' => UimContent::draftOf(UimContent::KEY_COUNCIL),
             'leaders' => UimContent::draftOf(UimContent::KEY_LEADERS),
             'footer' => UimContent::draftOf(UimContent::KEY_FOOTER),
             'navigation' => UimContent::draftOf(UimContent::KEY_NAVIGATION),
             'committees' => UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? [],
+            'changedSections' => $changedSections,
+            'lastPublished' => $lastPublished,
         ]);
     }
 

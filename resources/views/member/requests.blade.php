@@ -34,6 +34,7 @@
 </x-ui.tabs>
 <x-ui.tab-panels>
 <x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. My requests shows the requests submitted by your committee." />
+<p class="muted">What happens next: the receiving committee reviews the request and may approve, decline, or ask for clarification. Approval shares only the selected documents; receipt confirmation remains a separate step when delivery requires it.</p>
 
 <x-ui.filter-card label="Filters" label-id="reqFiltersLabel">
   <form method="GET" action="{{ route('member.requests') }}" class="filter-grid" role="search" aria-labelledby="reqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
@@ -150,7 +151,7 @@
   </form>
 </x-modal>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (() => {
   const target = document.getElementById('nr-to');
   const type = document.querySelector('[data-request-type]');

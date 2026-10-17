@@ -35,10 +35,10 @@
       <div class="empty document-empty">
         <p><x-icon name="inbox" /></p>
         @if($hasFilters)
-          <p>No requests match your filters.</p>
+          <p>No requests match your search or filters.</p>
           <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
         @elseif($prefix === 'member')
-          <p>No {{ $tab }} requests yet.</p>
+          <p>{{ $tab === 'incoming' ? 'No incoming document requests yet.' : ($tab === 'outgoing' ? 'You have not sent any document requests yet.' : 'No document offers yet.') }}</p>
           <p><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></p>
         @else
           <p>No requests or offers.</p>

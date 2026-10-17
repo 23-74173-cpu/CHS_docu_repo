@@ -5,6 +5,7 @@
 @section('content')
 <div class="stack committee-request-form ui-stack">
   <x-page-header title="{{ strtoupper($committee) }} request" subtitle="Your submission is stored in the member workspace and routed to the {{ strtoupper($committee) }} committee." />
+  <p class="muted">What happens next: a configured Project Head reviews your submission, then a configured Facilitating Officer makes the final decision. You can follow the stage and any updates in Committee Requests.</p>
 
   @if($errors->any())
     <div class="alert alert-danger" role="alert">
