@@ -3,7 +3,7 @@
   $to = $committeeAbbr[$req->to_committee_key] ?? strtoupper($req->to_committee_key);
   $direction = $from.' → '.$to;
   $otherSide = $tab === 'incoming' ? $from : ($tab === 'outgoing' ? $to : $direction);
-  $canCancel = $req->isPending() && auth()->check() && (int) $req->created_by === (int) auth()->id();
+  $canCancel = auth()->user()->can('cancel', $req);
 @endphp
 <article class="document-card request-card">
   <div class="document-file" aria-hidden="true">
@@ -12,6 +12,7 @@
   </div>
 
   <div class="document-summary">
+    <p class="cr-reference">DR-{{ $req->id }}</p>
     <h2 class="document-title">{{ $req->subject }}</h2>
     @if($req->purpose)
       <p class="document-description">{{ \Illuminate\Support\Str::limit($req->purpose, 120) }}</p>
@@ -23,7 +24,8 @@
     </div>
   </div>
 
-  <p class="request-status is-{{ $req->status }}">{{ ucfirst($req->status) }}</p>
+  <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
+  @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
 
   <dl class="document-meta">
     <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>

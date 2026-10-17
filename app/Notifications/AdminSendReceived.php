@@ -21,6 +21,7 @@ class AdminSendReceived extends Notification implements ShouldQueue
         public readonly int $sharedCount,
     ) {
         $this->onQueue('notifications');
+        $this->afterCommit();
     }
 
     public function via(object $notifiable): array

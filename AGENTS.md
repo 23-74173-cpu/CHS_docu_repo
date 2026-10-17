@@ -1,8 +1,8 @@
 # CHS SC / UIM Agent Guide
 ## 1. Header and Table of Contents
 
-> Last verified: 2026-10-16
-> Commit checked: `cbfef6f` (Google Forms changes verified in dirty worktree)
+> Last verified: 2026-10-17
+> Commit checked: `60b3fec` (fulfillment changes verified in dirty worktree; see execution record)
 > Worktree status at verification: dirty; preserve unrelated changes.
 
 Read this repository-root guide before changing application code. It describes
@@ -52,6 +52,16 @@ Domain constraints:
 - Document access can be granted to committees or directly to executive admins.
 - Document access requests/offers and committee operational requests are
   separate workflows; both record activity and database notifications.
+- Internal delivery never auto-fulfills: receiving-committee acknowledgement
+  requires active accessible files and the correct acting committee. Prepared
+  documents retain the full document approval workflow. Executives get internal
+  metadata/active-share oversight and a separate identity-free guest queue;
+  oversight never grants private binaries or guest write access.
+- Guest fulfillment requires an explicit signed, single-use receipt POST (no
+  internal login). CADS keeps tracking mode, not document delivery. Capability
+  expiry records history but never deletes guest files. See
+  `docs/UIM_AUTONOMOUS_IMPLEMENTATION_PROMPTS_AND_RESULTS.md` for migrations,
+  test evidence, limitations and deployment steps.
 - Operational committee requests use configured Project Head review followed by
   configured Facilitating Officer approval.
 - The public landing page reads published CMS content; admins edit drafts and

@@ -379,7 +379,9 @@ class PublishingTest extends TestCase
 
         // Exactly one panel visible server-side: no flash of all sections.
         $panels = $xpath->query('//section[@data-editor-panel]');
-        $this->assertSame(3, $panels->length);
+        $expectedTabs = ['hero', 'nav', 'leadership', 'branding'];
+        $this->assertSame(count($expectedTabs), $panels->length);
+        $this->assertSame($expectedTabs, array_map(fn ($panel) => $panel->getAttribute('data-editor-panel'), iterator_to_array($panels)));
         $visible = [];
         foreach ($panels as $panel) {
             /** @var \DOMElement $panel */
@@ -387,7 +389,7 @@ class PublishingTest extends TestCase
                 $visible[] = $panel->getAttribute('data-editor-panel');
             }
         }
-        $this->assertSame(['site'], $visible);
+        $this->assertSame(['hero'], $visible);
 
         // One shared form; image upload/remove forms must not nest inside it.
         $mainForms = $xpath->query('//form[@id="cms-form"]');
@@ -396,8 +398,12 @@ class PublishingTest extends TestCase
         $this->assertGreaterThan(0, $xpath->query('//form[starts-with(@id, "branding-logo-")]')->length);
 
         // Tabs carry the ARIA wiring and dirty-dot markers.
-        foreach (['site', 'leadership', 'branding'] as $tab) {
-            $this->assertSame(1, $xpath->query('//*[@data-editor-tab="'.$tab.'" and @role="tab"]')->length);
+        foreach ($expectedTabs as $tab) {
+            $controls = $xpath->query('//*[@data-editor-tab="'.$tab.'" and @role="tab"]');
+            $this->assertSame(1, $controls->length);
+            $panelId = $controls->item(0)->getAttribute('aria-controls');
+            $this->assertSame(1, $xpath->query('//section[@id="'.$panelId.'" and @data-editor-panel="'.$tab.'"]')->length);
+            $this->assertSame($tab === 'hero' ? 'true' : 'false', $controls->item(0)->getAttribute('aria-selected'));
         }
     }
 

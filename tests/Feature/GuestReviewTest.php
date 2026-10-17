@@ -49,7 +49,12 @@ class GuestReviewTest extends TestCase
         $this->actingAs($outsider)->post(route('guest-requests.transition', $guest), ['action' => 'claim'])->assertNotFound();
         foreach ([['role' => 'member', 'committee_key' => null], ['role' => 'admin', 'admin_role' => 'executive', 'admin_position' => 'president']] as $fields) {
             $user = User::factory()->create($fields);
-            $this->actingAs($user)->get(route('guest-requests.index'))->assertForbidden();
+            if ($user->isExecutiveAdmin()) {
+                $this->actingAs($user)->get(route('guest-requests.index'))->assertOk()->assertSee($guest->reference)->assertDontSee($guest->requester_email);
+                $this->post(route('guest-requests.transition', $guest), ['action' => 'claim'])->assertNotFound();
+            } else {
+                $this->actingAs($user)->get(route('guest-requests.index'))->assertForbidden();
+            }
         }
         $regular = User::factory()->create(['role' => 'member', 'committee_key' => 'cfim']);
         $this->actingAs($regular)->post(route('guest-requests.transition', $guest), ['action' => 'claim'])->assertForbidden();

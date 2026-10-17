@@ -25,6 +25,7 @@ class StoreDocumentRequest extends FormRequest
             'title' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
             'copy_from' => ['nullable', 'integer', 'exists:documents,id'],
+            'fulfillment_request_id' => ['nullable', 'integer', 'prohibits:copy_from'],
             'file' => [
                 'required',
                 'file',

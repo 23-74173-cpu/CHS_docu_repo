@@ -41,12 +41,17 @@ class DocumentRequest extends Model
         'decided_by',
         'decided_at',
         'response_note',
+        'delivered_at', 'delivered_document_ids', 'fulfilled_at', 'fulfilled_by', 'due_at', 'fulfillment_document_id', 'requested_document_id',
     ];
 
     protected function casts(): array
     {
         return [
             'decided_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'fulfilled_at' => 'datetime',
+            'due_at' => 'datetime',
+            'delivered_document_ids' => 'array',
         ];
     }
 
@@ -58,6 +63,11 @@ class DocumentRequest extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function fulfillmentDocument(): BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'fulfillment_document_id');
     }
 
     public function decider(): BelongsTo
@@ -97,10 +107,7 @@ class DocumentRequest extends Model
         }
 
         if ($user->isExecutiveAdmin()) {
-            return $query->where(function (Builder $visible) use ($user): void {
-                $visible->where('created_by', $user->id)
-                    ->orWhere('decided_by', $user->id);
-            });
+            return $query;
         }
 
         $keys = $user->committeeKeys();
@@ -117,5 +124,37 @@ class DocumentRequest extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PENDING);
+    }
+
+    public function receivingCommittee(): string
+    {
+        return $this->isOffer() ? $this->to_committee_key : $this->from_committee_key;
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->fulfilled_at === null && in_array($this->status, [self::STATUS_PENDING, self::STATUS_APPROVED], true)
+            && $this->due_at !== null && $this->due_at->isPast();
+    }
+
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->whereNull('fulfilled_at')->whereIn('status', [self::STATUS_PENDING, self::STATUS_APPROVED])->where('due_at', '<', now());
+    }
+
+    public function lifecycleLabel(): string
+    {
+        if ($this->fulfilled_at !== null) {
+            return 'Fulfilled';
+        }
+        if ($this->status !== self::STATUS_APPROVED) {
+            return ucfirst($this->status);
+        }
+
+        if ($this->delivered_at !== null && $this->relationLoaded('deliveryAccessible') && ! $this->getRelation('deliveryAccessible')) {
+            return 'Access unavailable — receipt pending';
+        }
+
+        return $this->delivered_at !== null ? 'Delivered — awaiting receipt' : 'Approved — delivery unverified';
     }
 }

@@ -400,10 +400,11 @@ class DocumentWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Already has access', false);
 
-        // Server side: forged re-grant is rejected naming the committee.
+        // A repeated batch skips the active grant without refreshing or duplicating it.
         $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
-        ])->assertRedirect()->assertSessionHasErrors('committees');
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('status', 'Document sent to 0 recipient(s). Skipped 1 already-active recipient(s).');
+        $this->assertSame(1, $doc->shares()->where('committee_key', 'chear')->count());
 
         // After expiry the committee is selectable again with a label.
         $doc->shares()->where('committee_key', 'chear')->update(['expires_at' => now()->subHour()]);
@@ -497,15 +498,12 @@ class DocumentWorkflowTest extends TestCase
             'expires_at' => now()->addDay(),
         ]);
 
-        try {
-            DocumentRequests::shareToCommittees($doc->refresh(), ['chear'], $admin->id, [
-                'source' => 'admin',
-                'expires_at' => now()->addDay(),
-            ]);
-            $this->fail('A second concurrent grant must not duplicate.');
-        } catch (DocumentTransitionException $e) {
-            $this->assertStringContainsString('CHEAR', $e->getMessage());
-        }
+        $result = DocumentRequests::shareToCommittees($doc->refresh(), ['chear'], $admin->id, [
+            'source' => 'admin',
+            'expires_at' => now()->addDay(),
+        ]);
+        $this->assertSame([], $result['granted']);
+        $this->assertSame(['chear'], $result['skipped']);
 
         $this->assertSame(1, $doc->shares()->where('committee_key', 'chear')->count());
     }

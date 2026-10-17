@@ -11,15 +11,21 @@ use App\Models\User;
 use App\Notifications\OfferReceived;
 use App\Notifications\RequestDecided;
 use App\Notifications\RequestReceived;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Notification;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Cross-committee access flows. Every share created here carries a source
  * and an expiry; direct member-to-committee sharing no longer exists.
  *
  * All deciding operations run in a transaction and record activities.
- * Notifications are dispatched by callers (Phase 4), not here.
+ * Database notifications follow the owning transition; external delivery
+ * remains a separate guest workflow.
  */
 class DocumentRequests
 {
@@ -29,32 +35,48 @@ class DocumentRequests
         $fromCommittee = CommitteeContext::current(request(), $user);
         abort_unless($fromCommittee !== null, 403);
 
-        $request = DocumentRequest::create([
-            'kind' => DocumentRequest::KIND_REQUEST,
-            'type' => $data['type'] ?? DocumentRequest::TYPE_DOCUMENT_ACCESS,
-            'requested_item' => $data['requested_item'] ?? null,
-            'from_committee_key' => $fromCommittee,
-            'to_committee_key' => $data['to_committee_key'],
-            'created_by' => $user->id,
-            'subject' => $data['subject'],
-            'purpose' => $data['purpose'],
-            'reference_no' => $data['reference_no'] ?? null,
-            'status' => DocumentRequest::STATUS_PENDING,
-        ]);
+        return DB::transaction(function () use ($user, $data, $fromCommittee): DocumentRequest {
+            Gate::forUser($user)->authorize('createRequest', DocumentRequest::class);
+            if (! empty($data['requested_document_id'])) {
+                $target = self::knownTargets($user, $fromCommittee)->where('committee_key', $data['to_committee_key'])->lockForUpdate()->find($data['requested_document_id']);
+                abort_unless($target, 422, 'Choose a currently visible eligible document or use a free-text request.');
+            }
+            $request = DocumentRequest::create([
+                'kind' => DocumentRequest::KIND_REQUEST,
+                'type' => $data['type'] ?? DocumentRequest::TYPE_DOCUMENT_ACCESS,
+                'requested_item' => $data['requested_item'] ?? null,
+                'from_committee_key' => $fromCommittee,
+                'to_committee_key' => $data['to_committee_key'],
+                'created_by' => $user->id,
+                'subject' => $data['subject'],
+                'purpose' => $data['purpose'],
+                'reference_no' => $data['reference_no'] ?? null,
+                'due_at' => empty($data['due_at']) ? null : CarbonImmutable::parse($data['due_at'], 'Asia/Manila')->endOfDay()->utc(),
+                'requested_document_id' => $data['requested_document_id'] ?? null,
+                'status' => DocumentRequest::STATUS_PENDING,
+            ]);
 
-        DocumentActivity::create([
-            'document_id' => null,
-            'user_id' => $user->id,
-            'action' => DocumentActivity::REQUESTED,
-            'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
-        ]);
+            DocumentActivity::create([
+                'document_id' => null,
+                'user_id' => $user->id,
+                'action' => DocumentActivity::REQUESTED,
+                'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
+            ]);
 
-        self::notifyCommittee(
-            $request->to_committee_key,
-            new RequestReceived($request->id, self::abbr($request->from_committee_key), $request->subject, $request->requestedItemLabel())
-        );
+            self::notifyCommittee(
+                $request->to_committee_key,
+                new RequestReceived($request->id, self::abbr($request->from_committee_key), $request->subject, $request->requestedItemLabel())
+            );
 
-        return $request;
+            return $request;
+        });
+    }
+
+    public static function knownTargets(User $actor, ?string $actingCommittee): Builder
+    {
+        return Document::visibleTo($actor)->where('status', 'approved')->where('restricted', false)
+            ->whereNotIn('committee_key', $actor->committeeKeys())
+            ->whereHas('shares', fn ($query) => $query->active()->where('committee_key', $actingCommittee ?? ''));
     }
 
     /** Offer one of the user's own committee documents to another committee. */
@@ -97,7 +119,8 @@ class DocumentRequests
     /**
      * Approve a pending request with documents from the decider's side.
      * Members pick from their OWN committee; admins pick from the request's
-     * target (owning) committee. Restricted documents need an admin.
+     * target (owning) committee. Restricted documents require Admin Send,
+     * never request approval, including for administrators.
      *
      * @param  array<int>  $documentIds
      */
@@ -108,6 +131,7 @@ class DocumentRequests
         return DB::transaction(function () use ($decider, $requestId, $documentIds, $note) {
             $request = DocumentRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isPending(), 409, 'This request is no longer pending.');
+            Gate::forUser($decider)->authorize('decide', $request);
 
             $owningKey = $request->to_committee_key;
             abort_unless($decider->isAdmin() || $decider->belongsToCommittee($owningKey), 403);
@@ -123,6 +147,7 @@ class DocumentRequests
                 // Reviewers can only select approved documents owned by their
                 // own committee.
                 abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
+                abort_unless(Storage::disk('documents')->exists($doc->stored_path), 422, 'Document unavailable.');
             }
 
             $request->update([
@@ -130,6 +155,8 @@ class DocumentRequests
                 'decided_by' => $decider->id,
                 'decided_at' => now(),
                 'response_note' => $note,
+                'delivered_at' => now(),
+                'delivered_document_ids' => $documents->pluck('id')->all(),
             ]);
 
             $alreadyShared = 0;
@@ -189,18 +216,22 @@ class DocumentRequests
         return DB::transaction(function () use ($decider, $requestId, $note) {
             $request = DocumentRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isPending() && $request->isOffer() && $request->document_id, 409);
+            Gate::forUser($decider)->authorize('decide', $request);
             abort_unless($decider->isAdmin() || $decider->belongsToCommittee($request->to_committee_key), 403);
 
             $doc = Document::query()->lockForUpdate()->findOrFail($request->document_id);
             abort_unless($doc->committee_key === $request->from_committee_key, 409, 'The offered document moved.');
             abort_if($doc->restricted, 403, 'Restricted documents can only be sent by an admin.');
             abort_unless($doc->isApproved(), 422, 'Only approved documents can be shared.');
+            abort_unless(Storage::disk('documents')->exists($doc->stored_path), 422, 'Document unavailable.');
 
             $request->update([
                 'status' => DocumentRequest::STATUS_APPROVED,
                 'decided_by' => $decider->id,
                 'decided_at' => now(),
                 'response_note' => $note,
+                'delivered_at' => now(),
+                'delivered_document_ids' => [$doc->id],
             ]);
 
             $alreadyShared = self::hasActiveCommitteeShare($doc, $request->to_committee_key);
@@ -245,6 +276,7 @@ class DocumentRequests
         return DB::transaction(function () use ($decider, $requestId, $note) {
             $request = DocumentRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isPending(), 409, 'This request is no longer pending.');
+            Gate::forUser($decider)->authorize('decide', $request);
 
             $request->update([
                 'status' => DocumentRequest::STATUS_DECLINED,
@@ -276,6 +308,7 @@ class DocumentRequests
         return DB::transaction(function () use ($user, $requestId) {
             $request = DocumentRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isPending(), 409, 'This request is no longer pending.');
+            Gate::forUser($user)->authorize('cancel', $request);
 
             $request->update(['status' => DocumentRequest::STATUS_CANCELLED]);
 
@@ -304,7 +337,7 @@ class DocumentRequests
      * Share one document with several committees atomically. Only approved
      * documents may be shared. Every recipient is validated against current
      * DB state inside a transaction with a document lock; already-active
-     * recipients are rejected with a 422 naming the committee. Expired or
+     * recipients are skipped and reported without refreshing access. Expired or
      * previously revoked recipients are selectable again: the old row keeps
      * its history via the activity log and a new active grant is created
      * (reactivating the refreshed row, whichever the unique pair allows).
@@ -338,11 +371,6 @@ class DocumentRequests
                 $granted[] = $committeeKey;
             }
 
-            if ($skipped !== []) {
-                $names = collect($skipped)->map(fn (string $key): string => self::abbr($key))->join(', ');
-                throw new DocumentTransitionException('Already shared with '.$names.'; no duplicate grant was created.');
-            }
-
             return ['granted' => $granted, 'skipped' => $skipped];
         }, attempts: 3);
     }
@@ -365,7 +393,7 @@ class DocumentRequests
 
             $granted = [];
             $skipped = [];
-            foreach ($recipients as $recipient) {
+            foreach (collect($recipients)->unique('id') as $recipient) {
                 if ($locked->shares()->active()->where('recipient_user_id', $recipient->id)->exists()) {
                     $skipped[] = $recipient->id;
 
@@ -373,10 +401,6 @@ class DocumentRequests
                 }
                 self::grantUserShare($locked, $recipient, $sharedBy, $attrs);
                 $granted[] = $recipient->id;
-            }
-
-            if ($skipped !== []) {
-                throw new DocumentTransitionException('One or more selected executives already have active access; no duplicate grant was created.');
             }
 
             return ['granted' => $granted, 'skipped' => $skipped];
@@ -451,6 +475,117 @@ class DocumentRequests
     public static function defaultExpiry(): \DateTimeInterface
     {
         return now()->addDays((int) config('documents.share_expiry_days', 7));
+    }
+
+    public static function acknowledge(User $actor, DocumentRequest $request): void
+    {
+        DB::transaction(function () use ($actor, $request): void {
+            $actor = $actor->fresh();
+            $locked = DocumentRequest::query()->lockForUpdate()->findOrFail($request->id);
+            Gate::forUser($actor)->authorize('acknowledge', $locked);
+            abort_if($locked->fulfilled_at !== null, 409, 'Receipt was already confirmed.');
+            $ids = $locked->delivered_document_ids ?? [];
+            abort_unless($locked->delivered_at !== null && $ids !== [], 422, 'No verified delivery is available.');
+            $docs = Document::whereIn('id', $ids)->lockForUpdate()->get();
+            abort_unless($docs->count() === count($ids), 422, 'Delivery is no longer accessible.');
+            foreach ($docs as $doc) {
+                abort_if((int) $doc->uploaded_by === (int) $actor->id, 403, 'The uploader cannot confirm receipt on behalf of another committee.');
+                $share = $doc->shares()->active()->where('committee_key', $locked->receivingCommittee())->lockForUpdate()->first();
+                abort_unless($share && $doc->isApproved() && ! $doc->restricted
+                    && $doc->committee_key === ($locked->isOffer() ? $locked->from_committee_key : $locked->to_committee_key)
+                    && $actor->can('view', $doc) && Storage::disk('documents')->exists($doc->stored_path), 422, 'Delivery is no longer accessible.');
+            }
+            $locked->update(['fulfilled_at' => now(), 'fulfilled_by' => $actor->id]);
+            DocumentActivity::create(['user_id' => $actor->id, 'action' => 'receipt_confirmed', 'meta' => ['request_id' => $locked->id, 'committee_key' => $locked->receivingCommittee()]]);
+        });
+    }
+
+    public static function deliverPreparedDocument(User $actor, Document $doc): void
+    {
+        $requests = DocumentRequest::where('fulfillment_document_id', $doc->id)->pending()->lockForUpdate()->get();
+        foreach ($requests as $request) {
+            if ($doc->restricted || ! $doc->isApproved() || $doc->committee_key !== $request->to_committee_key
+                || ! Storage::disk('documents')->exists($doc->stored_path) || ! $doc->uploader?->belongsToCommittee($doc->committee_key)
+                || ! $actor->can('decide', $request)) {
+                DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id, 'action' => 'delivery_blocked',
+                    'meta' => ['request_id' => $request->id, 'body' => 'Document approved, but request delivery needs an authorized review of file availability, ownership or restrictions.']]);
+
+                continue;
+            }
+            self::approve($actor, $request, [$doc->id], 'Delivered after full document approval.');
+        }
+    }
+
+    public static function manageGrant(User $actor, DocumentRequest $request, int $shareId, string $action, ?int $days): void
+    {
+        DB::transaction(function () use ($actor, $request, $shareId, $action, $days): void {
+            $actor = $actor->fresh();
+            $request = DocumentRequest::query()->lockForUpdate()->findOrFail($request->id);
+            $share = $request->shares()->findOrFail($shareId);
+            $doc = Document::query()->lockForUpdate()->findOrFail($share->document_id);
+            $share = $request->shares()->lockForUpdate()->findOrFail($shareId);
+            $share->setRelation('document', $doc);
+            Gate::forUser($actor)->authorize('manageGrant', [$request, $share]);
+            abort_unless(in_array($action, ['revoke', 'extend'], true), 422);
+            if ($action === 'revoke' && ! $share->isActive()) {
+                return;
+            }
+            if ($action === 'extend') {
+                abort_unless($days !== null && $days >= 1 && $days <= 30, 422);
+                abort_unless(Storage::disk('documents')->exists($doc->stored_path), 422, 'Document unavailable.');
+            }
+            $previous = $share->expires_at?->toIso8601String();
+            $share->update(['expires_at' => $action === 'revoke' ? now() : now()->addDays($days)]);
+            DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id,
+                'action' => $action === 'revoke' ? DocumentActivity::UNSHARED : 'share_extended',
+                'meta' => ['request_id' => $request->id, 'share_id' => $share->id, 'previous_expiry' => $previous, 'expires_at' => $share->expires_at->toIso8601String()]]);
+        });
+    }
+
+    public static function comment(User $actor, DocumentRequest $request, string $body): void
+    {
+        DB::transaction(function () use ($actor, $request, $body): void {
+            $actor = $actor->fresh();
+            $request = DocumentRequest::query()->lockForUpdate()->findOrFail($request->id);
+            Gate::forUser($actor)->authorize('comment', $request);
+            abort_unless(mb_strlen(trim($body)) >= 3 && mb_strlen($body) <= 2000, 422);
+            DocumentActivity::create(['user_id' => $actor->id, 'action' => 'request_comment', 'meta' => ['request_id' => $request->id, 'body' => $body]]);
+        });
+    }
+
+    public static function recover(User $actor, DocumentRequest $request, string $reason): void
+    {
+        DB::transaction(function () use ($actor, $request, $reason): void {
+            $actor = $actor->fresh();
+            $request = DocumentRequest::query()->lockForUpdate()->findOrFail($request->id);
+            Gate::forUser($actor)->authorize('recover', $request);
+            abort_unless(mb_strlen(trim($reason)) >= 3 && mb_strlen($reason) <= 2000, 422);
+            $from = $request->status;
+            $request->update(['status' => 'pending', 'decided_by' => null, 'decided_at' => null, 'response_note' => null,
+                'fulfillment_document_id' => $request->fulfillmentDocument?->status === 'rejected' ? null : $request->fulfillment_document_id]);
+            DocumentActivity::create(['user_id' => $actor->id, 'action' => 'request_recovered', 'meta' => ['request_id' => $request->id, 'from' => $from, 'body' => $reason]]);
+        });
+    }
+
+    public static function loadHistory(LengthAwarePaginator $requests): void
+    {
+        $ids = $requests->flatMap(fn ($request) => $request->delivered_document_ids ?? [])->unique()->values()->all();
+        $documents = Document::whereIn('id', $ids)->with(['shares' => fn ($query) => $query->active()])->get()->keyBy('id');
+        $history = DocumentActivity::whereIn('meta->request_id', $requests->pluck('id')->all())
+            ->whereIn('action', ['request_comment', 'request_recovered', 'delivery_blocked', 'receipt_confirmed'])
+            ->with('user')->oldest('id')->get()->groupBy(fn ($event) => $event->meta['request_id']);
+        foreach ($requests as $request) {
+            $request->setRelation('requestHistory', $history->get($request->id, collect()));
+            $deliveryIds = $request->delivered_document_ids ?? [];
+            $available = $deliveryIds !== [] && collect($deliveryIds)->every(function ($id) use ($documents, $request): bool {
+                $doc = $documents->get($id);
+
+                return $doc && $doc->isApproved() && ! $doc->restricted
+                    && $doc->shares->contains('committee_key', $request->receivingCommittee())
+                    && Storage::disk('documents')->exists($doc->stored_path);
+            });
+            $request->setRelation('deliveryAccessible', $available);
+        }
     }
 
     /** Notify every member account of a committee (admins excluded). */

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Member;
 
 use App\Enums\DocumentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Request\AcknowledgeDocumentRequest;
+use App\Http\Requests\Request\CommentDocumentRequest;
 use App\Http\Requests\Request\DecideAccessRequest;
+use App\Http\Requests\Request\ManageRequestGrant;
 use App\Http\Requests\Request\StoreAccessRequest;
 use App\Http\Requests\Request\StoreOfferRequest;
 use App\Models\Document;
@@ -28,6 +31,9 @@ class RequestController extends Controller
             ? $request->query('tab') : 'incoming';
 
         $query = DocumentRequest::visibleTo($user)->with(['creator', 'decider']);
+        if ($request->boolean('overdue')) {
+            $query->overdue();
+        }
 
         if ($tab === 'incoming') {
             $query->whereIn('to_committee_key', $keys)->where('kind', DocumentRequest::KIND_REQUEST);
@@ -66,6 +72,8 @@ class RequestController extends Controller
         }
 
         $requests = $query->orderBy(...$this->sortOrder($request))->paginate(10)->withQueryString();
+        $requests->load('shares.document');
+        DocumentRequests::loadHistory($requests);
 
         return view('member.requests', [
             'requests' => $requests,
@@ -80,6 +88,7 @@ class RequestController extends Controller
             'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
                 ->where('restricted', false)->where('status', DocumentStatus::Approved->value)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
+            'knownDocuments' => DocumentRequests::knownTargets($user, CommitteeContext::current($request, $user))->orderBy('title')->limit(100)->get(['id', 'title', 'committee_key']),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
     }
 
@@ -90,7 +99,7 @@ class RequestController extends Controller
         $this->authorize('createRequest', DocumentRequest::class);
 
         DocumentRequests::createRequest($user, $request->only([
-            'to_committee_key', 'type', 'requested_item', 'subject', 'purpose', 'reference_no',
+            'to_committee_key', 'type', 'requested_item', 'subject', 'purpose', 'reference_no', 'due_at', 'requested_document_id',
         ]));
 
         return redirect()->route('member.requests')->with('status', 'Request sent.');
@@ -160,6 +169,32 @@ class RequestController extends Controller
         DocumentRequests::cancel($user, $req);
 
         return back()->with('status', 'Cancelled.');
+    }
+
+    /** Allowlisted listing sort (column + direction only, default newest first). */
+    public function acknowledge(AcknowledgeDocumentRequest $request, int $docRequest): RedirectResponse
+    {
+        $req = DocumentRequest::visibleTo($request->user())->findOrFail($docRequest);
+        DocumentRequests::acknowledge($request->user(), $req);
+
+        return back()->with('status', 'Receipt confirmed. Request fulfilled.');
+    }
+
+    public function manageGrant(ManageRequestGrant $request, int $docRequest, int $share): RedirectResponse
+    {
+        $req = DocumentRequest::visibleTo($request->user())->findOrFail($docRequest);
+        $data = $request->validated();
+        DocumentRequests::manageGrant($request->user(), $req, $share, $data['action'], isset($data['days']) ? (int) $data['days'] : null);
+
+        return back()->with('status', 'Request grant updated.');
+    }
+
+    public function comment(CommentDocumentRequest $request, int $docRequest): RedirectResponse
+    {
+        $req = DocumentRequest::visibleTo($request->user())->findOrFail($docRequest);
+        DocumentRequests::comment($request->user(), $req, $request->validated('body'));
+
+        return back()->with('status', 'Request comment recorded.');
     }
 
     /** Allowlisted listing sort (column + direction only, default newest first). */

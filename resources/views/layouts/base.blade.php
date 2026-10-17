@@ -193,7 +193,7 @@ body.uim-locked{overflow:hidden}
 @media(max-width:639px){.notify-root{left:12px;right:12px;width:auto;max-width:none}}
 /* Floating quick-action button (speed dial). Fixed bottom-right, above the
    sticky save bar when it is stuck (JS lifts via --qa-lift), below modals
-   and toasts. Pages declare .qa-item actions via @push('quick-actions'). */
+   and toasts. Pages declare .qa-item actions via @@push('quick-actions'). */
 .qa-root{position:fixed;right:16px;right:calc(16px + env(safe-area-inset-right));bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom) + var(--qa-lift,0px));z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;transition:opacity .3s ease}
 .qa-root[hidden]{display:none}
 .qa-root.qa-idle{opacity:.45}
@@ -1068,8 +1068,7 @@ img{max-width:100%}
 .admin-documents .document-actions,.admin-requests .document-actions,.admin-submissions .document-actions{gap:.35rem}
 .admin-documents .document-actions .btn,.admin-requests .document-actions .btn,.admin-submissions .document-actions .btn{min-height:2.2rem}
 .admin-requests .request-status,.admin-submissions .request-status{padding:.2rem .5rem;border:1px solid currentColor;border-radius:999px;background:transparent}
-.admin-requests .request-card,.admin-submissions .request-card{border-left:3px solid var(--pine)}
-.admin-submissions .request-card{border-left-color:#8b7754}
+.admin-requests .request-card{border-left:3px solid var(--pine)}
 .admin-committees .committee-index{background:transparent;padding:0}
 .admin-committees .document-list-head{margin-bottom:.75rem}
 .admin-committees .committee-card{border-radius:var(--radius-md);padding:.9rem;background:var(--surface-raised)}

@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CouncilRosterController;
+use App\Http\Controllers\GuestAcknowledgementController;
 use App\Http\Controllers\GuestDownloadController;
 use App\Http\Controllers\GuestFormRedirectController;
 use App\Http\Controllers\GuestRequestController;
@@ -32,6 +33,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/guest-delivery/{grant}', [GuestDownloadController::class, '__invoke'])->middleware('throttle:60,1')->name('guest-delivery.download');
+Route::get('/guest-receipt/{guestRequest}', [GuestAcknowledgementController::class, 'show'])->middleware('throttle:20,1')->name('guest-receipt.show');
+Route::post('/guest-receipt/{guestRequest}', [GuestAcknowledgementController::class, 'store'])->middleware('throttle:10,1')->name('guest-receipt.store');
 
 Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/member/guest-requests', [GuestRequestController::class, 'index'])->name('guest-requests.index');
@@ -39,6 +42,9 @@ Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/member/guest-requests/{guestRequest}/attachments/{attachment}', [GuestRequestController::class, 'attachment'])->name('guest-requests.attachment');
     Route::post('/member/guest-requests/{guestRequest}/confirm-email', [GuestRequestController::class, 'confirmEmail'])->name('guest-requests.confirm-email');
     Route::post('/member/guest-requests/{guestRequest}/deliver', [GuestRequestController::class, 'deliver'])->middleware('throttle:10,1')->name('guest-requests.deliver');
+    Route::post('/member/guest-requests/{guestRequest}/grants/{grant}/revoke', [GuestRequestController::class, 'revoke'])->middleware('throttle:10,1')->name('guest-requests.revoke');
+    Route::post('/member/guest-requests/{guestRequest}/receipt-invitation', [GuestRequestController::class, 'inviteReceipt'])->middleware('throttle:5,1')->name('guest-requests.invite-receipt');
+    Route::post('/member/guest-requests/{guestRequest}/recover', [GuestRequestController::class, 'recover'])->middleware('throttle:10,1')->name('guest-requests.recover');
 });
 Route::middleware(['auth', 'role:admin', 'active.session'])->group(function () {
     Route::get('/admin/council-roster', [CouncilRosterController::class, 'index'])->name('council-roster.index');
@@ -97,6 +103,9 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
     Route::post('/requests/{docRequest}/decide', [MemberRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [MemberRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::post('/requests/{docRequest}/acknowledge', [MemberRequestController::class, 'acknowledge'])->middleware('throttle:10,1')->name('requests.acknowledge');
+    Route::post('/requests/{docRequest}/grants/{share}', [MemberRequestController::class, 'manageGrant'])->middleware('throttle:20,1')->name('requests.grants');
+    Route::post('/requests/{docRequest}/comments', [MemberRequestController::class, 'comment'])->middleware('throttle:20,1')->name('requests.comments');
 });
 
 // Committee requests are available to signed-in members and administrators;
@@ -112,6 +121,7 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
     Route::put('/committee-requests/{committeeRequest}/deadline', [MemberCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
     Route::post('/committee-requests/{committeeRequest}/comments', [MemberCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
     Route::post('/committee-requests/{committeeRequest}/complete', [MemberCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
+    Route::post('/committee-requests/{committeeRequest}/fulfillment', [MemberCommitteeRequestController::class, 'linkFulfillment'])->middleware('throttle:10,1')->name('committee-requests.fulfillment');
     Route::get('/committee-requests/{committeeRequest}/attachment', [MemberCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
     Route::get('/committee-requests/{committeeRequest}/attachments/{attachment}', [MemberCommitteeRequestController::class, 'attachment'])->whereNumber('attachment')->name('committee-requests.attachments.show');
     Route::put('/committee-requests/{committeeRequest}/remarks', [MemberCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');
@@ -156,6 +166,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::post('/requests/{docRequest}/recover', [AdminRequestController::class, 'recover'])->middleware('throttle:10,1')->name('requests.recover');
     Route::get('/committee-requests', [AdminCommitteeRequestController::class, 'index'])->name('committee-requests');
     Route::post('/committee-requests/{committeeRequest}/claim', [AdminCommitteeRequestController::class, 'claim'])->name('committee-requests.claim');
     Route::post('/committee-requests/{committeeRequest}/review/complete', [AdminCommitteeRequestController::class, 'completeReview'])->name('committee-requests.review.complete');

@@ -51,7 +51,7 @@
     @include('requests._detail-modal', [
       'req' => $req,
       'prefix' => $prefix,
-      'canDecide' => $prefix === 'admin' ? $req->isPending() : auth()->user()->can('decide', $req),
+      'canDecide' => auth()->user()->can('decide', $req),
       'approveDocs' => $prefix === 'admin' ? ($docsByCommittee[$req->to_committee_key] ?? collect()) : $ownDocs,
       'committeeAbbr' => $committeeAbbr,
     ])

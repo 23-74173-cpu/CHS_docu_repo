@@ -3,6 +3,7 @@
 @section('title', 'Requests')
 
 @section('content')
+<x-request-workflow-help />
 @php
   $sort = request('sort', 'created_at');
   $dir = request('dir', 'desc') === 'asc' ? 'asc' : 'desc';
@@ -18,7 +19,7 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
-<x-page-header title="Requests" subtitle="Cross-committee access requests and offers. Admins may override any decision." />
+<x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access." />
 
   <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" role="search" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
@@ -61,6 +62,7 @@
       <input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" />
     </div>
     <div class="filter-actions">
+      <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
       <a class="btn btn-quiet" href="{{ route('admin.requests') }}" data-async-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
@@ -77,6 +79,14 @@
     ])
   @endfragment
 </x-ui.lazy-section>
+<x-ui.card>
+  <h2>Active cross-committee shares</h2>
+  <p class="muted">Grant metadata only. File access requires independent authorization.</p>
+  @foreach($activeShares as $share)
+    <div class="document-share-row"><span>{{ strtoupper($share->committee_key) }} · {{ $share->source }}</span><span>{{ $share->expires_at?->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' ?: 'No expiry' }}</span></div>
+  @endforeach
+  {{ $activeShares->links() }}
+</x-ui.card>
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
   <a class="qa-item" href="{{ route('admin.requests') }}"><x-icon name="x" /><span>Reset filters</span></a>

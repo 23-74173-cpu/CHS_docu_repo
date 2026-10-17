@@ -4,6 +4,7 @@ namespace App\Http\Requests\Request;
 
 use App\Models\DocumentRequest;
 use App\Services\CommitteeContext;
+use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -40,6 +41,13 @@ class StoreAccessRequest extends FormRequest
             'subject' => ['required', 'string', 'max:160'],
             'purpose' => ['required', 'string', 'max:2000'],
             'reference_no' => ['nullable', 'string', 'max:60'],
+            'due_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'requested_document_id' => ['nullable', 'integer', function ($attribute, $value, $fail) use ($user): void {
+                if (! DocumentRequests::knownTargets($user, CommitteeContext::current($this, $user))
+                    ->whereKey($value)->where('committee_key', $this->input('to_committee_key'))->exists()) {
+                    $fail('Choose a currently visible eligible document or use a free-text request.');
+                }
+            }],
         ];
     }
 

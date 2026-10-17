@@ -10,7 +10,7 @@
 <x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" wide="true" panel-class="request-detail-modal">
   <div class="document-section-head">
     <div><span>{{ ucfirst($req->kind) }}</span><h4>{{ $req->subject }}</h4></div>
-    <p class="request-status is-{{ $req->status }}">{{ ucfirst($req->status) }}</p>
+    <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
   </div>
 
   <dl class="document-detail-grid">
@@ -37,6 +37,13 @@
       @foreach($req->shares as $share)
         <div class="document-share-row">
           <div><span class="document-committee">{{ $committeeAbbr[$share->committee_key] ?? strtoupper($share->committee_key) }}</span><p>{{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
+          @if($prefix === 'member' && auth()->user()->can('manageGrant', [$req, $share]))
+            <form method="POST" action="{{ route('member.requests.grants', [$req, $share]) }}" data-confirm data-confirm-title="Update access?" data-confirm-message="Update this request-sourced committee grant." data-confirm-action="Update access">
+              @csrf
+              <label for="grant-days-{{ $share->id }}">Extension (1–30 days from now)</label><input id="grant-days-{{ $share->id }}" type="number" name="days" value="7" min="1" max="30" />
+              <button class="btn btn-small" type="submit" name="action" value="extend">Extend</button><button class="btn btn-small btn-danger" type="submit" name="action" value="revoke">Release access</button>
+            </form>
+          @endif
         </div>
       @endforeach
     </div>
@@ -47,6 +54,19 @@
   @endif
 
   @if($req->isPending() && $canDecide && !$req->isOffer())
+    @if($prefix === 'member' && auth()->user()->can('prepare', $req))
+      @if($req->fulfillment_document_id)
+        <p class="muted">A document is being prepared. Complete its full review and approval workflow in Documents. Approval delivers access; receipt confirmation remains separate.</p>
+      @else
+        <form method="POST" enctype="multipart/form-data" action="{{ route('member.documents.store') }}" class="document-sharing-form">
+          @csrf
+          <input type="hidden" name="fulfillment_request_id" value="{{ $req->id }}" />
+          <div class="field"><label for="prep-title-{{ $req->id }}">Document title</label><input id="prep-title-{{ $req->id }}" type="text" name="title" required maxlength="160" /></div>
+          <div class="field"><label for="prep-file-{{ $req->id }}">File (full document approval required)</label><input id="prep-file-{{ $req->id }}" type="file" name="file" required /></div>
+          <button class="btn btn-primary" type="submit">Upload for this request</button>
+        </form>
+      @endif
+    @endif
     <h5>Share documents from your committee</h5>
     @if($approveDocs->count())
       <form method="POST" action="{{ route($prefix.'.requests.decide', $req) }}" class="document-sharing-form"
@@ -98,11 +118,34 @@
     </form>
   @endif
 
-  @if($req->isPending() && (int) $req->created_by === (int) auth()->id())
+  @if($prefix === 'member' && !$req->fulfilled_at && $req->deliveryAccessible && auth()->user()->can('acknowledge', $req))
+    <form method="POST" action="{{ route('member.requests.acknowledge', $req) }}" class="document-sharing-form" data-confirm data-confirm-title="Confirm receipt?" data-confirm-message="Confirm your committee received all delivered documents." data-confirm-action="Confirm receipt">
+      @csrf
+      <button class="btn btn-primary" type="submit">Confirm receipt</button>
+    </form>
+  @endif
+
+  @if(auth()->user()->can('cancel', $req))
     <form method="POST" action="{{ route($prefix.'.requests.cancel', $req) }}" class="document-sharing-form"
       data-confirm data-confirm-title="Cancel request?" data-confirm-message="The request is withdrawn." data-confirm-action="Cancel request" data-confirm-variant="danger">
       @csrf
       <div class="document-form-actions"><button class="btn btn-danger" type="submit">Cancel request</button></div>
     </form>
   @endif
+
+  <h5>Clarifications and receipt history</h5>
+  @foreach(($req->requestHistory ?? collect()) as $event)
+    <p><strong>{{ $event->user?->name ?? 'System' }}</strong> · {{ $event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT · {{ $event->meta['body'] ?? str_replace('_', ' ', $event->action) }}</p>
+  @endforeach
+  @if($prefix === 'member' && auth()->user()->can('comment', $req))
+    <form method="POST" action="{{ route('member.requests.comments', $req) }}" class="document-sharing-form">@csrf
+      <label for="request-comment-{{ $req->id }}">Clarification</label><textarea id="request-comment-{{ $req->id }}" name="body" required minlength="3" maxlength="2000"></textarea><button class="btn btn-outline" type="submit">Add comment</button>
+    </form>
+  @endif
+  @if($prefix === 'admin' && auth()->user()->can('recover', $req))
+    <form method="POST" action="{{ route('admin.requests.recover', $req) }}" class="document-sharing-form" data-confirm data-confirm-title="Recover request?" data-confirm-message="Reopen this request with an audit reason. No document approval is bypassed." data-confirm-action="Recover request">@csrf
+      <label for="recover-{{ $req->id }}">Recovery reason</label><textarea id="recover-{{ $req->id }}" name="reason" required minlength="3" maxlength="2000"></textarea><button class="btn btn-outline" type="submit">Recover request</button>
+    </form>
+  @endif
+  <x-slot:footer><button class="btn btn-outline" type="button" data-close-modal>Close details</button></x-slot:footer>
 </x-modal>

@@ -5,6 +5,13 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 
 - Keep important content/forms server-rendered. Do not move core fetching or
   pagination into a new client state layer.
+- Document requests render derived delivery/receipt labels and overdue chips
+  using `x-ui.status-badge` (optional escaped `label`). `x-request-workflow-help`
+  distinguishes access, operational and external requests. Executive guest
+  oversight uses its own allowlisted metadata template, never private modals.
+- Guest receipt GET is a no-store/no-referrer confirmation page; only its
+  CSRF-protected POST consumes the signed receipt capability. Email visits,
+  queued/sent mail and downloads must never render as fulfilled.
 - Guest Request submission, tracking assignment, delivery, and activity dates
   display in `Asia/Manila` with a `PHT` label; storage and the application
   timezone remain UTC. `GuestTrackingNumberTest` and `GuestDeliveryTest` guard

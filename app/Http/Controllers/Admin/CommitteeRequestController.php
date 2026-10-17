@@ -22,7 +22,7 @@ class CommitteeRequestController extends Controller
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
         $requests = CommitteeRequest::visibleTo($request->user())
-            ->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user'])
+            ->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user', 'documentFulfillment' => fn ($query) => $query->visibleTo($request->user())])
             ->when($request->filled('committee'), fn ($query) => $query->where('committee_key', $request->query('committee')))
             ->when($request->filled('status') && in_array($request->query('status'), $statuses, true), fn ($query) => $query->where('status', $request->query('status')))
             ->when($request->filled('q'), function ($query) use ($request) {

@@ -12,7 +12,7 @@
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
       ['label' => 'Analytics', 'icon' => 'chart', 'url' => route('admin.analytics'), 'active' => request()->routeIs('admin.analytics')],
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('admin.documents'), 'active' => request()->routeIs('admin.documents*'), 'can' => ['manageMembers', \App\Models\User::class]],
-      ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0, 'can' => ['manageMembers', \App\Models\User::class]],
+      ['label' => 'Document requests', 'icon' => 'inbox', 'url' => route('admin.requests'), 'active' => request()->routeIs('admin.requests*'), 'badge' => $pendingRequests ?? 0, 'can' => ['viewAny', \App\Models\DocumentRequest::class]],
       ['label' => 'Committee Requests', 'icon' => 'content', 'url' => route('admin.committee-requests'), 'active' => request()->routeIs('admin.committee-requests*', 'member.committee-requests.create'), 'can' => ['viewAny', \App\Models\CommitteeRequest::class]],
       ['label' => 'Guest Requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*'), 'can' => ['viewAny', \App\Models\GuestRequest::class]],
     ]],

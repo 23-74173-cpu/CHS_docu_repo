@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DocumentRequest;
+use App\Models\GuestRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class FulfillmentUiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_role_specific_fulfillment_pages_render_labels_and_nonnested_forms(): void
+    {
+        Storage::fake('documents');
+        $member = User::factory()->create(['name' => 'Fictional CHEAR member', 'role' => 'member', 'committee_key' => 'chear']);
+        $requester = User::factory()->create(['name' => 'Fictional CFIM requester', 'role' => 'member', 'committee_key' => 'cfim']);
+        $admin = User::factory()->create(['name' => 'Fictional admin', 'role' => 'admin', 'admin_role' => null]);
+        $executive = User::factory()->create(['name' => 'Fictional executive', 'role' => 'admin', 'admin_role' => 'executive']);
+        DocumentRequest::create(['kind' => 'request', 'type' => 'document_access', 'created_by' => $requester->id,
+            'from_committee_key' => 'cfim', 'to_committee_key' => 'chear', 'subject' => 'Fictional fulfillment UI request', 'purpose' => 'Synthetic browser verification', 'status' => 'pending']);
+        $guest = GuestRequest::factory()->create(['committee_key' => 'chear', 'requester_name' => 'Fictional guest', 'requester_email' => 'fictional@example.test']);
+        $adviser = User::factory()->create(['name' => 'Fictional Adviser', 'role' => 'admin', 'admin_role' => 'adviser']);
+        $cads = User::factory()->create(['name' => 'Fictional CADS member', 'role' => 'member', 'committee_key' => 'cads']);
+        $unassigned = User::factory()->create(['name' => 'Fictional unassigned', 'role' => 'member', 'committee_key' => null]);
+        $multi = User::factory()->create(['name' => 'Fictional multi-committee', 'role' => 'member', 'committee_key' => null]);
+        foreach (['cfim', 'chear'] as $key) {
+            \App\Models\UserCommitteeAssignment::create(['user_id' => $multi->id, 'committee_key' => $key, 'position' => 'Member', 'active' => true]);
+        }
+        Storage::disk('documents')->put('ui-synthetic.pdf', '%PDF-1.4 synthetic');
+        \App\Models\Document::create(['committee_key' => 'chear', 'uploaded_by' => $member->id, 'title' => 'Fictional approved document',
+            'original_name' => 'ui-synthetic.pdf', 'stored_path' => 'ui-synthetic.pdf', 'mime_type' => 'application/pdf', 'size' => 18,
+            'hash' => hash('sha256', 'synthetic'), 'status' => 'approved']);
+        \App\Models\CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $member->id, 'subject' => 'Fictional operational request']);
+        $pages = [
+            'member' => [$member, '/member/requests?q=Fictional', 'Upload for this request'],
+            'admin' => [$admin, '/admin/requests?q=Fictional', 'Recover request'],
+            'guest' => [$admin, route('guest-requests.index', ['q' => $guest->reference]), 'Recover guest review'],
+            'executive' => [$executive, route('guest-requests.index'), 'Guest request oversight'],
+            'cfim' => [$requester, '/member/requests?tab=outgoing', 'Fictional fulfillment UI request'],
+            'cads' => [$cads, '/member/requests', 'Document requests'],
+            'unassigned' => [$unassigned, '/member/requests', 'Document requests'],
+            'multi' => [$multi, '/member/requests', 'Fictional fulfillment UI request'],
+            'documents-member' => [$member, '/member/documents?tab=approved', 'Fictional approved document'],
+            'documents-admin' => [$admin, '/admin/documents', 'Fictional approved document'],
+            'documents-adviser' => [$adviser, '/admin/documents', 'Fictional approved document'],
+            'committee' => [$member, '/member/committee-requests', 'Fictional operational request'],
+            'committee-admin' => [$adviser, '/admin/committee-requests', 'Fictional operational request'],
+            'cms' => [$adviser, '/admin/content', 'Site content'],
+        ];
+        foreach ($pages as $name => [$user, $url, $label]) {
+            $bufferLevel = ob_get_level();
+            $response = $this->actingAs($user)->get($url)->assertOk()->assertSee($label);
+            $this->assertSame($bufferLevel, ob_get_level(), 'Rendering '.$name.' must not leak output buffers.');
+            $html = $response->getContent();
+            $dom = new \DOMDocument;
+            @$dom->loadHTML($html);
+            $xpath = new \DOMXPath($dom);
+            $this->assertSame(0, $xpath->query('//form//form')->length);
+            $ids = [];
+            foreach ($xpath->query('//*[@id]') as $element) {
+                $id = $element->getAttribute('id');
+                $this->assertArrayNotHasKey($id, $ids, 'Duplicate HTML id: '.$id);
+                $ids[$id] = true;
+            }
+            foreach ($xpath->query('//textarea | //select | //input[not(@type="hidden") and not(@type="checkbox")]') as $input) {
+                $id = $input->getAttribute('id');
+                $this->assertNotSame('', $id, 'Visible fields must have explicit labels.');
+                $this->assertGreaterThan(0, $xpath->query('//label[@for="'.$id.'"]')->length);
+            }
+            if (getenv('UIM_UI_SNAPSHOTS') === '1') {
+                $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $html);
+                $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*/', '$1synthetic-token', $html);
+                file_put_contents('/tmp/opencode/uim-ui-'.$name.'.html', $html);
+            }
+        }
+
+        $this->assertFalse($executive->can('view', $guest));
+    }
+}

@@ -34,7 +34,10 @@ class GuestRequest extends Model
         'approval_assignee_id', 'decided_by', 'decided_at', 'decision_note',
         'tracking_number', 'tracking_assigned_by', 'tracking_assigned_at',
         'tracking_assignment_note',
+        'delivered_at', 'fulfilled_at', 'ack_token_hash', 'ack_recipient_hash', 'ack_expires_at', 'ack_sent_at', 'ack_grant_id',
     ];
+
+    protected $hidden = ['ack_token_hash', 'ack_recipient_hash'];
 
     protected static function booted(): void
     {
@@ -54,6 +57,7 @@ class GuestRequest extends Model
             'reviewed_at' => 'datetime',
             'decided_at' => 'datetime',
             'tracking_assigned_at' => 'datetime',
+            'delivered_at' => 'datetime', 'fulfilled_at' => 'datetime', 'ack_expires_at' => 'datetime', 'ack_sent_at' => 'datetime',
         ];
     }
 
@@ -115,6 +119,15 @@ class GuestRequest extends Model
         return $query->whereIn('committee_key', $keys);
     }
 
+    public function scopeOversightFor(Builder $query, User $user): Builder
+    {
+        if (! $user->isExecutiveAdmin()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->select(['id', 'reference', 'committee_key', 'status', 'submitted_at']);
+    }
+
     public function deliveryEligible(): bool
     {
         if ($this->email_confirmed_by !== null && $this->email_confirmed_at !== null) {
@@ -126,6 +139,32 @@ class GuestRequest extends Model
                 ->where('committee_key', $this->committee_key)
                 ->whereRaw('LOWER(TRIM(email)) = ?', [Str::lower(trim($this->requester_email))])
                 ->exists();
+    }
+
+    public function lifecycleLabel(): string
+    {
+        if ($this->fulfilled_at) {
+            return 'Fulfilled — guest confirmed';
+        }
+        if ($this->committee_key === 'cads' && $this->tracking_number) {
+            if ($this->ack_sent_at && ($this->ack_expires_at?->isPast() || ! $this->ack_token_hash)) {
+                return 'Receipt link expired or revoked — contact committee';
+            }
+            return $this->ack_sent_at ? 'Tracking notified — awaiting receipt' : 'Tracking assigned — receipt invitation pending';
+        }
+        $latest = $this->deliveryAttempts->sortByDesc('id')->first();
+        if ($latest && in_array($latest->status, ['queued', 'sending', 'failed'], true)) {
+            return $latest->status === 'failed' ? 'Delivery failed — retry available' : 'Email '.$latest->status.' — not delivered';
+        }
+        if ($this->delivered_at) {
+            if ($this->ack_expires_at?->isPast() || ! $this->ack_token_hash) {
+                return 'Receipt link expired or revoked — contact committee';
+            }
+
+            return 'Email sent — awaiting receipt';
+        }
+
+        return ucfirst(str_replace('_', ' ', $this->status));
     }
 
     /** @return array<string, mixed> */

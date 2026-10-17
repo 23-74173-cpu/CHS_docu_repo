@@ -14,7 +14,10 @@ class GuestStatusMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $status, public readonly string $reference, public readonly ?string $notes = null) {}
+    public function __construct(public readonly string $status, public readonly string $reference, public readonly ?string $notes = null)
+    {
+        $this->afterCommit();
+    }
 
     /**
      * Get the message envelope.

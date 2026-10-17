@@ -25,6 +25,7 @@ class OfferReceived extends Notification implements ShouldQueue
         public readonly string $fromAbbr,
     ) {
         $this->onQueue('notifications');
+        $this->afterCommit();
     }
 
     public function via(object $notifiable): array

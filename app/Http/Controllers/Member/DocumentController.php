@@ -185,27 +185,7 @@ class DocumentController extends Controller
         $committeeKey = CommitteeContext::current($request, $user);
         $this->authorize('upload', [Document::class, $committeeKey]);
 
-        $file = $request->file('file');
-        $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
-
-        $document = Document::create([
-            'committee_key' => $committeeKey,
-            'uploaded_by' => $user->id,
-            'title' => $request->input('title'),
-            'description' => $request->input('description'),
-            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
-            'stored_path' => $stored,
-            'mime_type' => (string) $file->getMimeType(),
-            'size' => $file->getSize(),
-            'hash' => hash_file('sha256', $file->getRealPath()),
-        ]);
-
-        DocumentActivity::create([
-            'document_id' => $document->id,
-            'user_id' => $user->id,
-            'action' => DocumentActivity::UPLOADED,
-            'meta' => ['title' => $document->title, 'size' => $document->size],
-        ]);
+        $document = DocumentWorkflow::uploadDraft($user, $committeeKey, $request->file('file'), $request->validated());
 
         // New draft from a rejected document: fresh file bytes are required,
         // so the copy keeps metadata plus an audit link to the original.

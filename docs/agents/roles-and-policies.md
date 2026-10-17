@@ -34,10 +34,20 @@ Policy source of truth:
   plus workflow `submit`/`review`/`decide`/`override`/`copyFromRejected`.
   Only `approved` documents pass `share`/`offer`.
 - `DocumentRequestPolicy`: visibility, request/offer creation, pending decisions,
-  and creator/admin cancellation.
+  creator/admin cancellation, receiving-committee receipt acknowledgement,
+  owning-context preparation and request-sourced grant controls, comments and
+  sensitive-admin recovery. Executives may view request/active-share metadata,
+  not mutate or gain independent document binary access.
+- `GuestRequestPolicy`: private queue/details stay committee-scoped; executives
+  use `GuestRequest::oversightFor` and an identity-free view, not `visibleTo` or
+  attachment permission. Configured authorities retain review/approval; sensitive
+  admins may recover stalled stages with reasons. Public receipt capability is
+  separate from login/download access; only guest POST confirmation fulfills.
 - `CommitteeRequestPolicy`: visibility, review, approval, assignment, override,
   comments, remarks, completion, and cancellation. `decide()` is intentionally
-  false; workflow methods are explicit.
+  false; workflow methods are explicit. Optional document request association
+  requires owning acting context or sensitive admin and independent visibility
+  of the linked record; it never drives workflow transitions.
 - `UserPolicy`: self-profile updates, member administration, and authority admin.
 - `SiteContentPolicy`: CMS management by sensitive administrators only.
 
