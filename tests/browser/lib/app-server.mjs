@@ -22,8 +22,11 @@ export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export function artisan(args, env, capture = false) {
   const database = env.DB_DATABASE || process.env.DB_DATABASE || '';
   const destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
-  if (destructive.some((command) => args.includes(command)) && database !== 'chs_uim_test') {
-    throw new Error('Refusing destructive browser setup outside chs_uim_test.');
+  const appEnvironment = env.APP_ENV || process.env.APP_ENV || '';
+  const username = env.DB_USERNAME || process.env.BROWSER_DB_USERNAME || process.env.DB_USERNAME || '';
+  if (destructive.some((command) => args.includes(command))
+    && (database !== 'chs_uim_test' || appEnvironment !== 'testing' || username !== 'chs_test')) {
+    throw new Error('Refusing destructive browser setup unless APP_ENV=testing, DB_DATABASE=chs_uim_test, and the test-only chs_test account is configured.');
   }
   const res = spawnSync('php', ['artisan', ...args], {
     cwd: REPO,
@@ -132,7 +135,7 @@ export function checkCollector() {
 const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 
 // seeds: [{ name, email, password, role, committee?, position?, assignments? }]
-export async function bootApp({ seeds = [], uatPassword = null } = {}) {
+export async function bootApp({ seeds = [], workflowAuthorities = [], uatPassword = null } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   const database = process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
   if (database !== 'chs_uim_test') {
@@ -192,6 +195,8 @@ export async function bootApp({ seeds = [], uatPassword = null } = {}) {
     SESSION_DRIVER: 'cookie',
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
+    // Enables the harness-only /_test/boom route (see App\Support\BrowserCheckRoutes).
+    UIM_BROWSER_CHECK_ROUTES: 'true',
   };
   if (process.env.BROWSER_DB_USERNAME) serveEnv.DB_USERNAME = process.env.BROWSER_DB_USERNAME;
   if (process.env.BROWSER_DB_PASSWORD) serveEnv.DB_PASSWORD = process.env.BROWSER_DB_PASSWORD;
@@ -215,8 +220,10 @@ export async function bootApp({ seeds = [], uatPassword = null } = {}) {
   }
 
   artisan(['migrate:fresh', '--force'], serveEnv);
+  artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
   for (const s of seeds) {
-    const assignments = (s.assignments || []).map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');
+    const seedAssignments = s.assignments || (s.committee ? [{ committee_key: s.committee, position: s.position || 'Member' }] : []);
+    const assignments = seedAssignments.map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');
     artisan(
       [
         'tinker',
@@ -227,7 +234,21 @@ export async function bootApp({ seeds = [], uatPassword = null } = {}) {
       true,
     );
   }
-
+  for (const authority of workflowAuthorities) {
+    if (!['cfim', 'chear', 'cads'].includes(authority.committee_key)
+      || !['review', 'approval'].includes(authority.stage)
+      || typeof authority.email !== 'string') {
+      throw new Error('Invalid browser workflow-authority fixture.');
+    }
+    artisan([
+      'tinker',
+      '--execute',
+      `$u=App\\Models\\User::where('email','${phpSingleQuote(authority.email)}')->firstOrFail();`+
+        `$assignment=$u->activeCommitteeAssignments()->where('committee_key','${authority.committee_key}')->first();`+
+        `if(!$assignment){throw new RuntimeException('Workflow authority needs an active committee assignment.');}`+
+        `App\\Models\\CommitteeWorkflowAuthority::updateOrCreate(['committee_key'=>'${authority.committee_key}','stage'=>'${authority.stage}','user_id'=>$u->id],['active'=>true]);echo 'workflow authority seeded';`,
+    ], serveEnv, true);
+  }
   const port = await freePort();
   serveEnv.APP_URL = `http://127.0.0.1:${port}`;
   // --no-reload matters: without it, `serve` strips every env var except a

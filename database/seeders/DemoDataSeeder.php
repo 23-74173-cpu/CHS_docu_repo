@@ -91,7 +91,10 @@ class DemoDataSeeder extends Seeder
 
     private function track(string $table, int|string $id): void
     {
-        $this->manifest[$table][] = (int) $id;
+        // Keep the raw key. Casting a UUID to int mangles it (PHP parses the
+        // leading digits as scientific notation, yielding PHP_INT_MAX), which
+        // then breaks the strict-SQL delete in `demo:remove`.
+        $this->manifest[$table][] = $id;
         $this->manifest[$table] = array_values(array_unique($this->manifest[$table]));
     }
 

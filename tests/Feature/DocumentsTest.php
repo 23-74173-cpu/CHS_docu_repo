@@ -249,6 +249,64 @@ class DocumentsTest extends TestCase
         $this->assertSame(0, Document::count());
     }
 
+    public function test_upload_size_boundary_around_configured_limit(): void
+    {
+        Storage::fake('documents');
+        $member = $this->member('cfim');
+        $limitKb = (int) config('documents.max_kb');
+
+        // ~18 MB (the documented allowance) is accepted end-to-end.
+        $withinLimit = UploadedFile::fake()->create('eighteen-mb.pdf', $limitKb - 2048, 'application/pdf');
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Within limit',
+            'file' => $withinLimit,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, Document::count());
+
+        // Anything above the configured limit is rejected with the friendly
+        // size message, not a bare 413.
+        $overLimit = UploadedFile::fake()->create('over-limit.pdf', $limitKb + 1, 'application/pdf');
+        $this->actingAs($member)->post('/member/documents', [
+            'title' => 'Over limit',
+            'file' => $overLimit,
+        ])->assertSessionHasErrors([
+            'file' => 'The file is too large. Maximum size is '.number_format($limitKb / 1024, 0).' MB.',
+        ]);
+        $this->assertSame(1, Document::count());
+    }
+
+    public function test_php_level_upload_rejection_shows_a_friendly_message(): void
+    {
+        Storage::fake('documents');
+        $member = $this->member('cfim');
+
+        // Simulate PHP discarding an over-limit upload: the request carries
+        // bytes, but no file reaches validation. The friendly message must name
+        // the server limit instead of a bare "required"/413.
+        $response = $this->actingAs($member)->call(
+            'POST',
+            '/member/documents',
+            ['title' => 'Huge report'],
+            [],
+            [],
+            [
+                // Above upload_max_filesize but within post_max_size: the
+                // multipart body is accepted, yet PHP drops the file, which is
+                // exactly the window StoreDocumentRequest::withValidator covers.
+                'CONTENT_LENGTH' => 1048576,
+                'CONTENT_TYPE' => 'multipart/form-data; boundary=----uimtestboundary',
+            ],
+        );
+
+        $response->assertSessionHasErrors('file');
+        $messages = session('errors')->get('file');
+        $this->assertTrue(
+            collect($messages)->contains(fn (string $message): bool => str_contains($message, 'exceeds the server limit')),
+            'An over-limit PHP upload must explain the server limit.'
+        );
+        $this->assertSame(0, Document::count());
+    }
+
     public function test_files_are_not_reachable_by_any_public_url(): void
     {
         Storage::fake('documents');

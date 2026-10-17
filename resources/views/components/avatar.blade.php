@@ -27,7 +27,7 @@
     (no square ui-img box behind the avatar). --}}
   <span class="avatar avatar-{{ $size }} avatar-photo avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff">
     <span class="avatar-initials" aria-hidden="true">{{ $initials }}</span>
-    <img class="avatar-photo-img" src="{{ $photo }}" alt="{{ 'Photo of '.$displayName }}" loading="lazy" decoding="async" width="{{ $px }}" height="{{ $px }}"@if($isGoogleAvatar) referrerpolicy="no-referrer"@endif onload="this.classList.add('is-loaded')" onerror="this.remove()" />
+    <img class="avatar-photo-img" src="{{ $photo }}" alt="{{ 'Photo of '.$displayName }}" loading="lazy" decoding="async" width="{{ $px }}" height="{{ $px }}"@if($isGoogleAvatar) referrerpolicy="no-referrer"@endif data-avatar-image />
   </span>
 @else
   <span class="avatar avatar-{{ $size }} avatar-fallback" style="background:hsl({{ $pick[0] }} {{ $pick[1] }}% {{ $pick[2] }}%);color:#fff" aria-hidden="true">{{ $initials }}</span>

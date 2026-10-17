@@ -165,24 +165,17 @@ correctness hazard for reminders and other tasks (see the audit's findings).
 
 ## 4. Configuration reconciliation: database vs Redis
 
-The repository ships **two** documented production postures and they disagree:
+**Decision: use the database drivers.** `.env.example`,
+`deploy/railway.env.example`, this guide, [OPERATIONS.md](OPERATIONS.md), and
+[RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) now all use **database**
+sessions, cache, and queue ("Redis is not required") as the default launch
+posture. Redis is listed only as an optional scale-out override.
 
-- `.env.example`, `deploy/railway.env.example`, and
-  [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) use **database** sessions,
-  cache, and queue ("Redis is not required").
-- [OPERATIONS.md](OPERATIONS.md) lists **Redis 6+** as required and recommends
-  starting with two app instances behind a load balancer.
-
-Both work in code. For the recommended single-VPS deployment, **stay on the
-database drivers** (Option A): they are dependency-free, need no extra service
-to run, and are already what the tests and Railway guide exercise. Treat Redis
-as an **optional optimization (Option B)** to adopt only when the database
+The database drivers are dependency-free, need no extra service to run, and are
+already what the tests and Railway guide exercise. Treat Redis as an
+**optional optimization (Option B)** to adopt only when the database
 cache/session/queue tables become a measured bottleneck — not as a
 prerequisite.
-
-> Documentation finding: this contradiction should be reconciled in
-> [OPERATIONS.md](OPERATIONS.md). This audit records it rather than editing
-> that file (audit-only scope).
 
 ## 5. Private document storage
 
@@ -192,7 +185,20 @@ prerequisite.
   `DOCUMENTS_DISK=s3` with an S3-compatible private bucket (Cloudflare R2
   supported via `DOCUMENTS_S3_ENDPOINT`). **Local volumes are not shared
   between replicas.**
+- The shipped `worker` and `scheduler` flows never read document bytes — no
+  `ShouldQueue` class references the `documents` disk, and guest-delivery mail
+  carries signed URLs served by `web` — so on a one-web-replica launch only
+  `web` needs the persistent path/volume. `scripts/smoke/documents-storage.sh`
+  demonstrates the cross-process contract (shared path or bucket passes; two
+  private filesystems fail).
 - Never make the bucket public. Downloads stay behind the controller.
+- Streaming cost: every download holds one PHP-FPM request process for the full
+  transfer, so a few large concurrent downloads can saturate a small pool. That
+  is acceptable for the current single-box launch. The deferred scale-out path
+  is a short-lived signed object-store URL (S3/R2) that the controller issues
+  **after** the policy check and then redirects to, so the bytes never occupy a
+  web worker. It is intentionally not implemented while `DOCUMENTS_DISK=local`;
+  keep the authorization step ahead of any such redirect when it is added.
 
 ## 6. Environment variables
 
@@ -304,22 +310,24 @@ Details and the decision criteria are in
 
 ## 13. Unresolved risks / TODO: verify
 
-- **Upload limits**: confirmed mismatch between `DOCUMENTS_MAX_KB` (20 MB) and
-  default PHP limits (2 MB / 8 MB). Must be fixed per host/image before
-  documents can be uploaded at the advertised size.
-- **`retry_after` vs worker timeout**: `DB_QUEUE_RETRY_AFTER` defaults to
-  `90`s while the worker runs with `--timeout=120`s; a job may be retried while
-  still running. Recommend `retry_after` > worker timeout. (Configuration
-  finding; not changed here.)
-- **Real mail + async-queue behavior** was not verified against a live SMTP
-  server (tests use `MAIL_MAILER=array` / `QUEUE_CONNECTION=sync`).
-  `TODO: verify` in a staging environment.
-- **Redis production profile** is documented but not exercised by this repo's
-  tests.
-- Pre-existing hardening items (global HTTP security headers, `trustProxies`
-  breadth) are tracked in
-  [docs/agents/security-and-gotchas.md](agents/security-and-gotchas.md) and the
-  prior release audit; they are not deployment blockers at this scale but
-  should be scheduled.
+- **Upload limits**: fixed in the shipped image — `docker/php.ini`
+  (`upload_max_filesize=25M`, `post_max_size=30M`, `memory_limit=256M`) is
+  copied to `zz-uim.ini` and guarded by
+  `tests/Feature/DeploymentConfigTest.php`. Re-check per host when deploying
+  outside the image; the PHP-FPM/GD values in §3.3 still apply.
+- **`retry_after` vs worker timeout**: fixed — the database queue `retry_after`
+  is `180`s (`DB_QUEUE_RETRY_AFTER`), greater than the worker `--timeout=120`s.
+- **Real mail + async-queue behavior**: `ContactMessage` and the internal
+  notification/guest-delivery mailers are queued, but they have not been
+  verified against a live SMTP server (tests use `MAIL_MAILER=array` /
+  `QUEUE_CONNECTION=sync`). `TODO: verify` in a staging environment (async
+  smoke tracked as a follow-up).
+- **Redis production profile** is documented as an optional scale-out override
+  (§4) but is not exercised by this repository's tests.
+- **Security headers / proxy trust**: addressed — the global
+  `App\Http\Middleware\SecurityHeaders` ships the baseline headers (report-only
+  CSP, production-only HSTS) and `TRUSTED_PROXIES` makes proxy trust
+  configurable instead of the blanket default. Not a deployment blocker at this
+  scale.
 - No staging environment exists in this repository, so no load or failover
   behaviour has been measured end to end.

@@ -12,6 +12,7 @@ use App\Services\CommitteeRequests;
 use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\GuestDeliveries;
 use App\Services\GuestRequests;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -30,8 +31,7 @@ class GuestRequestController extends Controller
         $query = GuestRequest::visibleTo($request->user())
             ->with(['attachments', 'activities.actor', 'deliveryAttempts.grant', 'deliveryGrants', 'confirmer', 'rosterEntry', 'trackingAssignee']);
         if ($request->filled('q')) {
-            $term = $request->string('q')->toString();
-            $query->where(fn ($nested) => $nested->where('reference', $term)->orWhere('tracking_number', $term));
+            $this->applyGuestSearch($query, $request->string('q')->toString());
         }
         if (in_array($request->query('status'), ['pending_review', 'pending_approval', 'approved', 'rejected', 'corrections_requested'], true)) {
             $query->where('status', $request->query('status'));
@@ -47,6 +47,37 @@ class GuestRequestController extends Controller
             'committeeAbbr' => $this->committeeAbbr(),
             'reviewers' => collect($keys)->mapWithKeys(fn ($key) => [$key => CommitteeWorkflowAuthorities::eligibleUsers($key, 'Project Head')])->all(),
         ]);
+    }
+
+    /**
+     * Case-insensitive partial search across the guest reference, tracking
+     * number, and requester identity.
+     *
+     * The caller has already applied `visibleTo`, so requester name/email are
+     * only searched where the acting officer is authorized to see them (the
+     * identity-free executive oversight view never uses this method). The term
+     * is trimmed and bounded, and LIKE wildcards are escaped so a term cannot
+     * broaden the query. A leading-wildcard pattern cannot use the B-tree index
+     * on `reference`; that is acceptable for the bounded committee guest queue.
+     *
+     * @param  Builder<GuestRequest>  $query
+     */
+    private function applyGuestSearch(Builder $query, string $term): void
+    {
+        $term = Str::limit(trim($term), 100, '');
+
+        if ($term === '') {
+            return;
+        }
+
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+
+        $query->where(function (Builder $nested) use ($escaped): void {
+            $nested->where('reference', 'like', '%'.$escaped.'%')
+                ->orWhere('tracking_number', 'like', '%'.$escaped.'%')
+                ->orWhere('requester_name', 'like', '%'.$escaped.'%')
+                ->orWhere('requester_email', 'like', '%'.$escaped.'%');
+        });
     }
 
     /** @return array<string, string> */

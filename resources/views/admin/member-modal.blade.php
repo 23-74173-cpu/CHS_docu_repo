@@ -113,7 +113,7 @@
     </div>
   @endif
 </x-modal>
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (() => {
   const list = document.getElementById('memberAssignments');
   const add = document.getElementById('addMemberAssignment');

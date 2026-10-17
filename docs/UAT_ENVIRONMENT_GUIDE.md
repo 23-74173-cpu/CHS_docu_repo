@@ -45,7 +45,7 @@ Fixtures: 1 CFIM document (shared with CHEAR + directly with the President), 3 C
 
 ## Verification
 
-Automated suite (2026-10-12): **250 tests, 248 passed, 2 skipped, 1,318 assertions.** The 2 skips are pre-existing image/portrait upload validation skips, unrelated to authorization.
+Run the automated suite for the current count and result; the two pre-existing GD-dependent `PublishingTest` cases skip where the PHP GD extension is unavailable, unrelated to authorization.
 
 ```bash
 php artisan test --compact tests/Feature/AdministratorSafeguardsTest.php tests/Feature/UatAuthorizationTest.php tests/Feature/UatEnvironmentTest.php tests/Feature/RequestsTest.php

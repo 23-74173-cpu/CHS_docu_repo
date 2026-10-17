@@ -6,6 +6,7 @@ use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
+use App\Models\GuestRequest;
 use App\Models\User;
 use App\Services\DashboardMetrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -351,6 +352,144 @@ class AdminAnalyticsTest extends TestCase
         ]);
 
         $this->assertSame(1, $range()['expiringShares']);
+    }
+
+    public function test_guest_analytics_counts_each_state_and_respects_committee_scope(): void
+    {
+        $window = fn (?string $committee = null): array => DashboardMetrics::admin(
+            Carbon::now()->subDays(30)->startOfDay(),
+            Carbon::now()->endOfDay(),
+            $committee,
+        )['guest'];
+
+        // CADS: one pending review, one rejected, one approved with tracking assigned.
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'status' => GuestRequest::PENDING_REVIEW,
+            'submitted_at' => now()->subDays(2),
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'status' => GuestRequest::REJECTED,
+            'submitted_at' => now()->subDay(),
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'status' => GuestRequest::APPROVED,
+            'tracking_number' => 'CADS-2026-0001',
+            'submitted_at' => now()->subDay(),
+        ]);
+
+        // CFIM: one approved awaiting receipt, one approved fulfilled, one pending approval.
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'status' => GuestRequest::APPROVED,
+            'delivered_at' => now()->subDay(),
+            'ack_sent_at' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'status' => GuestRequest::APPROVED,
+            'delivered_at' => now()->subDays(2),
+            'fulfilled_at' => now()->subDay(),
+            'ack_sent_at' => now()->subDays(2),
+            'submitted_at' => now()->subDays(3),
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'status' => GuestRequest::PENDING_APPROVAL,
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        // Outside the window: must never be counted.
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'status' => GuestRequest::APPROVED,
+            'delivered_at' => now()->subDays(90),
+            'submitted_at' => now()->subDays(90),
+        ]);
+
+        $all = $window();
+        $this->assertSame(6, $all['total']);
+        $this->assertSame(2, $all['delivered']);
+        $this->assertSame(1, $all['fulfilled']);
+        $this->assertSame(1, $all['awaitingReceipt']);
+        $this->assertSame(1, $all['trackingAssigned']);
+        $this->assertSame(1, $all['rejected']);
+        $this->assertSame(50.0, $all['receiptRate']);
+        $this->assertSame(['cads' => 3, 'cfim' => 3], array_map('intval', $all['byCommittee']->all()));
+        $this->assertSame(
+            2,
+            (int) $all['byStatus'][GuestRequest::PENDING_REVIEW] + (int) $all['byStatus'][GuestRequest::PENDING_APPROVAL],
+        );
+
+        // A committee filter narrows every figure and hides other committees entirely.
+        $cads = $window('cads');
+        $this->assertSame(3, $cads['total']);
+        $this->assertSame(0, $cads['delivered']);
+        $this->assertSame(0, $cads['fulfilled']);
+        $this->assertSame(1, $cads['trackingAssigned']);
+        $this->assertSame(1, $cads['rejected']);
+        $this->assertNull($cads['receiptRate']);
+        $this->assertSame(['cads' => 3], array_map('intval', $cads['byCommittee']->all()));
+
+        $cfim = $window('cfim');
+        $this->assertSame(3, $cfim['total']);
+        $this->assertSame(2, $cfim['delivered']);
+        $this->assertSame(1, $cfim['fulfilled']);
+        $this->assertSame(1, $cfim['awaitingReceipt']);
+        $this->assertSame(0, $cfim['trackingAssigned']);
+        $this->assertSame(50.0, $cfim['receiptRate']);
+    }
+
+    public function test_analytics_guest_section_renders_counts_without_requester_identity(): void
+    {
+        $admin = $this->admin();
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'status' => GuestRequest::APPROVED,
+            'tracking_number' => 'CADS-2026-0042',
+            'delivered_at' => now()->subDay(),
+            'fulfilled_at' => now(),
+            'ack_sent_at' => now()->subDay(),
+            'requester_name' => 'Testy Requester',
+            'requester_email' => 'testy.requester@example.test',
+            'reference' => 'UIM-SECRET0001',
+            'submitted_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin)->get('/admin/analytics?range=30')
+            ->assertOk()
+            ->assertSee('Guest and CADS requests', false)
+            ->assertSee('Confirmed fulfilled', false)
+            ->assertSee('receipt confirmation rate', false)
+            ->assertDontSee('Testy Requester', false)
+            ->assertDontSee('testy.requester@example.test', false)
+            ->assertDontSee('UIM-SECRET0001', false)
+            ->assertDontSee('CADS-2026-0042', false);
+    }
+
+    public function test_executive_analytics_shows_guest_aggregates_without_identity(): void
+    {
+        $executive = $this->executive('-guest');
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'status' => GuestRequest::APPROVED,
+            'delivered_at' => now()->subDay(),
+            'requester_name' => 'Hidden Guest',
+            'requester_email' => 'hidden.guest@example.test',
+            'reference' => 'UIM-HIDDEN01',
+            'submitted_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($executive)->get('/admin/analytics?range=30')
+            ->assertOk()
+            ->assertSee('Guest and CADS requests', false)
+            ->assertSee('no requester identity', false)
+            ->assertDontSee('Hidden Guest', false)
+            ->assertDontSee('hidden.guest@example.test', false)
+            ->assertDontSee('UIM-HIDDEN01', false);
     }
 
     public function test_portal_uses_neutral_surfaces_but_sidebar_keeps_tan(): void

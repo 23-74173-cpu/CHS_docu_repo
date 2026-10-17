@@ -32,7 +32,7 @@
       <form method="POST" action="{{ route('member.committee-context.update') }}" class="topbar-committee" aria-label="Active committee">
         @csrf
         <label for="active-committee">Committee</label>
-        <select id="active-committee" name="committee_key" onchange="this.form.submit()">
+        <select id="active-committee" name="committee_key" data-committee-context>
           @foreach($memberCommitteeOptions as $key => $committee)
             <option value="{{ $key }}" {{ $activeMemberCommittee === $key ? 'selected' : '' }}>{{ $committee['abbr'] }}</option>
           @endforeach

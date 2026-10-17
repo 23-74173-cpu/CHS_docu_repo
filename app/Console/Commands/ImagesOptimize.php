@@ -78,6 +78,7 @@ class ImagesOptimize extends Command
             }
             if (! $apply) {
                 $rows[] = [$key, $url, 'would crop'];
+
                 continue;
             }
             $tmp = tempnam(sys_get_temp_dir(), 'backfill');

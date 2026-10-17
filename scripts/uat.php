@@ -54,6 +54,7 @@ $environment = array_replace($environment, [
     'DOCUMENTS_DISK' => 'local',
     'MAIL_MAILER' => 'array',
     'QUEUE_CONNECTION' => 'sync',
+    'UIM_BROWSER_CHECK_ROUTES' => 'true',
     'UAT_PASSWORD' => $credentials['UAT_PASSWORD'] ?? '',
 ]);
 

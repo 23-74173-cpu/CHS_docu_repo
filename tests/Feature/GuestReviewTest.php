@@ -135,4 +135,84 @@ class GuestReviewTest extends TestCase
             ->assertSee('id="roster-name"', false)
             ->assertSee('field span-2', false);
     }
+
+    public function test_index_search_matches_partial_reference_tracking_and_requester(): void
+    {
+        $reviewer = $this->officer('cads', 'review');
+
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'reference' => 'UIM-ABCD1234',
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'reference' => 'UIM-EFGH5678',
+            'tracking_number' => 'CADS-2026-0007',
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'reference' => 'UIM-IJKL9012',
+            'requester_name' => 'Juan Dela Cruz',
+            'requester_email' => 'juan.dela.cruz@example.test',
+        ]);
+        GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'reference' => 'UIM-MNOP3456',
+            'tracking_number' => 'CADS-2026-9999',
+            'requester_name' => 'Someone Else',
+            'requester_email' => 'someone@example.test',
+        ]);
+        // A term matching this row must still not leak across the committee scope.
+        GuestRequest::factory()->create([
+            'committee_key' => 'cfim',
+            'reference' => 'UIM-ABCD9999',
+            'requester_name' => 'Juan Dela Cruz',
+        ]);
+
+        // Partial, case-insensitive reference (matches "ABCD" in "UIM-ABCD1234").
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'abcd']))
+            ->assertOk()
+            ->assertSee('UIM-ABCD1234', false)
+            ->assertDontSee('UIM-ABCD9999', false)
+            ->assertDontSee('UIM-MNOP3456', false);
+
+        // Partial tracking number.
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => '0007']))
+            ->assertOk()
+            ->assertSee('UIM-EFGH5678', false)
+            ->assertDontSee('UIM-MNOP3456', false);
+
+        // Partial requester name.
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'dela']))
+            ->assertOk()
+            ->assertSee('UIM-IJKL9012', false)
+            ->assertDontSee('UIM-MNOP3456', false);
+
+        // Partial requester email, in any case.
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'JUAN.DELA']))
+            ->assertOk()
+            ->assertSee('UIM-IJKL9012', false)
+            ->assertDontSee('UIM-MNOP3456', false);
+    }
+
+    public function test_index_search_escapes_wildcards_and_bounds_input(): void
+    {
+        $reviewer = $this->officer('cads', 'review');
+        $guest = GuestRequest::factory()->create(['committee_key' => 'cads', 'reference' => 'UIM-WILD0001']);
+
+        // A bare wildcard must not broaden into "match everything".
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => '%']))
+            ->assertOk()
+            ->assertSee('No guest requests match these filters.', false);
+
+        // An over-long term must not error and must simply return nothing.
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => str_repeat('x', 500)]))
+            ->assertOk()
+            ->assertSee('No guest requests match these filters.', false);
+
+        // The ordinary case still matches the intended row.
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'WILD0001']))
+            ->assertOk()
+            ->assertSee($guest->reference, false);
+    }
 }

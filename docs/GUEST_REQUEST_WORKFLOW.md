@@ -200,15 +200,15 @@ not searched. CHEAR remains explicitly unconfigured.
 | Framework requirement and installed version | Laravel ^13.17 / installed 13.35.0 |
 | Test database target | Verified `testing` / MySQL / `127.0.0.1` / `chs_uim_test` via `SELECT DATABASE()` before every test run |
 | New guest suites | 64 tests, 389 assertions, all pass (redirect 25, schema 20, import 8, eligibility 2, review 3, delivery 6) |
-| Full PHPUnit suite | 368 tests: 365 pass, 2 pre-existing skips, 1 pre-existing unrelated failure (`PublishingTest` panel count, 3 vs 4) |
+| Full PHPUnit suite | Run `php artisan test --compact` for the current result. The former `PublishingTest` panel-count failure and the shared-test-DB flakiness are resolved (P1-01; see `docs/agents/security-and-gotchas.md`). |
 | Laravel Pint | Pass on changed files |
 | Vite build | Pass |
 | Playwright `tests/browser/guest-requests.mjs` | 15/15 pass (landing 1280+375, exact-URL 302, unknown-slug 404, unavailable page without login prompt, simulated signed import, reviewer queue); screenshots in `artifacts/guest-requests/` |
 | Google Forms / Apps Script integration | Implemented, tested with signed fixtures labelled simulated; no real Google call exercised |
 | Production data | Not modified |
 
-Existing internal-request tests still pass; the one full-suite failure predates
-this work and is unrelated (CMS panel count).
+Existing internal-request tests still pass; there is no known unrelated
+full-suite failure at present.
 
 ## Needs Your Input
 

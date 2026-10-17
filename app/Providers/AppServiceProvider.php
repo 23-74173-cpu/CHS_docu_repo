@@ -2,15 +2,14 @@
 
 namespace App\Providers;
 
-use App\Models\DocumentRequest;
-use App\Models\DocumentShare;
-use App\Models\User;
-use Illuminate\Support\Collection;
+use App\Services\PortalIndicators;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,7 +18,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One indicator computation per request, shared by the topbar and the
+        // portal layout composers.
+        $this->app->singleton(PortalIndicators::class);
+        $this->app->singleton(UncompromisedVerifier::class, function ($app): NotPwnedVerifier {
+            return new NotPwnedVerifier(
+                $app->make(HttpFactory::class),
+                (int) config('app.password_breach_check_timeout', 5),
+            );
+        });
     }
 
     /**
@@ -27,38 +34,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Bell alerts: latest documents shared with the member's committee.
-        // Scoped to visible shares only; admins and unassigned members get none.
+        // Topbar: committee share alerts and the unread notification bell.
+        // Both are scoped to the signed-in user; see PortalIndicators.
         View::composer('components.topbar', function ($view) {
-            $alerts = collect();
-            $user = Auth::user();
-            if ($user && $user->isMember() && $user->committeeKeys() !== []) {
-                $alerts = DocumentShare::with('document')
-                    ->whereIn('committee_key', $user->committeeKeys())
-                    ->orderByDesc('created_at')
-                    ->limit(5)
-                    ->get();
-            }
-            $view->with('shareAlerts', $alerts);
+            $indicators = app(PortalIndicators::class)->for(Auth::user());
 
-            // Bell dropdown: unread database notifications for any role.
-            [$bellNotifications, $unreadCount] = $user ? self::bellData($user) : [collect(), 0];
-            $view->with('bellNotifications', $bellNotifications)->with('bellUnreadCount', $unreadCount);
+            $view->with('shareAlerts', $indicators['shareAlerts'])
+                ->with('bellNotifications', $indicators['bellNotifications'])
+                ->with('bellUnreadCount', $indicators['bellUnreadCount']);
         });
 
-        // Sidebar badge: pending incoming requests for the user's
-        // committee (all pending rows for admins).
+        // Sidebar badge: pending incoming requests for the user's committee
+        // (all pending rows for admins).
         View::composer(['layouts.member', 'layouts.admin'], function ($view) {
-            $count = 0;
-            $user = Auth::user();
-            if ($user && $user->isAdmin()) {
-                $count = DocumentRequest::pending()->count();
-            } elseif ($user && $user->isMember() && $user->committeeKeys() !== []) {
-                $count = DocumentRequest::pending()
-                    ->whereIn('to_committee_key', $user->committeeKeys())
-                    ->count();
-            }
-            $view->with('pendingRequests', $count);
+            $view->with(
+                'pendingRequests',
+                app(PortalIndicators::class)->for(Auth::user())['pendingRequests'],
+            );
         });
 
         // Safety net: public email domains must never gate production sign-in.
@@ -74,42 +66,5 @@ class AppServiceProvider extends ServiceProvider
                 Log::warning('Google sign-in allows public email domains in production: '.implode(', ', $leaked));
             }
         }
-    }
-
-    /**
-     * Unread bell data for the topbar composer.
-     *
-     * A stale file-cache entry can unserialize into __PHP_Incomplete_Class
-     * (class missing when the payload was written) and 500 every portal
-     * page at $bellItems->count(). Validate the cached value, forget the
-     * poisoned key so the next request rebuilds it, and fall back to an
-     * empty bell rather than failing the whole page.
-     *
-     * @return array{0: Collection, 1: int}
-     */
-    private static function bellData(User $user): array
-    {
-        $bellNotifications = collect();
-        $unreadCount = 0;
-
-        try {
-            if (app()->environment('testing')) {
-                $unreadCount = (int) $user->unreadNotifications()->count();
-                $bellNotifications = $user->unreadNotifications()->limit(5)->get();
-            } else {
-                $unreadCount = (int) Cache::remember('ui.unread-count.'.$user->id, now()->addSeconds(5), fn () => $user->unreadNotifications()->count());
-                $bellNotifications = Cache::remember('ui.unread-items.'.$user->id, now()->addSeconds(5), fn () => $user->unreadNotifications()->limit(5)->get());
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-
-        if ($bellNotifications instanceof \__PHP_Incomplete_Class) {
-            Cache::forget('ui.unread-items.'.$user->id);
-            $bellNotifications = collect();
-            $unreadCount = 0;
-        }
-
-        return [$bellNotifications, $unreadCount];
     }
 }

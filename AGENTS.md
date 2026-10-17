@@ -215,8 +215,10 @@ Before finalizing future changes:
   `x-avatar` (initials fallback, including broken images), `x-app-shell`
   (`admin-wrap` full-width column, also for `guest-requests.*` when admin).
 - Global text default is `overflow-wrap:break-word` (`ui.css`); reserve
-  `anywhere` for unbreakable tokens (`.document-mime`, filenames). Emails use
-  `<wbr>` after `@`/`.` plus `break-word`.
+  `anywhere` for unbreakable tokens (`.document-mime`, filenames, `.cr-token`,
+  and mail/contact links). Emails use `<wbr>` after `@`/`.` plus `break-word`.
+  `FrontendConventionsTest::test_overflow_wrap_anywhere_is_reserved_for_unbreakable_tokens`
+  fails on any new `anywhere` outside that allowlist.
 - `public/js/uim-confirm.js` owns modal focus/ESC/trap/scroll-lock;
   `public/js/pages/editor-tabs.js` owns ARIA tablist + arrow keys. Card grids
   use `repeat(auto-fit,minmax(min(100%,19rem),1fr))`; targets ≥44px;
@@ -231,12 +233,14 @@ Before finalizing future changes:
   and `docs/UI_OVERHAUL_RECOMMENDATIONS.md` (CONFIRMED Analytics expiry-label
   bug, recommended order).
 - Style that helped: targeted tests per change, full suite once at the end. The
-  only full-suite failure is the known pre-existing `PublishingTest` panel-count
-  mismatch (3 vs 4), unrelated to UI work. NOTE 2026-10-15: full runs are
-  currently flaky on the shared MySQL test DB — `Phase3BConcurrencyTest` (the
-  only `DatabaseMigrations` user) coexists badly with the `RefreshDatabase`
-  suites (mass missing-table/column errors mid-run); it passes in isolation
-  (13/13) and the suite passes without it. Pre-existing infra issue, not UI.
+  former `PublishingTest` panel-count failure (3 vs 4) is fixed — the test
+  asserts the four visible panels and passes. The former full-run flakiness on
+  the shared MySQL test DB — `Phase3BConcurrencyTest` (the only
+  `DatabaseMigrations` user) corrupting `RefreshDatabase` suites — is also fixed:
+  `scripts/test-disposable.sh` (or `UIM_TEST_DISPOSABLE_DB`) runs against a
+  guarded throwaway schema, and `UIM_TEST_EXISTING_SCHEMA=1` runs transaction-only
+  against an existing schema. NOTE 2026-10-17: local MariaDB lacks `gd`, so the
+  two GD-dependent `PublishingTest` cases skip here and pass on a GD-enabled host.
 - Neutral portal surfaces (verified 2026-10-15): `--paper/--paper-2/--card/
   --surface/--card-bg` are white/near-white (`#fff`, `#F1F2F1`) under
   `body:has(.layout)` in `layouts/base.blade.php`. No brown/tan backgrounds

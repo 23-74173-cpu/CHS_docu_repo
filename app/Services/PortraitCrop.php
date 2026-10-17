@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -122,7 +123,7 @@ class PortraitCrop
                 return null;
             }
             $stored = Storage::disk('public')->putFileAs(
-                UimContent::IMAGE_DIR, new \Illuminate\Http\File($tmp), $name
+                UimContent::IMAGE_DIR, new File($tmp), $name
             );
             @unlink($tmp);
             $paths[] = $stored;

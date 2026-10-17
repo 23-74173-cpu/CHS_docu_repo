@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Document;
 use App\Models\User;
 use App\Services\AccountSession;
+use App\Support\BrowserCheckRoutes;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -228,6 +229,27 @@ class ErrorPagesTest extends TestCase
             ->assertJsonCount(2)
             ->assertJsonStructure(['message', 'ref'])
             ->assertJsonPath('message', "Sorry — something broke on our side. We've logged the problem and will look into it.");
+    }
+
+    public function test_boom_route_gate_requires_testing_and_an_explicit_opt_in(): void
+    {
+        // The harness hook must be registered for browser checks in testing.
+        $uris = array_map(fn ($route) => $route->uri(), Route::getRoutes()->getRoutes());
+        $this->assertContains('_test/boom', $uris);
+        $this->assertTrue(BrowserCheckRoutes::enabled());
+
+        // Production never gets it, even with the opt-in flag set.
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->assertFalse(BrowserCheckRoutes::enabled());
+
+        // And a mis-set APP_ENV alone is not enough: the explicit opt-in must
+        // also be present (it is absent on a production deploy).
+        $this->app->detectEnvironment(fn () => 'testing');
+        config(['app.browser_check_routes' => false]);
+        $this->assertFalse(BrowserCheckRoutes::enabled());
+
+        config(['app.browser_check_routes' => true]);
+        $this->assertTrue(BrowserCheckRoutes::enabled());
     }
 
     public function test_404_json_body_is_consistent(): void

@@ -3,10 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\PasswordPolicy;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
 
 class CreateAdmin extends Command
 {
@@ -34,8 +34,8 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        $password = $this->option('password') ?: $this->secret('Password (min 8 characters)');
-        $pwValidator = Validator::make(['password' => $password], ['password' => ['required', 'string', Password::min(8)]]);
+        $password = $this->option('password') ?: $this->secret('Password (minimum 12 characters)');
+        $pwValidator = Validator::make(['password' => $password], ['password' => ['required', 'string', PasswordPolicy::rule()]]);
         if ($pwValidator->fails()) {
             $this->error($pwValidator->errors()->first());
 

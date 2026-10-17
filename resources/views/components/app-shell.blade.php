@@ -65,10 +65,10 @@
     >
       {{ $topbarContext ?? '' }}
     </x-topbar>
-    <div class="wrap{{ (request()->routeIs('admin.*', 'council-roster.*') || (request()->routeIs('guest-requests.*') && auth()->user()?->isAdmin())) ? ' admin-wrap' : (request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '') }}">
+    <main id="main" class="wrap{{ (request()->routeIs('admin.*', 'council-roster.*') || (request()->routeIs('guest-requests.*') && auth()->user()?->isAdmin())) ? ' admin-wrap' : (request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '') }}">
       <x-toast />
       {{ $slot }}
-    </div>
+    </main>
   </div>
   <x-quick-actions />
 </div>

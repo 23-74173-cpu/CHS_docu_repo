@@ -7,14 +7,135 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: chs_uim_test
+          MYSQL_USER: chs_test
+          MYSQL_PASSWORD: chs_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uchs_test -pchs_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      # phpunit.xml pins the isolated `chs_uim_test` schema; the service above
+      # creates it and the `chs_test` user. Only DB_PASSWORD is not set there.
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: chs_uim_test
+      DB_PASSWORD: chs_test
+
     steps:
       - uses: actions/checkout@v4
-      - name: Build GD-enabled PHP image
-        run: docker build --tag uim-tests .
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: gd, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Check code style (Pint)
+        # Formatting-only gate; the same command is safe to run locally.
+        run: vendor/bin/pint --test
+
       - name: Run test suite
-        run: >-
-          docker run --rm
-          -e APP_ENV=testing
-          -e DB_CONNECTION=sqlite
-          -e DB_DATABASE=:memory:
-          uim-tests
+        run: php artisan test
+
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run Larastan
+        run: composer analyse
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: chs_uim_test
+          MYSQL_USER: chs_test
+          MYSQL_PASSWORD: chs_test
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uchs_test -pchs_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      BROWSER_DB_HOST: 127.0.0.1
+      BROWSER_DB_PORT: 3306
+      BROWSER_DB_DATABASE: chs_uim_test
+      BROWSER_DB_USERNAME: chs_test
+      BROWSER_DB_PASSWORD: chs_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: gd, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Install browser dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run guarded browser smoke suite
+        run: npm run test:browser:smoke
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build production image
+        # The deployable image must keep building; runtime behavior is verified
+        # by the `test` job above.
+        run: docker build --tag chs-uim:ci .

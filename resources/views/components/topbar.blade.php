@@ -98,7 +98,7 @@
   </div>
 </header>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
   function wire(btnId, panelId, onPick) {
     var btn = document.getElementById(btnId);

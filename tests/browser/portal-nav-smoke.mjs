@@ -64,18 +64,19 @@ try {
   ok((await shellAlive(page)) === 'alive', 'back navigation restores swapped content');
   await page.goForward();
   await page.waitForURL('**/admin/requests');
+  await page.waitForFunction(() => document.querySelector('#appSidebar a[href$="/admin/requests"]')?.classList.contains('active'));
   ok(
     await page.locator('#appSidebar a[href$="/admin/requests"].active').count() === 1,
     'forward navigation restores active state',
   );
 
   // 4. Unsaved edits trigger the shared confirm guard instead of swapping.
-  await page.goto(`${base}/admin/committees/cfim/edit`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}/admin/committees/cfim`, { waitUntil: 'networkidle' });
   await page.evaluate(() => { window.__smokeShell = 'alive'; });
   await page.locator('#name').fill('CFIM Renamed Unsaved');
   await page.locator('#appSidebar a[href$="/admin/dashboard"]').click();
   await page.waitForSelector('#uimConfirmModal.is-open', { timeout: 5000 });
-  ok(new URL(page.url()).pathname.endsWith('/admin/committees/cfim/edit'), 'dirty form blocks the swap with a confirm dialog');
+  ok(new URL(page.url()).pathname.endsWith('/admin/committees/cfim'), 'dirty form blocks the swap with a confirm dialog');
   await page.locator('#uimConfirmCancel').click();
   await page.waitForSelector('#uimConfirmModal:not(.is-open)');
   ok((await page.locator('#name').inputValue()) === 'CFIM Renamed Unsaved', 'cancelling keeps the unsaved edits in place');

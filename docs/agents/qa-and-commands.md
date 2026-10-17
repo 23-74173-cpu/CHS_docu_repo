@@ -23,16 +23,39 @@ PHP tests:
 
 Browser tests:
 
-- `tests/browser/README.md` describes the temporary SQLite/loopback harness; it
-  does not use the development database or `.env`.
-- Host requirements are Node 18+ and `pdo_sqlite`; `Dockerfile.browser` adds
-  PHP 8.5, GD, SQLite, MySQL, Node 25, and Chromium.
+- `tests/browser/README.md` describes the loopback harness; the shared
+  `bootApp()` targets MySQL `chs_uim_test` with a *destructive* `migrate:fresh`.
+  Run it only against an **isolated** MySQL (the MySQL 8.0 container, overriding
+  `BROWSER_DB_HOST`/`BROWSER_DB_PORT`/`BROWSER_DB_USERNAME`/`BROWSER_DB_PASSWORD`),
+  never the shared `chs_uim_test` used by the PHP suite. It does not use `.env`.
+- Host requirements are Node 18+ and Chromium (Playwright); `Dockerfile.browser`
+  adds PHP 8.5, GD, MySQL, Node 25, and Chromium.
 - Use `npm run test:browser`, `npm run test:responsive`, or an individual
   `node tests/browser/<name>.mjs`. Run `php artisan up` if maintenance is left on.
-- The shared `bootApp()` currently uses `migrate:fresh`; do not run it when
-  destructive migrations are prohibited. For Google Forms public navigation,
+- Do not run the stock browser scripts when destructive migrations are
+  prohibited. For Google Forms public navigation,
   `node tests/browser/google-forms-local-smoke.mjs` starts a read-only local
   HTTP smoke server, without migrations, seeds, or real Google submissions.
+- `tests/browser/accessibility-responsive.mjs` audits representative public,
+  member, and admin pages at 360/768/1440 px, accessible names, image `alt`,
+  keyboard focus visibility, and `prefers-reduced-motion`; see
+  [QA_ACCESSIBILITY.md](../QA_ACCESSIBILITY.md) for the run command and the
+  manual screen-reader/zoom checklist.
+
+Smoke scripts (non-destructive; refuse production):
+
+```sh
+bash scripts/smoke/documents-storage.sh          # cross-process documents disk
+DOCUMENTS_DISK=s3 bash scripts/smoke/documents-storage.sh
+bash scripts/smoke/async-mail.sh                 # enqueue -> real queue:work -> assert
+```
+
+`scripts/smoke/async-mail.sh` and `scripts/test-disposable.sh` create and drop an
+allowlisted `test_uim_*` schema; they never touch `chs_uim` or `chs_uim_test`.
+For real SMTP, worker, race, and concurrent-user verification, follow
+[STAGING_VERIFICATION_RUNBOOK.md](../STAGING_VERIFICATION_RUNBOOK.md) (no
+authorized staging target exists in this repository, so those remain NOT
+VERIFIED).
 
 UAT:
 
@@ -82,6 +105,9 @@ Verified custom commands:
 php artisan google:check
 php artisan admin:create <email> --name=<name> --admin-role=<adviser|executive> --admin-position=<president|vp_internal|vp_external>
 php artisan documents:prune-orphans --dry-run
+# Prune is batched (--chunk=1000) and only considers files last modified at
+# least --older-than days ago (default 1); pass --older-than=0 to allow
+# just-written files. Always dry-run first.
 php artisan shares:expire
 php artisan uat:check
 php scripts/uat.php check

@@ -43,8 +43,7 @@ $loading = $priority ? 'eager' : 'lazy';
     @if($srcset) srcset="{{ $srcset }}" @endif
     @if($sizes) sizes="{{ $sizes }}" @endif
     @if($referrerpolicy) referrerpolicy="{{ $referrerpolicy }}" @endif
-    onload="this.closest('.ui-img').classList.add('is-loaded')"
-    onerror="this.closest('.ui-img').classList.add('is-broken');this.remove()" />
+    data-ui-image />
   <span class="ui-img-fallback" aria-hidden="true">
     @if(isset($fallback))
       {{ $fallback }}

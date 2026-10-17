@@ -18,7 +18,11 @@ class ContactController extends Controller
         }
 
         $data = $request->validated();
-        Mail::to($contact->email)->send(new ContactMessage(
+        // Queue the message so a slow or unreachable SMTP server never holds
+        // the request worker open or turns delivery into a 500. Delivery
+        // failures are captured by the queue's failed-job handling and logged
+        // rather than surfaced to the visitor.
+        Mail::to($contact->email)->queue(new ContactMessage(
             senderName: $data['name'],
             senderEmail: $data['email'],
             subjectLine: $data['subject'],

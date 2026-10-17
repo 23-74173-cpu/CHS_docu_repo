@@ -1,11 +1,18 @@
 // Responsive geometry checks for the public landing page and authenticated shells.
 // Run against a real local app: BASE_URL=http://127.0.0.1:8000 node tests/browser/responsive-layout.mjs
 
-import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
-const base = process.env.BASE_URL || 'http://127.0.0.1:8000';
+const useManagedTestServer = process.env.RESPONSIVE_TEST_SERVER === '1';
+if (!useManagedTestServer) {
+  throw new Error('Set RESPONSIVE_TEST_SERVER=1 to run this destructive-schema-independent audit against the guarded test server.');
+}
+const configuredBase = 'http://127.0.0.1:8001';
+let managedServer;
+let managedServerLog = '';
+let base = configuredBase;
 const output = process.env.SCREENSHOT_DIR || '/tmp/uim-responsive';
 const viewports = [
   ['small-phone', 320, 568],
@@ -18,7 +25,47 @@ const viewports = [
   ['desktop', 1920, 1080],
 ];
 
-fs.mkdirSync(output, { recursive: true });
+await import('node:fs').then(({ mkdirSync }) => mkdirSync(output, { recursive: true }));
+
+if (useManagedTestServer) {
+  const php = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', '--port=8001', '--no-reload'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+    APP_ENV: 'testing',
+    APP_CONFIG_CACHE: '',
+    APP_ROUTES_CACHE: '',
+    APP_EVENTS_CACHE: '',
+    APP_SERVICES_CACHE: '',
+    APP_PACKAGES_CACHE: '',
+      DB_CONNECTION: 'mysql',
+      DB_HOST: process.env.BROWSER_DB_HOST || '127.0.0.1',
+      DB_PORT: process.env.BROWSER_DB_PORT || '3406',
+      DB_DATABASE: process.env.BROWSER_DB_DATABASE || 'chs_uim_test',
+      DB_USERNAME: process.env.BROWSER_DB_USERNAME || 'chs_test',
+      DB_PASSWORD: process.env.BROWSER_DB_PASSWORD || 'chs_test',
+      BOOST_BROWSER_LOGS_WATCHER: 'false',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  managedServer = php;
+  php.stdout.on('data', (chunk) => { managedServerLog += chunk.toString(); });
+  php.stderr.on('data', (chunk) => { managedServerLog += chunk.toString(); });
+  base = 'http://127.0.0.1:8001';
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${base}/up`);
+      if (response.ok) break;
+    } catch { /* Wait until artisan serve is listening. */ }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  const ready = await fetch(`${base}/up`).then((response) => response.ok).catch(() => false);
+  if (!ready) {
+    php.kill('SIGTERM');
+    throw new Error(`Responsive test server failed to start: ${managedServerLog.slice(-2000)}`);
+  }
+}
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -34,6 +81,13 @@ try {
     const consoleErrors = [];
     const runtimeErrors = [];
     const failedResources = [];
+    const cspViolations = [];
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        window.__cspViolations.push({ directive: event.effectiveDirective, uri: event.blockedURI, line: event.lineNumber });
+      });
+    });
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
@@ -43,11 +97,20 @@ try {
     });
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const pageSecurity = await page.evaluate(() => ({
+      csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || null,
+      boostLogger: Boolean(document.getElementById('browser-logger-active')),
+      inlineScriptsNonced: [...document.scripts].filter((script) => !script.src).every((script) => Boolean(script.nonce)),
+    }));
+    const cspHeader = await fetch(`${base}/`, { method: 'HEAD' }).then((response) => response.headers.get('content-security-policy'));
+    check(!pageSecurity.boostLogger, `[${label}] Boost browser logger injection is disabled in the test server`);
+    check(pageSecurity.inlineScriptsNonced, `[${label}] app inline scripts carry request nonces`);
+    check(cspHeader && cspHeader.includes("script-src 'self' 'nonce-"), `[${label}] enforcing response CSP header is present`);
     const landingPath = new URL(page.url()).pathname;
     const committeeSection = await page.locator('#committees').count() ? 'committees' : 'mainPanels';
     for (const section of ['top', committeeSection, 'leadership', 'contact']) {
       if (section === 'top') {
-        await page.locator('a[href="#top"]').first().click();
+        await page.locator('.site-header .brand[href="#top"]').click();
       } else if (width < 1024) {
         await page.click('#burger');
         await page.locator(`#mobileMenu a[href="#${section}"]`).click();
@@ -56,25 +119,33 @@ try {
       }
       await page.waitForTimeout(1000);
       const navigation = await page.evaluate((sectionName) => {
-         const target = sectionName === 'mainPanels'
-           ? document.querySelector('#mainPanels .committee-panel')
-           : document.getElementById(sectionName);
+        const navTarget = document.getElementById(sectionName);
+        const target = sectionName === 'mainPanels'
+          ? navTarget?.querySelector('.committee-panel')
+          : navTarget;
         const header = document.querySelector('.site-header');
-        if (!target || !header) return null;
+        if (!target || !navTarget || !header) return null;
         const targetRect = target.getBoundingClientRect();
+        const navRect = navTarget.getBoundingClientRect();
         const headerRect = header.getBoundingClientRect();
         const atDocumentEnd = targetRect.bottom <= window.innerHeight + 1;
 
         return {
           path: window.location.pathname,
           hash: window.location.hash,
+          targetId: target.id,
+          targetTop: targetRect.top,
+          targetBottom: targetRect.bottom,
+          scrollY: window.scrollY,
+          navTargetTop: navRect.top,
+          menuOpen: document.getElementById('mobileMenu')?.classList.contains('open') || false,
           visible: targetRect.top < window.innerHeight && targetRect.bottom > 0,
           clearOfHeader: targetRect.top >= headerRect.bottom - 2 || atDocumentEnd,
         };
       }, section);
       check(navigation?.path === landingPath, `[${label}] ${section} navigation keeps the landing pathname`);
       check(navigation?.hash === `#${section}`, `[${label}] ${section} navigation preserves its direct link`);
-      check(navigation?.visible === true, `[${label}] ${section} navigation scrolls to the section`);
+      check(navigation?.visible === true, `[${label}] ${section} navigation scrolls to ${navigation?.targetId || 'the intended current target'}`);
       check(navigation?.clearOfHeader === true, `[${label}] ${section} navigation clears the sticky header`);
     }
     await page.screenshot({ path: path.join(output, `landing-${label}-navigation.png`), fullPage: false });
@@ -88,7 +159,12 @@ try {
       check(!new URL(page.url()).hash, '[small-phone] login redirect removes the malformed hash');
       await page.goto(base, { waitUntil: 'networkidle' });
     }
-    await page.evaluate((section) => document.querySelector(`#${section}`)?.scrollIntoView({ behavior: 'auto', block: 'start' }), committeeSection);
+    await page.evaluate((section) => {
+      const target = section === 'mainPanels'
+        ? document.querySelector('#mainPanels .committee-panel')
+        : document.querySelector(`#${section}`);
+      target?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }, committeeSection);
     await page.waitForTimeout(350);
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 500) {
@@ -160,6 +236,8 @@ try {
         modalWidth: document.querySelector('.panel')?.getBoundingClientRect().width || 0,
       };
     });
+    const observedViolations = await page.evaluate(() => window.__cspViolations || []);
+    check(observedViolations.length === 0, `[${label}] no app CSP violations: ${observedViolations.map((violation) => `${violation.directive}:${violation.uri}@${violation.line}`).join(', ')}`);
 
     check(geometry.scrollWidth <= geometry.clientWidth + 1, `[${label}] landing has horizontal overflow: ${geometry.scrollWidth}/${geometry.clientWidth}`);
     check(geometry.overflowing.length === 0, `[${label}] elements extend beyond viewport: ${geometry.overflowing.join(', ')}`);
@@ -195,11 +273,10 @@ try {
 
     const committeePanels = page.locator('#mainPanels .committee-panel');
     check(await committeePanels.count() === 3, `[${label}] operational committee panels render`);
-    check(await page.locator('#mainPanels [data-open-request]').count() === 3, `[${label}] operational request actions render`);
-    await page.locator('#mainPanels [data-open-request]').first().click();
-    check(await page.locator('#requestModal.open').count() === 1, `[${label}] request action opens the login-gated modal`);
-    check(await page.locator('#requestModal a[href*="/login"]').count() === 1, `[${label}] request modal exposes the login action`);
-    await page.locator('#requestModal .backdrop').click({ position: { x: 2, y: 2 } });
+    const requestLinks = page.locator('#mainPanels .request-strip a[href^="/request/"]');
+    check(await requestLinks.count() === 3, `[${label}] operational request links render`);
+    check(await requestLinks.first().getAttribute('target') === '_blank', `[${label}] public form links open separately from the landing page`);
+    check(await page.locator('#requestModal.open').count() === 0, `[${label}] public request navigation does not open the retired modal flow`);
     await page.goto(base);
 
     await page.locator('.hero-ctas [data-open-contact]').click();
@@ -233,6 +310,13 @@ try {
   }
 } finally {
   await browser.close();
+  if (managedServer && managedServer.exitCode === null) {
+    managedServer.kill('SIGTERM');
+    await new Promise((resolve) => {
+      const timeout = setTimeout(resolve, 5000);
+      managedServer.once('exit', () => { clearTimeout(timeout); resolve(); });
+    });
+  }
 }
 
 if (failures.length) {

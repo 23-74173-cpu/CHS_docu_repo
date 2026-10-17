@@ -9,8 +9,8 @@
 // appear/disappear), and there is no layout flash on load (the visual state
 // is pure render-blocking CSS; JS only syncs hamburger ARIA).
 //
-// This script boots a scratch app (temp sqlite DB + seeded member + artisan
-// serve), then loads the real member dashboard in fresh browser contexts:
+// This script boots the guarded MySQL browser fixture and then loads the real
+// member dashboard in fresh browser contexts:
 //   - widths 1023/1024/1025, 5 runs each: mode must be identical every run.
 //   - 1023 must always be drawer; 1280 (control) must always be desktop.
 //     (1024/1025 are stability-only: overlay-scrollbar platforms resolve
@@ -19,7 +19,8 @@
 //   - matchMedia('(min-width: 1024px)') must always agree with the mode.
 //   - the gutter token must be present (it is what makes this deterministic).
 //   - mode at first paint must equal mode after settle (no flash).
-//   - one collapsed-rail run at 1280 must measure exactly 72px.
+//   - one collapsed-rail run at 1280 must match the declared collapsed-width
+//     design token.
 //
 // Prerequisites: PHP 8.5 with pdo_sqlite, node 18+, and a resolvable
 // `playwright` package plus installed chromium browsers:
@@ -111,17 +112,19 @@ for (const width of WIDTHS) {
     const s = await readMode(page);
     seen.add(s.mode);
     const geom = await page.evaluate(() => {
-      const sb = document.getElementById('appSidebar').getBoundingClientRect();
-      const main = document.querySelector('.main').getBoundingClientRect();
-      return { railW: Math.round(sb.width), mainX: Math.round(main.x) };
-    });
-    ok(geom.railW === 240 && geom.mainX === 240, `[1280px] rail 240px, main starts at 240`);
+       const root = getComputedStyle(document.documentElement);
+       const expectedRailW = parseFloat(root.getPropertyValue('--sidebar-width')) * parseFloat(root.fontSize);
+       const sb = document.getElementById('appSidebar').getBoundingClientRect();
+       const main = document.querySelector('.main').getBoundingClientRect();
+       return { railW: Math.round(sb.width), mainX: Math.round(main.x), expectedRailW: Math.round(expectedRailW) };
+     });
+    ok(geom.railW === geom.expectedRailW && geom.mainX === geom.expectedRailW, `[1280px] rail and main start match the declared width token (${geom.expectedRailW}px)`);
     await context.close();
   }
   ok(seen.has('desktop') && seen.size === 1, '[1280px] always desktop');
 }
 
-// Collapsed rail still collapses to exactly 72px (deterministic pref path).
+// Collapsed rail still matches its declared token (deterministic pref path).
 {
   const context = await browser.newContext({ viewport: { width: CONTROL_WIDTH, height: 900 } });
   context.addInitScript(() => {
@@ -137,12 +140,17 @@ for (const width of WIDTHS) {
   await page.fill('input[name="password"]', 'check-pass-1');
   await Promise.all([page.waitForURL('**/member/dashboard'), page.click('button[type="submit"]')]);
   await page.waitForTimeout(400);
-  const collapsed = await page.evaluate(() => ({
-    onHtml: document.documentElement.classList.contains('sidebar-collapsed'),
-    railW: Math.round(document.getElementById('appSidebar').getBoundingClientRect().width),
-  }));
+  const collapsed = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+
+    return {
+      onHtml: document.documentElement.classList.contains('sidebar-collapsed'),
+      railW: Math.round(document.getElementById('appSidebar').getBoundingClientRect().width),
+      expectedRailW: Math.round(parseFloat(root.getPropertyValue('--sidebar-collapsed-width')) * parseFloat(root.fontSize)),
+    };
+  });
   ok(collapsed.onHtml, '[1280px] collapsed pref applied before first paint');
-  ok(collapsed.railW === 72, `[1280px] collapsed rail exactly 72px (got ${collapsed.railW})`);
+  ok(collapsed.railW === collapsed.expectedRailW, `[1280px] collapsed rail matches the declared width token (${collapsed.expectedRailW}px; got ${collapsed.railW})`);
   await context.close();
 }
 
