@@ -25,6 +25,17 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - `public/js/ui.js` owns lazy sections, image settling, navigation progress,
   connectivity, form loading, dirty forms, and marker-based dynamic modules.
   Page modules live in `public/js/pages/*.js` and must follow the init pattern.
+- Section search belongs in page-header actions with a section-specific label
+  and placeholder; `header-search.js` forwards values into that page’s existing
+  filter form so its scope, filters, query state, and fragment behavior stay
+  authoritative. Never reuse it for cross-module search.
+- Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
+  horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
+  wheel/touch motion continues. Modal vertical panels retain their own scroll.
+- The guest-request detail modal uses bounded `.guest-request-modal` scrolling;
+  organize private request details into labeled sections and retain `@can`
+  guards, private attachment routes, identity scope, and the CADS no-delivery
+  rule. Do not move guest actions into the executive oversight view.
 - Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
   actions. Never use native `confirm()` or `alert()`.
 - The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,

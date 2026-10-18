@@ -1,5 +1,5 @@
 {{--
-  Shared filter panel: consistent card container for search/filter forms.
+  Shared filter panel: consistent card container for advanced filters.
   Props: label, labelledby id. Slot: form content.
 
   The header holds the label plus an eye-icon toggle in the corner that

@@ -70,6 +70,12 @@ class MemberAccountsTest extends TestCase
         $this->member('Dana Member', 'cfim');
         $this->member('Eli Member', 'chear');
 
+        $this->get('/admin/members')
+            ->assertOk()
+            ->assertSee('id="admin-member-search"', false)
+            ->assertSee('data-member-filters', false)
+            ->assertDontSee('Search by name or email', false);
+
         $this->get('/admin/members?q=dana')->assertOk()->assertSee('Dana Member', false)->assertDontSee('Eli Member', false);
         $this->get('/admin/members?committee=chear')->assertOk()->assertSee('Eli Member', false)->assertDontSee('Dana Member', false);
     }

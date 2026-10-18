@@ -7,8 +7,8 @@ import path from 'node:path';
 
 const root = path.resolve('public');
 const artifacts = '/tmp/opencode/uim-integration-ui';
-const names = ['member', 'admin', 'guest', 'executive', 'cfim', 'cads', 'unassigned', 'multi',
-  'documents-member', 'documents-admin', 'documents-adviser', 'committee', 'committee-admin', 'cms'];
+const names = ['member', 'admin', 'guest', 'guest-review', 'guest-delivery', 'executive', 'cfim', 'cads', 'unassigned', 'multi',
+  'documents-member', 'documents-admin', 'documents-adviser', 'committee', 'committee-admin', 'cms', 'roster', 'requests-member'];
 await fs.mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const findings = [];
@@ -41,6 +41,26 @@ try {
       check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), name, width, 'page overflow');
       check(await page.locator('html').getAttribute('lang') === 'en', name, width, 'page language');
       check(await page.locator('button').evaluateAll(elements => elements.every(el => el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent.trim())), name, width, 'unnamed button');
+      const horizontalScroller = page.locator('.table-scroll, .ui-connected__tabs, .document-modal-tabs, .cr-file-tabs').first();
+      if (await horizontalScroller.count()) {
+        const selector = await horizontalScroller.evaluate(el => el.classList.contains('table-scroll') ? '.table-scroll' : el.classList.contains('ui-connected__tabs') ? '.ui-connected__tabs' : el.classList.contains('document-modal-tabs') ? '.document-modal-tabs' : '.cr-file-tabs');
+        const scrollResult = await page.evaluate(async (selector) => {
+          const scroller = document.querySelector(selector);
+          if (!scroller) return null;
+          const before = window.scrollY;
+          scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const after = window.scrollY;
+          return { overflowY: getComputedStyle(scroller).overscrollBehaviorY, before, after, documentHeight: document.documentElement.scrollHeight, viewportHeight: innerHeight };
+        }, selector);
+        check(scrollResult?.overflowY === 'auto', name, width, 'horizontal scroller permits vertical overscroll chaining');
+        if (scrollResult && scrollResult.documentHeight > scrollResult.viewportHeight + 10) {
+          await page.mouse.move(width / 2, 350);
+          await page.mouse.wheel(0, 160);
+          await page.waitForTimeout(120);
+          check(await page.evaluate(() => window.scrollY > 0), name, width, 'vertical wheel continues scrolling page over content');
+        }
+      }
       if (name === 'cms') {
         await page.waitForFunction(() => Boolean(window.UIMEditorTabs));
         const first = page.locator('[data-editor-tab="hero"]');
@@ -49,11 +69,31 @@ try {
         check(await page.locator('[data-editor-tab="nav"]').getAttribute('aria-selected') === 'true', name, width, 'CMS keyboard tabs');
         check(await page.locator('[data-editor-panel]:visible').count() === 1, name, width, 'CMS single visible panel');
       }
-      const opener = page.locator('.document-card [data-open-modal], .cr-card [data-open-modal]').first();
+      const headerSearch = page.locator('[data-header-search]').first();
+      if (await headerSearch.count()) {
+        const target = headerSearch.locator('input[type="search"]');
+        check(await target.getAttribute('placeholder') !== null, name, width, 'header search placeholder');
+        const syncSelector = await headerSearch.getAttribute('data-sync-target');
+        const peerExists = syncSelector ? await page.locator(syncSelector).count() > 0 : false;
+        if (syncSelector) check(peerExists, name, width, 'header search peer form');
+        if (peerExists) {
+          const filter = page.locator(syncSelector);
+          await filter.evaluate(form => form.addEventListener('submit', event => event.preventDefault(), { once: true }));
+          await target.fill('header-scope-probe');
+          await target.press('Enter');
+          check(await filter.locator('input[name="q"]').inputValue() === 'header-scope-probe', name, width, 'header search syncs into scoped list filter');
+          const location = await page.evaluate(() => ({ query: location.search, hash: location.hash }));
+          check(!location.query.includes('header-scope-probe') && !location.hash, name, width, 'header search does not navigate outside the scoped filter');
+        }
+      }
+      const opener = page.locator('.document-card [data-open-modal], .cr-card [data-open-modal], [data-guest-request-grid] [data-open-modal]').first();
       if (await opener.count()) {
+        const before = await page.evaluate(() => ({ width: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
         await opener.click();
         const modal = page.locator('.uim-modal:not([hidden])').last();
         await modal.waitFor({ state: 'visible' });
+        const after = await page.evaluate(() => ({ width: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
+        check(Math.abs(before.width - after.width) <= 1 && Math.abs((before.sidebar || 0) - (after.sidebar || 0)) <= 1 && Math.abs((before.topbar || 0) - (after.topbar || 0)) <= 1 && Math.abs((before.main || 0) - (after.main || 0)) <= 1, name, width, 'modal open leaves shell geometry stable');
         check(await modal.evaluate(el => el.contains(document.activeElement)), name, width, 'modal initial focus');
         check(await modal.evaluate(el => {
           const panel = el.querySelector('.uim-modal-panel');
@@ -62,6 +102,26 @@ try {
           return rect.left >= -2 && rect.right <= innerWidth + 2 && body.scrollWidth <= body.clientWidth + 2;
         }), name, width, 'modal overflow');
         check(await modal.locator('.uim-modal-title, .document-modal-title').evaluate(el => el.scrollWidth <= el.clientWidth + 2), name, width, 'clipped modal title');
+        if (name === 'guest-review' || name === 'guest-delivery') {
+          const labels = name === 'guest-review'
+            ? ['Request summary', 'Imported request information', 'Review and approval', 'Verification and recipient confirmation', 'Activity and history']
+            : ['Request summary', 'Imported request information', 'Review and approval', 'Fulfillment and delivery', 'Activity and history'];
+          for (const label of labels) {
+            check(await modal.getByText(label, { exact: true }).count() > 0, name, width, `guest modal section ${label}`);
+          }
+          check(await modal.locator('.guest-summary-grid').count() === 1, name, width, 'guest summary grid');
+          if (name === 'guest-delivery') {
+            check(await modal.getByRole('button', { name: 'Queue delivery', exact: true }).count() === 1, name, width, 'approved verified request exposes authorized delivery control');
+            check(await modal.locator('select[name="document_id"] option').count() > 1, name, width, 'approved document choices populated');
+          }
+          const panel = modal.locator('.guest-request-modal');
+          const measured = await panel.evaluate(el => ({ max: getComputedStyle(el).maxHeight, height: el.clientHeight, scroll: el.scrollHeight }));
+          check(measured.max !== 'none' && measured.height <= 1000, name, width, 'guest modal bounded to viewport');
+          if (measured.scroll > measured.height + 1) {
+            await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+            check(await panel.evaluate(el => el.scrollTop > 0), name, width, 'guest modal internal scroll');
+          }
+        }
         const emptyRequired = modal.locator('input[required]:not([type="hidden"]), textarea[required]').first();
         if (await emptyRequired.count()) {
           await emptyRequired.fill('');
@@ -73,6 +133,18 @@ try {
         await page.keyboard.press('Escape');
         check(!(await modal.isVisible()), name, width, 'Escape closes modal');
         check(await opener.evaluate(el => document.activeElement === el), name, width, 'focus restoration');
+      }
+      if (name === 'roster') {
+        check(await page.locator('.roster-table tbody tr').count() > 0, name, width, 'roster table row rendered');
+        check(await page.getByText('Fictional roster member').count() === 1, name, width, 'roster member identity');
+        const table = page.locator('.roster-table');
+        if (width < 768) check(await table.locator('td[data-label]').count() >= 4, name, width, 'roster mobile labels');
+      }
+      if (name === 'admin' || name === 'admin-search') {
+        check(await page.getByText('Shortcuts', { exact: true }).count() === 0, name, width, 'dashboard shortcuts card removed');
+        for (const destination of ['Site content', 'Committees', 'Members']) {
+          check(await page.locator(`#appSidebar a[title="${destination}"]`).count() === 1, name, width, `sidebar destination remains: ${destination}`);
+        }
       }
       await page.screenshot({ path: `${artifacts}/${name}-${width}.png`, fullPage: true });
       check(errors.length === 0, name, width, `JavaScript errors: ${errors.join(', ')}`);

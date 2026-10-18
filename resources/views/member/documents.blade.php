@@ -28,6 +28,14 @@
 @endphp
 <x-page-header title="Documents" subtitle="Drafts move through Project Head review and Facilitating Officer approval before they can be shared.">
   <x-slot:actions>
+    @if($activeCommittee)
+    <form method="GET" action="{{ route('member.documents') }}" class="header-search" role="search" aria-label="Search documents" data-header-search data-sync-target="[data-document-filter]">
+      <input type="hidden" name="tab" value="{{ $tab }}" />
+      @if(request()->filled('type'))<input type="hidden" name="type" value="{{ request('type') }}" />@endif
+      <label class="visually-hidden" for="member-document-search">Search documents</label>
+      <span class="search-wrap"><x-icon name="search" /><input id="member-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
+    </form>
+    @endif
     <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
 </x-page-header>
@@ -45,12 +53,9 @@
 
   <x-ui.tab-panels>
   <x-ui.filter-card label="Filters" label-id="memberDocFiltersLabel">
-    <form method="GET" action="{{ route('member.documents') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberDocFiltersLabel" aria-controls="documentResults" data-document-filter>
+    <form method="GET" action="{{ route('member.documents') }}" class="filter-grid filter-grid-3" aria-labelledby="memberDocFiltersLabel" aria-controls="documentResults" data-document-filter>
       <input type="hidden" name="tab" value="{{ $tab }}" />
-      <div class="field span-2">
-        <label for="q">Search title or description</label>
-        <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
-      </div>
+      <input type="hidden" name="q" value="{{ request('q') }}" />
       <div class="field">
         <label for="type">Type</label>
         <select id="type" name="type">

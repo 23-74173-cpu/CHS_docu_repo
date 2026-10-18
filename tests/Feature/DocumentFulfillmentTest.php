@@ -180,6 +180,11 @@ class DocumentFulfillmentTest extends TestCase
         $this->actingAs($requester)->post(route('member.requests.store'), ['to_committee_key' => 'chear',
             'subject' => 'Integrated preparation request', 'purpose' => 'Integration evidence'])->assertRedirect()->assertSessionHasNoErrors();
         $req = DocumentRequest::where('subject', 'Integrated preparation request')->firstOrFail();
+        $this->actingAs($owner)->get(route('member.requests', ['tab' => 'incoming', 'q' => 'Integrated']))
+            ->assertOk()
+            ->assertSee('Prepare a new document for this request', false)
+            ->assertSee('Upload draft for this request', false)
+            ->assertSee('full document approval workflow', false);
         $reviewer = $this->member('chear');
         $approver = $this->member('chear');
         foreach ([[$reviewer, 'Project Head'], [$approver, 'Facilitating Officer']] as [$user, $position]) {

@@ -19,6 +19,11 @@ class GuestEligibilityTest extends TestCase
         $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'ROSTER@example.test', 'committee_key' => 'cfim', 'active' => 1])->assertRedirect();
         $this->assertDatabaseHas('council_roster_entries', ['email' => 'roster@example.test', 'active' => true]);
         $this->assertDatabaseCount('users', 1);
+        $this->actingAs($admin)->get(route('council-roster.index'))
+            ->assertOk()
+            ->assertSee('class="roster-table"', false)
+            ->assertSee('roster@example.test', false)
+            ->assertSee('CFIM', false);
         $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => 0])->assertRedirect();
         $this->assertDatabaseCount('council_roster_entries', 1);
         $member = User::factory()->create(['role' => 'member', 'committee_key' => 'cfim']);

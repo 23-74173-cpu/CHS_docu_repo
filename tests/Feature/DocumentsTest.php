@@ -347,6 +347,10 @@ class DocumentsTest extends TestCase
         // Count text renders.
         $this->actingAs($admin)->get('/admin/documents')
             ->assertOk()
+            ->assertSee('placeholder="Search documents"', false)
+            ->assertSee('data-header-search', false)
+            ->assertSee('id="adminDocFiltersLabel"', false)
+            ->assertDontSee('Search title or description', false)
             ->assertSee('2 documents', false);
 
         // Title ascending puts Apple first.
@@ -370,6 +374,12 @@ class DocumentsTest extends TestCase
         $chearMember = $this->member('chear');
         $this->uploadAs($cfimMember, 'cfim')->update(['title' => 'CFIM Budget']);
         $this->uploadAs($chearMember, 'chear')->update(['title' => 'CHEAR Budget']);
+
+        $this->actingAs($cfimMember)->get('/member/documents?tab=draft&type=pdf&q=Budget')
+            ->assertOk()
+            ->assertSee('id="member-document-search"', false)
+            ->assertSee('name="tab" value="draft"', false)
+            ->assertSee('name="type" value="pdf"', false);
 
         $response = $this->actingAs($admin)
             ->withHeader('X-UIM-Fragment', 'document-results')

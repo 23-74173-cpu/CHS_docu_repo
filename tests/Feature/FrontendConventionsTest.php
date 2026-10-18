@@ -208,4 +208,73 @@ class FrontendConventionsTest extends TestCase
             'overflow-wrap:anywhere is reserved for unbreakable tokens/links; use break-word for prose.'
         );
     }
+
+    public function test_horizontal_scrollers_allow_vertical_overscroll(): void
+    {
+        $sources = [
+            public_path('css/ui.css'),
+            resource_path('views/layouts/base.blade.php'),
+        ];
+        $source = implode("\n", array_map(fn (string $path): string => file_get_contents($path), $sources));
+
+        $this->assertStringContainsString('.table-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;', $source);
+        $this->assertDoesNotMatchRegularExpression('/(?:\.table-scroll|\.document-modal-tabs|\.cms-nav|\.ui-tabs|\.cr-file-tabs)\{[^}]*overscroll-behavior:contain/', $source);
+        $this->assertDoesNotMatchRegularExpression('/(?:\.table-scroll|\.document-modal-tabs|\.cms-nav|\.ui-tabs|\.cr-file-tabs)\{[^}]*overflow-x:auto[^}]*overscroll-behavior-y:(?!auto)[^;}]+/', $source);
+    }
+
+    public function test_header_search_peer_preserves_filter_state_without_a_second_request_pipeline(): void
+    {
+        $module = file_get_contents(public_path('js/pages/header-search.js'));
+        $this->assertStringContainsString('form.dataset.syncTarget', $module);
+        $this->assertStringContainsString('peer.requestSubmit()', $module);
+        $this->assertStringContainsString('data-header-search', file_get_contents(public_path('js/ui.js')));
+        $this->assertStringContainsString("control.type === 'hidden'", $module);
+        $this->assertStringContainsString('peer.appendChild(control.cloneNode(true))', $module);
+
+        $modalRuntime = file_get_contents(public_path('js/uim-confirm.js'));
+        $this->assertStringContainsString("getComputedStyle(html).scrollbarGutter.indexOf('stable') !== -1", $modalRuntime);
+        $this->assertStringContainsString('stableGutter ? 0 : Math.max(0, measured - afterLock)', $modalRuntime);
+
+        $views = [
+            'admin/documents.blade.php' => 'data-document-filter',
+            'member/documents.blade.php' => 'name="tab" value="{{ $tab }}"',
+            'admin/requests.blade.php' => 'data-async-filter',
+            'member/requests.blade.php' => 'name="tab" value="{{ $tab }}"',
+            'admin/committee-requests.blade.php' => 'name="overdue" value="1"',
+            'member/committee-requests.blade.php' => 'name="overdue" value="1"',
+            'guest-requests/index.blade.php' => 'data-guest-filters',
+            'admin/members.blade.php' => 'data-member-filters',
+        ];
+
+        foreach ($views as $view => $preservedState) {
+            $source = file_get_contents(resource_path('views/'.$view));
+            $this->assertStringContainsString('data-header-search', $source, $view);
+            $this->assertStringContainsString($preservedState, $source, $view.' must retain or synchronize its state');
+        }
+        $this->assertStringNotContainsString('data-header-search', file_get_contents(resource_path('views/components/page-header.blade.php')), 'The header component must stay page/section scoped.');
+    }
+
+    public function test_status_badge_contract_keeps_long_labels_inside_the_pill(): void
+    {
+        $base = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        $badge = file_get_contents(resource_path('views/components/ui/status-badge.blade.php'));
+
+        $this->assertStringContainsString('min-width:0;max-width:100%', $base);
+        $this->assertStringContainsString('line-height:1.25', $base);
+        $this->assertStringContainsString('white-space:normal;overflow-wrap:break-word', $base);
+        $this->assertStringContainsString('flex:0 0 .9rem', $base);
+        $this->assertStringContainsString('str_replace(\'_\', \' \', $status)', $badge);
+        $this->assertStringContainsString(':label="$req->lifecycleLabel()"', file_get_contents(resource_path('views/requests/_card.blade.php')));
+    }
+
+    public function test_guest_request_dialog_remains_bounded_scrollable_and_closeable(): void
+    {
+        $view = file_get_contents(resource_path('views/guest-requests/_results.blade.php'));
+        $style = file_get_contents(resource_path('views/layouts/base.blade.php'));
+
+        $this->assertStringContainsString('panel-class="guest-request-modal"', $view);
+        $this->assertStringContainsString('data-close-modal>Close details', $view);
+        $this->assertStringContainsString('.guest-request-modal{width:min(58rem,calc(100vw - 2rem));max-width:58rem;max-height:min(90svh,56rem)', $style);
+        $this->assertStringContainsString('.guest-detail-layout{display:grid;gap:.8rem;min-width:0}', $style);
+    }
 }

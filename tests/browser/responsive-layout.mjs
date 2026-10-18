@@ -2,19 +2,17 @@
 // Run against a real local app: BASE_URL=http://127.0.0.1:8000 node tests/browser/responsive-layout.mjs
 
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const useManagedTestServer = process.env.RESPONSIVE_TEST_SERVER === '1';
 if (!useManagedTestServer) {
-  throw new Error('Set RESPONSIVE_TEST_SERVER=1 to run this destructive-schema-independent audit against the guarded test server.');
+  throw new Error('Set RESPONSIVE_TEST_SERVER=1 to use the already-running guarded UAT server.');
 }
 const configuredBase = 'http://127.0.0.1:8001';
-let managedServer;
-let managedServerLog = '';
 let base = configuredBase;
 const output = process.env.SCREENSHOT_DIR || '/tmp/uim-responsive';
 const viewports = [
+  ['mobile-review-width', 390, 844],
   ['small-phone', 320, 568],
   ['mobile', 375, 667],
   ['large-mobile', 430, 932],
@@ -27,45 +25,8 @@ const viewports = [
 
 await import('node:fs').then(({ mkdirSync }) => mkdirSync(output, { recursive: true }));
 
-if (useManagedTestServer) {
-  const php = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', '--port=8001', '--no-reload'], {
-    cwd: process.cwd(),
-    env: {
-      ...process.env,
-    APP_ENV: 'testing',
-    APP_CONFIG_CACHE: '',
-    APP_ROUTES_CACHE: '',
-    APP_EVENTS_CACHE: '',
-    APP_SERVICES_CACHE: '',
-    APP_PACKAGES_CACHE: '',
-      DB_CONNECTION: 'mysql',
-      DB_HOST: process.env.BROWSER_DB_HOST || '127.0.0.1',
-      DB_PORT: process.env.BROWSER_DB_PORT || '3406',
-      DB_DATABASE: process.env.BROWSER_DB_DATABASE || 'chs_uim_test',
-      DB_USERNAME: process.env.BROWSER_DB_USERNAME || 'chs_test',
-      DB_PASSWORD: process.env.BROWSER_DB_PASSWORD || 'chs_test',
-      BOOST_BROWSER_LOGS_WATCHER: 'false',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  managedServer = php;
-  php.stdout.on('data', (chunk) => { managedServerLog += chunk.toString(); });
-  php.stderr.on('data', (chunk) => { managedServerLog += chunk.toString(); });
-  base = 'http://127.0.0.1:8001';
-  const deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${base}/up`);
-      if (response.ok) break;
-    } catch { /* Wait until artisan serve is listening. */ }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  const ready = await fetch(`${base}/up`).then((response) => response.ok).catch(() => false);
-  if (!ready) {
-    php.kill('SIGTERM');
-    throw new Error(`Responsive test server failed to start: ${managedServerLog.slice(-2000)}`);
-  }
-}
+const ready = await fetch(`${base}/up`).then((response) => response.ok).catch(() => false);
+if (!ready) throw new Error('Guarded UAT server is not responding on 127.0.0.1:8001; start it only via scripts/uat.php serve.');
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -289,34 +250,114 @@ try {
     await context.close();
   }
 
-  const memberEmail = process.env.TEST_MEMBER_EMAIL;
-  const memberPassword = process.env.TEST_MEMBER_PASSWORD;
-  if (memberEmail && memberPassword) {
-    for (const route of ['/member/dashboard', '/member/documents', '/member/requests', '/member/profile']) {
-      const context = await browser.newContext({ viewport: { width: 320, height: 568 } });
-      const page = await context.newPage();
-      await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
-      await page.fill('input[name="email"]', memberEmail);
-      await page.fill('input[name="password"]', memberPassword);
-      await Promise.all([page.waitForURL('**/member/dashboard'), page.click('button[type="submit"]')]);
-      await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
-      await page.screenshot({ path: path.join(output, `member-${route.slice(1).replaceAll('/', '-')}.png`), fullPage: true });
-      const widths = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
-      check(widths.scrollWidth <= widths.clientWidth + 1, `[member ${route}] page has horizontal overflow: ${widths.scrollWidth}/${widths.clientWidth}`);
-      await context.close();
+  const password = process.env.UAT_PASSWORD;
+  if (!password) throw new Error('UAT_PASSWORD must be supplied by the guarded scripts/uat.php environment.');
+  const memberEmail = 'uat.cads.member@example.test';
+  const adminEmail = 'uat.adviser@example.test';
+  for (const [audience, email, routes] of [
+    ['member', memberEmail, ['/member/dashboard', '/member/documents', '/member/requests', '/member/committee-requests', '/member/guest-requests', '/member/profile']],
+    ['admin', adminEmail, ['/admin/dashboard', '/admin/documents', '/admin/requests', '/admin/committee-requests', '/admin/council-roster', '/admin/members']],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      storageState: { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'sidebar-collapsed', value: '0' }] }] },
+    });
+    const page = await context.newPage();
+    const errors = [];
+    const violations = [];
+    await page.addInitScript(() => {
+      try { localStorage.setItem('sidebar-collapsed', '0'); } catch (_) {}
+    });
+    await context.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        window.__cspViolations.push(`${event.effectiveDirective}: ${event.blockedURI}`);
+      });
+    });
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', password);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForLoadState('networkidle');
+    if (!new URL(page.url()).pathname.startsWith(audience === 'member' ? '/member/' : '/admin/')) {
+      throw new Error(`${audience} UAT fixture did not authenticate. Login is blocked; no auth bypass is allowed.`);
     }
-  } else {
-    console.warn('Authenticated responsive checks skipped: set TEST_MEMBER_EMAIL and TEST_MEMBER_PASSWORD to enable them.');
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width < 768 ? 844 : width === 768 ? 1024 : 900 });
+      for (const route of routes) {
+        errors.length = 0;
+        violations.length = 0;
+        await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
+      await page.screenshot({ path: path.join(output, `${audience}-${width}-${route.slice(1).replaceAll('/', '-')}.png`), fullPage: true });
+      const widths = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+      check(widths.scrollWidth <= widths.clientWidth + 1, `[${audience} ${width}px ${route}] page has horizontal overflow: ${widths.scrollWidth}/${widths.clientWidth}`);
+      violations.push(...await page.evaluate(() => window.__cspViolations || []));
+      check(errors.length === 0, `[${audience} ${width}px ${route}] browser errors: ${errors.join(' | ') || 'none'}`);
+      check(violations.length === 0, `[${audience} ${width}px ${route}] CSP violations: ${violations.join(' | ') || 'none'}`);
+      if (route === '/admin/dashboard') {
+        check(await page.getByText('Shortcuts', { exact: true }).count() === 0, `[admin ${width}px] shortcuts card absent`);
+        for (const label of ['Site content', 'Committees', 'Members']) check(await page.locator(`#appSidebar a[title="${label}"]`).count() === 1, `[admin ${width}px] sidebar retains ${label}`);
+      }
+      if (route === '/admin/requests' || route === '/admin/committee-requests' || route === '/member/requests' || route === '/member/committee-requests') {
+        const header = page.locator('.header-search');
+        const targetForm = page.locator(await header.getAttribute('data-sync-target'));
+        const targetAction = await targetForm.getAttribute('action');
+        const search = header.locator('input[type="search"]');
+        await search.fill('UAT');
+        await search.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-async-filter]')?.getAttribute('aria-busy') !== 'true');
+        check(new URL(page.url()).pathname === new URL(targetAction, base).pathname, `[${audience} ${width}px] section search remains scoped`);
+        check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${audience} ${width}px] section search syncs into target filters`);
+      }
+      if (route === '/member/documents' || route === '/admin/documents') {
+        const search = page.locator('.header-search input[type="search"]');
+        const documentForm = page.locator('[data-document-filter]');
+        await search.fill('UAT');
+        await search.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-document-results]')?.getAttribute('aria-busy') !== 'true');
+        check((await page.locator('[data-document-results]').count()) === 1, `[${audience} ${width}px] document filter results remain rendered`);
+        check(await documentForm.locator('input[name="q"]').inputValue() === 'UAT', `[${audience} ${width}px] document search syncs into scoped filter`);
+        const opener = page.locator('.page-head-actions [data-open-modal="uploadModal"]').first();
+        if (await opener.count()) {
+          const collapsedBefore = await page.evaluate(() => document.documentElement.classList.contains('sidebar-collapsed'));
+          await opener.click();
+          await page.locator('#uploadModal.is-open').waitFor();
+          const modalGeometry = await page.evaluate(() => ({
+            viewport: document.documentElement.clientWidth,
+            panel: document.querySelector('#uploadModal .uim-modal-panel')?.getBoundingClientRect().width ?? 0,
+            visible: document.querySelector('#uploadModal')?.getClientRects().length > 0,
+          }));
+          const collapsedAfter = await page.evaluate(() => document.documentElement.classList.contains('sidebar-collapsed'));
+          check(modalGeometry.visible && modalGeometry.panel > 0 && modalGeometry.panel <= modalGeometry.viewport && collapsedBefore === collapsedAfter, `[${audience} ${width}px] upload modal fits viewport without changing sidebar preference (${modalGeometry.panel}/${modalGeometry.viewport})`);
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => document.querySelector('#uploadModal')?.hidden === true);
+        }
+      }
+      if (route === '/admin/council-roster') {
+        const hasRows = await page.locator('.roster-table tbody tr').count() > 0;
+        const emptyState = await page.getByText('No council roster entries yet.', { exact: true }).count() > 0;
+        check(hasRows || emptyState, `[admin ${width}px] roster renders rows or its authorized empty state`);
+      }
+      if (route === '/member/guest-requests') {
+        const opener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
+        if (await opener.count()) {
+          await opener.click();
+          const modal = page.locator('.guest-request-modal');
+          await modal.waitFor();
+          const bounds = await modal.evaluate(el => ({ height: el.clientHeight, max: getComputedStyle(el).maxHeight, viewport: innerHeight }));
+          check(bounds.height <= bounds.viewport && bounds.max !== 'none', `[member ${width}px] guest detail modal is viewport bounded`);
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
+        }
+      }
+      }
+    }
+    await context.close();
   }
 } finally {
   await browser.close();
-  if (managedServer && managedServer.exitCode === null) {
-    managedServer.kill('SIGTERM');
-    await new Promise((resolve) => {
-      const timeout = setTimeout(resolve, 5000);
-      managedServer.once('exit', () => { clearTimeout(timeout); resolve(); });
-    });
-  }
 }
 
 if (failures.length) {
