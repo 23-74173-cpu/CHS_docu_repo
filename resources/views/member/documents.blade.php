@@ -39,7 +39,7 @@
 </div>
 
 @if(!$activeCommittee)
-  <x-ui.empty-state title="Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you." />
+  <x-ui.empty-state icon="documents" title="Your account is not assigned to a committee yet." description="Document access unlocks after an administrator assigns you to a committee." />
 @else
 <div class="stack ui-stack">
 <x-ui.connected label="Documents">

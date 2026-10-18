@@ -25,7 +25,7 @@
       @endforeach
     </ul>
   @else
-    <x-ui.empty-state title="No documents are currently authorized for your account." />
+    <x-ui.empty-state icon="file" title="No documents are currently authorized for your account." description="Your uploads and documents shared directly with you appear here." />
   @endif
 </x-ui.card>
 @endif
@@ -48,7 +48,7 @@
     @if($assignedRequests->count())
       <ul class="dashboard-queue admin-queue">@foreach($assignedRequests as $request)<li><div><strong>{{ $request->subject }}</strong><span class="muted">Assigned to you · {{ $request->updated_at->diffForHumans() }}</span></div><a class="muted" href="{{ route('admin.committee-requests') }}">Open</a></li>@endforeach</ul>
     @else
-      <x-ui.empty-state title="No requests are assigned to you." />
+      <x-ui.empty-state icon="inbox" title="No requests are assigned to you." description="Requests routed to you appear here." />
     @endif
   @elseif($pendingDocumentRequests->count())
     <ul class="dashboard-queue admin-queue">
@@ -69,7 +69,7 @@
       @forelse($committeeWorkload as $row)
         <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Pending">{{ $row['pending'] }}</td><td data-label="Overdue">{{ $row['overdue'] }}</td><td data-label="Assigned">{{ $row['assigned'] }}</td><td data-label="Awaiting completion">{{ $row['awaiting_completion'] }}</td><td data-label="Completed">{{ $row['completed'] }}</td></tr>
       @empty
-        <tr><td colspan="6" class="muted">No operational committee activity recorded.</td></tr>
+        <tr><td colspan="6"><x-ui.empty-state icon="committees" title="No operational committee activity recorded." variant="table" /></td></tr>
       @endforelse
     </tbody>
   </table></div>
@@ -83,7 +83,7 @@
         @foreach($recentDocumentActivity as $activity)<li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->document?->title ?? 'Document' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>@endforeach
       </ul>
     @else
-      <x-ui.empty-state title="No recent operational activity." />
+      <x-ui.empty-state icon="content" title="No recent operational activity." description="Committee and document changes appear here as they happen." />
     @endif
   </x-ui.card>
   @unless(auth()->user()->isExecutiveAdmin())
@@ -93,7 +93,7 @@
         @foreach($upcomingShares as $share)<li><div><strong>{{ $share->document?->title ?? 'Document' }}</strong><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>@endforeach
       </ul>
     @else
-      <x-ui.empty-state title="No share links expire in the next seven days." />
+      <x-ui.empty-state icon="timer" title="No share links expire in the next seven days." description="Share links approaching expiry appear here." />
     @endif
   </x-ui.card>
   @endunless

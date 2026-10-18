@@ -1,48 +1,49 @@
-# CADS Google Forms Integration Plan
+# Task Plan: UIM Admin UI/UX and Fulfillment Review
 
 ## Goal
+Execute the complete review and requested UI fixes documented in `docs/UIM_ADMIN_UI_UX_AUTONOMOUS_REVIEW.md`, verify them, and record evidence there without committing/deploying.
 
-Audit the existing CHS SC · UIM Google Forms and guest-request architecture,
-reuse it for CADS document-tracking requests, implement everything that is
-safe without Google editor access, and stop before any live backfill or claim
-of a verified live import.
-
-## Constraints
-
-- Localhost only; do not deploy.
-- Preserve existing CFIM and CHEAR behavior.
-- Preserve unrelated dirty worktree changes.
-- Never expose secrets or read `.env` contents.
-- Never run destructive database commands or a live backfill.
-- Do not invent an official tracking-number format.
-- Do not commit or push during the original audit. Superseded by the owner's
-  later explicit request to commit all pending changes and push after the
-  Guest Request timezone correction.
+## Current Phase
+Phase 4 — Closeout
 
 ## Phases
+### Phase 1: Requirements, baseline, and discovery
+- [x] Capture HEAD/worktree state; inspect the target and application guidance
+- [x] Trace affected UI and fulfillment workflow; record findings in target document
+- **Status:** complete
 
-- [complete] 1. Audit repository, current worktree, integrations, roles, workflow, UI, docs, schema, and tests.
-- [complete] 2. Record reusable architecture and unresolved decisions; confirm the tracking-number policy.
-- [complete] 3. Implement non-Google changes: configuration seam, landing link, import mapping/validation, CADS queue/details, workflow if policy is already present, notifications, tests, and docs.
-- [complete] 4. Run focused verification, formatting, build, browser checks where safe, and diff checks.
-- [complete] 5. Provide final report and one-step-at-a-time manual Google setup instructions; do not run live backfill.
+### Phase 2: Focused implementation
+- [x] Implement requested UI fixes with narrow regression coverage
+- [x] Keep target Markdown updated as execution record
+- **Status:** complete
+
+### Phase 3: Verification
+- [x] Run focused PHP, synthetic browser responsive/accessibility/CSP, Pint, build, diff checks
+- [x] Resolve actual regressions and document live-UAT blockers
+- **Status:** complete (live UAT server/AT remains explicitly limited in primary review)
+
+### Phase 4: Closeout
+- [x] Reconcile every requested item and explicitly answer fulfillment question
+- [x] Set evidence-based final verdict; ensure no commit/push/deploy
+- **Status:** complete (`PARTIAL` with live verification limitation)
+
+## Key Questions
+1. Which views/components implement each requested admin/member surface?
+2. What exact post-approval attachment and delivery behavior exists for each request type?
+3. Which verification harnesses are safe and available in this worktree?
+
+## Decisions Made
+| Decision | Rationale |
+|---|---|
+| Use the user-named review Markdown as the primary execution record | Explicit user requirement; keep findings/results there continuously |
+| Add this plan only as working memory | Complex task (>5 calls); main record remains requested document |
+| Do not run destructive browser harness without confirming isolated DB setup | Repository guidance warns the standard harness runs destructive migrate:fresh |
 
 ## Errors Encountered
-
 | Error | Attempt | Resolution |
 |---|---:|---|
-| CADS import response omitted its default status | 1 | Set the guest import status explicitly to `pending_review` and covered it in `GuestImportTest`. |
-| Unsafe CADS document URLs reached persistence | 1 | Added `http`/`https` validation before import persistence and a rejected-scheme regression test. |
-| Tracking action authorization used the snake-case request action | 1 | Mapped the transition action to the policy's `assignTrackingNumber` ability. |
-| Full suite has the known Publishing panel-count mismatch | 1 | 445/448 tests passed; the existing `PublishingTest` failure expects 3 panels but renders 4. No CADS test failed. |
 
-## Decisions Log
-
-- The responder URL is not an editor Form ID and must not be used as `UIM_GOOGLE_FORM_ID`.
-- Existing dirty changes are presumed user/parallel-agent work and must be inspected and preserved.
-- Until a formal CADS numbering policy exists, accept any non-empty unique
-  Secretariat-entered tracking value (bounded length); do not enforce an
-  invented prefix/year/sequence format.
-- CADS imported responses remain `GuestRequest` records with `UIM-` references;
-  tracking numbers are separate nullable fields and do not unlock document
-  delivery.
+## Notes
+- Preserve unrelated dirty worktree changes.
+- Never inspect or print `.env`, credentials, private storage, dumps, or generated UAT passwords.
+- Do not commit, push, or deploy.

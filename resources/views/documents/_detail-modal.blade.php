@@ -5,9 +5,7 @@
   data-doc-panel for the shared tab engine; closing uses [data-close-modal].
 --}}
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
-<div class="uim-modal" id="docModal-{{ $doc->id }}" role="dialog" aria-modal="true" aria-labelledby="docModal-{{ $doc->id }}-title" hidden>
-  <div class="uim-modal-backdrop" data-close-modal></div>
-  <div class="uim-modal-panel uim-modal-wide document-modal-panel" role="document">
+<x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
     <div class="document-modal" data-doc-tabs>
       <header class="document-modal-head">
         <div class="document-file document-file-large" aria-hidden="true"><x-icon name="file" /><span>{{ strtoupper($doc->extension()) }}</span></div>
@@ -18,7 +16,7 @@
         </div>
         <div class="document-modal-head-actions">
           <a class="btn btn-small btn-primary" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
-          <button type="button" class="document-modal-close" data-close-modal aria-label="Close document details"><x-icon name="x" /></button>
+          <button type="button" class="uim-modal-close document-modal-close" data-close-modal aria-label="Close document details"><x-icon name="x" /></button>
         </div>
       </header>
 
@@ -229,7 +227,9 @@
       @php($revokedUsers = $doc->relationLoaded('activities') ? $doc->activities->where('action', 'unshared')->map(fn ($a) => $a->meta['to_user_id'] ?? null)->filter()->unique()->values()->all() : [])
       <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-sharing" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-sharing" data-doc-panel="sharing" tabindex="0">
         @if(! $isApprovedDoc)
-          <div class="document-empty-section">Sharing unlocks after approval. Current status: <x-ui.status-badge :status="$doc->status ?? 'draft'" /> Move the document through review and approval first.</div>
+          <x-ui.empty-state icon="lock" title="Sharing unlocks after approval." description="Move the document through review and approval first." variant="modal" size="sm">
+            <x-slot:meta>Current status: <x-ui.status-badge :status="$doc->status ?? 'draft'" /></x-slot:meta>
+          </x-ui.empty-state>
         @endif
 
         <div class="document-share-list">
@@ -263,7 +263,7 @@
               @endif
             </div>
           @empty
-            <div class="document-empty-section">Nothing is shared yet. Approved documents can be sent to committees or executive accounts below.</div>
+            <x-ui.empty-state icon="share" title="Nothing is shared yet." description="Approved documents can be sent to committees or executive accounts below." variant="modal" size="sm" />
           @endforelse
         </div>
 
@@ -285,7 +285,9 @@
             <div class="document-form-actions"><button class="btn btn-outline" type="submit"><x-icon name="share" />Offer document</button></div>
           </form>
           @else
-            <div class="document-empty-section">Offers unlock after approval. Current status: <x-ui.status-badge :status="$doc->status ?? 'draft'" /></div>
+            <x-ui.empty-state icon="lock" title="Offers unlock after approval." variant="modal" size="sm">
+              <x-slot:meta>Current status: <x-ui.status-badge :status="$doc->status ?? 'draft'" /></x-slot:meta>
+            </x-ui.empty-state>
           @endif
         @endif
 
@@ -333,22 +335,21 @@
 
       @if($showActivity)
         <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-activity" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-activity" data-doc-panel="activity" tabindex="0">
-          <ol class="document-activity-list">
+          <ol class="ui-history">
             @if($doc->relationLoaded('statusHistories') && $doc->statusHistories->count())
               @foreach($doc->statusHistories as $history)
-                <li><span class="document-activity-marker" aria-hidden="true"></span><div><strong>{{ $history->from_status ? ucfirst(str_replace('_', ' ', $history->from_status)).' → ' : '' }}{{ ucfirst(str_replace('_', ' ', $history->to_status)) }}@if($history->is_override) (override)@endif</strong><p>By {{ $history->actorName() }} · {{ $history->created_at->diffForHumans() }}@if($history->feedback) · “{{ $history->feedback }}”@endif</p></div></li>
+                <x-ui.history-entry :title="($history->from_status ? ucfirst(str_replace('_', ' ', $history->from_status)).' → ' : '').ucfirst(str_replace('_', ' ', $history->to_status)).($history->is_override ? ' (override)' : '')" :time="$history->created_at->diffForHumans()" :actor="'By '.$history->actorName()" :note="$history->feedback" />
               @endforeach
             @endif
             @forelse($doc->activities as $act)
-              <li><span class="document-activity-marker" aria-hidden="true"></span><div><strong>{{ ucfirst($act->action) }}</strong><p>By {{ $act->actorName() }} · {{ $act->created_at->diffForHumans() }}@if($act->action === 'shared' && !empty($act->meta['to'])) · To {{ $committeeAbbr[$act->meta['to']] ?? strtoupper($act->meta['to']) }}@endif</p></div></li>
+              <x-ui.history-entry :title="ucfirst($act->action)" :time="$act->created_at->diffForHumans()" :actor="'By '.$act->actorName().($act->action === 'shared' && !empty($act->meta['to']) ? ' · To '.($committeeAbbr[$act->meta['to']] ?? strtoupper($act->meta['to'])) : '')" />
             @empty
               @unless($doc->relationLoaded('statusHistories') && $doc->statusHistories->count())
-                <li class="document-empty-section">No activity recorded.</li>
+                <li><x-ui.empty-state icon="inbox" title="No activity recorded." variant="modal" size="sm" /></li>
               @endunless
             @endforelse
           </ol>
         </section>
       @endif
     </div>
-  </div>
-</div>
+</x-modal>

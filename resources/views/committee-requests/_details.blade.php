@@ -20,14 +20,11 @@
   $fieldLabels = ['org' => 'Organization', 'request_type' => 'Request type', 'amount' => 'Amount', 'requesting_officer' => 'Requesting officer', 'assistance_type' => 'Assistance type', 'event_date' => 'Event date', 'document_type' => 'Document type', 'document_link' => 'Document link', 'project_title' => 'Project title', 'position_category' => 'Position category', 'specified_position' => 'Specified position', 'finalization_status' => 'Finalization status'];
   $activityLabels = ['submitted' => 'Request submitted', 'status_changed' => 'Status changed', 'remarks_updated' => 'Secretariat remarks updated', 'assigned' => 'Assignment updated', 'deadline_updated' => 'Deadline updated', 'comment_added' => 'Comment added', 'clarification_requested' => 'Clarification requested', 'review_started' => 'Review started', 'review_completed' => 'Review completed', 'approval_assigned' => 'Final approval assigned', 'approval_reassigned' => 'Final approval reassigned', 'approval_override' => 'Adviser emergency override', 'completed' => 'Request completed'];
 @endphp
-<div class="uim-modal cr-modal" id="{{ $modalId }}" role="dialog" aria-modal="true" aria-labelledby="{{ $modalId }}-title" data-request-details-modal hidden>
-  <div class="uim-modal-backdrop" data-close-modal></div>
-  <div class="uim-modal-panel cr-modal-panel" role="document">
-    <header class="uim-modal-head cr-modal-head">
+<x-modal :id="$modalId" size="large" :labelled-by="$modalId.'-title'" panel-class="cr-modal-panel" body-class="cr-modal-body" header-class="cr-modal-head" data-request-details-modal class="cr-modal">
+    <x-slot:header>
       <div><p class="cr-reference">{{ $req->reference() }} · {{ $abbr }} · {{ ucfirst($req->kind) }}</p><h2 class="uim-modal-title" id="{{ $modalId }}-title">{{ $req->subject }}</h2><p class="cr-head-status"><span class="request-status is-{{ $req->status }}">{{ $statusLabel }}</span>@if($req->source === 'imported')<span class="document-status">Imported submission</span>@endif</p></div>
-      <button type="button" class="icon-btn cr-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
-    </header>
-    <div class="uim-modal-body cr-modal-body">
+      <button type="button" class="uim-modal-close icon-btn cr-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
+    </x-slot:header>
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview">Request overview</h3><p>Submitted information and responsible officers.</p></div>
         <p class="muted">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p>
@@ -101,20 +98,20 @@
 
       <section class="cr-section" aria-labelledby="{{ $modalId }}-history">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-history">Audit history</h3><p>Recorded events, officers, and remarks in chronological order.</p></div>
-        <ol class="cr-history">
+        <ol class="ui-history">
           @forelse($req->activities->sortBy('id') as $activity)
             @continue($activity->action === 'fulfillment_linked' && !auth()->user()->can('linkFulfillment', $req))
-            <li><div class="cr-history-heading"><strong>{{ $activityLabels[$activity->action] ?? ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $formatDate($activity->created_at) }}</time></div><span class="cr-subtext">{{ $activity->user?->name ?? ($req->source === 'imported' && $activity->action === 'submitted' ? 'Google Forms import' : 'Former member') }}</span>
+            <x-ui.history-entry :title="$activityLabels[$activity->action] ?? ucfirst(str_replace('_', ' ', $activity->action))" :time="$formatDate($activity->created_at)" :datetime="$activity->created_at->toIso8601String()" :actor="$activity->user?->name ?? ($req->source === 'imported' && $activity->action === 'submitted' ? 'Google Forms import' : 'Former member')">
+              <x-slot:notes>
               @foreach($activity->meta ?? [] as $metaKey => $metaValue)
                 @continue(in_array($metaKey, ['committee_key', 'kind', 'source', 'external_form_id', 'external_response_id', 'submitted_at', 'secretariat_remarks'], true))
                 @continue($activity->action === 'remarks_updated' && !auth()->user()->can('updateRemarks', $req))
-                <p class="cr-audit-value"><span>{{ ucfirst(str_replace('_', ' ', $metaKey)) }}:</span> {{ is_array($metaValue) ? json_encode($metaValue, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $metaValue }}</p>
+                <p class="ui-history-note"><strong>{{ ucfirst(str_replace('_', ' ', $metaKey)) }}:</strong> {{ is_array($metaValue) ? json_encode($metaValue, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $metaValue }}</p>
               @endforeach
-            </li>
-          @empty<li>No audit events recorded.</li>@endforelse
+              </x-slot:notes>
+            </x-ui.history-entry>
+          @empty<li><x-ui.empty-state icon="inbox" title="No audit events recorded." variant="modal" size="sm" /></li>@endforelse
         </ol>
       </section>
-    </div>
-    <footer class="uim-modal-foot cr-modal-foot"><span>Private committee record · <span class="cr-keep">{{ $req->reference() }}</span></span><button type="button" class="btn btn-outline" data-close-modal>Close details</button></footer>
-  </div>
-</div>
+    <x-slot:footer><span>Private committee record · <span class="cr-keep">{{ $req->reference() }}</span></span><button type="button" class="btn btn-outline" data-close-modal>Close details</button></x-slot:footer>
+</x-modal>

@@ -105,26 +105,49 @@ try {
         if (name === 'guest-review' || name === 'guest-delivery') {
           const labels = name === 'guest-review'
             ? ['Request summary', 'Imported request information', 'Review and approval', 'Verification and recipient confirmation', 'Activity and history']
-            : ['Request summary', 'Imported request information', 'Review and approval', 'Fulfillment and delivery', 'Activity and history'];
+            : ['Request summary', 'Imported request information', 'Fulfillment and delivery', 'Activity and history'];
           for (const label of labels) {
             check(await modal.getByText(label, { exact: true }).count() > 0, name, width, `guest modal section ${label}`);
           }
+          // A tab must never open empty: the review tab exists only when the
+          // signed-in officer has something to act on, the delivery tab only for
+          // the authorized approver. Assert the whole set, not just presence.
+          const tabSet = await modal.locator('.guest-request-modal-tabs [data-doc-tab]').evaluateAll(els => els.map(el => el.dataset.docTab));
+          const coreTabs = ['summary', 'request', 'files', 'activity'];
+          check(coreTabs.every(tab => tabSet.includes(tab)), name, width, 'guest modal always shows its core tabs');
+          check(tabSet.includes('review') === (name === 'guest-review'), name, width, 'review tab appears only when a review action exists');
+          check(tabSet.includes('delivery') === (name === 'guest-delivery'), name, width, 'delivery tab appears only for the authorized approver');
+          check(await modal.locator('.guest-request-modal-panel[hidden]').count() === tabSet.length - 1, name, width, 'guest modal keeps exactly one panel visible');
           check(await modal.locator('.guest-summary-grid').count() === 1, name, width, 'guest summary grid');
           if (name === 'guest-delivery') {
+            // The delivery controls live in a tab panel; select the tab the way
+            // an approver would, then assert the authorized control is exposed.
+            await page.waitForFunction(() => Boolean(window.UIMEditorTabs), null, { timeout: 5000 }).catch(() => {});
+            const deliveryTab = modal.getByRole('tab', { name: 'Fulfillment & delivery', exact: true });
+            check(await deliveryTab.count() === 1, name, width, 'guest delivery tab present');
+            if (await deliveryTab.count()) await deliveryTab.click();
             check(await modal.getByRole('button', { name: 'Queue delivery', exact: true }).count() === 1, name, width, 'approved verified request exposes authorized delivery control');
             check(await modal.locator('select[name="document_id"] option').count() > 1, name, width, 'approved document choices populated');
           }
           const panel = modal.locator('.guest-request-modal');
           const measured = await panel.evaluate(el => ({ max: getComputedStyle(el).maxHeight, height: el.clientHeight, scroll: el.scrollHeight }));
           check(measured.max !== 'none' && measured.height <= 1000, name, width, 'guest modal bounded to viewport');
+          const visiblePanel = modal.locator('.guest-request-modal-panel:not([hidden])').first();
+          const panelBox = await visiblePanel.evaluate(el => ({ x: getComputedStyle(el).overflowX, y: getComputedStyle(el).overflowY, scrollW: el.scrollWidth, clientW: el.clientWidth }));
+          check(panelBox.y === 'auto' && panelBox.x === 'hidden', name, width, 'guest panel is the vertical-only scroller');
+          check(panelBox.scrollW <= panelBox.clientW + 2, name, width, 'guest panel has no horizontal scrollbar');
           if (measured.scroll > measured.height + 1) {
             await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
             check(await panel.evaluate(el => el.scrollTop > 0), name, width, 'guest modal internal scroll');
           }
         }
+        // Tabbed dialogs (guest, document) keep inactive panels [hidden] and
+        // browser visibility actions cannot reach them, so clear the value
+        // directly before checking constraint validation — same control, same
+        // assertion, independent of which tab is active.
         const emptyRequired = modal.locator('input[required]:not([type="hidden"]), textarea[required]').first();
         if (await emptyRequired.count()) {
-          await emptyRequired.fill('');
+          await emptyRequired.evaluate(el => { el.value = ''; });
           check(await emptyRequired.evaluate(el => !el.checkValidity()), name, width, 'required validation');
         }
         for (let i = 0; i < 35; i++) await page.keyboard.press('Tab');

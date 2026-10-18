@@ -15,16 +15,18 @@
       </div>
       <div class="document-pagination">{{ $requests->links() }}</div>
     @else
-      <div class="empty document-empty">
-        <p><x-icon name="inbox" /></p>
-        <p>No guest requests match these filters.</p>
-        <p><a class="btn btn-quiet" href="{{ route('guest-requests.index') }}">Reset filters</a></p>
-      </div>
+      <x-ui.empty-state
+        icon="inbox"
+        title="No guest requests match these filters."
+        description="Guest and CADS submissions appear here once the form is received."
+        variant="section">
+        <x-slot:action><a class="btn btn-quiet" href="{{ route('guest-requests.index') }}">Reset filters</a></x-slot:action>
+      </x-ui.empty-state>
     @endif
   </div>
 
   @foreach($requests as $guest)
-    <x-modal id="guest-request-{{ $guest->id }}" :title="($guest->committee_key === 'cads' ? 'CADS tracking request ' : 'Guest request ').$guest->reference" wide="true" panel-class="guest-request-modal" footer-class="guest-request-modal-footer">
+    <x-modal id="guest-request-{{ $guest->id }}" :title="($guest->committee_key === 'cads' ? 'CADS tracking request ' : 'Guest request ').$guest->reference" size="large" panel-class="guest-request-modal">
       @include('guest-requests._details', ['guest' => $guest, 'approvers' => $approvers, 'documents' => $documents])
       <x-slot:footer><button type="button" class="btn btn-outline" data-close-modal>Close details</button></x-slot:footer>
     </x-modal>

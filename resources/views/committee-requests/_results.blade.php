@@ -33,15 +33,20 @@
       </div>
       <div class="document-pagination">{{ $requests->links() }}</div>
     @else
-      <div class="empty document-empty">
-        <p><x-icon name="inbox" /></p>
+      @php
+        if ($hasFilters) {
+            $emptyTitle = 'No submissions match your search or filters.';
+            $emptyDescription = 'Try another term, or clear the active filters to see everything.';
+        } else {
+            $emptyTitle = 'No committee submissions yet.';
+            $emptyDescription = 'Submissions appear here once your committee files them.';
+        }
+      @endphp
+      <x-ui.empty-state icon="content" :title="$emptyTitle" :description="$emptyDescription" variant="section">
         @if($hasFilters)
-          <p>No submissions match your search or filters.</p>
-          <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
-        @else
-          <p>No committee submissions yet.</p>
+          <x-slot:action><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></x-slot:action>
         @endif
-      </div>
+      </x-ui.empty-state>
     @endif
   </div>
 </section>

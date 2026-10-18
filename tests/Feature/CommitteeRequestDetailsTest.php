@@ -19,6 +19,47 @@ class CommitteeRequestDetailsTest extends TestCase
         return User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
     }
 
+    /**
+     * Guard against slot-content markup leaking outside the shared panel shell
+     * (for example a leftover </div> from the pre-<x-modal> hand-rolled markup).
+     * Each dialog must expose exactly one direct panel child, and any footer
+     * must remain nested inside that panel rather than becoming a flex sibling.
+     */
+    private function assertModalShellsNestPanelsAndFooters(string $html, string $context): void
+    {
+        $previous = libxml_use_internal_errors(true);
+        $document = new \DOMDocument;
+        $document->loadHTML($html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new \DOMXPath($document);
+        $hasClass = static fn (string $class): string => sprintf(
+            'contains(concat(" ", normalize-space(@class), " "), " %s ")',
+            $class,
+        );
+
+        $modals = $xpath->query(sprintf('//*[%s]', $hasClass('uim-modal')));
+        $this->assertGreaterThan(0, $modals->length, $context.': expected at least one modal shell');
+
+        foreach ($modals as $modal) {
+            $panels = $xpath->query(sprintf('./*[%s]', $hasClass('uim-modal-panel')), $modal);
+            $this->assertSame(1, $panels->length, $context.': each modal shell must have exactly one direct panel child');
+
+            $panel = $panels->item(0);
+            foreach ($xpath->query(sprintf('.//*[%s]', $hasClass('uim-modal-foot')), $modal) as $footer) {
+                $inside = false;
+                for ($node = $footer->parentNode; $node !== null; $node = $node->parentNode) {
+                    if ($node === $panel) {
+                        $inside = true;
+                        break;
+                    }
+                }
+                $this->assertTrue($inside, $context.': modal footer must stay nested inside the panel');
+            }
+        }
+    }
+
     private function submission(): CommitteeRequest
     {
         Storage::fake('documents');
@@ -44,9 +85,26 @@ class CommitteeRequestDetailsTest extends TestCase
         ]);
     }
 
+    private function addVisualHistory(CommitteeRequest $submission): void
+    {
+        foreach ([
+            ['submitted', ['note' => 'Request entered the workflow.']],
+            ['remarks_updated', ['remarks' => 'This is a deliberately long temporary history note to check that metadata and notes wrap beside the timeline rail without the vertical line crossing their text at narrow and wide viewports.']],
+            ['review_started', ['reviewer' => 'Fixture reviewer']],
+        ] as [$action, $meta]) {
+            $submission->activities()->create([
+                'action' => $action,
+                'meta' => $meta,
+            ]);
+        }
+    }
+
     public function test_compact_cards_render_complete_accessible_details_and_all_file_tabs(): void
     {
         $submission = $this->submission();
+        if (getenv('UIM_REQUEST_UI_VISUAL_HISTORY') === '1') {
+            $this->addVisualHistory($submission);
+        }
         $response = $this->actingAs($this->viewer())->get(route('member.committee-requests'));
         $response->assertOk()->assertSee('data-request-details-modal', false)
             ->assertSee('View details')->assertSee($submission->reference())
@@ -177,6 +235,9 @@ class CommitteeRequestDetailsTest extends TestCase
             $this->assertDirectoryExists($directory);
         }
         foreach (['member' => $ordinary, 'reviewer' => $reviewer, 'admin' => $admin, 'approver' => $approver] as $role => $user) {
+            if (getenv('UIM_REQUEST_UI_VISUAL_HISTORY') === '1') {
+                $this->addVisualHistory($submission);
+            }
             if ($role === 'approver') {
                 $submission->update(['workflow_stage' => 'approval', 'assigned_to' => $reviewer->id, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now(), 'approval_assignee_id' => $approver->id, 'approval_assignment_id' => $approver->activeCommitteeAssignments()->sole()->id, 'approval_assigned_at' => now()]);
             }
@@ -191,6 +252,7 @@ class CommitteeRequestDetailsTest extends TestCase
             if ($role === 'approver') {
                 $response->assertSee('Record final decision');
             }
+            $this->assertModalShellsNestPanelsAndFooters($response->getContent(), $role);
             if ($directory !== false) {
                 file_put_contents($directory.'/'.$role.'.html', $response->getContent());
             }

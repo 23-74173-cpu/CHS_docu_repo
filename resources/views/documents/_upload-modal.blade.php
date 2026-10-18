@@ -6,7 +6,7 @@
     $accept (string) — file input accept attribute
     $maxMb (int) — client-side hint; server limit in config/documents.php
 --}}
-<x-modal id="uploadModal" title="Upload document" wide="true">
+<x-modal id="uploadModal" title="Upload document" size="large">
   <form id="uploadForm" method="POST" action="{{ $uploadAction }}" enctype="multipart/form-data"
     data-confirm
     data-confirm-title="Upload document?"

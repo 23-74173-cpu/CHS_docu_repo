@@ -96,7 +96,7 @@
 </x-ui.connected>
 </div>
 
-<x-modal id="newRequestModal" title="New request" wide="true">
+<x-modal id="newRequestModal" title="New request" size="large">
   <p class="muted" style="margin-bottom:1rem">Ask another committee for document access. They choose what to share, if anything.</p>
   <form method="POST" action="{{ route('member.requests.store') }}"
     data-confirm data-confirm-title="Send request?" data-confirm-message="The target committee can approve or decline." data-confirm-action="Send request" data-confirm-variant="default">

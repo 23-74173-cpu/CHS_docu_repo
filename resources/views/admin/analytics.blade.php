@@ -43,7 +43,7 @@
     @forelse($pendingCommitteeRequests as $request)
       <tr><td>{{ $request->subject }}</td><td>{{ config('committees.operational.'.$request->committee_key.'.abbr', strtoupper($request->committee_key)) }}</td><td class="muted">{{ $request->updated_at->diffForHumans() }}</td></tr>
     @empty
-      <tr><td colspan="3" class="muted">No pending requests match these filters.</td></tr>
+      <tr><td colspan="3"><x-ui.empty-state icon="inbox" title="No pending requests match these filters." variant="table" /></td></tr>
     @endforelse
   </tbody></table></div>
 </x-ui.table-card>
@@ -53,7 +53,7 @@
     @forelse($documentsByCommittee as $key => $total)
       <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td>{{ $total }}</td></tr>
     @empty
-      <tr><td colspan="2" class="muted">No documents match these filters.</td></tr>
+      <tr><td colspan="2"><x-ui.empty-state icon="documents" title="No documents match these filters." variant="table" /></td></tr>
     @endforelse
   </tbody></table></div>
 </x-ui.table-card>
@@ -67,7 +67,7 @@
         @foreach($requestsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $requestTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
       </div>
     @else
-      <x-ui.empty-state title="No requests were submitted in this period." />
+      <x-ui.empty-state icon="chart" title="No requests were submitted in this period." description="Adjust the date range or committee filter to widen the view." />
     @endif
   </x-ui.card>
   <x-ui.card kicker="Status" title="Request distribution">
@@ -75,7 +75,7 @@
       <ul class="metric-list">@foreach($requestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
       <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
     @else
-      <x-ui.empty-state title="No request status data for this period." />
+      <x-ui.empty-state icon="content" title="No request status data for this period." description="Status totals appear once requests are submitted in range." />
     @endif
   </x-ui.card>
 </div>
@@ -87,7 +87,7 @@
       @forelse($committeeWorkload as $row)
         <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Submitted">{{ $row['submitted'] }}</td><td data-label="Pending">{{ $row['pending'] }}</td><td data-label="Overdue">{{ $row['overdue'] }}</td><td data-label="Assigned">{{ $row['assigned'] }}</td><td data-label="Awaiting completion">{{ $row['awaiting_completion'] }}</td><td data-label="Completed">{{ $row['completed'] }}</td></tr>
       @empty
-        <tr><td colspan="7" class="muted">No operational committee activity matches these filters.</td></tr>
+        <tr><td colspan="7"><x-ui.empty-state icon="committees" title="No operational committee activity matches these filters." variant="table" /></td></tr>
       @endforelse
     </tbody>
   </table></div>
@@ -111,7 +111,7 @@
       @forelse($guest['byStatus'] as $status => $total)
         <tr><td>{{ ucfirst(str_replace('_', ' ', $status)) }}</td><td>{{ $total }}</td></tr>
       @empty
-        <tr><td colspan="2" class="muted">No guest requests match these filters.</td></tr>
+        <tr><td colspan="2"><x-ui.empty-state icon="inbox" title="No guest requests match these filters." variant="table" /></td></tr>
       @endforelse
     </tbody>
   </table></div>
@@ -136,14 +136,14 @@
         @foreach($uploadsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $uploadTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
       </div>
     @else
-      <x-ui.empty-state title="No documents were uploaded in this period." />
+      <x-ui.empty-state icon="upload" title="No documents were uploaded in this period." description="Adjust the date range to see upload volume." />
     @endif
   </x-ui.card>
   <x-ui.card kicker="Document types" title="File distribution">
     @if($documentsByType->count())
       <ul class="metric-list">@foreach($documentsByType as $type)<li><span>{{ strtoupper($type->extension ?: 'Unknown') }}</span><strong>{{ $type->total }}</strong></li>@endforeach</ul>
     @else
-      <x-ui.empty-state title="No document type data for this period." />
+      <x-ui.empty-state icon="documents" title="No document type data for this period." description="File type totals appear once documents are uploaded in range." />
     @endif
   </x-ui.card>
 </div>
@@ -153,7 +153,7 @@
   @if($documentRequestStatusDistribution->count())
     <ul class="metric-list metric-list-inline">@foreach($documentRequestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
   @else
-    <x-ui.empty-state title="No document access requests match these filters." />
+    <x-ui.empty-state icon="lock" title="No document access requests match these filters." description="Adjust the date range or committee filter to widen the view." />
   @endif
 </x-ui.card>
 @push('quick-actions')

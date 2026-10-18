@@ -26,7 +26,7 @@
   data-login-url="{{ Route::has('login') ? route('login') : url('/login') }}"
   hidden>
   <div class="uim-modal-backdrop" data-close-modal></div>
-  <div class="uim-modal-panel uim-modal-narrow uim-confirm-panel" role="document">
+  <div class="uim-modal-panel uim-modal-size-small uim-confirm-panel" role="document">
     <div class="uim-modal-head">
       <div class="uim-confirm-heading">
         <p class="uim-confirm-eyebrow" id="uimConfirmEyebrow">Confirmation</p>
@@ -42,7 +42,7 @@
         <x-icon name="x" />
       </button>
     </div>
-    <div class="uim-modal-body">
+    <div class="uim-modal-body uim-modal-body-compact">
       <p class="uim-confirm-message" id="uimConfirmMessage"></p>
     </div>
     <div class="uim-modal-foot uim-confirm-foot">

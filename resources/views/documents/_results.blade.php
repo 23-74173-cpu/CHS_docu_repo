@@ -35,23 +35,34 @@
       </div>
       <div class="document-pagination">{{ $documents->links() }}</div>
     @else
-      <div class="empty document-empty">
-        <p><x-icon name="documents" /></p>
-        @if($hasFilters)
-          <p>No documents match your search or filters.</p>
-          <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
-        @elseif($prefix === 'member' && $tab === 'shared')
-          <p>No documents shared with your committee yet.</p>
-        @elseif($prefix === 'member' && $tab === 'queue')
-          <p>Nothing is waiting for your review or approval.</p>
-        @elseif($prefix === 'member' && in_array($tab, ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected'], true))
-          <p>No {{ strtolower(str_replace('_', ' ', $tab)) }} documents yet. Upload the first one.</p>
-          <p><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
-        @else
-          <p>No documents yet. Upload the first one.</p>
-          <p><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
+      {{-- Set the empty-state variables with consecutive inline statements only;
+           a multi-line PHP block here would be swallowed by the earlier inline one. --}}
+      @php($emptyAction = $hasFilters ? 'reset' : 'upload')
+      @php($emptyTitle = 'No documents yet.')
+      @php($emptyDescription = 'Upload the first one.')
+      @php($memberOwnedTab = $prefix === 'member' && in_array($tab, ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected'], true))
+      @if($hasFilters)
+        @php($emptyTitle = 'No documents match your search or filters.')
+        @php($emptyDescription = 'Try another term, or clear the active filters to see everything.')
+      @elseif($prefix === 'member' && $tab === 'shared')
+        @php($emptyAction = null)
+        @php($emptyTitle = 'No documents shared with your committee yet.')
+        @php($emptyDescription = 'Documents another committee shares with you appear here.')
+      @elseif($prefix === 'member' && $tab === 'queue')
+        @php($emptyAction = null)
+        @php($emptyTitle = 'Nothing is waiting for your review or approval.')
+        @php($emptyDescription = 'Items assigned to you for review or approval appear here.')
+      @elseif($memberOwnedTab)
+        @php($emptyTitle = 'No '.strtolower(str_replace('_', ' ', $tab)).' documents yet.')
+        @php($emptyDescription = 'Upload the first one.')
+      @endif
+      <x-ui.empty-state icon="documents" :title="$emptyTitle" :description="$emptyDescription" variant="section">
+        @if($emptyAction === 'upload')
+          <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></x-slot:action>
+        @elseif($emptyAction === 'reset')
+          <x-slot:action><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></x-slot:action>
         @endif
-      </div>
+      </x-ui.empty-state>
     @endif
   </div>
 

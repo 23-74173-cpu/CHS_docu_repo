@@ -129,7 +129,8 @@ body .table-scroll{overscroll-behavior-x:contain;overscroll-behavior-y:auto;touc
 /* Modals: near-full-width bottom sheets on phones */
 @media(max-width:639px){
   body .uim-modal{align-items:flex-end;padding:.75rem calc(.75rem + var(--sar)) calc(.75rem + var(--sab)) calc(.75rem + var(--sal))}
-  body .uim-modal-panel{max-width:100%;border-radius:12px 12px 0 0;max-height:92dvh}
+  body .uim-modal-panel{width:100%;max-width:100%;border-radius:12px 12px 0 0;max-height:92dvh}
+  body .uim-modal-panel.document-modal-panel{height:calc(100dvh - 1rem);max-height:none}
   body .share-row{align-items:flex-start;flex-direction:column}
   body .share-row form,body .share-row form .btn{width:100%}
 }
@@ -138,8 +139,26 @@ body.uim-locked{overflow:hidden}
 body .uim-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:1rem}
 body .uim-modal[hidden]{display:none}
 body .uim-modal-backdrop{position:absolute;inset:0;opacity:0;transition:opacity .18s ease}
-body .uim-modal-panel{position:relative;width:100%;max-width:32rem;max-height:90svh;overflow:auto;overscroll-behavior-y:contain;overscroll-behavior-x:auto;padding:1.5rem;opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
-body .uim-modal-wide{max-width:44rem}
+body .uim-modal-panel{position:relative;display:flex;flex-direction:column;width:min(100%,44rem);max-height:min(90svh,56rem);overflow:hidden;overscroll-behavior:contain;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-md);opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease;min-width:0;isolation:isolate}
+body .uim-modal-panel.uim-modal-size-small{width:min(100%,26rem);max-width:26rem}
+body .uim-modal-panel.uim-modal-size-default{width:min(100%,44rem);max-width:44rem}
+body .uim-modal-panel.uim-modal-size-large{width:min(100%,72rem);max-width:72rem;max-height:min(92svh,60rem)}
+body .uim-modal-panel.uim-modal-narrow{width:min(100%,26rem);max-width:26rem}
+body .uim-modal-panel.uim-modal-wide{width:min(100%,72rem);max-width:72rem}
+/* Panel-class shell sizing: intentional narrower bounds preserved from the
+   pre-refactor dialogs. Content layout for these panels stays in base.blade.php. */
+body .uim-modal-panel.document-modal-panel{width:min(100%,54rem);max-width:54rem}
+body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}
+@media(max-width:639px){body .uim-modal-panel.guest-request-modal{max-height:calc(100dvh - 1rem)}}
+body .uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);background:var(--card);flex:none;min-width:0}
+body .uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
+body .uim-modal-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink-soft);cursor:pointer}
+body .uim-modal-close:hover{border-color:var(--line);background:var(--paper-2);color:var(--ink)}
+body .uim-modal-close:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+body .uim-modal-body{margin:0;padding:1.25rem;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto}
+body .uim-modal-body-compact{flex:0 1 auto}
+body .uim-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:.75rem;margin:0;padding:.85rem 1.25rem;flex:none;flex-wrap:wrap;border-top:1px solid var(--line-soft);background:var(--card)}
+body .uim-modal-foot .btn{margin:0}
 
 /* Committee request dossier: compact index, quiet sections, private file desk.
    The index cards drop the request-card variant so they inherit the documents
@@ -156,7 +175,7 @@ body .cr-card .btn,body .cr-modal .btn{min-height:44px;font-size:.8rem;margin:0}
 body .guest-request-card .document-actions .btn{white-space:normal}
 body .cr-modal{padding:1rem}
 body .cr-modal [hidden]{display:none!important}
-body .cr-modal .cr-modal-panel{display:flex;flex-direction:column;width:min(100%,72rem);max-width:72rem;height:calc(100dvh - 2rem);max-height:58rem;padding:0;overflow:hidden;border-radius:var(--radius-md);background:var(--card)}
+body .cr-modal .cr-modal-panel{height:calc(100dvh - 2rem);max-height:min(92svh,58rem);padding:0}
 body .cr-modal .cr-modal-head{padding:1.1rem 1.5rem;border-bottom:1px solid var(--line);flex:none;gap:1rem;background:var(--card)}
 .cr-modal-head>div{min-width:0}
 body .cr-modal .uim-modal-title{font-family:var(--font-body);font-size:1.15rem;font-weight:650;line-height:1.4;margin-top:.3rem;overflow-wrap:break-word}
@@ -215,30 +234,35 @@ body .cr-modal .request-workflow-form{display:grid;align-content:start;gap:.55re
 body .cr-modal .request-workflow-form label{font-size:.8rem;color:var(--ink);line-height:1.5}
 body .cr-modal .request-workflow-form textarea,body .cr-modal .request-workflow-form select,body .cr-modal .request-workflow-form input:not([type=checkbox]){width:100%;min-width:0;font-size:.85rem;margin:0}
 .cr-readonly{font-size:.85rem;color:var(--ink-soft);grid-column:1/-1;margin:0}
-.cr-history{list-style:none;padding:0 0 0 .5rem;margin:0}
-.cr-history li{position:relative;border-left:1px solid var(--line);padding:0 0 1.2rem 1.25rem;min-width:0}
-.cr-history li::before{content:'';position:absolute;left:-4px;top:.4rem;width:7px;height:7px;border-radius:50%;background:var(--pine)}
-.cr-history li:last-child{padding-bottom:0}
-.cr-history-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem 1rem;font-size:.82rem}
-.cr-history-heading time{font-size:.73rem;color:var(--ink-soft)}
+.cr-history{list-style:none;padding:0;margin:0}
+.cr-history li{min-width:0;padding:.25rem 0 1rem;border-bottom:1px solid var(--line-soft)}
+.cr-history li:last-child{padding-bottom:0;border-bottom:0}
+.cr-history-heading{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.35rem .75rem;font-size:.82rem}
+.cr-history-heading strong{min-width:0;overflow-wrap:break-word}
+.cr-history-heading time{font-size:.73rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .cr-audit-value{font-size:.8rem;line-height:1.6;margin:.3rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cr-audit-value>span{color:var(--ink-soft)}
+.ui-history{list-style:none;display:grid;gap:.75rem;margin:0;padding:0}
+.ui-history-item{display:grid;grid-template-columns:.5rem minmax(0,1fr);align-items:start;gap:.65rem;min-width:0;padding:.2rem 0 .75rem;border-bottom:1px solid var(--line-soft)}
+.ui-history-item:last-child{padding-bottom:0;border-bottom:0}
+.ui-history-marker{width:.42rem;height:.42rem;margin-top:.42rem;border:2px solid var(--pine);border-radius:50%;background:var(--card);flex:none}
+.ui-history-content{display:grid;gap:.18rem;min-width:0}
+.ui-history-heading{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.3rem .75rem;min-width:0}
+.ui-history-heading strong{min-width:0;font-size:.8rem;font-weight:600;line-height:1.45;overflow-wrap:break-word}
+.ui-history-heading time{font-size:.7rem;line-height:1.45;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.ui-history-actor,.ui-history-transition,.ui-history-note{margin:0;color:var(--ink-soft);font-size:.75rem;line-height:1.5;overflow-wrap:break-word;white-space:pre-wrap}
+.ui-history-note{margin-top:.2rem;color:var(--ink)}
 body .cr-modal .cr-modal-foot{display:flex;justify-content:space-between;align-items:center;flex:none;margin:0;padding:.8rem 1.5rem;border-top:1px solid var(--line);background:var(--card)}
 .cr-modal-foot>span{font-size:.73rem;color:var(--ink-soft)}
 @media(max-width:800px){.cr-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-stepper{grid-template-columns:1fr;gap:0}.cr-stepper li{border-top:0;border-left:2px solid var(--line);padding:.4rem 0 1rem 1rem}.cr-step-state{margin-top:-.35rem}}
-@media(max-width:540px){body .cr-modal{padding:.35rem}body .cr-modal .cr-modal-panel{height:calc(100dvh - .7rem);max-height:none}body .cr-modal .cr-modal-head{padding:.9rem}body .cr-modal .cr-modal-body{padding:0 .9rem}.cr-info-grid{gap:.8rem}.cr-info-grid>div:nth-child(-n+2){grid-column:1/-1}.cr-answers,.cr-action-grid{grid-template-columns:minmax(0,1fr)}.cr-section{padding:1rem 0}.cr-file-tabs button{max-width:13rem}.cr-preview-scroll{max-height:55dvh}body .cr-modal .cr-modal-foot{padding:.7rem .9rem}body .cr-modal .cr-modal-foot .btn{width:auto;flex:none}.cr-modal-foot>span{max-width:50%}}
+@media(max-width:540px){body .cr-modal{padding:.35rem}body .cr-modal .cr-modal-panel{height:calc(100dvh - .7rem);max-height:calc(100dvh - .7rem)}body .cr-modal .cr-modal-head{padding:.9rem}body .cr-modal .cr-modal-body{padding:0 .9rem}.cr-info-grid{gap:.8rem}.cr-info-grid>div:nth-child(-n+2){grid-column:1/-1}.cr-answers,.cr-action-grid{grid-template-columns:minmax(0,1fr)}.cr-section{padding:1rem 0}.cr-file-tabs button{max-width:13rem}.cr-preview-scroll{max-height:55dvh}body .cr-modal .cr-modal-foot{padding:.7rem .9rem}.cr-modal-foot>span{max-width:50%}}
 body .uim-modal-narrow{max-width:26rem}
 body .uim-modal.is-open .uim-modal-backdrop{opacity:1}
 body .uim-modal.is-open .uim-modal-panel{opacity:1;transform:none}
-body .uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
-body .uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
-body .uim-modal-body{margin-top:1rem}
-body .uim-modal-foot{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
-body .uim-modal-foot .btn{margin:0}
 body .uim-modal{z-index:1200}
 body .uim-modal-backdrop{background:rgba(18,31,26,.66)}
 body .uim-modal-panel{background:var(--card,var(--paper));border-color:var(--line);border-radius:12px;box-shadow:none}
-body .uim-confirm-panel{max-width:36rem;padding:1.5rem}
+body .uim-confirm-panel{padding:1.5rem}
 body .uim-confirm-panel[hidden],body .uim-confirm-icon[hidden],body #uimConfirmGo[hidden]{display:none}
 body .uim-confirm-heading{min-width:0;display:grid;gap:.65rem}
 body .uim-confirm-eyebrow{display:flex;align-items:center;gap:.6rem;color:var(--ink-soft);font-size:.7rem;font-weight:700;letter-spacing:.13em;line-height:1.2;text-transform:uppercase}

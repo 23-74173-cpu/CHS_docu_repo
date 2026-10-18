@@ -1,4 +1,4 @@
-@props(['id', 'title', 'wide' => false, 'panelClass' => null, 'footerClass' => null])
+@props(['id', 'title' => null, 'size' => null, 'wide' => false, 'panelClass' => null, 'footerClass' => null, 'headerClass' => null, 'bodyClass' => null, 'labelledBy' => null])
 {{--
   Reusable dialog shell. Open/close via window.UIMModal (see public/js/uim-confirm.js):
 
@@ -9,13 +9,25 @@
   Any element with [data-close-modal] inside the dialog closes it.
   Accessibility: role="dialog", aria-modal, labelledby the heading below.
 --}}
-<div {{ $attributes->merge(['class' => 'uim-modal', 'id' => $id, 'role' => 'dialog', 'aria-modal' => 'true', 'aria-labelledby' => $id.'-title']) }} hidden>
+@php
+  $size = $size ?: ($wide ? 'large' : 'default');
+  if (! in_array($size, ['small', 'default', 'large'], true)) {
+      throw new \InvalidArgumentException('Invalid modal size.');
+  }
+  $hasCustomHeader = isset($header);
+@endphp
+<div {{ $attributes->merge(array_filter(['class' => 'uim-modal', 'id' => $id, 'role' => 'dialog', 'aria-modal' => 'true', 'aria-labelledby' => $labelledBy ?: ($title ? $id.'-title' : null)])) }} hidden>
   <div class="uim-modal-backdrop" data-close-modal></div>
-  <div class="uim-modal-panel{{ $wide ? ' uim-modal-wide' : '' }}{{ $panelClass ? ' '.$panelClass : '' }}" role="document">
-    <div class="uim-modal-head">
-      <h2 class="uim-modal-title" id="{{ $id }}-title">{{ $title }}</h2>
-    </div>
-    <div class="uim-modal-body">
+  <div class="uim-modal-panel uim-modal-size-{{ $size }}{{ $panelClass ? ' '.$panelClass : '' }}" role="document">
+    @if($hasCustomHeader)
+      <header class="uim-modal-head{{ $headerClass ? ' '.$headerClass : '' }}">{{ $header }}</header>
+    @elseif($title)
+      <header class="uim-modal-head{{ $headerClass ? ' '.$headerClass : '' }}">
+        <h2 class="uim-modal-title" id="{{ $id }}-title">{{ $title }}</h2>
+        <button type="button" class="uim-modal-close" data-close-modal aria-label="Close dialog"><x-icon name="x" /></button>
+      </header>
+    @endif
+    <div class="uim-modal-body{{ $bodyClass ? ' '.$bodyClass : '' }}">
       {{ $slot }}
     </div>
     @isset($footer)

@@ -41,7 +41,7 @@ class NotificationBellTest extends TestCase
 
         $this->actingAs($member)->get('/member/documents')
             ->assertOk()
-            ->assertSee("You're all caught up", false);
+            ->assertSeeText("You're all caught up");
 
         // The poisoned key is forgotten so the next request rebuilds it.
         $this->assertFalse(Cache::has('ui.unread-items.'.$member->id));

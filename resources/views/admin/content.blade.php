@@ -33,12 +33,12 @@
       @foreach($changedSections as $section)<li><span>{{ $section }}</span><strong>Changed</strong></li>@endforeach
     </ul>
   @else
-    <p class="muted">No draft section changes are waiting to publish.</p>
+    <x-ui.empty-state variant="section" size="sm" icon="content" title="No draft section changes are waiting to publish." />
   @endif
   @if($lastPublished)
     <p class="muted" style="margin-bottom:0">Last published {{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }} by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}.</p>
   @else
-    <p class="muted" style="margin-bottom:0">No published version is recorded yet.</p>
+    <x-ui.empty-state icon="content" title="No published version is recorded yet." variant="section" size="sm" />
   @endif
 </x-ui.card>
 

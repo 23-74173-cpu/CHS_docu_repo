@@ -7,7 +7,7 @@
   any hint about which documents exist.
 --}}
 @php($restoreDecision = (int) old('request_id') === (int) $req->id)
-<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" wide="true" panel-class="request-detail-modal">
+<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" size="large" panel-class="request-detail-modal">
   <div class="document-section-head">
     <div><span>{{ ucfirst($req->kind) }}</span><h4>{{ $req->subject }}</h4></div>
     <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
@@ -91,7 +91,7 @@
         <div class="document-form-actions"><button class="btn btn-primary" type="submit"><x-icon name="check" />Approve and share</button></div>
       </form>
     @else
-      <div class="document-empty-section">No eligible documents are available from this committee. You can decline the request or contact an administrator.</div>
+      <x-ui.empty-state icon="documents" title="No eligible documents are available from this committee." description="You can decline the request or contact an administrator." variant="modal" size="sm" />
     @endif
   @endif
 
@@ -137,9 +137,13 @@
   @endif
 
   <h5>Clarifications and receipt history</h5>
-  @foreach(($req->requestHistory ?? collect()) as $event)
-    <p><strong>{{ $event->user?->name ?? 'System' }}</strong> · {{ $event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT · {{ $event->meta['body'] ?? str_replace('_', ' ', $event->action) }}</p>
-  @endforeach
+  <ol class="ui-history">
+    @forelse(($req->requestHistory ?? collect()) as $event)
+      <x-ui.history-entry :title="str_replace('_', ' ', ucfirst($event->action))" :time="$event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT'" :actor="$event->user?->name ?? 'System'" :note="$event->meta['body'] ?? str_replace('_', ' ', $event->action)" />
+    @empty
+      <li><x-ui.empty-state icon="inbox" title="No history recorded." variant="modal" size="sm" /></li>
+    @endforelse
+  </ol>
   @if($prefix === 'member' && auth()->user()->can('comment', $req))
     <form method="POST" action="{{ route('member.requests.comments', $req) }}" class="document-sharing-form">@csrf
       <label for="request-comment-{{ $req->id }}">Clarification</label><textarea id="request-comment-{{ $req->id }}" name="body" required minlength="3" maxlength="2000"></textarea><button class="btn btn-outline" type="submit">Add comment</button>
