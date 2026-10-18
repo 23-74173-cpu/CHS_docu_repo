@@ -17,15 +17,14 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
-  <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS.">
-    <x-slot:actions>
-      <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-header-search data-sync-target="[data-async-filter]">
+  <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS." />
+      <div class="page-search-source" data-page-search-source hidden>
+      <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
         <label class="visually-hidden" for="member-committee-request-search">Search committee requests</label>
         <span class="search-wrap"><x-icon name="search" /><input id="member-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
       </form>
-    </x-slot:actions>
-  </x-page-header>
+      </div>
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
   <x-ui.card kicker="New submission" title="Start a request" id="start-request">
     <x-ui.toolbar label="New committee requests">
@@ -74,7 +73,7 @@
 @push('quick-actions')
   @can('create', \App\Models\CommitteeRequest::class)
     <button type="button" class="qa-item" data-qa-scroll="#start-request"><x-icon name="plus" /><span>New submission</span></button>
-    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
   @endcan
 @endpush
 </div>

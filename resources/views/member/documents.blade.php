@@ -26,19 +26,17 @@
   $visibleTabs = ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected', 'shared'];
   if ($showQueue) $visibleTabs[] = 'queue';
 @endphp
-<x-page-header title="Documents" subtitle="Drafts move through Project Head review and Facilitating Officer approval before they can be shared.">
-  <x-slot:actions>
+<x-page-header title="Documents" subtitle="Drafts move through Project Head review and Facilitating Officer approval before they can be shared." />
+<div class="page-search-source" data-page-search-source hidden>
     @if($activeCommittee)
-    <form method="GET" action="{{ route('member.documents') }}" class="header-search" role="search" aria-label="Search documents" data-header-search data-sync-target="[data-document-filter]">
+    <form method="GET" action="{{ route('member.documents') }}" class="header-search" role="search" aria-label="Search documents" data-page-search data-header-search data-sync-target="[data-document-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
       @if(request()->filled('type'))<input type="hidden" name="type" value="{{ request('type') }}" />@endif
       <label class="visually-hidden" for="member-document-search">Search documents</label>
       <span class="search-wrap"><x-icon name="search" /><input id="member-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
     </form>
     @endif
-    <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
-  </x-slot:actions>
-</x-page-header>
+</div>
 
 @if(!$activeCommittee)
   <x-ui.empty-state title="Your account is not assigned to a committee yet, so there are no documents to show. Document access unlocks after an administrator assigns you." />
@@ -104,7 +102,7 @@
     <a class="qa-item" href="{{ route('member.requests') }}"><x-icon name="inbox" /><span>Request access</span></a>
   @endcan
   @if(auth()->user()->can('upload', [\App\Models\Document::class, null]) || auth()->user()->can('createRequest', \App\Models\DocumentRequest::class))
-    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+      <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
   @endif
 @endpush
 @endsection

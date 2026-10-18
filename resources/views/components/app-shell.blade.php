@@ -72,3 +72,18 @@
   </div>
   <x-quick-actions />
 </div>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+(function () {
+  function mountSectionSearch() {
+    var mount = document.querySelector('.topbar-search-slot');
+    var search = document.querySelector('[data-page-search]');
+    var source = search && search.closest('[data-page-search-source]');
+    if (!mount || !search) return;
+    mount.appendChild(search);
+    if (source) source.remove();
+    search.dataset.pageSearchMounted = 'true';
+  }
+  mountSectionSearch();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSectionSearch, { once: true });
+})();
+</script>

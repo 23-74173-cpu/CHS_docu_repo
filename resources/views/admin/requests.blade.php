@@ -19,15 +19,14 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
-<x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
-  <x-slot:actions>
-    <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-header-search data-sync-target="[data-async-filter]">
+<x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access." />
+<div class="page-search-source" data-page-search-source hidden>
+    <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'status', 'kind', 'committee', 'date_from', 'date_to', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="admin-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
-  </x-slot:actions>
-</x-page-header>
+</div>
 
   <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
@@ -66,8 +65,8 @@
       <label for="date_to">To date</label>
       <input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" />
     </div>
+    <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
     <div class="filter-actions">
-      <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
       <a class="btn btn-quiet" href="{{ route('admin.requests') }}" data-async-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
