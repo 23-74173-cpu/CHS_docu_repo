@@ -68,7 +68,7 @@
           <button type="submit" class="btn btn-small btn-quiet">Mark all as read</button>
         </form>
       @else
-        <div class="empty" style="margin-top:.6rem">You're all caught up — no new notifications.</div>
+        <x-ui.empty-state icon="check-circle" title="You're all caught up — no new notifications." variant="modal" size="sm" />
       @endif
     </div>
   </div>

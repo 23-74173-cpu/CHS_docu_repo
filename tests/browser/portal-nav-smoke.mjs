@@ -27,6 +27,14 @@ artisan([
 ]);
 
 const shellAlive = (page) => page.evaluate(() => window.__smokeShell);
+const searchVisibleInSlot = (page) => page.evaluate(() => {
+  const slot = document.querySelector('.topbar-search-slot');
+  const form = slot?.querySelector('[data-page-search]');
+  if (!slot || !form) return false;
+  const rect = form.getBoundingClientRect();
+  const style = getComputedStyle(form);
+  return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+});
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -36,7 +44,8 @@ try {
   await page.fill('#email', adminEmail);
   await page.fill('#password', password);
   await page.locator('button[type=submit]').click();
-  await page.waitForURL((url) => url.pathname.startsWith('/admin/'));
+  await page.waitForURL('**/admin/dashboard');
+  ok(await searchVisibleInSlot(page), 'login redirect renders search visibly in the topbar');
   await page.evaluate(() => { window.__smokeShell = 'alive'; });
 
   // 1. Sidebar navigation swaps content without reloading the document.
@@ -44,6 +53,7 @@ try {
   await page.waitForURL('**/admin/documents');
   await page.waitForFunction(() => document.title.includes('Documents'));
   ok((await shellAlive(page)) === 'alive', 'sidebar navigation keeps the document alive (partial swap)');
+  ok(await searchVisibleInSlot(page), 'cold sidebar section load mounts search in the topbar');
   ok(
     await page.locator('#appSidebar a[href$="/admin/documents"].active').count() === 1,
     'active sidebar link follows partial navigation',
@@ -54,6 +64,7 @@ try {
   await page.waitForURL((url) => url.searchParams.get('q') === 'Smoke');
   await page.waitForFunction(() => document.body.textContent.includes('1 document'));
   ok((await shellAlive(page)) === 'alive', 'filtering after navigation stays partial (module re-initialized)');
+  ok(await page.locator('.topbar-search-slot [data-page-search] input[type="search"]').inputValue() === 'Smoke', 'search query remains scoped and visible after filtering');
 
   // 3. Back / Forward restore swapped content.
   await page.locator('#appSidebar a[href$="/admin/requests"]').click();
@@ -62,6 +73,7 @@ try {
   await page.waitForURL('**/admin/documents*');
   await page.waitForFunction(() => document.body.textContent.includes('Smoke Budget Report'));
   ok((await shellAlive(page)) === 'alive', 'back navigation restores swapped content');
+  ok(await searchVisibleInSlot(page), 'back navigation restores visible section search');
   await page.goForward();
   await page.waitForURL('**/admin/requests');
   await page.waitForFunction(() => document.querySelector('#appSidebar a[href$="/admin/requests"]')?.classList.contains('active'));
@@ -69,6 +81,7 @@ try {
     await page.locator('#appSidebar a[href$="/admin/requests"].active').count() === 1,
     'forward navigation restores active state',
   );
+  ok(await searchVisibleInSlot(page), 'forward navigation keeps the section search visible');
 
   // 4. Unsaved edits trigger the shared confirm guard instead of swapping.
   await page.goto(`${base}/admin/committees/cfim`, { waitUntil: 'networkidle' });

@@ -563,7 +563,115 @@ Explain briefly:
 
 ---
 
-# 16. Final Instruction
+# 16. Shared Portal Modal System Refactor (2026-10-18)
+
+Scope: consolidate the portal dialogs onto the existing `x-modal` component and
+`UIMModal` runtime (`public/js/uim-confirm.js`), remove modal-induced layout
+shift, standardise modal histories, restore the intentional pre-refactor panel
+widths, and verify representative modals responsively. No routes, policies,
+workflow transitions, storage rules, CSP or keyboard behaviour were changed.
+No commit, push or deploy was performed.
+
+## Findings
+
+- **Regression (fixed): modal footer escaped the panel.** The committee request
+  details dialog (and its admin variant) rendered its footer as a flex sibling
+  of the panel instead of inside it. A leftover `</div>` from the pre-`<x-modal>`
+  hand-rolled markup closed `.uim-modal-body` early, so the footer became the
+  second in-flow flex child of `.uim-modal`. Browser measurement at 768px showed
+  the panel collapsed to 300.77px while `.uim-modal-foot` took 425.23px of the
+  726px content row; at 360px the panel collapsed to 2px. `fulfillment-ui.mjs`
+  flagged `committee`/`committee-admin` `modal overflow` and `clipped modal
+  title` at 360px and `committee-admin` overflow at 768px.
+- **Regression (fixed): intentional panel widths dropped.** The refactor had
+  rendered the document detail and guest request dialogs at the 72rem
+  `size="large"` default, losing their pre-refactor widths. The original
+  `document-modal-panel` 54rem and `guest-request-modal` 58rem are now encoded as
+  shared shell sizing in `public/css/ui.css`; the widths themselves are
+  unchanged from HEAD.
+- **Documented exception:** the public landing contact/request overlays
+  (`resources/views/uim-alternative.blade.php`) remain an independently scripted
+  modal implementation. Migrating them needs a separate compatibility refactor
+  and was deliberately out of scope for this change.
+- **Retained content-layout exceptions** (not conflicting with the size
+  variants, which own width): `body .cr-modal .cr-modal-panel` height/max-height
+  (full-height dossier) in `ui.css`, and the `.document-modal-panel` /
+  `.guest-request-modal` padding and body rules in
+  `resources/views/layouts/base.blade.php`. (The former guest sticky footer was
+  removed in section 18.)
+
+## Changes
+
+- `resources/views/components/modal.blade.php`: added `size`
+  (`small`/`default`/`large`, validated), custom `header`/`body`/`footer` slots,
+  `labelledBy`, `panel-class`/`header-class`/`body-class`/`footer-class`, and a
+  single shared close control; legacy `wide` maps to `large`.
+- Migrated the document detail, committee request detail, guest request,
+  request detail, member, upload and confirm dialogs to `x-modal`.
+- Added `resources/views/components/ui/history-entry.blade.php`
+  (props `title`, `time`, `datetime`, `actor`, `state`, `note`, `notes` slot);
+  all four modal histories now use `<x-ui.history-entry>` and stack without a
+  connecting rail.
+- `public/css/ui.css`: shared panel geometry, size variants, and the
+  `document-modal-panel` (54rem) and `guest-request-modal` (58rem) panel-class
+  width rules plus the mobile guest max-height override.
+- `resources/views/committee-requests/_details.blade.php`: removed the stray
+  body-closing `</div>` that pushed the footer outside the panel.
+- Guards: `FrontendConventionsTest` asserts the shared size variants, panel-class
+  widths and wrapper migration; `CommitteeRequestDetailsTest::
+  assertModalShellsNestPanelsAndFooters()` parses the rendered page and requires
+  each dialog to expose exactly one direct panel child with any footer nested
+  inside it.
+
+## Evidence
+
+- Focused PHP: `UIM_TEST_EXISTING_SCHEMA=1 php artisan test --compact
+  tests/Feature/FrontendConventionsTest.php
+  tests/Feature/CommitteeRequestDetailsTest.php tests/Feature/GuestReviewTest.php
+  tests/Feature/DocumentsTest.php tests/Feature/MemberAccountsTest.php
+  tests/Feature/RequestsTest.php` → **113 passed, 819 assertions**.
+- Snapshot generation: `UIM_TEST_EXISTING_SCHEMA=1 UIM_UI_SNAPSHOTS=1 php artisan
+  test --compact tests/Feature/FulfillmentUiTest.php` → 1 passed, 1305 assertions.
+- Synthetic browser: `node tests/browser/fulfillment-ui.mjs` → **836 checks,
+  0 findings** at 360/768/1440 (before the footer fix the same suite reported 5
+  findings on the committee dialogs).
+- Committee request modal regression at the exact required widths
+  (`[1440, 768, 390]`, temporary copy, run then deleted) → **303 checks passed**:
+  open/close geometry, internal scroll, tab keyboard selection, Escape, focus
+  restoration, no stale lock/inert background, async result replacement, failed
+  preview recovery, and zero console/runtime errors.
+- Red/green proof of the new guard: restoring the stray `</div>` makes
+  `test_browser_fixture_pages_keep_real_blade_and_permission_gates` fail with
+  “modal footer must stay nested inside the panel”; removing it passes
+  (39 assertions).
+- `vendor/bin/pint --dirty --format agent` → passed.
+
+## Blocked / limitations
+
+- `scripts/test-disposable.sh` fails before PHPUnit executes, so the isolated
+  disposable-schema path was unavailable; existing-schema transaction mode
+  (`UIM_TEST_EXISTING_SCHEMA=1`) was used for the PHP checks instead.
+- `tests/browser/guest-requests.mjs` and `tests/browser/document-workflow.mjs`
+  depend on the sqlite `bootApp` harness (`pdo_sqlite` is unavailable here), so
+  the guest and document dialogs were verified non-destructively through the
+  `fulfillment-ui.mjs` synthetic snapshots rather than those harnesses.
+
+## Verdict
+
+`VERIFIED COMPLETE` for the shared modal system scope.
+
+> Representative portal dialogs (committee request, guest review/delivery,
+> document detail) render as the single shared `x-modal` shell with correct
+> panel geometry, internal scrolling, focus trapping, Escape and focus
+> restoration at 360/390/768/1440px, with no horizontal overflow and no console
+> or CSP events. The introduced footer-placement regression was found by browser
+> verification, fixed, and is now guarded by a DOM structural test that fails if
+> it recurs. The public landing overlays, the disposable test script and the
+> sqlite browser harnesses remain explicit, documented limitations.
+
+---
+
+# 17. Final Instruction
 
 Begin now.
 
@@ -574,3 +682,203 @@ Keep this Markdown file updated with all findings and results throughout executi
 Do not stop after planning.
 
 Do not commit, push, or deploy.
+
+---
+
+# 18. Guest Request Modal: Tab Restructure and Horizontal-Overflow Fix (2026-10-18)
+
+## Objective
+
+Opening the Guest Requests "Review details and history" dialog must never shift,
+resize, or clip the sidebar or page shell and must never produce horizontal
+overflow, while preserving routes, workflows, permissions, business logic,
+keyboard/screen-reader behavior, and CSP. The dialog was restructured into tabs
+in the style of the Documents detail dialog, and the remaining bespoke dialogs
+were re-audited.
+
+## Verified state (before / after)
+
+- Before: the guest dialog rendered one long scrolling body; at 390px the modal
+  body measured `scrollWidth` 432 vs `clientWidth` 346 (horizontal overflow of
+  both the dialog and the page).
+- After: at 390px the modal body measures `scrollWidth` == `clientWidth` == 346
+  and `documentElement.scrollWidth` is 380 <= `innerWidth` 390. The long-token
+  probe reports no offenders at 768/1440 either.
+
+## Findings
+
+- **Root cause of the horizontal overflow (fixed):** `.guest-summary-grid > div`
+  was a `display:grid` whose implicit column was `max-content`, so an
+  unbreakable requester email or reference token sized the cell to the token and
+  blew out the dialog. Fixed with `grid-template-columns:minmax(0,1fr)` plus
+  `min-width:0;overflow-wrap:break-word` on the cell's direct children.
+- **No layout-affecting scroll lock:** `.uim-modal` is a fixed viewport overlay
+  (the probe shows computed `container-type`/`contain` is `none`; `position:fixed`
+  resolves against the viewport) and the shared `UIMModal` runtime does not touch
+  the app shell. The dialog now scrolls only inside
+  `.guest-request-modal-panel`, so opening it cannot move the sidebar or page.
+- **Sticky footer removed:** `.guest-request-modal-footer` used negative
+  `-1.15rem` margins to fake edge-to-edge stickiness; the dialog now uses the
+  shared `.uim-modal-foot`, already pinned in the panel's flex column, so an
+  absolutely positioned footer can no longer detach from the panel.
+- Disproved hypothesis: `container-type:inline-size` on `.request-results` is not
+  the cause (computed `contain:none`).
+
+## Changes
+
+- `resources/views/guest-requests/_details.blade.php`: the existing sections are
+  grouped into `data-doc-panel` tabs (summary, request, files, review, delivery,
+  activity; review and delivery are conditional — see section 19) reusing the
+  shared `[data-doc-tabs]` engine; every `@can`/`@if` guard, route, and section
+  heading is unchanged. Inactive panels stay in the DOM (`hidden`) so typed form
+  input survives tab switches.
+- `resources/views/guest-requests/_results.blade.php`: dropped the obsolete
+  `footer-class`; kept `panel-class="guest-request-modal"` and
+  `data-close-modal>Close details`.
+- `resources/views/layouts/base.blade.php`: `.guest-request-modal` fixed bounded
+  height; `.guest-request-modal-shell` grid; `.guest-request-modal-tabs` /
+  `.guest-request-modal-panel` (vertical-only scroller, `overflow-x:hidden`);
+  summary-grid overflow fix; `<=639px`/`<=399px` mobile rules and a `<=767px`
+  tab-strip mask; removed the sticky-footer rules.
+- `tests/browser/fulfillment-ui.mjs`: the required-field probe clears the value
+  directly (browser `fill` cannot reach a `[hidden]` tab panel) — same control,
+  same `checkValidity()` assertion; the guest-delivery assertions now select the
+  "Fulfillment & delivery" tab like an approver would, and two new checks assert
+  the visible panel is the vertical-only scroller with no horizontal scrollbar.
+- `docs/agents/frontend.md`: documented the tabbed guest dialog contract.
+- `tests/Feature/FrontendConventionsTest.php`: the guest-dialog guard now also
+  asserts the tabbed shell, the vertical-only scroller
+  (`overflow-y:auto;overflow-x:hidden`), the `[hidden]` panel rule, and the
+  `minmax(0,1fr)` summary-cell fix that removed the overflow root cause.
+
+## Evidence
+
+- `UIM_TEST_EXISTING_SCHEMA=1 UIM_UI_SNAPSHOTS=1 php artisan test --compact
+  tests/Feature/FulfillmentUiTest.php` -> 1 passed, 1337 assertions.
+- `node tests/browser/fulfillment-ui.mjs` -> 851 checks, 0 findings at
+  360/768/1440 (before the harness was made tab-aware: 830 checks, 3 findings).
+- `UIM_TEST_EXISTING_SCHEMA=1 php artisan test --compact` over
+  `FrontendConventionsTest`, `CommitteeRequestDetailsTest`, `FulfillmentUiTest`,
+  `GuestTrackingNumberTest`, `GuestDeliveryTest`, `GuestReviewTest`,
+  `GuestEligibilityTest`, `GuestImportTest`, `GuestFormRedirectTest`,
+  `GuestRequestSchemaTest`, `DocumentFulfillmentTest`, `CommitteeRequestsTest`
+  -> 192 passed / 2634 assertions.
+- `node tests/browser/committee-request-details.mjs` -> 303 checks passed.
+- Long-token probe (temporary, run then deleted): 390px body scroll == client and
+  document 380 <= 390; no offenders at 768/1440.
+- `vendor/bin/pint --dirty --format agent` -> passed; `npm run build` -> built.
+
+## Blocked / limitations
+
+- `scripts/test-disposable.sh` still fails before PHPUnit executes (disposable
+  schema unavailable); `UIM_TEST_EXISTING_SCHEMA=1` was used instead.
+- `tests/browser/guest-requests.mjs` still depends on the unavailable sqlite
+  `bootApp` harness; the guest dialog is verified through the synthetic
+  `fulfillment-ui.mjs` snapshots.
+- The intentional horizontal tab strip (`.guest-request-modal-tabs`, matching
+  `.document-modal-tabs`) is the only element that scrolls horizontally inside
+  the dialog; it is clipped to the panel width and adds no page overflow.
+- The public landing overlays in `resources/views/uim-alternative.blade.php`
+  remain a separate, documented implementation.
+- The fixed document-modal-family height leaves empty space on sparse tabs by
+  design, trading that space for a dialog that never resizes when switching tabs.
+
+## Verdict
+
+`VERIFIED COMPLETE` for this scope.
+
+# 19. Guest Request Modal: Empty "Review & approval" Tab (2026-10-18)
+
+## Objective
+
+A reviewer reported that the "Review & approval" tab is empty for an already
+approved request (`UIM-01M52P6X0EAKG5E6AMZR36PQ30`). Confirm whether that is
+expected, and remove empty tabs without weakening any `@can` guard, route, or
+workflow.
+
+## Verified state (before / after)
+
+- Before: the review tab was always rendered. For a request that is already
+  `approved` and email-verified, every transition ability
+  (`claim`/`forward`/`approve`/`corrections`/`reject`) requires
+  `pending_review`/`pending_approval`, `confirmEmail` is hidden by
+  `@if(! $guest->deliveryEligible())`, and `assignTrackingNumber` needs a CADS
+  secretariat — so the tab contained only its `<h3>`. The project's own
+  `guest-delivery` snapshot (CHEAR, approved, verified) reproduced the blank
+  panel exactly.
+- After: `guest-delivery` renders `summary, request, files, delivery, activity`
+  (no review tab); `guest-review` (pending review, eligible reviewer) still
+  renders `summary, request, files, review, activity` with the claim form.
+
+## Findings
+
+- The empty tab was real and reproducible, not a rendering glitch. It was a
+  faithful copy of the old always-rendered `guest-review` section, but grouping
+  that section into a tab made the emptiness conspicuous.
+- Verified against the live record (`php artisan tinker`, read-only, no PII):
+  `UIM-01M52P6X0EAKG5E6AMZR36PQ30` is CADS / `approved` / tracking number
+  `NULL` / `deliveryEligible=true`. Evaluating the review-panel abilities for
+  all 18 accounts, the only grant anywhere is `confirmEmail` (5 accounts), which
+  the panel masks behind `@if(! $guest->deliveryEligible())`. Nobody holds
+  `claim`/`forward`/`approve`/`corrections`/`reject` (wrong status) or
+  `assignTrackingNumber` (no active CADS secretariat, though two CADS members
+  exist). So the tab was empty for every user, and the record's unassigned
+  tracking number is currently assignable by no one — a staffing/data condition
+  surfaced here, not changed by this UI fix.
+- The sibling Documents dialog already omits tabs with nothing to show
+  (`@if($showSharing)`, `@if($showActivity)`); the guest dialog was the
+  outlier.
+
+## Changes
+
+- `resources/views/guest-requests/_details.blade.php`: added a `$canReview`
+  guard computed from the same action list the panel renders
+  (`collect(array_keys($reviewActions))` plus `assignTrackingNumber` and
+  `confirmEmail && ! deliveryEligible()`), and wrapped the review tab button and
+  its panel in `@if($canReview)`. Every inner `@can` guard is unchanged
+  (defense in depth); hiding the tab only removes a region that provably had no
+  action. `$reviewActions` is now shared by the guard and the `@foreach`.
+- `tests/browser/fulfillment-ui.mjs`: asserts the exact tab set per snapshot —
+  core tabs always present, `review` present iff the officer can act,
+  `delivery` present iff the authorized approver, and exactly one panel visible.
+  The `guest-delivery` label list no longer expects "Review and approval".
+- `tests/Feature/FrontendConventionsTest.php`: the guest-dialog guard now asserts
+  `$canReview` names every ability the panel renders, that the guard reuses
+  `$reviewActions`, and that both the review tab and panel are inside
+  `@if($canReview)` — so adding an action to the panel without extending the
+  guard fails the suite.
+- `docs/agents/frontend.md`: documented that guest tabs are conditional and a
+  tab never opens empty.
+
+## Evidence
+
+- Read-only `php artisan tinker` probe on
+  `UIM-01M52P6X0EAKG5E6AMZR36PQ30` over all 18 accounts: only `confirmEmail`
+  grants (masked by `deliveryEligible=true`), no transition or tracking grants —
+  the tab had no content for any viewer.
+- `UIM_TEST_EXISTING_SCHEMA=1 UIM_UI_SNAPSHOTS=1 php artisan test --compact
+  tests/Feature/FulfillmentUiTest.php` -> 1 passed, 1334 assertions; regenerated
+  snapshots show `guest-delivery` without the review tab and `guest-review` with
+  it.
+- `node tests/browser/fulfillment-ui.mjs` -> 872 checks, 0 findings at
+  360/768/1440.
+- `UIM_TEST_EXISTING_SCHEMA=1 php artisan test --compact` over
+  `FrontendConventionsTest`, `FulfillmentUiTest`, `CommitteeRequestDetailsTest`,
+  `GuestTrackingNumberTest`, `GuestDeliveryTest`, `GuestImportTest`,
+  `GuestFormRedirectTest` -> 110 passed / 2093 assertions.
+- `node tests/browser/committee-request-details.mjs` -> 303 checks passed.
+- `vendor/bin/pint --dirty --format agent` -> passed; `npm run build` -> built.
+
+## Blocked / limitations
+
+- The `$canReview` guard enumerates the same abilities as the panel; a future
+  action added to the panel must be added to the guard, which the
+  `FrontendConventionsTest` guard and the inline comment enforce but cannot
+  fully derive.
+- The executive oversight (identity-free) queue and the public landing overlays
+  are unchanged.
+
+## Verdict
+
+`VERIFIED COMPLETE` — the reported empty tab was correct (no account holds a
+review action on that record), and the dialog no longer renders a blank tab.

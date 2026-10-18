@@ -52,7 +52,7 @@
         @endforeach
       </ul>
     @else
-      <x-ui.empty-state title="No requests need your attention right now." />
+      <x-ui.empty-state icon="inbox" title="No requests need your attention right now." description="Requests assigned to you or your committee appear here." />
     @endif
   </x-ui.card>
 
@@ -87,8 +87,8 @@
           @endforeach
         </ul>
       @else
-        <x-ui.empty-state title="No documents yet — upload the first one for your committee.">
-          <p style="margin-top:.75rem"><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></p>
+        <x-ui.empty-state icon="documents" title="No documents yet — upload the first one for your committee." description="Uploaded documents move through review and approval before sharing.">
+          <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button></x-slot:action>
         </x-ui.empty-state>
       @endif
     </x-ui.lazy-section>
@@ -109,7 +109,7 @@
           @endforeach
         </ul>
       @else
-        <x-ui.empty-state title="No documents shared with your committee yet." />
+        <x-ui.empty-state icon="share" title="No documents shared with your committee yet." description="Documents other committees share with you appear here." />
       @endif
     </x-ui.lazy-section>
   </x-ui.card>
@@ -125,7 +125,7 @@
         @endforeach
       </ul>
     @else
-      <x-ui.empty-state title="Activity will appear here as your committee works." />
+      <x-ui.empty-state icon="content" title="Activity will appear here as your committee works." description="Requests, uploads, and decisions show up in this feed." />
     @endif
   </x-ui.card>
 
@@ -147,7 +147,7 @@
           @endforeach
         </ul>
       @else
-        <x-ui.empty-state title="No roster published for this committee yet." />
+        <x-ui.empty-state icon="members" title="No roster published for this committee yet." description="Published committee members appear here." />
       @endif
     </x-ui.lazy-section>
   </x-ui.card>

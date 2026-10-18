@@ -39,7 +39,7 @@
       @endforeach
     </div>
   @else
-    <x-ui.empty-state icon="committees" title="No committees configured." />
+    <x-ui.empty-state icon="committees" title="No committees configured." description="Committees appear here once they are configured." />
   @endif
 </x-ui.card>
  </div>

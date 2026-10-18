@@ -15,7 +15,7 @@
   <dl class="document-meta"><div><dt>Submitted</dt><dd>{{ $guest->submitted_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</dd></div></dl>
   </article>
 @empty
-  <x-ui.empty-state title="No guest requests" />
+  <x-ui.empty-state icon="inbox" title="No guest requests" description="Guest and CADS requests appear here once submitted." />
 @endforelse
 </div>
 {{ $requests->links() }}

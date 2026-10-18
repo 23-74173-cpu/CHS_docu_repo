@@ -19,6 +19,6 @@
     </div>
     <noscript><ul>@foreach($files as $index => $file)<li>{{ $file['name'] ?? 'Attachment' }} @if(($file['status'] ?? '') === 'available')<a href="{{ route($prefix.'.committee-requests.attachments.show', [$req, $index]) }}">Open file</a> · <a href="{{ route($prefix.'.committee-requests.attachments.show', [$req, $index, 'download' => 1]) }}">Download</a>@else Unavailable · {{ $file['drive_file_id'] ?? 'No reference' }} @endif</li>@endforeach</ul></noscript>
   @else
-    <p class="cr-empty-files">No supporting documents were submitted.</p>
+    <x-ui.empty-state icon="file" title="No supporting documents were submitted." description="Files imported from the submission appear here." variant="modal" size="sm" />
   @endif
 </section>

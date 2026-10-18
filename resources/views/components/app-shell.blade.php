@@ -74,16 +74,36 @@
 </div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {
+  var pending = false;
+
   function mountSectionSearch() {
+    pending = false;
     var mount = document.querySelector('.topbar-search-slot');
-    var search = document.querySelector('[data-page-search]');
-    var source = search && search.closest('[data-page-search-source]');
+    var search = document.querySelector('.main .wrap [data-page-search]');
     if (!mount || !search) return;
-    mount.appendChild(search);
+    if (search.parentElement !== mount) mount.replaceChildren(search);
+    var source = search.closest('[data-page-search-source]');
     if (source) source.remove();
     search.dataset.pageSearchMounted = 'true';
   }
-  mountSectionSearch();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSectionSearch, { once: true });
+
+  function scheduleMount() {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(mountSectionSearch);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSectionSearch, { once: true });
+  } else {
+    mountSectionSearch();
+  }
+  window.addEventListener('pageshow', scheduleMount);
+
+  if ('MutationObserver' in window) {
+    var observer = new MutationObserver(scheduleMount);
+    var shell = document.querySelector('.main');
+    if (shell) observer.observe(shell, { childList: true, subtree: true });
+  }
 })();
 </script>

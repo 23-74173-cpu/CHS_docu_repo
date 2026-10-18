@@ -81,7 +81,7 @@
   <x-ui.tab-panel id="profile-panel-security" data-editor-panel="security" aria-labelledby="profile-tab-security" :hidden="$profileTab !== 'security'">
     <x-ui.card kicker="Security" title="Password" subtitle="{{ $member->password === null ? 'This account signs in with Google and has no password. Use “Continue with Google” on the login page.' : 'Leave nothing blank: all three fields are required to change your password.' }}">
       @if($member->password === null)
-        <x-ui.empty-state title="No password to change. Google-only accounts are managed through Google sign-in." />
+        <x-ui.empty-state icon="lock" title="No password to change." description="Google-only accounts are managed through Google sign-in." />
       @else
         <form id="profile-password-form" method="POST" action="{{ route('member.profile.password.update') }}" data-track-dirty
           data-confirm

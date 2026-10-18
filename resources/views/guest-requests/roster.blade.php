@@ -18,7 +18,7 @@
 @if($loop->first)<div class="table-scroll roster-table-scroll"><table class="roster-table"><thead><tr><th scope="col">Member</th><th scope="col">Email</th><th scope="col">Committee</th><th scope="col">Status</th></tr></thead><tbody>@endif
 <tr><td data-label="Member"><strong>{{ $entry->name }}</strong></td><td data-label="Email">{{ $entry->email }}</td><td data-label="Committee">{{ strtoupper($entry->committee_key) }}</td><td data-label="Status"><span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span></td></tr>
 @if($loop->last)</tbody></table></div>@endif
-@empty <x-ui.empty-state title="No council roster entries yet." /> @endforelse
+@empty <x-ui.empty-state icon="members" title="No council roster entries yet." description="Add a roster entry above to allow guest eligibility checks." /> @endforelse
 {{ $entries->links() }}
 </x-ui.table-card>
 </div>

@@ -112,6 +112,56 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('transition:opacity .14s ease,transform .14s ease', $layout);
     }
 
+    public function test_modal_history_uses_stacked_shared_entries_without_connector_lines(): void
+    {
+        $css = file_get_contents(public_path('css/ui.css'));
+        $this->assertStringContainsString('.ui-history{list-style:none;display:grid;gap:.75rem;margin:0;padding:0}', $css);
+        $this->assertStringContainsString('.ui-history-item{display:grid;grid-template-columns:.5rem minmax(0,1fr);', $css);
+        $this->assertStringNotContainsString('.ui-history-item::before', $css);
+    }
+
+    public function test_modal_shell_has_shared_size_variants_and_internal_scroll(): void
+    {
+        $component = file_get_contents(resource_path('views/components/modal.blade.php'));
+        $this->assertStringContainsString("'size' => null", $component);
+        $this->assertStringContainsString('uim-modal-size-', $component);
+        $this->assertStringContainsString("in_array(\$size, ['small', 'default', 'large'], true)", $component);
+        $css = file_get_contents(public_path('css/ui.css'));
+        $this->assertStringContainsString('body .uim-modal-panel{position:relative;display:flex;flex-direction:column;', $css);
+        $this->assertStringContainsString('body .uim-modal-panel.uim-modal-size-small{width:min(100%,26rem);max-width:26rem}', $css);
+        $this->assertStringContainsString('body .uim-modal-panel.uim-modal-size-default{width:min(100%,44rem);max-width:44rem}', $css);
+        $this->assertStringContainsString('body .uim-modal-panel.uim-modal-size-large{width:min(100%,72rem);max-width:72rem;', $css);
+        $this->assertStringContainsString('body .uim-modal-panel.document-modal-panel{width:min(100%,54rem);max-width:54rem}', $css);
+        $this->assertStringContainsString('body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}', $css);
+        $this->assertStringContainsString('body .uim-modal-body{margin:0;padding:1.25rem;overflow:auto;overscroll-behavior:contain', $css);
+        $base = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        $this->assertDoesNotMatchRegularExpression('/\.guest-request-modal\{[^}]*\b(?:width|max-width):/', $base);
+        $this->assertStringNotContainsString('body .cr-modal .cr-modal-panel{width:', $css);
+        $documents = file_get_contents(resource_path('views/documents/_detail-modal.blade.php'));
+        $committeeRequests = file_get_contents(resource_path('views/committee-requests/_details.blade.php'));
+        $this->assertStringContainsString('<x-modal', $documents);
+        $this->assertStringContainsString('<x-modal', $committeeRequests);
+        $this->assertStringContainsString('size="large"', $documents);
+        $this->assertStringContainsString('size="large"', $committeeRequests);
+        $this->assertStringNotContainsString('<div class="uim-modal"', $documents);
+        $this->assertStringNotContainsString('<div class="uim-modal cr-modal"', $committeeRequests);
+    }
+
+    public function test_modal_histories_use_the_shared_history_entry_component(): void
+    {
+        foreach ([
+            'documents/_detail-modal.blade.php',
+            'committee-requests/_details.blade.php',
+            'guest-requests/_details.blade.php',
+            'requests/_detail-modal.blade.php',
+        ] as $view) {
+            $source = file_get_contents(resource_path('views/'.$view));
+            $this->assertStringContainsString('<x-ui.history-entry', $source, $view);
+        }
+
+        $this->assertFileExists(resource_path('views/components/ui/history-entry.blade.php'));
+    }
+
     public function test_heavy_panels_use_lazy_sections(): void
     {
         $required = [
@@ -342,11 +392,44 @@ class FrontendConventionsTest extends TestCase
     public function test_guest_request_dialog_remains_bounded_scrollable_and_closeable(): void
     {
         $view = file_get_contents(resource_path('views/guest-requests/_results.blade.php'));
+        $details = file_get_contents(resource_path('views/guest-requests/_details.blade.php'));
         $style = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        $css = file_get_contents(public_path('css/ui.css'));
 
         $this->assertStringContainsString('panel-class="guest-request-modal"', $view);
         $this->assertStringContainsString('data-close-modal>Close details', $view);
-        $this->assertStringContainsString('.guest-request-modal{width:min(58rem,calc(100vw - 2rem));max-width:58rem;max-height:min(90svh,56rem)', $style);
+        $this->assertStringContainsString('body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}', $css);
         $this->assertStringContainsString('.guest-detail-layout{display:grid;gap:.8rem;min-width:0}', $style);
+
+        // The dialog is tabbed on the shared modal-tab contract, and only the
+        // active panel scrolls vertically, so the shell never shifts or gains a
+        // horizontal scrollbar (see docs/agents/frontend.md).
+        $this->assertStringContainsString('data-doc-tabs', $details);
+        $this->assertStringContainsString('data-doc-panel="summary"', $details);
+        $this->assertStringContainsString('.guest-request-modal-panel{', $style);
+        $this->assertStringContainsString('overflow-y:auto;overflow-x:hidden', $style);
+        $this->assertStringContainsString('.guest-request-modal-panel[hidden]{display:none}', $style);
+
+        // Unbreakable requester emails/reference tokens must wrap inside their
+        // cell instead of sizing it to max-content (the overflow root cause).
+        $this->assertStringContainsString('.guest-summary-grid>div{display:grid;grid-template-columns:minmax(0,1fr)', $style);
+        $this->assertStringContainsString('.guest-summary-grid>div>*{min-width:0;overflow-wrap:break-word}', $style);
+
+        // A tab is only rendered when it has something to show (same rule as the
+        // document dialog), so an approved/verified request never opens a blank
+        // "Review & approval" tab. The guard must name every ability the panel
+        // renders; adding an action to the panel without extending the guard
+        // reintroduces the empty tab.
+        $guardStart = strpos($details, '$reviewActions = ');
+        $this->assertNotFalse($guardStart, 'review action list is declared');
+        $guardBlock = substr($details, $guardStart, (int) strpos($details, '@endphp', $guardStart) - $guardStart);
+        $this->assertStringContainsString('$canReview = ', $guardBlock, 'review guard is computed next to the action list');
+        foreach (['claim', 'forward', 'approve', 'corrections', 'reject', 'assignTrackingNumber', 'confirmEmail'] as $ability) {
+            $this->assertStringContainsString("'{$ability}'", $guardBlock, "review guard covers {$ability}");
+        }
+        $this->assertStringContainsString('collect(array_keys($reviewActions))', $guardBlock, 'guard reuses the rendered action list');
+        $this->assertSame(2, substr_count($details, '@if($canReview)'), 'review tab and panel are both guarded');
+        $this->assertGreaterThan($guardStart, strpos($details, 'data-doc-tab="review"'));
+        $this->assertGreaterThan($guardStart, strpos($details, 'data-doc-panel="review"'));
     }
 }

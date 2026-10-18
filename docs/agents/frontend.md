@@ -32,10 +32,19 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.
-- The guest-request detail modal uses bounded `.guest-request-modal` scrolling;
-  organize private request details into labeled sections and retain `@can`
-  guards, private attachment routes, identity scope, and the CADS no-delivery
-  rule. Do not move guest actions into the executive oversight view.
+- The guest-request detail modal is tabbed (`.guest-request-modal` panel +
+  `.guest-request-modal-shell` grid, `data-doc-tabs`/`data-doc-tab`/
+  `data-doc-panel` handled by `public/js/pages/editor-tabs.js`, the same
+  contract as `documents/_detail-modal.blade.php`). Only
+  `.guest-request-modal-panel` scrolls (vertical only, no horizontal bar);
+  inactive panels are `[hidden]`, so the dialog never resizes or shifts the
+  sidebar/page shell. Retain the labeled section headings, `@can` guards,
+  private attachment routes, identity scope, and the CADS no-delivery rule.
+  Tabs are conditional like the document dialog: `Fulfillment & delivery` only
+  for the authorized non-CADS approver, `Review & approval` only when the
+  viewer has a review action (`$canReview` mirrors the panel's `@can` guards) —
+  a tab never opens empty. Do not move guest actions into the executive
+  oversight view.
 - Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
   actions. Never use native `confirm()` or `alert()`.
 - The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,

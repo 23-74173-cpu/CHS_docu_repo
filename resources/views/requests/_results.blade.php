@@ -32,18 +32,28 @@
       </div>
       <div class="document-pagination">{{ $requests->links() }}</div>
     @else
-      <div class="empty document-empty">
-        <p><x-icon name="inbox" /></p>
-        @if($hasFilters)
-          <p>No requests match your search or filters.</p>
-          <p><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></p>
-        @elseif($prefix === 'member')
-          <p>{{ $tab === 'incoming' ? 'No incoming document requests yet.' : ($tab === 'outgoing' ? 'You have not sent any document requests yet.' : 'No document offers yet.') }}</p>
-          <p><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></p>
-        @else
-          <p>No requests or offers.</p>
+      @php
+        if ($hasFilters) {
+            $emptyTitle = 'No requests match your search or filters.';
+            $emptyDescription = 'Try another term, or clear the active filters to see everything.';
+            $emptyAction = 'reset';
+        } elseif ($prefix === 'member') {
+            $emptyTitle = $tab === 'incoming' ? 'No incoming document requests yet.' : ($tab === 'outgoing' ? 'You have not sent any document requests yet.' : 'No document offers yet.');
+            $emptyDescription = 'New requests and offers appear here as they are filed.';
+            $emptyAction = 'new';
+        } else {
+            $emptyTitle = 'No requests or offers.';
+            $emptyDescription = 'New requests and offers appear here as they are filed.';
+            $emptyAction = null;
+        }
+      @endphp
+      <x-ui.empty-state icon="inbox" :title="$emptyTitle" :description="$emptyDescription" variant="section">
+        @if($emptyAction === 'new')
+          <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></x-slot:action>
+        @elseif($emptyAction === 'reset')
+          <x-slot:action><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></x-slot:action>
         @endif
-      </div>
+      </x-ui.empty-state>
     @endif
   </div>
 
