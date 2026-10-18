@@ -13,7 +13,7 @@
     <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
   </div>
 
-  <p class="muted">What happens next: the target committee reviews the request. If approved, only the selected documents are shared; confirm receipt separately when the delivery state requests it.</p>
+  <p class="muted">The receiving committee reviews the request. If an existing approved document is selected, access is shared after approval. For a new document, the receiving committee prepares it below; it must complete the separate document review and approval before access is shared. Receipt confirmation remains separate.</p>
 
   <dl class="document-detail-grid">
     <div><dt>Direction</dt><dd><span class="document-committee">{{ $committeeAbbr[$req->from_committee_key] ?? $req->from_committee_key }} → {{ $committeeAbbr[$req->to_committee_key] ?? $req->to_committee_key }}</span></dd></div>
@@ -58,14 +58,15 @@
   @if($req->isPending() && $canDecide && !$req->isOffer())
     @if($prefix === 'member' && auth()->user()->can('prepare', $req))
       @if($req->fulfillment_document_id)
-        <p class="muted">A document is being prepared. Complete its full review and approval workflow in Documents. Approval delivers access; receipt confirmation remains separate.</p>
+        <div class="fulfillment-callout" role="status"><strong>Document preparing for this request</strong><p>Open Documents and choose My Queue to complete the Project Head review and Facilitating Officer approval. Once approved, the document is automatically shared with the requesting committee if it remains available and eligible. The requester confirms receipt separately.</p><a class="btn btn-small btn-outline" href="{{ route('member.documents', ['tab' => 'queue']) }}">Open document queue</a></div>
       @else
-        <form method="POST" enctype="multipart/form-data" action="{{ route('member.documents.store') }}" class="document-sharing-form">
+        <form method="POST" enctype="multipart/form-data" action="{{ route('member.documents.store') }}" class="document-sharing-form fulfillment-upload">
           @csrf
           <input type="hidden" name="fulfillment_request_id" value="{{ $req->id }}" />
+          <div class="fulfillment-callout"><strong>Prepare a new document for this request</strong><p>Upload it here while the request is pending. It will start as a draft and must pass the full document approval workflow before it is shared. Do not upload the final document elsewhere or send a public link.</p></div>
           <div class="field"><label for="prep-title-{{ $req->id }}">Document title</label><input id="prep-title-{{ $req->id }}" type="text" name="title" required maxlength="160" /></div>
-          <div class="field"><label for="prep-file-{{ $req->id }}">File (full document approval required)</label><input id="prep-file-{{ $req->id }}" type="file" name="file" required /></div>
-          <button class="btn btn-primary" type="submit">Upload for this request</button>
+          <div class="field"><label for="prep-file-{{ $req->id }}">Document file</label><input id="prep-file-{{ $req->id }}" type="file" name="file" required /></div>
+          <button class="btn btn-primary" type="submit">Upload draft for this request</button>
         </form>
       @endif
     @endif

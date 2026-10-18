@@ -6,19 +6,21 @@
 <div class="stack admin-members admin-redesign ui-stack">
 <x-page-header title="Member accounts" subtitle="Committee logins. There is no public self-registration.">
   <x-slot:actions>
+    <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-header-search data-sync-target="[data-member-filters]">
+      @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
+      <label class="visually-hidden" for="admin-member-search">Search members</label>
+      <span class="search-wrap"><x-icon name="search" /><input id="admin-member-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search members" /></span>
+    </form>
     <a class="btn btn-primary" href="{{ route('admin.members.create') }}"><x-icon name="plus" />New member</a>
   </x-slot:actions>
 </x-page-header>
 
 <x-ui.filter-card label="Filters" label-id="memberFiltersLabel">
-  <form method="GET" action="{{ route('admin.members') }}" class="filter-grid filter-grid-3" role="search" aria-labelledby="memberFiltersLabel">
-    <div class="field span-2">
-      <label for="q">Search by name or email</label>
-      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Name or email" /></span>
-    </div>
+  <form method="GET" action="{{ route('admin.members') }}" class="filter-grid filter-grid-3" aria-labelledby="memberFiltersLabel" data-member-filters>
+    <input type="hidden" name="q" value="{{ request('q') }}" />
     <div class="field">
       <label for="committee">Committee</label>
-      <select id="committee" name="committee" data-auto-submit>
+      <select id="committee" name="committee">
         <option value="">All committees</option>
         <option value="unassigned" {{ request('committee') === 'unassigned' ? 'selected' : '' }}>Unassigned</option>
         @foreach($committees as $id => $label)

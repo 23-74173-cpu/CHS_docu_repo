@@ -24,7 +24,7 @@
   </div>
 
   @foreach($requests as $guest)
-    <x-modal id="guest-request-{{ $guest->id }}" :title="($guest->committee_key === 'cads' ? 'CADS tracking request ' : 'Guest request ').$guest->reference" wide="true" panel-class="guest-request-modal">
+    <x-modal id="guest-request-{{ $guest->id }}" :title="($guest->committee_key === 'cads' ? 'CADS tracking request ' : 'Guest request ').$guest->reference" wide="true" panel-class="guest-request-modal" footer-class="guest-request-modal-footer">
       @include('guest-requests._details', ['guest' => $guest, 'approvers' => $approvers, 'documents' => $documents])
       <x-slot:footer><button type="button" class="btn btn-outline" data-close-modal>Close details</button></x-slot:footer>
     </x-modal>

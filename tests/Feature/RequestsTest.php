@@ -660,6 +660,18 @@ class RequestsTest extends TestCase
             ->assertDontSee('reqFiltersLabel', false);
     }
 
+    public function test_member_request_search_is_in_header_and_preserves_tab_scope(): void
+    {
+        $member = $this->member('cfim');
+
+        $this->actingAs($member)->get('/member/requests?tab=outgoing&q=budget')
+            ->assertOk()
+            ->assertSee('id="member-request-search"', false)
+            ->assertSee('placeholder="Search document requests"', false)
+            ->assertSee('name="tab" value="outgoing"', false)
+            ->assertDontSee('<label for="q">Search subject or reference</label>', false);
+    }
+
     public function test_member_request_fragment_remains_committee_scoped(): void
     {
         $requester = $this->member('cfim');
@@ -687,6 +699,19 @@ class RequestsTest extends TestCase
             ->assertSee('data-request-results', false)
             ->assertSee('CFIM budget figures', false)
             ->assertDontSee('adminReqFiltersLabel', false);
+    }
+
+    public function test_admin_request_search_is_in_header_and_keeps_current_query_filters(): void
+    {
+        $this->actingAs($this->admin())->get('/admin/requests?q=invoice&status=pending&kind=request&committee=chear')
+            ->assertOk()
+            ->assertSee('id="admin-request-search"', false)
+            ->assertSee('data-header-search', false)
+            ->assertSee('data-async-filter', false)
+            ->assertSee('name="status"', false)
+            ->assertSee('name="kind"', false)
+            ->assertSee('name="committee"', false)
+            ->assertDontSee('<label for="q">Search subject or reference</label>', false);
     }
 
     public function test_notifications_go_to_the_right_users_only(): void

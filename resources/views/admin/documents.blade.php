@@ -21,16 +21,17 @@
 <div class="stack admin-documents admin-redesign ui-stack">
 <x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity.">
   <x-slot:actions>
-    <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
+    <form method="GET" action="{{ route('admin.documents') }}" class="header-search" role="search" aria-label="Search documents" data-header-search data-sync-target="[data-document-filter]">
+      <label class="visually-hidden" for="admin-document-search">Search documents</label>
+      <span class="search-wrap"><x-icon name="search" /><input id="admin-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
+    </form>
+      <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
   </x-slot:actions>
 </x-page-header>
 
 <x-ui.filter-card label="Filters" label-id="adminDocFiltersLabel">
-  <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" role="search" aria-labelledby="adminDocFiltersLabel" aria-controls="documentResults" data-document-filter>
-    <div class="field span-2">
-      <label for="q">Search title or description</label>
-      <span class="search-wrap"><x-icon name="search" /><input id="q" type="search" name="q" value="{{ request('q') }}" placeholder="Report, budget, minutes" /></span>
-    </div>
+  <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" aria-labelledby="adminDocFiltersLabel" aria-controls="documentResults" data-document-filter>
+    <input type="hidden" name="q" value="{{ request('q') }}" />
     <div class="field">
       <label for="committee">Committee</label>
       <select id="committee" name="committee">

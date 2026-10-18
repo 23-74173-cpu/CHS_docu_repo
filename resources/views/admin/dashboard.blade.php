@@ -99,15 +99,6 @@
   @endunless
 </div>
 
-@unless(auth()->user()->isExecutiveAdmin())
-<x-ui.card kicker="Shortcuts" title="Manage">
-  <x-ui.toolbar label="Management shortcuts">
-    <a class="btn btn-outline" href="{{ route('admin.content') }}">Site content</a>
-    <a class="btn btn-outline" href="{{ route('admin.committees') }}">Committees</a>
-    <a class="btn btn-outline" href="{{ route('admin.members') }}">Member accounts</a>
-  </x-ui.toolbar>
-</x-ui.card>
-@endunless
 @push('quick-actions')
   <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="chart" /><span>Open analytics</span></a>
   @if(isset($assignedRequests))

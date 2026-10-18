@@ -4,7 +4,7 @@
   Titles and subtitles always render inside the card container.
   The legacy `plain` prop is accepted for compatibility but no longer
   removes the card wrapper, keeping one header spec across modules.
-  Optional "actions" slot for header buttons.
+  Optional "actions" slot for header search and buttons.
 --}}
 <div class="{{ $cardClass ?? 'card page-head-card' }}">
 <div class="page-head">
@@ -25,7 +25,7 @@
     @if($subtitle)<p class="muted page-subtitle">{{ $subtitle }}</p>@endif
   </div>
   @isset($actions)
-    <div class="page-head-actions ui-toolbar">{{ $actions }}</div>
+    <div class="page-head-actions">{{ $actions }}</div>
   @endisset
 </div>
 </div>

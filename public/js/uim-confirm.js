@@ -109,14 +109,16 @@
     var html = document.documentElement;
     var body = document.body;
     var measured = Math.max(0, window.innerWidth - html.clientWidth);
+    var stableGutter = window.getComputedStyle(html).scrollbarGutter.indexOf('stable') !== -1;
 
     html.classList.add('uim-modal-open');
     body.classList.add('uim-locked');
 
-    // scrollbar-gutter handles modern browsers; the delta keeps older engines
-    // from shifting body content or sticky headers when the scrollbar vanishes.
+    // Stable gutter keeps the layout viewport fixed in current browsers. Only
+    // compensate browsers without that CSS feature, where hiding body scroll
+    // actually removes the scrollbar and changes the available inline width.
     var afterLock = Math.max(0, window.innerWidth - html.clientWidth);
-    var compensation = Math.max(0, measured - afterLock);
+    var compensation = stableGutter ? 0 : Math.max(0, measured - afterLock);
     body.style.setProperty('--uim-scrollbar-width', compensation + 'px');
     if (compensation > 0) {
       compensatePadding(body, compensation);

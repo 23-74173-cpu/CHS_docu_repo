@@ -527,6 +527,26 @@ class CommitteeRequestsTest extends TestCase
         ]);
     }
 
+    public function test_committee_request_search_is_in_header_and_overdue_state_is_preserved(): void
+    {
+        $member = $this->member('cfim');
+
+        $this->actingAs($member)->get('/member/committee-requests?q=invoice&overdue=1')
+            ->assertOk()
+            ->assertSee('id="member-committee-request-search"', false)
+            ->assertSee('placeholder="Search committee requests"', false)
+            ->assertSee('name="overdue" value="1"', false)
+            ->assertDontSee('<label for="q">Search subject</label>', false);
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/committee-requests?q=invoice&committee=cfim&overdue=1')
+            ->assertOk()
+            ->assertSee('id="admin-committee-request-search"', false)
+            ->assertSee('data-header-search', false)
+            ->assertSee('name="committee"', false)
+            ->assertSee('name="overdue" value="1"', false);
+    }
+
     public function test_member_committee_request_filters_can_return_only_the_results_fragment(): void
     {
         $cfimMember = $this->member('cfim');

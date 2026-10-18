@@ -1,4 +1,4 @@
-@props(['id', 'title', 'wide' => false, 'panelClass' => null])
+@props(['id', 'title', 'wide' => false, 'panelClass' => null, 'footerClass' => null])
 {{--
   Reusable dialog shell. Open/close via window.UIMModal (see public/js/uim-confirm.js):
 
@@ -19,7 +19,7 @@
       {{ $slot }}
     </div>
     @isset($footer)
-      <div class="uim-modal-foot">
+      <div class="uim-modal-foot{{ $footerClass ? ' '.$footerClass : '' }}">
         {{ $footer }}
       </div>
     @endisset

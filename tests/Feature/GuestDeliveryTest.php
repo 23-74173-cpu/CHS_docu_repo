@@ -214,6 +214,11 @@ class GuestDeliveryTest extends TestCase
         $officer = $this->officer('cfim', 'approval', 'fo@example.test');
         $doc = $this->approvedDocument('cfim', $officer);
         $guest = $this->eligibleRequest('cfim', 'requester@example.test', $officer);
+        $this->actingAs($officer)->get(route('guest-requests.index', ['q' => $guest->reference]))
+            ->assertOk()
+            ->assertSee('Fulfillment and delivery', false)
+            ->assertSee('Approved committee document', false)
+            ->assertSee('private, expiring download link by email', false);
 
         $this->actingAs($officer)->post(route('guest-requests.deliver', $guest), ['document_id' => $doc->id])->assertRedirect();
         $attempt = GuestDeliveryAttempt::firstOrFail();

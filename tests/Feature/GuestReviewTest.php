@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeWorkflowAuthority;
+use App\Models\CouncilRosterEntry;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
@@ -39,6 +40,60 @@ class GuestReviewTest extends TestCase
             $this->assertSame(['claim', 'forward', 'approve'], $guest->activities()->orderBy('id')->pluck('action')->all());
             $this->assertSame('pending_approval', $guest->activities()->latest('id')->first()->from_status);
         }
+    }
+
+    public function test_guest_detail_modal_uses_summary_sections_without_changing_delivery_controls(): void
+    {
+        $reviewer = $this->officer('cfim', 'review');
+        $guest = GuestRequest::factory()->create(['committee_key' => 'cfim', 'details' => 'Imported purpose']);
+
+        $this->actingAs($reviewer)->get(route('guest-requests.index'))
+            ->assertOk()
+            ->assertSee('Request summary', false)
+            ->assertSee('Imported request information', false)
+            ->assertSee('Review and approval', false)
+            ->assertSee('Verification and recipient confirmation', false)
+            ->assertSee('Activity and history', false)
+            ->assertSee('Record confirmation', false)
+            ->assertDontSee('Queue delivery', false);
+    }
+
+    public function test_guest_search_header_keeps_status_filter_selection(): void
+    {
+        $reviewer = $this->officer('cfim', 'review');
+        GuestRequest::factory()->create(['committee_key' => 'cfim', 'status' => GuestRequest::APPROVED]);
+
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'UIM', 'status' => GuestRequest::APPROVED]))
+            ->assertOk()
+            ->assertSee('id="guest-request-search"', false)
+            ->assertSee('id="guest-status"', false)
+            ->assertSee('value="approved" selected', false)
+            ->assertSee('data-guest-filters', false);
+    }
+
+    public function test_cads_guest_modal_groups_imported_fields_and_omits_document_delivery(): void
+    {
+        $reviewer = $this->officer('cads', 'review');
+        $guest = GuestRequest::factory()->create([
+            'committee_key' => 'cads',
+            'raw_payload' => ['cads' => [
+                'position_category' => 'Researcher',
+                'specified_position' => 'Student investigator',
+                'document_types' => ['Endorsement'],
+                'project_title' => 'Fictional project',
+                'finalization_status' => 'Final copy',
+                'document_url' => 'https://example.test/document',
+            ]],
+        ]);
+
+        $this->actingAs($reviewer)->get(route('guest-requests.index'))
+            ->assertOk()
+            ->assertSee('Position category', false)
+            ->assertSee('Specified position', false)
+            ->assertSee('Final copy', false)
+            ->assertSee('Finalization status', false)
+            ->assertDontSee('Fulfillment and delivery', false)
+            ->assertDontSee('Queue delivery', false);
     }
 
     public function test_cross_committee_unassigned_executive_and_regular_member_cannot_decide(): void
@@ -92,7 +147,10 @@ class GuestReviewTest extends TestCase
         $this->actingAs($reviewer)->get(route('guest-requests.index'))
             ->assertOk()
             ->assertSee('role="search"', false)
-            ->assertSee('id="guest-reference"', false)
+            ->assertSee('id="guest-request-search"', false)
+            ->assertSee('data-header-search', false)
+            ->assertSee('data-guest-filters', false)
+            ->assertDontSee('guest-reference', false)
             ->assertSee('type="search"', false)
             ->assertSee('>Reset<', false)
             ->assertSee($guest->reference, false)
@@ -126,14 +184,18 @@ class GuestReviewTest extends TestCase
         }
     }
 
-    public function test_roster_name_field_spans_two_columns(): void
+    public function test_roster_has_compact_private_responsive_table(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
+        CouncilRosterEntry::factory()->create(['name' => 'Roster Example', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => true]);
 
         $this->actingAs($admin)->get(route('council-roster.index'))
             ->assertOk()
+            ->assertSee('Roster Example', false)
             ->assertSee('id="roster-name"', false)
-            ->assertSee('field span-2', false);
+            ->assertSee('class="roster-table"', false)
+            ->assertSee('scope="col">Email', false)
+            ->assertSee('roster-state', false);
     }
 
     public function test_index_search_matches_partial_reference_tracking_and_requester(): void

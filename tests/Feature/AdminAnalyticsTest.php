@@ -90,6 +90,8 @@ class AdminAnalyticsTest extends TestCase
         $this->actingAs($admin)->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('Pending committee requests', false)
+            ->assertDontSee('kicker="Shortcuts"', false)
+            ->assertDontSee('Site content</a>', false)
             ->assertSee('1', false);
 
         $this->get('/admin/analytics?range=30&committee=cfim')

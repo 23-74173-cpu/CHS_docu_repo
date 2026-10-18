@@ -50,12 +50,19 @@ class SecurityHeadersTest extends TestCase
 
     public function test_portal_response_carries_baseline_security_headers(): void
     {
-        $response = $this->actingAs($this->member())->get('/member/dashboard');
+        $response = $this->actingAs($this->member())->get('/member/requests');
         $response->assertOk();
 
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $response->assertHeader('X-Frame-Options', 'DENY');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' 'nonce-", $policy);
+        preg_match('/script-src \'self\' \'nonce-([^\']+)\'/', $policy, $matches);
+        $this->assertNotEmpty($matches[1] ?? null);
+        $this->assertStringContainsString('nonce="'.$matches[1].'"', (string) $response->getContent());
+        $this->assertStringContainsString('data-header-search', (string) $response->getContent());
+        $this->assertStringContainsString('data-async-filter', (string) $response->getContent());
     }
 
     public function test_hsts_is_only_sent_for_production_over_https(): void

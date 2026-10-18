@@ -1,10 +1,9 @@
 // Non-destructive accessibility + responsive audit for representative portal
 // and guest surfaces.
 //
-// Boots one scratch app through the shared helper (which points at
-// chs_uim_test — run it against the *isolated* MySQL 8.0 container, never the
-// shared dev/test database), seeds one admin and one member, then walks
-// representative pages at 360/768/1440 px and records:
+// Uses the already-running, guarded UAT server on 127.0.0.1:8001; never boots
+// the shared-helper scratch app (which runs migrate:fresh). The UAT database
+// and fictional role accounts are prepared through scripts/uat.php.
 //
 //   - horizontal overflow (hard failure when scrollWidth exceeds the viewport)
 //   - interactive elements with no accessible name (hard failure)
@@ -16,25 +15,35 @@
 // see docs/QA_ACCESSIBILITY.md for the manual checklist.
 //
 // Usage (against the isolated container):
-//   BROWSER_DB_HOST=127.0.0.1 BROWSER_DB_PORT=3406 \
-//   BROWSER_DB_USERNAME=chs_test BROWSER_DB_PASSWORD=chs_test \
+//   RESPONSiVE_TEST_SERVER=1 BROWSER_DB_HOST=127.0.0.1 BROWSER_DB_PORT=3406 \
+//   BROWSER_DB_DATABASE=chs_uim_test BROWSER_DB_USERNAME=chs_test \
+//   BROWSER_DB_PASSWORD=chs_test UAT_PASSWORD=<guarded-process-env> \
 //   node tests/browser/accessibility-responsive.mjs
 //
-// Host/port/user/password default to the normal DB_* values when unset.
+// UAT_PASSWORD is supplied privately by the guarded UAT environment.
 
-import { bootApp, importPlaywright, launchBrowser, checkCollector } from './lib/app-server.mjs';
+import { importPlaywright, launchBrowser } from './lib/app-server.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 const VIEWPORTS = [
+  { name: 'mobile-390', width: 390, height: 844 },
   { name: 'mobile-360', width: 360, height: 800 },
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'desktop-1440', width: 1440, height: 900 },
 ];
 
-// Pages reachable as the seeded admin (role:admin) and member (role:member).
-const ADMIN_PAGES = ['/admin/dashboard', '/admin/analytics', '/admin/documents', '/admin/requests', '/admin/content'];
-const MEMBER_PAGES = ['/member/dashboard', '/member/documents', '/member/requests', '/member/guest-requests'];
+// Pages reachable as the UAT adviser/super-admin and active CADS member.
+const ADMIN_PAGES = ['/admin/dashboard', '/admin/analytics', '/admin/documents', '/admin/requests', '/admin/committee-requests', '/admin/members', '/admin/council-roster', '/admin/content'];
+const MEMBER_PAGES = ['/member/dashboard', '/member/documents', '/member/requests', '/member/committee-requests', '/member/guest-requests'];
 const PUBLIC_PAGES = ['/', '/login'];
+const LOGIN_PASSWORD = process.env.UAT_PASSWORD;
+if (!LOGIN_PASSWORD) throw new Error('UAT_PASSWORD must be provided through the guarded UAT server environment.');
+if (process.env.RESPONSIVE_TEST_SERVER !== '1') throw new Error('Set RESPONSIVE_TEST_SERVER=1 to use the guarded UAT server only.');
+const failures = [];
+const check = (condition, message) => {
+  if (!condition) failures.push(message);
+};
+const ok = check;
 
 const login = async (page, base, email, password) => {
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
@@ -88,6 +97,9 @@ const auditPage = async (page) => page.evaluate((nameFnSrc) => {
   }
 
   const imgsMissingAlt = Array.from(document.querySelectorAll('img')).filter((img) => !img.hasAttribute('alt')).length;
+  const xOverflowContainers = Array.from(document.querySelectorAll('.table-scroll,.ui-connected__tabs,.document-modal-tabs,.cr-file-tabs'))
+    .filter((el) => el.scrollWidth > el.clientWidth + 1)
+    .map((el) => ({ cls: el.className, overflowY: getComputedStyle(el).overscrollBehaviorY }));
 
   return {
     path: location.pathname,
@@ -98,6 +110,7 @@ const auditPage = async (page) => page.evaluate((nameFnSrc) => {
     unnamed: unnamed.slice(0, 12),
     unnamedCount: unnamed.length,
     imgsMissingAlt,
+    xOverflowContainers,
     mainLandmarks: document.querySelectorAll('main,[role="main"]').length,
     reducedMotionQuery: matchMedia('(prefers-reduced-motion: reduce)').matches,
     cspViolations: window.__cspViolations || [],
@@ -117,10 +130,13 @@ async function watchCsp(context) {
 
 async function run() {
   const chromium = await launchBrowser(await importPlaywright());
-  const admin = { name: 'Audit Admin', email: 'audit.admin@example.test', password: 'AuditPass!1', role: 'admin' };
-  const member = { name: 'Audit Member', email: 'audit.member@example.test', password: 'AuditPass!1', role: 'member', committee: 'cfim' };
-  const { base, stop } = await bootApp({ seeds: [admin, member] });
-  const { ok, finish, failures } = checkCollector();
+  const base = 'http://127.0.0.1:8001';
+  if (!await fetch(`${base}/up`).then(response => response.ok).catch(() => false)) {
+    throw new Error('Guarded UAT server is not responding on port 8001.');
+  }
+  const password = LOGIN_PASSWORD;
+  const admin = { email: 'uat.adviser@example.test', password };
+  const member = { email: 'uat.cads.member@example.test', password };
   const report = [];
 
   try {
@@ -146,9 +162,65 @@ async function run() {
       await watchCsp(ctx);
       page = await ctx.newPage();
       await login(page, base, admin.email, admin.password);
-      for (const path of ADMIN_PAGES) {
+      for (let index = 0; index < ADMIN_PAGES.length; index++) {
+        const path = ADMIN_PAGES[index];
         await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
         report.push({ ...(await auditPage(page)), viewport: vp.name, audience: 'admin' });
+        if (path === '/admin/council-roster') {
+          const hasRows = await page.locator('.roster-table tbody tr').count() > 0;
+          const emptyState = await page.getByText('No council roster entries yet.', { exact: true }).count() > 0;
+          check(hasRows || emptyState, `[${vp.name}] Council Roster renders rows or its authorized empty state`);
+        }
+        if (path === '/admin/documents') {
+          await page.locator('#admin-document-search').fill('UAT');
+          await page.locator('#admin-document-search').press('Enter');
+          await page.waitForURL(url => url.searchParams.get('q') === 'UAT');
+          check(await page.locator('input[name="q"]').first().inputValue() === 'UAT', `[${vp.name}] header search submits through document-scoped filters`);
+        }
+        if (path === '/admin/dashboard') {
+          check(await page.getByText('Shortcuts', { exact: true }).count() === 0, `[${vp.name}] dashboard shortcuts card absent`);
+          for (const label of ['Site content', 'Committees', 'Members']) {
+            check(await page.locator(`#appSidebar a[title="${label}"]`).count() === 1, `[${vp.name}] sidebar retains ${label}`);
+          }
+        }
+        if (path === '/admin/committee-requests' || path === '/admin/requests') {
+          const header = page.locator('.header-search');
+          const targetForm = page.locator(await header.getAttribute('data-sync-target'));
+          const targetAction = await targetForm.getAttribute('action');
+          await header.locator('input[type="search"]').fill('UAT');
+          await header.locator('input[type="search"]').press('Enter');
+          await page.waitForFunction(() => document.querySelector('[data-async-filter]')?.getAttribute('aria-busy') !== 'true');
+          check(new URL(page.url()).pathname === new URL(targetAction, base).pathname, `[${vp.name}] header search remains on the scoped route on ${path}`);
+          check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${vp.name}] header query syncs into scoped filters on ${path}`);
+        }
+        if (vp.name === 'mobile-390' && ['/admin/requests', '/admin/documents', '/admin/committee-requests'].includes(path)) {
+          const search = page.locator('.header-search input[type="search"]').first();
+          await search.focus();
+          const active = await page.evaluate(() => ({ tag: document.activeElement?.tagName, focus: getComputedStyle(document.activeElement).outlineStyle }));
+          check(active.tag === 'INPUT' && active.focus !== 'none', '[mobile-390] header search is keyboard focusable with visible outline');
+        }
+        if (path === '/admin/documents') {
+          const beforeShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
+          const opener = page.locator('.page-head-actions [data-open-modal="uploadModal"]').first();
+          if (await opener.count()) {
+            await opener.click();
+            await page.locator('#uploadModal.is-open').waitFor();
+            const afterShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
+            check(Math.abs(beforeShell.client-afterShell.client)<=1 && Math.abs(beforeShell.sidebar-afterShell.sidebar)<=1 && Math.abs(beforeShell.topbar-afterShell.topbar)<=1 && Math.abs(beforeShell.main-afterShell.main)<=1, `[${vp.name}] upload modal does not shift shell geometry`);
+            await page.waitForFunction(() => document.querySelector('#uploadModal')?.contains(document.activeElement) === true);
+            const initialFocus = await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"],.uim-modal')));
+            check(initialFocus, `[${vp.name}] upload modal receives initial focus`);
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.querySelector('#uploadModal')?.hidden === true);
+            check(await opener.evaluate(el => document.activeElement === el), `[${vp.name}] upload modal restores focus to opener`);
+          }
+        }
+        if (path === '/admin/documents') {
+          for (const pill of await page.locator('#documentResults .status-badge').all()) {
+            const geometry = await pill.evaluate(el => ({ width: el.getBoundingClientRect().width, scroll: el.scrollWidth, text: el.textContent.trim(), visible: el.getClientRects().length > 0 }));
+            if (geometry.visible) check(geometry.width > 0 && geometry.scroll <= geometry.width + 1, `[${vp.name}] visible document status pill is not clipped: ${geometry.text}`);
+          }
+        }
         if (vp.name === 'desktop-1440' && path === '/admin/dashboard') {
           const axe = await new AxeBuilder({ page })
             .withRules(['document-title', 'html-has-lang', 'landmark-one-main', 'page-has-heading-one'])
@@ -166,6 +238,79 @@ async function run() {
       for (const path of MEMBER_PAGES) {
         await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
         report.push({ ...(await auditPage(page)), viewport: vp.name, audience: 'member' });
+        if (path === '/member/requests' || path === '/member/committee-requests') {
+          const searchInput = page.locator('.header-search input[type="search"]').first();
+          const header = page.locator('.header-search');
+          const targetForm = page.locator(await header.getAttribute('data-sync-target'));
+          const targetAction = await targetForm.getAttribute('action');
+          await searchInput.fill('UAT');
+          await searchInput.press('Enter');
+          await page.waitForFunction(() => document.querySelector('[data-async-filter]')?.getAttribute('aria-busy') !== 'true');
+          check(new URL(page.url()).pathname === new URL(targetAction, base).pathname, `[${vp.name}] member search remains on scoped route`);
+          check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${vp.name}] member query syncs into section filters`);
+        }
+        if (path === '/member/guest-requests') {
+          const opener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
+          if (await opener.count()) {
+            const before = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar').getBoundingClientRect().width, topbar: document.querySelector('.topbar-main').getBoundingClientRect().width, main: document.querySelector('.main').getBoundingClientRect().width }));
+            await opener.click();
+            const dialog = page.locator('.guest-request-modal');
+            await dialog.waitFor();
+            const bounds = await dialog.evaluate(el => ({ height: el.clientHeight, max: getComputedStyle(el).maxHeight, viewport: innerHeight }));
+            check(bounds.height <= bounds.viewport && bounds.max !== 'none', `[${vp.name}] guest dialog bounded to viewport`);
+            const after = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar').getBoundingClientRect().width, topbar: document.querySelector('.topbar-main').getBoundingClientRect().width, main: document.querySelector('.main').getBoundingClientRect().width }));
+            check(Math.abs(before.client-after.client)<=1 && Math.abs(before.sidebar-after.sidebar)<=1 && Math.abs(before.topbar-after.topbar)<=1 && Math.abs(before.main-after.main)<=1, `[${vp.name}] guest dialog does not shift shell`);
+            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.contains(document.activeElement) === true);
+            check(await page.locator('.guest-request-modal').evaluate(el => el.contains(document.activeElement)), `[${vp.name}] guest dialog receives initial focus`);
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
+            check(await page.locator('.guest-request-modal').isHidden(), `[${vp.name}] Escape closes guest dialog`);
+            await page.waitForFunction(() => document.activeElement?.matches('[data-guest-request-grid] [data-open-modal]'));
+            check(await opener.evaluate(el => document.activeElement === el), `[${vp.name}] guest dialog restores opener focus`);
+          }
+        }
+        if (path === '/member/documents') {
+          for (const pill of await page.locator('#documentResults .status-badge').all()) {
+            const geometry = await pill.evaluate(el => ({ width: el.getBoundingClientRect().width, scroll: el.scrollWidth, text: el.textContent.trim(), visible: el.getClientRects().length > 0 }));
+            if (geometry.visible) check(geometry.width > 0 && geometry.scroll <= geometry.width + 1, `[${vp.name}] visible member status pill is not clipped: ${geometry.text}`);
+          }
+        }
+        if (path === '/member/documents') {
+          const header = page.locator('.header-search');
+          const search = header.locator('input[type="search"]');
+          const targetForm = page.locator(await header.getAttribute('data-sync-target'));
+          const targetAction = await targetForm.getAttribute('action');
+          await search.fill('UAT');
+          await search.press('Enter');
+          await page.waitForURL(url => url.searchParams.get('q') === 'UAT');
+          check(new URL(page.url()).pathname === new URL(targetAction, base).pathname, `[${vp.name}] member document search stays scoped`);
+          check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${vp.name}] member document search syncs into filters`);
+        }
+        if (path === '/member/guest-requests') {
+          check(await page.locator('#guest-request-search').count() === 1, `[${vp.name}] guest search remains in page header`);
+          const modalOpener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
+          if (await modalOpener.count()) {
+            const beforeShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
+            await modalOpener.click();
+            const dialog = page.locator('.guest-request-modal');
+            await dialog.waitFor();
+            check(await dialog.evaluate(el => el.clientHeight <= innerHeight && getComputedStyle(el).maxHeight !== 'none'), `[${vp.name}] guest modal is viewport bounded`);
+            const afterShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
+            check(Math.abs(beforeShell.client-afterShell.client)<=1 && Math.abs(beforeShell.sidebar-afterShell.sidebar)<=1 && Math.abs(beforeShell.topbar-afterShell.topbar)<=1 && Math.abs(beforeShell.main-afterShell.main)<=1, `[${vp.name}] guest modal does not shift shell geometry`);
+            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.contains(document.activeElement) === true);
+            check(await dialog.evaluate(el => el.contains(document.activeElement)), `[${vp.name}] guest modal receives initial focus`);
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
+            check(await modalOpener.evaluate(el => document.activeElement === el), `[${vp.name}] guest modal restores opener focus`);
+          }
+        }
+        if (vp.name === 'mobile-390' && ['/member/requests', '/member/documents', '/member/committee-requests', '/member/guest-requests'].includes(path)) {
+          const search = page.locator('.header-search input[type="search"]').first();
+          await search.focus();
+          await page.waitForFunction(() => document.activeElement?.matches('.header-search input[type="search"]'));
+          const active = await page.evaluate(() => ({ tag: document.activeElement?.tagName, focus: getComputedStyle(document.activeElement).outlineStyle }));
+          check(active.tag === 'INPUT' && active.focus !== 'none', '[mobile-390] member header search has keyboard focus');
+        }
         if (vp.name === 'desktop-1440' && path === '/member/dashboard') {
           const axe = await new AxeBuilder({ page })
             .withRules(['document-title', 'html-has-lang', 'landmark-one-main', 'page-has-heading-one'])
@@ -236,6 +381,11 @@ async function run() {
     const cspViolations = report.filter((r) => (r.cspViolations || []).length > 0);
     ok(cspViolations.length === 0, `no browser CSP violations on audited pages (${cspViolations.map((r) => `${r.audience}${r.path}: ${r.cspViolations.join('|')}`).join('; ') || 'none'})`);
 
+    const trappedScroll = report.flatMap((r) => (r.xOverflowContainers || [])
+      .filter((container) => container.overflowY !== 'auto')
+      .map((container) => `${r.audience}${r.path}@${r.viewport}:${container.cls} y=${container.overflowY}`));
+    ok(trappedScroll.length === 0, `horizontal overflow regions allow vertical overscroll (${trappedScroll.join('; ') || 'all detected scrollers'})`);
+
     const missingNonces = report.filter((r) => ['public', 'admin', 'member'].includes(r.audience) && r.nonceScripts === false);
     ok(missingNonces.length === 0, `all inline scripts carry request nonces (${missingNonces.map((r) => `${r.audience}${r.path}`).join(', ') || 'all pages'})`);
 
@@ -244,10 +394,14 @@ async function run() {
     ok(rmRow && rmRow.runningAnimations === 0, `no running animations under reduced motion (running=${rmRow ? rmRow.runningAnimations : 'n/a'})`);
   } finally {
     await chromium.close().catch(() => {});
-    await stop();
   }
-  finish('ACCESSIBILITY/RESPONSIVE');
-  process.exit(failures.length ? 1 : 0);
+    if (failures.length) {
+      console.error(`\n${failures.length} accessibility/responsive check(s) failed`);
+      failures.forEach((failure) => console.error(`- ${failure}`));
+      process.exitCode = 1;
+    } else {
+      console.log('\nAll accessibility/responsive checks passed.');
+    }
 }
 
 run().catch((err) => {
