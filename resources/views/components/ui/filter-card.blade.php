@@ -12,7 +12,7 @@
 @php($labelId = $labelId ?: 'filter-'.substr(md5($label.microtime()), 0, 8))
 <section class="card ui-filter-card" data-filter-panel {{ $attributes }}>
   <div class="filter-head">
-    <span class="filters-label" id="{{ $labelId }}">{{ $label }}</span>
+   <span class="filters-label" id="{{ $labelId }}">{{ strtoupper($label) }}</span>
     <span class="filter-count" data-filter-count hidden></span>
     <a class="filter-reset-shortcut" data-filter-reset-shortcut hidden>Reset</a>
     <button type="button" class="filter-eye" data-filter-toggle aria-expanded="true" aria-controls="{{ $labelId }}-panel" aria-label="Hide filters">

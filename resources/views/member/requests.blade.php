@@ -20,17 +20,15 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
-<x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents.">
-  <x-slot:actions>
-    <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-header-search data-sync-target="[data-async-filter]">
+<x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents." />
+<div class="page-search-source" data-page-search-source hidden>
+    <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'tab', 'status', 'committee', 'date_from', 'date_to', 'mine', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="member-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="member-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
-    <button type="button" class="btn btn-primary" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button>
-  </x-slot:actions>
-</x-page-header>
+</div>
 
 <x-ui.connected label="Requests">
 <x-ui.tabs label="Request tabs" data-link-tabs>
@@ -77,8 +75,8 @@
         <input id="mine" type="checkbox" name="mine" value="1" {{ request()->boolean('mine') ? 'checked' : '' }} /> Mine only
       </label>
     </div>
+    <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
     <div class="filter-actions">
-      <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
       <a class="btn btn-quiet" href="{{ route('member.requests', ['tab' => $tab]) }}" data-async-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
@@ -191,7 +189,7 @@
     <a class="qa-item" href="{{ route('member.documents') }}"><x-icon name="share" /><span>New offer</span></a>
   @endcan
   @if(auth()->user()->can('createRequest', \App\Models\DocumentRequest::class) || auth()->user()->can('createOffer', \App\Models\DocumentRequest::class))
-    <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+      <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
   @endif
 @endpush
 @endsection

@@ -100,6 +100,18 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString("link.media = 'all'", $runtime);
     }
 
+    public function test_shared_interaction_feedback_respects_reduced_motion(): void
+    {
+        $layout = file_get_contents(resource_path('views/layouts/base.blade.php'));
+
+        $this->assertStringContainsString('.btn:not(:disabled):active', $layout);
+        $this->assertStringContainsString('.sidebar-backdrop{position:fixed', $layout);
+        $this->assertStringContainsString('html.sidebar-open .sidebar-backdrop{opacity:1}', $layout);
+        $this->assertStringContainsString('.notif-panel[hidden]{display:none;opacity:0;transform:translateY(-3px)}', $layout);
+        $this->assertStringContainsString('@media(prefers-reduced-motion:reduce)', $layout);
+        $this->assertStringContainsString('transition:opacity .14s ease,transform .14s ease', $layout);
+    }
+
     public function test_heavy_panels_use_lazy_sections(): void
     {
         $required = [
@@ -228,6 +240,10 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('form.dataset.syncTarget', $module);
         $this->assertStringContainsString('peer.requestSubmit()', $module);
         $this->assertStringContainsString('data-header-search', file_get_contents(public_path('js/ui.js')));
+        $this->assertStringContainsString('topbar-search-slot', file_get_contents(resource_path('views/components/topbar.blade.php')));
+        $appShell = file_get_contents(resource_path('views/components/app-shell.blade.php'));
+        $this->assertStringContainsString("document.querySelector('[data-page-search]')", $appShell);
+        $this->assertStringContainsString('if (source) source.remove()', $appShell);
         $this->assertStringContainsString("control.type === 'hidden'", $module);
         $this->assertStringContainsString('peer.appendChild(control.cloneNode(true))', $module);
 
@@ -249,6 +265,8 @@ class FrontendConventionsTest extends TestCase
         foreach ($views as $view => $preservedState) {
             $source = file_get_contents(resource_path('views/'.$view));
             $this->assertStringContainsString('data-header-search', $source, $view);
+            $this->assertStringContainsString('data-page-search', $source, $view.' search is mounted in the topbar');
+            $this->assertStringContainsString('data-sync-target=', $source, $view.' stays synced to its own filter form');
             $this->assertStringContainsString($preservedState, $source, $view.' must retain or synchronize its state');
         }
         $this->assertStringNotContainsString('data-header-search', file_get_contents(resource_path('views/components/page-header.blade.php')), 'The header component must stay page/section scoped.');
@@ -265,6 +283,60 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('flex:0 0 .9rem', $base);
         $this->assertStringContainsString('str_replace(\'_\', \' \', $status)', $badge);
         $this->assertStringContainsString(':label="$req->lifecycleLabel()"', file_get_contents(resource_path('views/requests/_card.blade.php')));
+    }
+
+    public function test_section_primary_actions_are_available_in_contextual_quick_actions(): void
+    {
+        $adminDocuments = file_get_contents(resource_path('views/admin/documents.blade.php'));
+        $adminMembers = file_get_contents(resource_path('views/admin/members.blade.php'));
+        $memberDocuments = file_get_contents(resource_path('views/member/documents.blade.php'));
+        $memberRequests = file_get_contents(resource_path('views/member/requests.blade.php'));
+        $memberCommitteeRequests = file_get_contents(resource_path('views/member/committee-requests.blade.php'));
+
+        $this->assertDoesNotMatchRegularExpression('/<x-slot:actions>.*?data-open-modal="uploadModal".*?<\/x-slot:actions>/s', $adminDocuments);
+        $this->assertDoesNotMatchRegularExpression('/<x-slot:actions>.*?Upload document.*?<\/x-slot:actions>/s', $memberDocuments);
+        $this->assertStringContainsString('Add member', $adminMembers);
+        $this->assertStringNotContainsString('class="btn btn-primary" href="{{ route(\'admin.members.create\') }}"', $adminMembers);
+        $this->assertDoesNotMatchRegularExpression('/<x-slot:actions>.*?New request.*?<\/x-slot:actions>/s', $memberRequests);
+
+        $this->assertStringContainsString('data-open-modal=\'uploadModal\'', $adminDocuments);
+        $this->assertStringContainsString('data-open-modal=\'uploadModal\'', $memberDocuments);
+        $this->assertStringContainsString("@can('manageMembers', \\App\\Models\\User::class)", $adminMembers);
+        $this->assertStringContainsString("@can('createRequest', \\App\\Models\\DocumentRequest::class)", $memberRequests);
+        $this->assertStringContainsString("@can('createOffer', \\App\\Models\\DocumentRequest::class)", $memberRequests);
+        $this->assertStringContainsString("@can('create', \\App\\Models\\CommitteeRequest::class)", $memberCommitteeRequests);
+        $this->assertStringContainsString('data-filter-toggle', $adminDocuments);
+        $this->assertStringContainsString('data-filter-toggle', $memberRequests);
+        $this->assertStringContainsString('route(\'admin.members.create\')', $adminMembers);
+        $this->assertStringContainsString('data-qa-click="[data-open-modal=\'newRequestModal\']"', $memberRequests);
+        $this->assertStringContainsString('<span>Filters</span>', $adminDocuments);
+        $this->assertStringContainsString('<span>Filters</span>', $memberDocuments);
+        $this->assertStringContainsString('route(\'admin.documents\')', $adminDocuments);
+        $this->assertStringContainsString('route(\'admin.members\')', $adminMembers);
+        $this->assertStringContainsString('route(\'member.documents\')', $memberDocuments);
+        $this->assertStringContainsString('route(\'member.requests\')', $memberRequests);
+        $this->assertStringContainsString('route(\'member.committee-requests\')', $memberCommitteeRequests);
+    }
+
+    public function test_document_request_status_uses_a_grid_area_that_can_fit_declined(): void
+    {
+        $layout = file_get_contents(resource_path('views/layouts/base.blade.php'));
+
+        $compact = preg_replace('/\s+/', '', $layout);
+        $this->assertMatchesRegularExpression('/\.request-card\.status-badge\{grid-column:3;grid-row:1;justify-self:end;min-width:max-content/', $compact);
+        $this->assertMatchesRegularExpression('/\.request-card\.status-badge\{grid-column:3;grid-row:1;justify-self:end;align-self:center\}/', $compact);
+        $this->assertMatchesRegularExpression('/\.document-card\{display:grid;grid-template-columns:3\.5remminmax\(0,1fr\)/', $compact);
+    }
+
+    public function test_filter_grid_uses_consistent_control_and_action_alignment(): void
+    {
+        $layout = preg_replace('/\s+/', '', file_get_contents(resource_path('views/layouts/base.blade.php')));
+        $requestFilters = file_get_contents(resource_path('views/admin/requests.blade.php'));
+
+        $this->assertStringContainsString('min-height:2.65rem;height:2.65rem', $layout);
+        $this->assertStringContainsString('align-items:end;gap:.5rem', $layout);
+        $this->assertStringContainsString('font-weight:500;line-height:1.25;color:var(--ink-soft)', $layout);
+        $this->assertDoesNotMatchRegularExpression('/<divclass="filter-actions">\s*<labelclass="filter-check"/', $requestFilters);
     }
 
     public function test_guest_request_dialog_remains_bounded_scrollable_and_closeable(): void

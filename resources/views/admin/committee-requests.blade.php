@@ -18,15 +18,14 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
-  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
-    <x-slot:actions>
-      <form method="GET" action="{{ route('admin.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-header-search data-sync-target="[data-async-filter]">
+  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions." />
+      <div class="page-search-source" data-page-search-source hidden>
+      <form method="GET" action="{{ route('admin.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
         <label class="visually-hidden" for="admin-committee-request-search">Search committee requests</label>
         <span class="search-wrap"><x-icon name="search" /><input id="admin-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
       </form>
-    </x-slot:actions>
-  </x-page-header>
+      </div>
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
 
   <x-ui.filter-card label="Filters" label-id="adminCrFiltersLabel">
@@ -65,7 +64,7 @@
     ])
   @endfragment
 @push('quick-actions')
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
   <a class="qa-item" href="{{ route('admin.committee-requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
   <a class="qa-item" href="{{ route('admin.committee-requests', ['status' => 'pending']) }}"><x-icon name="clock" /><span>Open pending submissions</span></a>
 @endpush

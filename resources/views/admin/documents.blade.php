@@ -19,15 +19,13 @@
   $committeeAbbr = collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all();
 @endphp
 <div class="stack admin-documents admin-redesign ui-stack">
-<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity.">
-  <x-slot:actions>
-    <form method="GET" action="{{ route('admin.documents') }}" class="header-search" role="search" aria-label="Search documents" data-header-search data-sync-target="[data-document-filter]">
+<x-page-header title="Documents" subtitle="Every committee document. Upload on behalf of any committee, manage shares, and audit activity." />
+<div class="page-search-source" data-page-search-source hidden>
+    <form method="GET" action="{{ route('admin.documents') }}" class="header-search" role="search" aria-label="Search documents" data-page-search data-header-search data-sync-target="[data-document-filter]">
       <label class="visually-hidden" for="admin-document-search">Search documents</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
     </form>
-      <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
-  </x-slot:actions>
-</x-page-header>
+</div>
 
 <x-ui.filter-card label="Filters" label-id="adminDocFiltersLabel">
   <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" aria-labelledby="adminDocFiltersLabel" aria-controls="documentResults" data-document-filter>
@@ -101,6 +99,7 @@
   @can('upload', [\App\Models\Document::class, null])
     <button type="button" class="qa-item" data-qa-click="[data-open-modal='uploadModal']"><x-icon name="upload" /><span>Upload document</span></button>
   @endcan
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
+  <a class="qa-item" href="{{ route('admin.documents') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
 @endsection

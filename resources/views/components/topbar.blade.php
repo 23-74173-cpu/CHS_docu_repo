@@ -34,6 +34,7 @@
     </div>
   </div>
   <div class="topbar-right">
+  <div class="topbar-search-slot"></div>
   @if(trim((string) $slot) !== '')
     <div class="topbar-workspace">{{ $slot }}</div>
   @endif

@@ -4,16 +4,14 @@
 
 @section('content')
 <div class="stack admin-members admin-redesign ui-stack">
-<x-page-header title="Member accounts" subtitle="Committee logins. There is no public self-registration.">
-  <x-slot:actions>
-    <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-header-search data-sync-target="[data-member-filters]">
+<x-page-header title="Member accounts" subtitle="Committee logins. There is no public self-registration." />
+<div class="page-search-source" data-page-search-source hidden>
+    <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-page-search data-header-search data-sync-target="[data-member-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
       <label class="visually-hidden" for="admin-member-search">Search members</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-member-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search members" /></span>
     </form>
-    <a class="btn btn-primary" href="{{ route('admin.members.create') }}"><x-icon name="plus" />New member</a>
-  </x-slot:actions>
-</x-page-header>
+</div>
 
 <x-ui.filter-card label="Filters" label-id="memberFiltersLabel">
   <form method="GET" action="{{ route('admin.members') }}" class="filter-grid filter-grid-3" aria-labelledby="memberFiltersLabel" data-member-filters>
@@ -86,8 +84,9 @@
 @include('admin.member-modal', ['modalMember' => $modalMember, 'committees' => $committees, 'modalMode' => $modalMode])
 @push('quick-actions')
   @can('manageMembers', \App\Models\User::class)
-    <a class="qa-item" href="{{ route('admin.members.create') }}"><x-icon name="plus" /><span>Add member</span></a>
+  <a class="qa-item" href="{{ route('admin.members.create') }}"><x-icon name="plus" /><span>Add member</span></a>
   @endcan
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
+  <a class="qa-item" href="{{ route('admin.members') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
 @endsection
