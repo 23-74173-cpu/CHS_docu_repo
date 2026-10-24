@@ -6,22 +6,27 @@ use App\Enums\DocumentStatus;
 use App\Exceptions\DocumentTransitionException;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Requests\Document\AdminSendRequest;
+use App\Http\Requests\Document\RevisionDocumentRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\TransitionDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
+use App\Models\Folder;
 use App\Models\User;
 use App\Notifications\AdminSendReceived;
+use App\Services\CommitteeRegistry;
 use App\Services\DocumentRequests;
+use App\Services\DocumentVersions;
 use App\Services\DocumentWorkflow;
+use App\Services\FolderAccess;
+use App\Services\FolderService;
 use App\Services\UimContent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -36,41 +41,23 @@ class DocumentController extends MemberDocumentController
     {
         $this->authorize('manageMembers', User::class);
 
-        $query = Document::with(['uploader', 'shares.recipient']);
-
-        if ($request->filled('committee')) {
-            $query->where('committee_key', $request->query('committee'));
+        $currentFolder = null;
+        if ($request->filled('folder')) {
+            $currentFolder = Folder::query()->with('parent')->find($request->integer('folder'));
+            abort_unless($currentFolder !== null && $request->user()->can('view', $currentFolder), 404);
         }
 
-        if ($request->filled('status') && in_array($request->query('status'), DocumentStatus::values(), true)) {
-            $query->where('status', $request->query('status'));
-        }
-
-        if ($request->filled('uploader')) {
-            $query->where('uploaded_by', $request->query('uploader'));
-        }
-
-        if ($request->filled('q')) {
-            $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
-            $query->where(fn ($w) => $w
-                ->where('title', 'like', $q)
-                ->orWhere('description', 'like', $q)
-                ->orWhere('original_name', 'like', $q));
-        }
-
-        if ($request->filled('type')) {
-            $exts = $this->kindExtensions()[$request->query('type')] ?? null;
-            if ($exts !== null) {
-                $query->where(function ($w) use ($exts) {
-                    foreach ($exts as $ext) {
-                        $w->orWhere('original_name', 'like', '%.'.$ext);
-                    }
-                });
-            }
-        }
+        $archived = $request->boolean('archived');
+        $query = $this->filteredDocumentQuery($request)->with(['uploader', 'shares.recipient', 'shares.version', 'folder', 'archiver']);
 
         $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
-        $documents->load(['activities.user', 'statusHistories.actor', 'uploader']);
+        $documents->load(['activities.user', 'statusHistories.actor', 'uploader', 'versions.uploader', 'versions.approver', 'currentVersion', 'latestApprovedVersion']);
+
+        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : null;
+        $folderTree = $folderRoot ? FolderService::tree($folderRoot) : [];
+        $folderIds = $currentFolder ? [$currentFolder->id] : [];
+        $this->collectFolderIds($folderTree, $folderIds);
+        $showArchived = $request->boolean('archived') && $currentFolder !== null;
 
         return view('admin.documents', [
             'documents' => $documents,
@@ -81,6 +68,35 @@ class DocumentController extends MemberDocumentController
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->committeeOptions(),
             'executives' => User::query()->where('role', User::ROLE_ADMIN)->where('admin_role', User::ADMIN_ROLE_EXECUTIVE)->orderBy('name')->get(['id', 'name', 'admin_position']),
+            'currentFolder' => $currentFolder,
+            'folderRoot' => $folderRoot,
+            'folderTree' => $folderTree,
+            'folderRoots' => FolderAccess::rootsFor($request->user()),
+            'folderCounts' => FolderService::documentCounts($request->user(), array_values(array_unique($folderIds))),
+            'childFolders' => $currentFolder ? $currentFolder->children()->whereNull('archived_at')->get() : collect(),
+            'folderActivities' => $currentFolder
+                ? $currentFolder->activities()->with('user')->limit(8)->get()
+                : collect(),
+            'archivedFolders' => $showArchived
+                ? $currentFolder->children()->whereNotNull('archived_at')->orderBy('name')->get()
+                : collect(),
+            'showArchived' => $showArchived,
+            'folderMoveTargets' => $currentFolder && ! $currentFolder->isRoot()
+                ? FolderService::moveTargetsForFolder($request->user(), $currentFolder)
+                : [],
+            'documentMoveTargets' => $currentFolder
+                ? FolderService::moveTargetsForScope($request->user(), $currentFolder)
+                : [],
+            'folderScoped' => $currentFolder !== null,
+            'archived' => $archived,
+            'uploadFolders' => FolderService::options(),
+            'sharedGrants' => $currentFolder?->isShared() && $currentFolder->isRoot()
+                ? $currentFolder->grants()->with(['user', 'granter'])->orderByDesc('created_at')->get()
+                : collect(),
+            'sharedUsers' => $currentFolder?->isShared() && $currentFolder->isRoot()
+                ? User::orderBy('name')->limit(100)->get(['id', 'name', 'email'])
+                : collect(),
+            'sharedCommittees' => CommitteeRegistry::options(),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
@@ -96,37 +112,76 @@ class DocumentController extends MemberDocumentController
         }]]);
         $this->authorize('upload', [Document::class, $data['committee_key']]);
 
-        $file = $request->file('file');
-        $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
+        $folder = null;
+        if ($request->filled('folder_id')) {
+            $folder = Folder::findOrFail((int) $request->input('folder_id'));
+            $this->authorize('acceptDocument', $folder);
+            if ($folder->isCommittee() && $folder->committee_key !== $data['committee_key']) {
+                abort(422, 'The destination folder belongs to another committee.');
+            }
+        } else {
+            $folder = FolderAccess::committeeRoot($data['committee_key']);
+        }
 
-        $document = Document::create([
-            'committee_key' => $data['committee_key'],
-            'uploaded_by' => $request->user()->id,
-            'title' => $request->input('title'),
-            'description' => $request->input('description'),
-            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
-            'stored_path' => $stored,
-            'mime_type' => (string) $file->getMimeType(),
-            'size' => $file->getSize(),
-            'hash' => hash_file('sha256', $file->getRealPath()),
-        ]);
+        DocumentWorkflow::uploadDraft(
+            $request->user(),
+            $data['committee_key'],
+            $request->file('file'),
+            $request->validated(),
+            $folder,
+        );
 
-        DocumentActivity::create([
-            'document_id' => $document->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::UPLOADED,
-            'meta' => ['title' => $document->title, 'size' => $document->size],
-        ]);
-
-        return redirect()->route('admin.documents')->with('status', 'Document uploaded.');
+        return redirect()->route('admin.documents', array_filter([
+            'folder' => $folder?->id,
+        ]))->with('status', 'Document uploaded.');
     }
 
     public function download(Request $request, int $document): StreamedResponse
     {
-        $doc = Document::findOrFail($document);
-        $this->authorize('view', $doc);
+        $doc = Document::withTrashed()->findOrFail($document);
+        $this->authorize('download', $doc);
 
-        return $this->stream($request, $doc);
+        $version = DocumentVersions::downloadVersionFor($doc, $request->user());
+        abort_unless($version !== null, 404);
+
+        return $this->streamVersion($request, $doc, $version);
+    }
+
+    public function downloadVersion(Request $request, int $document, int $version): StreamedResponse
+    {
+        $doc = Document::withTrashed()->findOrFail($document);
+        $record = $doc->versions()->findOrFail($version);
+        $this->authorize('viewVersion', [$doc, $record]);
+
+        return $this->streamVersion($request, $doc, $record, DocumentActivity::VERSION_DOWNLOADED);
+    }
+
+    public function revision(RevisionDocumentRequest $request, int $document): RedirectResponse
+    {
+        $doc = Document::findOrFail($document);
+        $this->authorize('revise', $doc);
+
+        $updated = DocumentVersions::createRevision(
+            $request->user(),
+            $doc,
+            $request->file('file'),
+            $request->validated('revision_note'),
+        );
+
+        return redirect()->route('admin.documents', array_filter([
+            'status' => DocumentStatus::Draft->value,
+            'folder' => $updated->folder_id,
+        ]))->with('status', 'Revision uploaded as a new draft. Submit it for review when ready.');
+    }
+
+    public function restore(Request $request, int $document): RedirectResponse
+    {
+        $doc = Document::withTrashed()->findOrFail($document);
+        $this->authorize('restore', $doc);
+
+        DocumentVersions::restore($request->user(), $doc);
+
+        return back()->with('status', 'Document restored. Existing revoked shares stay revoked; active shares were not recreated.');
     }
 
     /** Admin workflow transitions, including the Adviser emergency override. */
@@ -195,16 +250,67 @@ class DocumentController extends MemberDocumentController
         $doc = Document::findOrFail($document);
         $this->authorize('delete', $doc);
 
-        DocumentActivity::create([
-            'document_id' => $doc->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::DELETED,
-            'meta' => ['title' => $doc->title],
-        ]);
-        Storage::disk('documents')->delete($doc->stored_path);
-        $doc->delete();
+        $data = $request->validate(['archive_reason' => ['nullable', 'string', 'max:500']]);
+        DocumentVersions::archive($request->user(), $doc, $data['archive_reason'] ?? null);
 
-        return redirect()->route('admin.documents')->with('status', 'Document deleted.');
+        return redirect()->route('admin.documents')->with('status', 'Document archived. File bytes, versions, shares, and audit history were retained.');
+    }
+
+    /**
+     * Scoped CSV export. Cells are formula-injection guarded and the export
+     * is audited; bulk destructive operations are deliberately not offered.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('manageMembers', User::class);
+
+        $query = $this->filteredDocumentQuery($request)->with(['uploader', 'folder', 'currentVersion']);
+        $total = (clone $query)->count();
+        $rows = $query->orderBy(...$this->sortOrder($request))->limit(5000)->get();
+
+        DocumentActivity::create([
+            'document_id' => null,
+            'user_id' => $request->user()->id,
+            'action' => DocumentActivity::EXPORTED,
+            'meta' => [
+                'filters' => collect($request->query())->except(['page'])->all(),
+                'total' => $total,
+                'exported' => $rows->count(),
+                'truncated' => $total > 5000,
+            ],
+        ]);
+
+        $filename = 'documents-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Committee', 'Title', 'Original filename', 'Version', 'Status', 'Folder', 'Uploader', 'Size (bytes)', 'Uploaded at', 'Approved at', 'Archived at', 'Restricted']);
+            foreach ($rows as $doc) {
+                fputcsv($out, array_map(fn ($value): string => $this->csvCell($value), [
+                    strtoupper((string) $doc->committee_key),
+                    $doc->title,
+                    $doc->original_name,
+                    $doc->currentVersion?->version_number,
+                    $doc->status,
+                    $doc->folder?->name,
+                    $doc->uploaderName(),
+                    $doc->size,
+                    $doc->created_at?->toIso8601String(),
+                    $doc->currentVersion?->approved_at?->toIso8601String(),
+                    $doc->deleted_at?->toIso8601String(),
+                    $doc->restricted ? 'Yes' : 'No',
+                ]));
+            }
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /**
@@ -338,8 +444,71 @@ class DocumentController extends MemberDocumentController
         return back()->with('status', 'Share expiry updated.');
     }
 
+    /** @param array<int, array{folder: Folder, children: array<int, mixed>}> $tree */
+    private function collectFolderIds(array $tree, array &$ids): void
+    {
+        foreach ($tree as $node) {
+            $ids[] = $node['folder']->id;
+            $this->collectFolderIds($node['children'], $ids);
+        }
+    }
+
     private function committeeOptions(): array
     {
         return UimContent::operationalCommitteeOptions();
+    }
+
+    /** Shared filter scope for the list and the audited CSV export. */
+    private function filteredDocumentQuery(Request $request): Builder
+    {
+        $query = $request->boolean('archived') ? Document::onlyTrashed() : Document::query();
+
+        if ($request->filled('folder')) {
+            $query->where('folder_id', $request->integer('folder'));
+        }
+
+        if ($request->filled('committee')) {
+            $query->where('committee_key', $request->query('committee'));
+        }
+
+        if ($request->filled('status') && in_array($request->query('status'), DocumentStatus::values(), true)) {
+            $query->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('uploader')) {
+            $query->where('uploaded_by', $request->query('uploader'));
+        }
+
+        if ($request->filled('q')) {
+            $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
+            $query->where(fn ($w) => $w
+                ->where('title', 'like', $q)
+                ->orWhere('description', 'like', $q)
+                ->orWhere('original_name', 'like', $q));
+        }
+
+        if ($request->filled('type')) {
+            $exts = $this->kindExtensions()[$request->query('type')] ?? null;
+            if ($exts !== null) {
+                $query->where(function ($w) use ($exts) {
+                    foreach ($exts as $ext) {
+                        $w->orWhere('original_name', 'like', '%.'.$ext);
+                    }
+                });
+            }
+        }
+
+        return $query;
+    }
+
+    /** Prevent spreadsheet formula execution from user-controlled cells. */
+    private function csvCell(mixed $value): string
+    {
+        $cell = (string) ($value ?? '');
+        if (preg_match('/^[=+\-@\t\r]/u', $cell) === 1) {
+            return "'".$cell;
+        }
+
+        return $cell;
     }
 }

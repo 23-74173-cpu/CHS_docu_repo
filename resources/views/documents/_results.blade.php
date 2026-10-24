@@ -1,3 +1,12 @@
+@php
+  $currentFolder = $currentFolder ?? null;
+  $folderScoped = $folderScoped ?? false;
+  $documentMoveTargets = $documentMoveTargets ?? [];
+  $archived = $archived ?? false;
+  $canUploadHere = ! $archived && ($prefix === 'admin'
+      || ($currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
+      || ($prefix === 'member' && ! $folderScoped && ($activeCommittee ?? null) !== null));
+@endphp
 <section class="document-results" id="documentResults" data-document-results aria-busy="false" tabindex="-1">
   <div class="document-results-progress" data-document-progress aria-hidden="true"><span></span></div>
 
@@ -37,13 +46,22 @@
     @else
       {{-- Set the empty-state variables with consecutive inline statements only;
            a multi-line PHP block here would be swallowed by the earlier inline one. --}}
-      @php($emptyAction = $hasFilters ? 'reset' : 'upload')
+      @php($emptyAction = $hasFilters ? 'reset' : ($canUploadHere ? 'upload' : null))
       @php($emptyTitle = 'No documents yet.')
       @php($emptyDescription = 'Upload the first one.')
       @php($memberOwnedTab = $prefix === 'member' && in_array($tab, ['draft', 'pending_review', 'pending_approval', 'revision_required', 'approved', 'rejected'], true))
       @if($hasFilters)
         @php($emptyTitle = 'No documents match your search or filters.')
         @php($emptyDescription = 'Try another term, or clear the active filters to see everything.')
+      @elseif($folderScoped && $currentFolder && $currentFolder->isShared() && ! $canUploadHere)
+        @php($emptyTitle = 'No visible documents in this folder.')
+        @php($emptyDescription = 'Documents in Council Shared still follow their own approval and share rules.')
+      @elseif($archived)
+        @php($emptyTitle = 'No archived documents match your filters.')
+        @php($emptyDescription = 'Archived records stay recoverable; file bytes, versions, shares, and history are retained.')
+      @elseif($folderScoped && $currentFolder)
+        @php($emptyTitle = 'This folder is empty.')
+        @php($emptyDescription = $canUploadHere ? 'Upload the first one.' : 'No documents here are visible to you.')
       @elseif($prefix === 'member' && $tab === 'shared')
         @php($emptyAction = null)
         @php($emptyTitle = 'No documents shared with your committee yet.')
@@ -73,6 +91,8 @@
       'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc),
       'canEdit' => $prefix === 'admin' || auth()->user()->can('update', $doc),
       'canDelete' => $prefix === 'admin' || auth()->user()->can('delete', $doc),
+      'canRevise' => auth()->user()->can('revise', $doc),
+      'canRestore' => auth()->user()->can('restore', $doc),
       'showActivity' => $prefix === 'admin' || auth()->user()->belongsToCommittee($doc->committee_key),
        'shareOptions' => $prefix === 'admin'
          ? collect($otherCommittees)->reject(fn ($label, $id) => $id === $doc->committee_key)->all()

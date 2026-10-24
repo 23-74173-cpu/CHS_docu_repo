@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
 use App\Models\DocumentStatusHistory;
+use App\Models\Folder;
 use App\Models\User;
 use App\Notifications\DocumentWorkflowUpdated;
 use Illuminate\Http\UploadedFile;
@@ -30,13 +31,23 @@ use Illuminate\Support\Str;
  */
 class DocumentWorkflow
 {
-    public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data): Document
+    public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data, ?Folder $folder = null): Document
     {
         $stored = null;
         try {
-            return DB::transaction(function () use ($actor, $committee, $file, $data, &$stored): Document {
+            return DB::transaction(function () use ($actor, $committee, $file, $data, $folder, &$stored): Document {
                 $actor = $actor->fresh();
                 Gate::forUser($actor)->authorize('upload', [Document::class, $committee]);
+
+                if ($folder !== null) {
+                    // Re-read under a row lock so a concurrent archive cannot
+                    // turn a previously resolved destination into a hidden one.
+                    $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
+                    Gate::forUser($actor)->authorize('acceptDocument', $folder);
+                    if ($folder->isCommittee() && $folder->committee_key !== $committee) {
+                        abort(422, 'The destination folder belongs to another committee.');
+                    }
+                }
                 $request = null;
                 if (! empty($data['fulfillment_request_id'])) {
                     $request = DocumentRequest::visibleTo($actor)->lockForUpdate()->findOrFail($data['fulfillment_request_id']);
@@ -44,11 +55,12 @@ class DocumentWorkflow
                     abort_if($request->fulfillment_document_id !== null, 409, 'A document is already being prepared for this request.');
                 }
                 $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
-                $doc = Document::create(['committee_key' => $committee, 'uploaded_by' => $actor->id,
+                $doc = Document::create(['committee_key' => $committee, 'folder_id' => $folder?->id, 'uploaded_by' => $actor->id,
                     'title' => $data['title'], 'description' => $data['description'] ?? null,
                     'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'stored_path' => $stored,
                     'mime_type' => (string) $file->getMimeType(), 'size' => $file->getSize(), 'hash' => hash_file('sha256', $file->getRealPath())]);
                 $request?->update(['fulfillment_document_id' => $doc->id]);
+                DocumentVersions::createInitial($doc, $actor);
                 DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id, 'action' => DocumentActivity::UPLOADED,
                     'meta' => array_filter(['title' => $doc->title, 'size' => $doc->size, 'request_id' => $request?->id])]);
 
@@ -196,6 +208,7 @@ class DocumentWorkflow
 
             self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride);
             if ($to === DocumentStatus::Approved) {
+                DocumentVersions::markCurrentApproved($doc, $actor);
                 DocumentRequests::deliverPreparedDocument($actor, $doc);
             }
 

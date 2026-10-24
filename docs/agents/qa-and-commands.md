@@ -19,6 +19,12 @@ PHP tests:
   fixture tests; `UatAuthorizationTest` is the role/scope matrix.
 - `DocumentWorkflowTest` covers the approval workflow and sharing guards;
   `tests/browser/document-workflow.mjs` covers the rendered flow.
+- `AllCommitteeActivationTest` covers all ten configured committee keys,
+  submit/review/approve, isolation, separation of duties, expiry, demo guards,
+  and admin readiness.
+- `FolderDmsTest` covers private roots, shared grants, IDOR, cycles/depth,
+  archived destinations, count leakage, upload abuse, stale tabs, move
+  preservation, concurrent-move losers, and transaction rollback.
 - `FrontendConventionsTest` guards Blade image, lazy-section, and font rules.
 
 Browser tests:
@@ -36,6 +42,14 @@ Browser tests:
   prohibited. For Google Forms public navigation,
   `node tests/browser/google-forms-local-smoke.mjs` starts a read-only local
   HTTP smoke server, without migrations, seeds, or real Google submissions.
+- `node tests/browser/all-committee-workflow.mjs` exercises all ten committees
+  end-to-end and checks 320/390/768/1440 px plus admin readiness. Like the other
+  bootApp scripts it **wipes** the guarded test database; reseed UAT afterward
+  with `php scripts/uat.php seed`.
+- `npm run test:browser:folders` (or `node tests/browser/folder-dms.mjs`) covers
+  folder creation, breadcrumbs, upload-to-folder, document movement, shared
+  grants, cross-committee invisibility, and 320/390/768/1440 px. It also wipes
+  the guarded test database; reseed UAT afterward.
 - `tests/browser/accessibility-responsive.mjs` audits representative public,
   member, and admin pages at 360/768/1440 px, accessible names, image `alt`,
   keyboard focus visibility, and `prefers-reduced-motion`; see
@@ -61,6 +75,10 @@ UAT:
 
 - Use `php scripts/uat.php check`, then `seed`, then `serve` (testing,
   `chs_uim_test`, isolated sessions/cache/storage, fictional seeder accounts).
+- `seed` runs `UatTestSeeder` then `DemoCommitteeSeeder`. The demo seeder is
+  guarded by testing + `chs_uim_test` + `committees.allow_demo` + a 16+
+  character private UAT password, and is idempotent. It creates 33 demo users,
+  32 assignments, and 20 demo authorities; it is never a production seeder.
 - Never document the generated password. Reseed and clear sessions/cache afterward.
 
 ## Commands

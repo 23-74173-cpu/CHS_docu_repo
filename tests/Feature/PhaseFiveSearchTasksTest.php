@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CommitteeRequest;
+use App\Models\Document;
+use App\Models\DocumentRequest;
+use App\Models\DocumentShare;
+use App\Models\Folder;
+use App\Models\User;
+use App\Models\UserCommitteeAssignment;
+use App\Services\CommitteeContext;
+use App\Services\CommitteeWorkflowAuthorities;
+use App\Services\FolderAccess;
+use App\Services\UnifiedSearch;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class PhaseFiveSearchTasksTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function member(string $email, string $committee, string $position = 'Member'): User
+    {
+        $user = User::factory()->create([
+            'email' => $email,
+            'role' => User::ROLE_MEMBER,
+            'committee_key' => $committee,
+            'position' => $position,
+        ]);
+
+        UserCommitteeAssignment::create([
+            'user_id' => $user->id,
+            'committee_key' => $committee,
+            'position' => $position,
+            'active' => true,
+        ]);
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => User::ROLE_ADMIN, 'admin_role' => null]);
+    }
+
+    private function configure(string $committee, User $reviewer, User $approver): void
+    {
+        $adviser = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+
+        $this->actingAs($adviser)
+            ->put(route('admin.committee-workflow-authorities.update'), [
+                'committee_key' => $committee,
+                'reviewer_ids' => [$reviewer->id],
+                'approver_ids' => [$approver->id],
+            ])->assertRedirect();
+    }
+
+    private function upload(User $uploader, string $committee, string $title, ?Folder $folder = null): Document
+    {
+        Storage::fake('documents');
+        $path = tempnam(sys_get_temp_dir(), 'phase5').'.pdf';
+        file_put_contents($path, "%PDF-1.4\nsearch fixture\n%%EOF");
+        $payload = [
+            'title' => $title,
+            'description' => 'Phase five search fixture',
+            'file' => new UploadedFile($path, strtolower(str_replace(' ', '-', $title)).'.pdf', 'application/pdf', null, true),
+        ];
+        if ($folder !== null) {
+            $payload['folder_id'] = $folder->id;
+        }
+
+        $this->actingAs($uploader)->post(route('member.documents.store'), $payload)->assertRedirect();
+
+        return Document::query()->where('title', $title)->firstOrFail();
+    }
+
+    public function test_unified_search_scopes_documents_folders_and_requests_to_active_committee(): void
+    {
+        $cfim = $this->member('search-cfim@example.test', 'cfim');
+        $chear = $this->member('search-chear@example.test', 'chear');
+        $cfimRoot = FolderAccess::committeeRoot('cfim');
+        $chearRoot = FolderAccess::committeeRoot('chear');
+        $cfimFolder = Folder::create([
+            'scope' => Folder::SCOPE_COMMITTEE,
+            'committee_key' => 'cfim',
+            'parent_id' => $cfimRoot->id,
+            'name' => 'Search Cabinet',
+            'name_normalized' => 'search cabinet',
+            'depth' => 1,
+            'created_by' => $cfim->id,
+        ]);
+        Folder::create([
+            'scope' => Folder::SCOPE_COMMITTEE,
+            'committee_key' => 'chear',
+            'parent_id' => $chearRoot->id,
+            'name' => 'Search Cabinet',
+            'name_normalized' => 'search cabinet',
+            'depth' => 1,
+            'created_by' => $chear->id,
+        ]);
+
+        $ownDocument = $this->upload($cfim, 'cfim', 'Search Cabinet Minutes', $cfimFolder);
+        $otherDocument = $this->upload($chear, 'chear', 'Search Cabinet Minutes');
+
+        DocumentRequest::create([
+            'kind' => DocumentRequest::KIND_REQUEST,
+            'type' => DocumentRequest::TYPE_OTHER,
+            'requested_item' => 'Search Cabinet packet',
+            'from_committee_key' => 'cfim',
+            'to_committee_key' => 'chear',
+            'created_by' => $cfim->id,
+            'subject' => 'Search Cabinet request',
+            'purpose' => 'Search fixture',
+            'status' => DocumentRequest::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($cfim)->get(route('member.search', ['q' => 'Search Cabinet']));
+        $response->assertOk()->assertSee('Search Cabinet Minutes')->assertSee('Search Cabinet');
+        $response->assertDontSee(route('member.documents', $otherDocument));
+
+        $result = UnifiedSearch::run($cfim, 'cfim', 'Search Cabinet');
+        $documentIds = collect($result['groups']['documents']['items'])->pluck('title')->all();
+        $this->assertSame(['Search Cabinet Minutes'], $documentIds);
+        $this->assertSame(1, $result['groups']['folders']['count']);
+        $this->assertSame(1, $result['groups']['requests']['count']);
+
+        $otherCommitteeResult = UnifiedSearch::run($chear, 'chear', 'Search Cabinet');
+        $this->assertSame(['Search Cabinet Minutes'], collect($otherCommitteeResult['groups']['documents']['items'])->pluck('title')->all());
+        $this->assertSame(1, $otherCommitteeResult['groups']['documents']['count']);
+    }
+
+    public function test_search_includes_only_active_shares_in_the_selected_committee(): void
+    {
+        $admin = $this->admin();
+        $owner = $this->member('share-search-owner@example.test', 'cads');
+        $recipient = $this->member('share-search-recipient@example.test', 'cfim');
+        $document = $this->upload($owner, 'cads', 'Authorized Shared Research');
+        $document->update(['status' => 'approved']);
+        $share = DocumentShare::create([
+            'document_id' => $document->id,
+            'committee_key' => 'cfim',
+            'shared_by' => $admin->id,
+            'source' => DocumentShare::SOURCE_ADMIN,
+            'expires_at' => now()->addDay(),
+        ]);
+
+        $this->assertSame(1, UnifiedSearch::run($recipient, 'cfim', 'Authorized Shared')['groups']['documents']['count']);
+        $share->update(['expires_at' => now()->subMinute()]);
+        $this->assertSame(0, UnifiedSearch::run($recipient, 'cfim', 'Authorized Shared')['groups']['documents']['count']);
+
+        $this->actingAs($recipient)->get(route('member.search', ['q' => 'Authorized Shared']))
+            ->assertOk()->assertDontSee('Authorized Shared Research');
+    }
+
+    public function test_action_center_counts_reviews_and_access_decisions_only_for_active_committee(): void
+    {
+        $uploader = $this->member('tasks-uploader@example.test', 'cfim');
+        $reviewer = $this->member('tasks-reviewer@example.test', 'cfim', 'Project Head');
+        $approver = $this->member('tasks-approver@example.test', 'cfim', 'Facilitating Officer');
+        $otherUploader = $this->member('tasks-other-uploader@example.test', 'chear');
+        $this->configure('cfim', $reviewer, $approver);
+
+        $document = $this->upload($uploader, 'cfim', 'Waiting for review');
+        $this->actingAs($uploader)->post(route('member.documents.transitions', $document), [
+            'to_status' => 'pending_review',
+        ])->assertRedirect();
+
+        $otherDocument = $this->upload($otherUploader, 'chear', 'Other committee review');
+        $otherDocument->update(['status' => 'pending_review']);
+
+        DocumentRequest::create([
+            'kind' => DocumentRequest::KIND_REQUEST,
+            'type' => DocumentRequest::TYPE_OTHER,
+            'requested_item' => 'Access item',
+            'from_committee_key' => 'chear',
+            'to_committee_key' => 'cfim',
+            'created_by' => $otherUploader->id,
+            'subject' => 'Incoming access request',
+            'purpose' => 'Please review this access request.',
+            'status' => DocumentRequest::STATUS_PENDING,
+            'due_at' => now()->addDays(2),
+        ]);
+
+        $tasks = $this->actingAs($reviewer)->get(route('member.tasks'))
+            ->assertOk()->assertSee('Waiting for review')->assertSee('Incoming access request')
+            ->assertDontSee('Other committee review');
+
+        $this->assertSame(1, $tasks['tasks']['counts']['reviews']);
+        $this->assertSame(1, $tasks['tasks']['counts']['access']);
+        $this->assertSame(1, $tasks['tasks']['counts']['deadlines']);
+        $this->assertSame(2, $tasks['tasks']['counts']['open']);
+    }
+
+    public function test_my_tasks_does_not_give_unassigned_member_workflow_authority(): void
+    {
+        $uploader = $this->member('unassigned-uploader@example.test', 'cfim');
+        $reviewer = $this->member('unassigned-reviewer@example.test', 'cfim', 'Project Head');
+        $approver = $this->member('unassigned-approver@example.test', 'cfim', 'Facilitating Officer');
+        $regular = $this->member('unassigned-regular@example.test', 'cfim');
+        $this->configure('cfim', $reviewer, $approver);
+
+        $document = $this->upload($uploader, 'cfim', 'Private queue item');
+        $this->actingAs($uploader)->post(route('member.documents.transitions', $document), [
+            'to_status' => 'pending_review',
+        ])->assertRedirect();
+
+        $response = $this->actingAs($regular)->get(route('member.tasks'))->assertOk()->assertDontSee('Private queue item');
+        $this->assertSame(0, $response['tasks']['counts']['reviews']);
+        $this->assertSame(0, $response['tasks']['counts']['open']);
+        $this->assertFalse(CommitteeWorkflowAuthorities::isEligibleReviewer($regular, 'cfim'));
+    }
+}

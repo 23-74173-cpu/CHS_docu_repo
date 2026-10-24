@@ -19,7 +19,7 @@ class GuestDeliveryGrant extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
-        'id', 'guest_request_id', 'document_id', 'created_by', 'recipient_email',
+        'id', 'guest_request_id', 'document_id', 'document_version_id', 'created_by', 'recipient_email',
         'token_hash', 'expires_at', 'download_limit', 'download_count', 'revoked_at', 'expired_at',
     ];
 
@@ -51,6 +51,11 @@ class GuestDeliveryGrant extends Model
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class, 'document_id');
+    }
+
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(DocumentVersion::class, 'document_version_id');
     }
 
     public function creator(): BelongsTo

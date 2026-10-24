@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CouncilRosterController;
+use App\Http\Controllers\FolderController;
 use App\Http\Controllers\GuestAcknowledgementController;
 use App\Http\Controllers\GuestDownloadController;
 use App\Http\Controllers\GuestFormRedirectController;
@@ -28,6 +29,8 @@ use App\Http\Controllers\Member\DashboardController as MemberDashboardController
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\RequestController as MemberRequestController;
+use App\Http\Controllers\Member\SearchController as MemberSearchController;
+use App\Http\Controllers\Member\TaskController as MemberTaskController;
 use App\Http\Controllers\NotificationController;
 use App\Support\BrowserCheckRoutes;
 use Illuminate\Support\Facades\Route;
@@ -92,12 +95,25 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::delete('/profile/photo', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
+    Route::get('/search', [MemberSearchController::class, 'index'])->name('search');
+    Route::get('/tasks', [MemberTaskController::class, 'index'])->name('tasks');
+
     Route::get('/documents', [MemberDocumentController::class, 'index'])->name('documents');
     Route::post('/documents', [MemberDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [MemberDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
+    Route::get('/documents/{document}/versions/{version}/download', [MemberDocumentController::class, 'downloadVersion'])->middleware('throttle:60,1')->name('documents.versions.download');
+    Route::post('/documents/{document}/revisions', [MemberDocumentController::class, 'revision'])->middleware('throttle:10,1')->name('documents.revisions.store');
     Route::put('/documents/{document}', [MemberDocumentController::class, 'update'])->name('documents.update');
     Route::delete('/documents/{document}', [MemberDocumentController::class, 'destroy'])->name('documents.destroy');
     Route::post('/documents/{document}/transitions', [MemberDocumentController::class, 'transition'])->middleware('throttle:20,1')->name('documents.transitions');
+    Route::post('/documents/{document}/move', [FolderController::class, 'moveDocument'])->middleware('throttle:20,1')->name('documents.move');
+
+    Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
+    Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');
+    Route::post('/folders/{folder}/move', [FolderController::class, 'move'])->middleware('throttle:20,1')->name('folders.move');
+    Route::post('/folders/{folder}/archive', [FolderController::class, 'archive'])->middleware('throttle:20,1')->name('folders.archive');
+    Route::post('/folders/{folder}/restore', [FolderController::class, 'restore'])->middleware('throttle:20,1')->name('folders.restore');
+    Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->middleware('throttle:20,1')->name('folders.destroy');
 
     Route::get('/requests', [MemberRequestController::class, 'index'])->name('requests');
     Route::post('/requests', [MemberRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
@@ -154,8 +170,12 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'index'])->name('committee-workflow-authorities');
     Route::put('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'update'])->name('committee-workflow-authorities.update');
     Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents');
+    Route::get('/documents/export', [AdminDocumentController::class, 'export'])->middleware('throttle:10,1')->name('documents.export');
     Route::post('/documents', [AdminDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
+    Route::get('/documents/{document}/versions/{version}/download', [AdminDocumentController::class, 'downloadVersion'])->middleware('throttle:60,1')->name('documents.versions.download');
+    Route::post('/documents/{document}/revisions', [AdminDocumentController::class, 'revision'])->middleware('throttle:10,1')->name('documents.revisions.store');
+    Route::post('/documents/{document}/restore', [AdminDocumentController::class, 'restore'])->middleware('throttle:10,1')->name('documents.restore');
     Route::put('/documents/{document}', [AdminDocumentController::class, 'update'])->name('documents.update');
     Route::delete('/documents/{document}', [AdminDocumentController::class, 'destroy'])->name('documents.destroy');
     Route::post('/documents/{document}/transitions', [AdminDocumentController::class, 'transition'])->middleware('throttle:20,1')->name('documents.transitions');
@@ -163,6 +183,16 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/documents/{document}/shares/{committee}', [AdminDocumentController::class, 'revoke'])->name('documents.shares.destroy');
     Route::delete('/documents/{document}/shares/user/{user}', [AdminDocumentController::class, 'revokeUser'])->name('documents.shares.user.destroy');
     Route::post('/documents/{document}/shares/{committee}/extend', [AdminDocumentController::class, 'extend'])->name('documents.shares.extend');
+    Route::post('/documents/{document}/move', [FolderController::class, 'moveDocument'])->middleware('throttle:20,1')->name('documents.move');
+
+    Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
+    Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');
+    Route::post('/folders/{folder}/move', [FolderController::class, 'move'])->middleware('throttle:20,1')->name('folders.move');
+    Route::post('/folders/{folder}/archive', [FolderController::class, 'archive'])->middleware('throttle:20,1')->name('folders.archive');
+    Route::post('/folders/{folder}/restore', [FolderController::class, 'restore'])->middleware('throttle:20,1')->name('folders.restore');
+    Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->middleware('throttle:20,1')->name('folders.destroy');
+    Route::post('/folders/{folder}/grants', [FolderController::class, 'grant'])->middleware('throttle:10,1')->name('folders.grants.store');
+    Route::delete('/folders/{folder}/grants/{grant}', [FolderController::class, 'revokeGrant'])->middleware('throttle:10,1')->name('folders.grants.destroy');
 
     Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');

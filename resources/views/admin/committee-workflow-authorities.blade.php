@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="stack ui-stack">
-  <x-page-header title="Submission workflow authorities" subtitle="Configure the Project Head reviewers and Facilitating Officer approvers for CFIM, CHEAR, and CADS." />
+  <x-page-header title="Submission workflow authorities" subtitle="Readiness and authority configuration for every operational committee. DEMO / UNVERIFIED slots are synthetic UAT mappings, not official council identities." />
 
   @if(session('status'))
     <div class="alert alert-success" role="status">{{ session('status') }}</div>
@@ -25,14 +25,23 @@
     @endphp
     <x-ui.card :kicker="$committee['abbr']" :title="$committee['name']">
       <x-slot:actions>
-        <span class="document-status">{{ $committee['configured'] ? 'Ready for new submissions' : 'Configuration incomplete' }}</span>
+        @if($committee['demo'])<span class="document-status">DEMO / UNVERIFIED · slot {{ str_pad((string) $committee['slot'], 2, '0', STR_PAD_LEFT) }}</span>@endif
+        <span class="document-status">{{ $committee['submissionEnabled'] ? 'Accepting submissions' : 'Submissions blocked' }}</span>
+        <span class="document-status">{{ $committee['configured'] ? 'Workflow ready' : 'Configuration incomplete' }}</span>
       </x-slot:actions>
 
       <div class="stats-grid">
+        <div><span class="muted">Roster</span><strong>{{ $committee['rosterCount'] }}</strong></div>
+        <div><span class="muted">Reviewers</span><strong>{{ $committee['reviewAuthorities']->count() }} / {{ $committee['reviewers']->count() }} eligible</strong></div>
+        <div><span class="muted">Approvers</span><strong>{{ $committee['approvalAuthorities']->count() }} / {{ $committee['approvers']->count() }} eligible</strong></div>
         <div><span class="muted">Submitted</span><strong>{{ $committee['pending']['submitted'] }}</strong></div>
         <div><span class="muted">In review</span><strong>{{ $committee['pending']['review'] }}</strong></div>
         <div><span class="muted">Awaiting approval</span><strong>{{ $committee['pending']['approval'] }}</strong></div>
       </div>
+
+      @if($committee['directoryId'])
+        <p class="muted">Public directory mapping: <span class="cr-token">{{ $committee['directoryId'] }}</span> (presentation only; the public card stays provisional).</p>
+      @endif
 
       <form method="POST" action="{{ route('admin.committee-workflow-authorities.update') }}" class="stack">
         @csrf @method('PUT')
@@ -58,7 +67,7 @@
           </div>
         </div>
         <x-ui.toolbar label="Save {{ $committee['abbr'] }} authorities">
-          <button class="btn btn-primary" type="submit">Save {{ $committee['abbr'] }} authorities</button>
+          <button class="btn btn-primary" type="submit" @disabled($committee['reviewers']->isEmpty() || $committee['approvers']->isEmpty())>Save {{ $committee['abbr'] }} authorities</button>
         </x-ui.toolbar>
       </form>
     </x-ui.card>

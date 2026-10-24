@@ -71,10 +71,18 @@ Read these first:
 
 ## Domain behavior
 
-- `Member\DocumentController` lists owned/shared tabs, uploads into the current
-  committee, streams downloads, and updates/deletes owned documents.
-- `Admin\DocumentController` extends it, adds global listing/upload, and owns
-  Admin Send, revoke, and expiry extension.
+- `Member\DocumentController` lists owned/shared tabs, resolves the current
+  folder and upload destination, streams downloads, and updates/deletes owned
+  documents.
+- `Admin\DocumentController` extends it, adds global listing/upload and shared
+  folder grants, and owns Admin Send, revoke, and expiry extension.
+- `FolderProvisioner` creates idempotent private committee roots plus the
+  Council Shared root (demo roots only when demo mode is enabled).
+  `FolderAccess` owns visibility/manage/grant decisions; `FolderService` owns
+  scoped CRUD, hierarchy moves, document placement, and grant writes.
+- `FolderController` handles member/admin folder and document-move mutations;
+  routes are `member.folders.*`, `admin.folders.*`, and
+  `member.documents.move`/`admin.documents.move`.
 - `DocumentRequests` creates requests/offers, decides them in transactions,
   grants expiring shares, records activities, and notifies users/committees.
 - `DocumentWorkflow` is the single source of truth for document status moves:
@@ -82,8 +90,14 @@ Read these first:
 - `CommitteeRequests` owns submission, review, approval, reassignment, override,
   comments, deadlines, completion, notifications, and activity records. Writes
   use row locks and transactions.
-- `CommitteeWorkflowAuthorities` defines `cfim`, `chear`, and `cads`, eligible
-  Project Heads, eligible Facilitating Officers, and Super Admin configuration.
+- `CommitteeRegistry` is the canonical committee lookup for the ten configured
+  slots: the stable `cfim`, `chear`, and `cads` keys plus seven `demo-*` keys
+  that load only when `committees.allow_demo` is true. It fails closed for
+  unknown, malformed, disabled, or demo-disabled keys and owns abbreviations,
+  names, kinds, slots, directory mappings, and submission state.
+- `CommitteeWorkflowAuthorities` derives eligible Project Heads, eligible
+  Facilitating Officers, and Super Admin configuration from the registry.
+  Assignment expiry/revocation is part of eligibility.
 - `CommitteeImports` creates imported CFIM funds requests; `GuestImports` keeps
   CHEAR/CADS separate. Both use the HMAC-authenticated API route and durable
   response-ID deduplication. Setup and limitations live in
@@ -101,6 +115,10 @@ Read these first:
 
 - `Document` / `DocumentShare`: private files and committee/direct grants;
   `Document::visibleTo()` and `DocumentShare::active()` are key scopes.
+  `Document.folder_id` is a nullable organizational pointer only.
+- `Folder`, `FolderGrant`, and `FolderActivity`: virtual hierarchy, explicit
+  shared-area grants, and folder audit. Roots are provisioned by migration and
+  `FolderProvisioner`; `FolderDmsTest` covers the invariants.
 - `DocumentRequest`: cross-committee access requests and offers.
 - `CommitteeRequest`, `CommitteeRequestActivity`, `CommitteeWorkflowAuthority`,
   and `CommitteeWorkflowAuthorityEvent`: operational workflow and audit trail.
@@ -115,4 +133,5 @@ Read these first:
 - `x-modal` and `x-confirm-modal`: `public/js/uim-confirm.js` runtime.
 - `resources/views/components/ui/`: cards, tabs, tables, filters, skeletons,
   lazy sections, badges, images, stats, and status badges (`x-ui.status-badge`).
-- `resources/views/documents/`: cards, fragments, upload, detail/share modals.
+- `resources/views/documents/`: cards, fragments, upload, detail/share modals,
+  folder browser/nav/tree, folder modals, breadcrumbs, and move controls.

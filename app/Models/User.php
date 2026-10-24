@@ -96,7 +96,7 @@ class User extends Authenticatable
 
     public function activeCommitteeAssignments(): HasMany
     {
-        return $this->committeeAssignments()->where('active', true);
+        return $this->committeeAssignments()->active();
     }
 
     /** @return array<int, string> */
@@ -107,9 +107,12 @@ class User extends Authenticatable
                 ? $this->committeeAssignments
                 : $this->committeeAssignments()->get();
 
-            $keys = $assignments->where('active', true)->pluck('committee_key')->filter(
-                fn (string $key): bool => UimContent::isKnownCommitteeKey($key)
-            )->unique()->values()->all();
+            $keys = $assignments
+                ->filter(fn (UserCommitteeAssignment $assignment): bool => $assignment->active
+                    && ($assignment->expires_at === null || $assignment->expires_at->isFuture()))
+                ->pluck('committee_key')->filter(
+                    fn (string $key): bool => UimContent::isKnownCommitteeKey($key)
+                )->unique()->values()->all();
 
             if ($assignments->isNotEmpty()) {
                 return $keys;
@@ -156,7 +159,10 @@ class User extends Authenticatable
             $assignments = $this->relationLoaded('committeeAssignments')
                 ? $this->committeeAssignments
                 : $this->committeeAssignments()->get();
-            $positions = $assignments->where('active', true)->pluck('position')->all();
+            $positions = $assignments
+                ->filter(fn (UserCommitteeAssignment $assignment): bool => $assignment->active
+                    && ($assignment->expires_at === null || $assignment->expires_at->isFuture()))
+                ->pluck('position')->all();
             if ($assignments->isEmpty()) {
                 $positions[] = $this->position;
             }

@@ -45,7 +45,7 @@ try {
   await page.fill('#password', password);
   await page.locator('button[type=submit]').click();
   await page.waitForURL('**/admin/dashboard');
-  ok(await searchVisibleInSlot(page), 'login redirect renders search visibly in the topbar');
+  ok(!(await searchVisibleInSlot(page)), 'dashboard does not invent a section search on login redirect');
   await page.evaluate(() => { window.__smokeShell = 'alive'; });
 
   // 1. Sidebar navigation swaps content without reloading the document.
@@ -60,7 +60,8 @@ try {
   );
 
   // 2. Async document filtering still works after a content swap.
-  await page.fill('#q', 'Smoke');
+  await page.fill('#admin-document-search', 'Smoke');
+  await page.locator('#admin-document-search').press('Enter');
   await page.waitForURL((url) => url.searchParams.get('q') === 'Smoke');
   await page.waitForFunction(() => document.body.textContent.includes('1 document'));
   ok((await shellAlive(page)) === 'alive', 'filtering after navigation stays partial (module re-initialized)');

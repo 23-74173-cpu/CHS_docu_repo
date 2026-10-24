@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Services\CommitteeContext;
+use App\Services\CommitteeRegistry;
 use App\Services\DashboardMetrics;
 use App\Services\UimContent;
 use Illuminate\Support\Str;
@@ -26,6 +27,15 @@ class DashboardController extends Controller
                 $fellows = collect($committee['members'] ?? [])->sortBy('rank')->values()->all();
             } catch (\Throwable) {
                 $committee = null;
+            }
+
+            if ($committee === null && CommitteeRegistry::isKnown($activeCommitteeKey)) {
+                $committee = [
+                    'id' => $activeCommitteeKey,
+                    'abbr' => CommitteeRegistry::abbr($activeCommitteeKey),
+                    'name' => CommitteeRegistry::name($activeCommitteeKey),
+                    'members' => [],
+                ];
             }
         }
 

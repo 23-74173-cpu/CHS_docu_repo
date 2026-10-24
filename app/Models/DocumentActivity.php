@@ -47,6 +47,18 @@ class DocumentActivity extends Model
 
     public const COPIED = 'copied';
 
+    public const MOVED = 'moved';
+
+    public const REVISION_UPLOADED = 'revision_uploaded';
+
+    public const VERSION_DOWNLOADED = 'version_downloaded';
+
+    public const ARCHIVED = 'archived';
+
+    public const RESTORED = 'restored';
+
+    public const EXPORTED = 'exported';
+
     protected $fillable = [
         'document_id',
         'user_id',

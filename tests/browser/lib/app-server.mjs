@@ -228,14 +228,14 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
       [
         'tinker',
         '--execute',
-        `$u=new App\\Models\\User;$u->name='${phpSingleQuote(s.name)}';$u->email='${phpSingleQuote(s.email)}';$u->password='${phpSingleQuote(s.password)}';$u->role='${phpSingleQuote(s.role)}';$u->committee_key=${s.committee ? `'${phpSingleQuote(s.committee)}'` : 'null'};$u->position=${s.position ? `'${phpSingleQuote(s.position)}'` : 'null'};$u->save();${assignments}echo "seeded:".$u->id;`,
+        `$u=new App\\Models\\User;$u->name='${phpSingleQuote(s.name)}';$u->email='${phpSingleQuote(s.email)}';$u->password='${phpSingleQuote(s.password)}';$u->role='${phpSingleQuote(s.role)}';$u->admin_role=${s.admin_role ? `'${phpSingleQuote(s.admin_role)}'` : 'null'};$u->committee_key=${s.committee ? `'${phpSingleQuote(s.committee)}'` : 'null'};$u->position=${s.position ? `'${phpSingleQuote(s.position)}'` : 'null'};$u->save();${assignments}echo "seeded:".$u->id;`,
       ],
       serveEnv,
       true,
     );
   }
   for (const authority of workflowAuthorities) {
-    if (!['cfim', 'chear', 'cads'].includes(authority.committee_key)
+    if (!/^(cfim|chear|cads|demo-[a-z]+)$/.test(authority.committee_key)
       || !['review', 'approval'].includes(authority.stage)
       || typeof authority.email !== 'string') {
       throw new Error('Invalid browser workflow-authority fixture.');

@@ -569,7 +569,12 @@ class DocumentWorkflowTest extends TestCase
         $president = $this->executive();
         $uploader = $this->member('up14@x.test', 'cfim');
         $doc = $this->uploadAs($uploader, 'Exec Doc');
-        $doc->update(['status' => 'approved']);
+        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $reviewer = $this->member('exec-reviewer@x.test', 'cfim', 'Project Head');
+        $approver = $this->member('exec-approver@x.test', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $reviewer, $approver);
+        $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
+        $this->transitionAs($approver, $doc, 'approved')->assertRedirect();
 
         $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", [
             'users' => [$president->id],

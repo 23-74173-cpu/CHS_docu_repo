@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Folder extends Model
+{
+    public const SCOPE_COMMITTEE = 'committee';
+
+    public const SCOPE_SHARED = 'shared';
+
+    /** Five visible levels including the root (root depth 0). */
+    public const MAX_DEPTH = 4;
+
+    protected $fillable = [
+        'scope',
+        'committee_key',
+        'parent_id',
+        'name',
+        'name_normalized',
+        'depth',
+        'created_by',
+        'archived_at',
+        'archived_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'depth' => 'integer',
+            'archived_at' => 'datetime',
+        ];
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('name');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function allDocuments(): HasMany
+    {
+        return $this->hasMany(Document::class)->withTrashed();
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function archiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'archived_by');
+    }
+
+    public function grants(): HasMany
+    {
+        return $this->hasMany(FolderGrant::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(FolderActivity::class)->orderByDesc('created_at');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    public function scopeCommittee(Builder $query): Builder
+    {
+        return $query->where('scope', self::SCOPE_COMMITTEE);
+    }
+
+    public function scopeShared(Builder $query): Builder
+    {
+        return $query->where('scope', self::SCOPE_SHARED);
+    }
+
+    public function isCommittee(): bool
+    {
+        return $this->scope === self::SCOPE_COMMITTEE;
+    }
+
+    public function isShared(): bool
+    {
+        return $this->scope === self::SCOPE_SHARED;
+    }
+
+    public function isRoot(): bool
+    {
+        return $this->parent_id === null;
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function isDemo(): bool
+    {
+        return $this->committee_key !== null && str_starts_with($this->committee_key, 'demo-');
+    }
+}

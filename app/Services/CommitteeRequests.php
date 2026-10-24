@@ -151,7 +151,13 @@ class CommitteeRequests
 
     public static function assertSubmissionAvailable(string $committeeKey): void
     {
-        abort_unless(CommitteeWorkflowAuthorities::isOperationalCommittee($committeeKey), 404);
+        abort_unless(CommitteeRegistry::isKnown($committeeKey), 404);
+
+        if (! CommitteeRegistry::submissionEnabled($committeeKey)) {
+            throw ValidationException::withMessages([
+                'committee' => 'This committee is not accepting new submissions in this environment.',
+            ]);
+        }
 
         if (! CommitteeWorkflowAuthorities::hasConfiguredAuthorities($committeeKey)) {
             throw ValidationException::withMessages([
@@ -216,6 +222,7 @@ class CommitteeRequests
 
             $approver = User::query()->findOrFail($approverId);
             abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
+            abort_if((int) $approver->id === (int) $actor->id, 422, 'The reviewer cannot also be the final approver.');
             abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
             $assignment = $approver->activeCommitteeAssignments()
                 ->where('committee_key', $request->committee_key)
@@ -307,6 +314,7 @@ class CommitteeRequests
             abort_unless($request->isInStage(CommitteeRequest::STAGE_APPROVAL), 409, 'Only approval-stage submissions can be reassigned.');
             $approver = User::query()->findOrFail($approverId);
             abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
+            abort_if($request->reviewed_by !== null && (int) $approver->id === (int) $request->reviewed_by, 422, 'The reviewer cannot also be the final approver.');
             abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
             $assignment = $approver->activeCommitteeAssignments()
                 ->where('committee_key', $request->committee_key)
@@ -438,7 +446,11 @@ class CommitteeRequests
         $options = [];
         foreach ($committeeKeys as $key) {
             $options[$key] = CommitteeWorkflowAuthorities::activeAuthorities($key, CommitteeWorkflowAuthority::STAGE_REVIEW)
-                ->filter(fn (CommitteeWorkflowAuthority $authority): bool => $authority->user !== null)
+                ->filter(fn (CommitteeWorkflowAuthority $authority): bool => $authority->user !== null
+                    && $authority->user->isMember()
+                    && $authority->user->activeCommitteeAssignments->contains(fn (UserCommitteeAssignment $assignment): bool => $assignment->committee_key === $key
+                        && $assignment->active
+                        && strcasecmp(trim((string) $assignment->position), 'Project Head') === 0))
                 ->map(fn (CommitteeWorkflowAuthority $authority): array => [
                     'id' => (int) $authority->user_id,
                     'name' => (string) $authority->user->name,

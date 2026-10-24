@@ -137,9 +137,10 @@ try {
         await page.getByRole('button', { name: 'Start a request', exact: true }).click();
         const picker = page.locator('#committeePickerModal.is-open');
         await picker.waitFor();
-        check(await picker.getByRole('link').count() === 3, `${role}/${width}: picker offers all three committees`);
-        for (const committee of ['cfim', 'chear', 'cads']) {
-          check((await picker.getByRole('link', { name: new RegExp(committee, 'i') }).getAttribute('href')).endsWith(`/member/committee-requests/${committee}/create`), `${role}/${width}: picker links to ${committee} form`);
+        check(await picker.getByRole('link').count() === 10, `${role}/${width}: picker offers all ten committees`);
+        for (const committee of ['cfim', 'chear', 'cads', 'demo-cams', 'demo-caress', 'demo-cast', 'demo-ccape', 'demo-cdrrm', 'demo-core', 'demo-csdg']) {
+          const link = picker.locator(`a[href$="/member/committee-requests/${committee}/create"]`);
+          check(await link.count() === 1, `${role}/${width}: picker links to ${committee} form`);
         }
         await page.keyboard.press('Escape');
         check(await page.locator('#committeePickerModal.is-open').count() === 0, `${role}/${width}: picker closes cleanly`);

@@ -4,8 +4,10 @@ namespace App\Policies;
 
 use App\Enums\DocumentStatus;
 use App\Models\Document;
+use App\Models\DocumentVersion;
 use App\Models\User;
 use App\Services\CommitteeWorkflowAuthorities;
+use App\Services\DocumentVersions;
 use App\Services\UimContent;
 
 /**
@@ -29,12 +31,45 @@ class DocumentPolicy
             return true;
         }
 
+        if ($document->trashed()) {
+            return false;
+        }
+
         if ($user->isExecutiveAdmin()) {
             return (int) $document->uploaded_by === (int) $user->id
                 || $document->shares()->active()->where('recipient_user_id', $user->id)->exists();
         }
 
         return $this->committeeCanSee($user, $document);
+    }
+
+    /**
+     * Download is narrower than metadata view: a shared recipient may only
+     * receive an approved version, never a pending revision.
+     */
+    public function download(User $user, Document $document): bool
+    {
+        if (! $this->view($user, $document)) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        if ($user->isExecutiveAdmin() && (int) $document->uploaded_by === (int) $user->id) {
+            return true;
+        }
+
+        if ($user->isExecutiveAdmin() && $document->shares()->active()->where('recipient_user_id', $user->id)->exists()) {
+            return DocumentVersions::latestApproved($document) !== null;
+        }
+
+        if ($user->isMember() && $user->belongsToCommittee($document->committee_key)) {
+            return true;
+        }
+
+        return $this->hasApprovedShare($user, $document);
     }
 
     /** Can the user upload into the given committee key? */
@@ -136,6 +171,67 @@ class DocumentPolicy
         return $user->isSuperAdmin() && ! $document->isTerminal();
     }
 
+    /**
+     * Controlled revision: upload a new binary without overwriting the
+     * approved one. Pending documents cannot be revised; the uploader or an
+     * administrator must act through the workflow first.
+     */
+    public function revise(User $user, Document $document): bool
+    {
+        if ($document->trashed() || ! in_array($document->statusEnum(), [DocumentStatus::Approved, DocumentStatus::Rejected, DocumentStatus::RevisionRequired], true)) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && $user->belongsToCommittee($document->committee_key)
+            && (int) $document->uploaded_by === (int) $user->id;
+    }
+
+    /** Restore an archived document without creating any new grants. */
+    public function restore(User $user, Document $document): bool
+    {
+        if (! $document->trashed()) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        return $user->isMember()
+            && $user->belongsToCommittee($document->committee_key)
+            && (int) $document->uploaded_by === (int) $user->id;
+    }
+
+    /**
+     * Version-level download check. Recipients can see only approved
+     * versions; owners and administrators can inspect the current draft too.
+     */
+    public function viewVersion(User $user, Document $document, DocumentVersion $version): bool
+    {
+        if ((int) $version->document_id !== (int) $document->id || ! $this->view($user, $document)) {
+            return false;
+        }
+
+        if ($user->canBypassCommitteeScope()) {
+            return true;
+        }
+
+        if ($user->isExecutiveAdmin() && (int) $document->uploaded_by === (int) $user->id) {
+            return true;
+        }
+
+        if ($user->isMember() && $user->belongsToCommittee($document->committee_key)) {
+            return true;
+        }
+
+        return $version->isApproved() && $this->hasApprovedShare($user, $document, $version);
+    }
+
     /** Create a new draft from a rejected document (uploader, same committee). */
     public function copyFromRejected(User $user, Document $document): bool
     {
@@ -182,7 +278,7 @@ class DocumentPolicy
             return true;
         }
 
-        if (! $this->committeeCanSee($user, $document)) {
+        if ($document->trashed() || ! $this->committeeCanSee($user, $document)) {
             return false;
         }
 
@@ -216,4 +312,27 @@ class DocumentPolicy
 
         return $document->shares()->active()->whereIn('committee_key', $keys)->exists();
     }
+
+    private function hasApprovedShare(User $user, Document $document, ?DocumentVersion $version = null): bool
+    {
+        if (! $user->isMember() || $user->committeeKeys() === []) {
+            return false;
+        }
+
+        $shares = $document->shares()->active()->whereIn('committee_key', $user->committeeKeys());
+        if ($version !== null) {
+            $shares->where('document_version_id', $version->id);
+        } else {
+            $shares->where(function ($query): void {
+                $query->whereNull('document_version_id')
+                    ->orWhereHas('version', fn ($versionQuery) => $versionQuery->whereNotNull('approved_at'));
+            });
+        }
+
+        $share = $shares->first();
+
+        return $share !== null
+            && DocumentVersions::approvedVersionForShare($document, $share)?->isApproved() === true;
+    }
+
 }

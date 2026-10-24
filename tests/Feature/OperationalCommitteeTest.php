@@ -21,7 +21,14 @@ class OperationalCommitteeTest extends TestCase
             ],
         );
 
-        $this->assertSame(['cfim', 'chear', 'cads'], UimContent::knownCommitteeIds());
+        $known = UimContent::knownCommitteeIds();
+
+        $this->assertCount(10, $known);
+        $this->assertContains('cfim', $known);
+        $this->assertContains('chear', $known);
+        $this->assertContains('cads', $known);
+        $this->assertContains('demo-cams', $known);
+        $this->assertNotContains('directory-01', $known);
         $this->assertTrue(UimContent::isKnownCommitteeKey('cfim'));
         $this->assertFalse(UimContent::isKnownCommitteeKey('unpublished-committee'));
     }

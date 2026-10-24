@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Document extends Model
@@ -15,6 +16,7 @@ class Document extends Model
 
     protected $fillable = [
         'committee_key',
+        'folder_id',
         'uploaded_by',
         'title',
         'description',
@@ -25,6 +27,8 @@ class Document extends Model
         'hash',
         'restricted',
         'status',
+        'archived_by',
+        'archive_reason',
     ];
 
     protected function casts(): array
@@ -65,9 +69,49 @@ class Document extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(Folder::class);
+    }
+
+    /** Every binary revision, oldest first. Rows are immutable. */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(DocumentVersion::class)->orderBy('version_number');
+    }
+
+    /** The binary currently pointed to by the document record. */
+    public function currentVersion(): HasOne
+    {
+        return $this->hasOne(DocumentVersion::class)->latestOfMany('version_number');
+    }
+
+    /** The newest version that has a recorded approval timestamp. */
+    public function latestApprovedVersion(): HasOne
+    {
+        return $this->hasOne(DocumentVersion::class)
+            ->whereNotNull('approved_at')
+            ->latestOfMany('version_number');
+    }
+
+    public function archiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'archived_by');
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->trashed();
+    }
+
     public function shares(): HasMany
     {
         return $this->hasMany(DocumentShare::class);
+    }
+
+    public function guestGrants(): HasMany
+    {
+        return $this->hasMany(GuestDeliveryGrant::class, 'document_id');
     }
 
     public function activities(): HasMany
@@ -101,7 +145,13 @@ class Document extends Model
 
         return $query->where(function (Builder $w) use ($keys) {
             $w->whereIn('committee_key', $keys)
-                ->orWhereHas('shares', fn (Builder $s) => $s->active()->whereIn('committee_key', $keys));
+                ->orWhereHas('shares', function (Builder $shares) use ($keys): void {
+                    $shares->active()->whereIn('committee_key', $keys)
+                        ->where(function (Builder $versionScope): void {
+                            $versionScope->whereNull('document_version_id')
+                                ->orWhereHas('version', fn (Builder $version) => $version->whereNotNull('approved_at'));
+                        });
+                });
         });
     }
 

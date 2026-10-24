@@ -177,7 +177,15 @@
       var list = focusables(root);
       target = list[0] || null;
     }
-    if (target) window.setTimeout(function () { target.focus(); }, reduceMotion ? 0 : 30);
+    if (target) {
+      window.setTimeout(function () {
+        // Do not steal focus if the user already moved into this dialog (for
+        // example straight to a tab), or if another dialog opened above it.
+        if (modalStack[modalStack.length - 1] !== root) return;
+        if (root.contains(document.activeElement)) return;
+        target.focus();
+      }, reduceMotion ? 0 : 30);
+    }
     root.dispatchEvent(new CustomEvent('uim:modal-open', { bubbles: true }));
   }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,7 @@ class CommitteeWorkflowAuthorityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'committee_key' => ['required', Rule::in(CommitteeWorkflowAuthorities::COMMITTEES)],
+            'committee_key' => ['required', Rule::in(CommitteeRegistry::keys())],
             'reviewer_ids' => ['required', 'array', 'min:1'],
             'reviewer_ids.*' => ['required', 'integer', 'distinct'],
             'approver_ids' => ['required', 'array', 'min:1'],

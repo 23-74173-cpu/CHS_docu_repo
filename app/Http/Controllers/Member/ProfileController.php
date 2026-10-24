@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Services\CommitteeRegistry;
 use App\Services\UimContent;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
@@ -17,16 +18,15 @@ class ProfileController extends Controller
     {
         $user = request()->user();
 
-        $committeeNames = collect(config('committees.operational', []))
+        $committeeNames = collect(CommitteeRegistry::options())
             ->only($user->committeeKeys())
-            ->map(fn (array $committee): string => $committee['name'])
             ->values();
         $committeeName = $committeeNames->implode(', ');
 
         return view('member.profile', [
             'member' => $user,
             'committeeName' => $committeeName,
-            'assignments' => $user->committeeAssignments()->where('active', true)->get(),
+            'assignments' => $user->committeeAssignments()->active()->get(),
         ]);
     }
 

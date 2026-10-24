@@ -17,7 +17,7 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
-  <x-page-header title="Committee requests" subtitle="Operational submissions routed to CFIM, CHEAR, and CADS." />
+  <x-page-header title="Committee requests" subtitle="Operational submissions routed to all configured committees. Demo / unverified slots are labelled and are not official council identities." />
       <div class="page-search-source" data-page-search-source hidden>
       <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
@@ -35,9 +35,12 @@
   <x-modal id="committeePickerModal" title="Choose a committee">
     <p class="muted">Select which committee should receive your request. You will continue to that committee's request form.</p>
     <div class="committee-picker">
-      <a class="btn btn-primary" href="{{ route('member.committee-requests.create', 'cfim') }}">CFIM request</a>
-      <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'chear') }}">CHEAR request</a>
-      <a class="btn btn-outline" href="{{ route('member.committee-requests.create', 'cads') }}">CADS submission</a>
+      @foreach($committeeOptions as $committeeKey => $committee)
+        <a class="btn {{ $loop->first ? 'btn-primary' : 'btn-outline' }}" href="{{ route('member.committee-requests.create', $committeeKey) }}">
+          {{ $committee['label'] }}
+          @if(($committee['demo'] ?? false) === true)<span class="document-status">DEMO / UNVERIFIED</span>@endif
+        </a>
+      @endforeach
     </div>
     <x-slot:footer>
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
