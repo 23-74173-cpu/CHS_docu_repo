@@ -20,6 +20,11 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
   and expiry activities are idempotent.
 - Direct shares are admin-created and limited to executive recipients through
   `DocumentRequests::grantUserShare()`.
+- Folder authorization uses stable folder IDs, never names or storage paths.
+  Committee roots are private to active members; Council Shared is
+  deny-by-default with explicit unexpired grants. Folder grants do not grant
+  document access, and moving a document must not alter owner, status, shares,
+  binary path/hash, request links, or history.
 - Document/workflow transitions must retain activity rows and notifications.
 - Error views must not reveal records, SQL, stack traces, paths, env values,
   tokens, or secrets; `bootstrap/app.php` supplies safe references and links.
@@ -44,6 +49,12 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
   via `BROWSER_DB_*`), never the shared `chs_uim_test` used by the PHP suite.
 - UAT safety depends on `scripts/uat.php`; `UatEnvironment` refuses unsafe DB,
   session, cache, storage, or credential settings.
+- Demo committee keys (`demo-*`) are synthetic and load only when
+  `committees.allow_demo` is true, which defaults off outside local/testing.
+  `DemoCommitteeSeeder` additionally requires testing, `chs_uim_test`, and a
+  16+ character private UAT password; never run it against staging or
+  production. Unknown, malformed, disabled, and demo-disabled keys must fail
+  closed.
 - Legacy `committee_key`, `position`, and legacy-admin fallbacks are intentional
   compatibility behavior. Remove them only with a deliberate data transition.
 - `config/services.php` must not call `route()` or `url()` because config can be
@@ -59,8 +70,10 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
   and tests. The former `PublishingTest::test_content_page_renders_one_visible_panel_and_no_nested_forms`
   panel-count failure (3 vs 4) is fixed: the test now asserts the four visible
   panels (`hero`, `nav`, `leadership`, `branding`). The full run on MySQL
-  8.0 (2026-10-17, Prompt 7) reported **513 tests, 511 passed, 2 skipped (both
-  need the GD extension), 4359 assertions, 0 failed**.
+  (2026-10-24, phase-02-03 folder DMS work) reported **591 tests, 589 passed,
+  2 skipped (both need the GD extension), 5652 assertions, 0 failed**. The two
+  skipped `PublishingTest` image fixtures remain skipped by design when GD is
+  unavailable; they are not failures.
 - The production topology is decided: [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
   §2–§4 is authoritative and records the default as the single-node,
   database-backed **Option A** posture; Redis, object storage, and the

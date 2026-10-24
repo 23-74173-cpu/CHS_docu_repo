@@ -1,0 +1,25 @@
+@foreach($nodes as $node)
+  @php($folder = $node['folder'])
+  <li>
+    <a
+      class="folder-tree-link{{ $currentFolder && (int) $currentFolder->id === (int) $folder->id ? ' is-active' : '' }}"
+      href="{{ route($prefix.'.documents', array_filter(['folder' => $folder->id, 'tab' => $tab ?? null])) }}"
+      @if($currentFolder && (int) $currentFolder->id === (int) $folder->id) aria-current="page" @endif
+    >
+      <x-icon name="documents" />
+      <span class="folder-tree-name">{{ $folder->name }}</span>
+      <span class="folder-tree-count">{{ $folderCounts[$folder->id] ?? 0 }}</span>
+    </a>
+    @if($node['children'] !== [])
+      <ul class="folder-tree folder-tree-nested">
+        @include('documents._folder-tree-items', [
+          'nodes' => $node['children'],
+          'prefix' => $prefix,
+          'tab' => $tab ?? null,
+          'currentFolder' => $currentFolder,
+          'folderCounts' => $folderCounts,
+        ])
+      </ul>
+    @endif
+  </li>
+@endforeach

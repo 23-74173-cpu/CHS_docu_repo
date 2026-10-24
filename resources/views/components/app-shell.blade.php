@@ -79,7 +79,7 @@
   function mountSectionSearch() {
     pending = false;
     var mount = document.querySelector('.topbar-search-slot');
-    var search = document.querySelector('.main .wrap [data-page-search]');
+    var search = document.querySelector('[data-page-search]');
     if (!mount || !search) return;
     if (search.parentElement !== mount) mount.replaceChildren(search);
     var source = search.closest('[data-page-search-source]');

@@ -1,0 +1,116 @@
+ M .env.example
+ M .github/workflows/tests.yml
+ M AGENTS.md
+ M Dockerfile
+ M README.md
+ M app/Console/Commands/CreateAdmin.php
+ M app/Console/Commands/DemoRemove.php
+ M app/Console/Commands/ImagesOptimize.php
+ M app/Console/Commands/PruneDocumentOrphans.php
+ M app/Http/Controllers/Admin/MemberAccountController.php
+ M app/Http/Controllers/ContactController.php
+ M app/Http/Controllers/GuestRequestController.php
+ M app/Http/Controllers/Member/ProfileController.php
+ M app/Http/Requests/Member/UpdateProfileRequest.php
+ M app/Mail/ContactMessage.php
+ M app/Models/GuestRequest.php
+ M app/Models/SiteContent.php
+ M app/Providers/AppServiceProvider.php
+ M app/Services/DashboardMetrics.php
+ M app/Services/PortraitCrop.php
+ M bootstrap/app.php
+ M composer.json
+ M composer.lock
+ M config/app.php
+ M config/queue.php
+ M database/seeders/DemoDataSeeder.php
+ M deploy/railway.env.example
+ M docker/start-worker.sh
+ M docs/DEPLOYMENT.md
+ M docs/FRONTEND-CONVENTIONS.md
+ M docs/GUEST_REQUEST_WORKFLOW.md
+ M docs/OPERATIONS.md
+ M docs/RAILWAY_DEPLOYMENT.md
+ M docs/UAT_ENVIRONMENT_GUIDE.md
+ M docs/UIM_PENDING_TASKS_AUDIT.md
+ M docs/agents/qa-and-commands.md
+ M docs/agents/security-and-gotchas.md
+ M frontend-preview/export.php
+ M package-lock.json
+ M package.json
+ M phpunit.xml
+ M public/css/ui.css
+ M resources/views/admin/analytics.blade.php
+ M resources/views/admin/member-modal.blade.php
+ M resources/views/auth/login.blade.php
+ M resources/views/components/app-shell.blade.php
+ M resources/views/components/avatar.blade.php
+ M resources/views/components/topbar.blade.php
+ M resources/views/components/ui/img.blade.php
+ M resources/views/errors/429.blade.php
+ M resources/views/errors/layout.blade.php
+ M resources/views/guest-requests/index.blade.php
+ M resources/views/layouts/base.blade.php
+ M resources/views/layouts/member.blade.php
+ M resources/views/member/requests.blade.php
+ M resources/views/uim-alternative.blade.php
+ M routes/console.php
+ M routes/web.php
+ M scripts/uat.php
+ M tests/Feature/AdminAnalyticsTest.php
+ M tests/Feature/ContactTest.php
+ M tests/Feature/DocumentFulfillmentTest.php
+ M tests/Feature/DocumentsTest.php
+ M tests/Feature/ErrorPagesTest.php
+ M tests/Feature/FrontendConventionsTest.php
+ M tests/Feature/FulfillmentUiTest.php
+ M tests/Feature/GuestDeliveryTest.php
+ M tests/Feature/GuestReviewTest.php
+ M tests/Feature/MemberAccountsTest.php
+ M tests/Feature/Phase3BConcurrencyTest.php
+ M tests/Feature/UnifiedLoginTest.php
+ M tests/TestCase.php
+ M tests/Unit/FulfillmentQueueBoundaryTest.php
+ M tests/browser/committee-requests.mjs
+ M tests/browser/contact-flow.mjs
+ M tests/browser/layout-audit.mjs
+ M tests/browser/lib/app-server.mjs
+ M tests/browser/loading-errors.mjs
+ M tests/browser/navigation-behavior.mjs
+ M tests/browser/portal-nav-smoke.mjs
+ M tests/browser/responsive-layout.mjs
+ M tests/browser/sidebar-breakpoint.mjs
+ M tests/browser/system-wide-ui-review.mjs
+ M tests/browser/uat-roles.mjs
+?? Dockerfile.browser.dockerignore
+?? app/Http/Middleware/SecurityHeaders.php
+?? app/Services/PortalIndicators.php
+?? app/Support/
+?? artifacts/
+?? config/boost.php
+?? docker/php.ini
+?? docs/QA_ACCESSIBILITY.md
+?? docs/STAGING_VERIFICATION_RUNBOOK.md
+?? docs/UIM_AUTONOMOUS_PENDING_TASKS_PROMPTS_AND_RESULTS.md
+?? docs/UIM_CONVERSATION_FULL_CONTEXT_2026-10-17.md
+?? docs/UIM_INDEPENDENT_QA_SECURITY_AUDIT_OPENCODE.md
+?? docs/UIM_P1_P2_REMEDIATION_OPENCODE.md
+?? docs/uim-autonomous-execution.zip
+?? docs/uim-autonomous-execution/
+?? phpstan-baseline.neon
+?? phpstan.neon
+?? public/js/csp-dom.js
+?? qa-audit/
+?? scripts/smoke/
+?? scripts/test-disposable.sh
+?? storage/framework/phpstan/
+?? tests/Feature/DeploymentConfigTest.php
+?? tests/Feature/NotificationPrivacyTest.php
+?? tests/Feature/PasswordPolicyTest.php
+?? tests/Feature/PortalIndicatorsTest.php
+?? tests/Feature/PruneDocumentOrphansTest.php
+?? tests/Feature/SchedulerGuardsTest.php
+?? tests/Feature/SecurityHeadersTest.php
+?? tests/Feature/TrustedProxyTest.php
+?? tests/browser/accessibility-responsive.mjs
+?? tests/load/staged-ramp.js

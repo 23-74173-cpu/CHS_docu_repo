@@ -48,9 +48,22 @@
     @if($attentionRequests->count())
       <ul class="dashboard-queue">
         @foreach($attentionRequests as $request)
-          <li><div><strong>{{ $request->subject }}</strong><span class="muted">{{ $request->assigned_to === auth()->id() ? 'Assigned to you' : ($request->isOverdue() ? 'Overdue' : 'Committee queue') }} · {{ $request->updated_at->diffForHumans() }}</span></div>@if($request->isOverdue())<span class="pill pill-danger">Overdue</span>@elseif($request->due_at)<span class="muted">Due {{ $request->due_at->timezone(config('app.timezone'))->format('M j') }}</span>@endif</li>
+          @php
+            $requestModalId = 'committee-request-member-'.$request->id;
+          @endphp
+          <li><div><button type="button" class="cr-card-title" data-open-modal="{{ $requestModalId }}" aria-haspopup="dialog"><strong>{{ $request->subject }}</strong></button><span class="muted">{{ $request->assigned_to === auth()->id() ? 'Assigned to you' : ($request->isOverdue() ? 'Overdue' : 'Committee queue') }} · {{ $request->updated_at->diffForHumans() }}</span></div>@if($request->isOverdue())<span class="pill pill-danger">Overdue</span>@elseif($request->due_at)<span class="muted">Due {{ $request->due_at->timezone(config('app.timezone'))->format('M j') }}</span>@endif</li>
         @endforeach
       </ul>
+      @foreach($attentionRequests as $request)
+        @php
+          $req = $request;
+          $modalId = 'committee-request-member-'.$req->id;
+          $abbr = \App\Services\CommitteeRegistry::abbr($req->committee_key);
+          $statusLabel = $req->isPending() ? $req->stageLabel() : ($req->completed_at ? 'Completed' : ucfirst($req->status));
+          $prefix = 'member';
+        @endphp
+        @include('committee-requests._details')
+      @endforeach
     @else
       <x-ui.empty-state icon="inbox" title="No requests need your attention right now." description="Requests assigned to you or your committee appear here." />
     @endif

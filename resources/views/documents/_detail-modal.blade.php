@@ -4,6 +4,13 @@
   Opened via [data-open-modal="docModal-{id}"]; tabs keep data-doc-tab /
   data-doc-panel for the shared tab engine; closing uses [data-close-modal].
 --}}
+@php
+  $currentFolder = $currentFolder ?? null;
+  $folderScoped = $folderScoped ?? false;
+  $documentMoveTargets = $documentMoveTargets ?? [];
+  $canRevise = $canRevise ?? false;
+  $canRestore = $canRestore ?? false;
+@endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
 <x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
     <div class="document-modal" data-doc-tabs>
@@ -20,9 +27,34 @@
         </div>
       </header>
 
+      @if($doc->trashed())
+        <div class="document-feedback-callout" role="status">
+          <x-icon name="alert" />
+          <div>
+            <p><strong>Archived {{ $doc->deleted_at?->format('M j, Y') }}</strong></p>
+            <p class="muted">{{ $doc->archive_reason ?: 'No archive reason was recorded.' }} File bytes, versions, shares, and history were retained.</p>
+            @if($canRestore)
+              <form method="POST" action="{{ route($prefix.'.documents.restore', $doc) }}" data-confirm
+                data-confirm-title="Restore document?"
+                data-confirm-message="The document becomes visible again. Revoked shares stay revoked; no access is recreated."
+                data-confirm-action="Restore document">
+                @csrf
+                <button class="btn btn-small btn-outline" type="submit"><x-icon name="refresh" />Restore document</button>
+              </form>
+            @endif
+          </div>
+        </div>
+      @endif
+
       @php($showSharing = ($prefix ?? null) === 'admin' || auth()->user()->can('share', $doc) || auth()->user()->can('revoke', $doc) || (auth()->user()->isMember() && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted))
       <div class="document-modal-tabs" role="tablist" aria-label="Document information">
         <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-details" aria-selected="true" aria-controls="doc-{{ $doc->id }}-details" data-doc-tab="details">Details</button>
+        @if($doc->versions->count() || $canRevise)
+          <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-versions" aria-selected="false" aria-controls="doc-{{ $doc->id }}-versions" tabindex="-1" data-doc-tab="versions">
+            Versions
+            @if($doc->versions->count())<span>{{ $doc->versions->count() }}</span>@endif
+          </button>
+        @endif
         @if($showSharing)
         <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-sharing" aria-selected="false" aria-controls="doc-{{ $doc->id }}-sharing" tabindex="-1" data-doc-tab="sharing">
           Sharing
@@ -37,6 +69,7 @@
       <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-details" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-details" data-doc-panel="details" tabindex="0">
         <dl class="document-detail-grid">
           <div><dt>Committee</dt><dd><span class="document-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span></dd></div>
+          <div><dt>Folder</dt><dd>@if($doc->folder && auth()->user()->can('view', $doc->folder))<a href="{{ route($prefix.'.documents', ['folder' => $doc->folder_id]) }}">{{ $doc->folder->name }}</a>@elseif($doc->folder)<span class="muted">Restricted</span>@else<span class="muted">Unfiled legacy document</span>@endif</dd></div>
           <div><dt>Uploader</dt><dd class="document-detail-user">@if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif{{ $doc->uploaderName() }}</dd></div>
           <div><dt>Uploaded</dt><dd>{{ $doc->created_at->format('M j, Y') }} · {{ $doc->created_at->diffForHumans() }}</dd></div>
           <div><dt>File type</dt><dd>{{ $friendlyType }} · {{ strtoupper($doc->extension()) }}<br /><span class="muted document-mime" title="{{ $doc->mime_type }}">{{ $doc->mime_type }}</span></dd></div>
@@ -197,25 +230,112 @@
           <div class="document-description-block"><span>Description</span><p>{{ $doc->description }}</p></div>
         @endif
 
-        @if($canDelete)
+        @if($canEdit && $folderScoped && $currentFolder && $documentMoveTargets !== [])
+          <details class="document-move">
+            <summary>Move to another folder</summary>
+            <form method="POST" action="{{ route($prefix.'.documents.move', $doc) }}"
+              data-confirm
+              data-confirm-title="Move document?"
+              data-confirm-message="Only the folder pointer changes. Ownership, approval state, shares, file bytes and access rules stay exactly the same."
+              data-confirm-action="Move document"
+              data-confirm-variant="default">
+              @csrf
+              <input type="hidden" name="from_folder_id" value="{{ $doc->folder_id }}" />
+              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+              <div class="field">
+                <label for="move-{{ $doc->id }}">Destination folder</label>
+                <select id="move-{{ $doc->id }}" name="folder_id" required>
+                  @foreach($documentMoveTargets as $target)
+                    <option value="{{ $target->id }}">{{ $target->name }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <p class="muted">A folder is organizational only. It never grants document access.</p>
+              <div class="document-form-actions"><button class="btn btn-small btn-outline" type="submit">Move document</button></div>
+            </form>
+          </details>
+        @endif
+
+        @if($canDelete && ! $doc->trashed())
           <details class="document-danger">
-            <summary>Danger zone</summary>
+            <summary>Archive</summary>
             <div>
-              <p>Deleting this document removes it for every committee and cannot be undone.</p>
+              <p>Archiving hides this document from committees but keeps the file bytes, every version, shares, and audit history. An administrator can restore it later.</p>
               <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}"
                 data-confirm
-                data-confirm-title="Delete document?"
-                data-confirm-message="“{{ str_replace('"', '', $doc->title) }}” is removed for every committee. This cannot be undone."
-                data-confirm-action="Delete document"
-                data-confirm-variant="danger">
+                data-confirm-title="Archive document?"
+                data-confirm-message="“{{ str_replace('"', '', $doc->title) }}” is hidden from committees. File bytes and history are retained, and an administrator can restore it."
+                data-confirm-action="Archive document"
+                data-confirm-variant="warning">
                 @csrf
                 @method('DELETE')
-                <button class="btn btn-small btn-danger" type="submit"><x-icon name="trash" />Delete document</button>
+                <div class="field"><label for="archive-reason-{{ $doc->id }}">Archive reason (optional)</label><input id="archive-reason-{{ $doc->id }}" type="text" name="archive_reason" maxlength="500" placeholder="Why is this being archived?" /></div>
+                <button class="btn btn-small btn-danger" type="submit"><x-icon name="archive" />Archive document</button>
               </form>
             </div>
           </details>
         @endif
       </section>
+
+      @if($doc->versions->count() || $canRevise)
+        <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-versions" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-versions" data-doc-panel="versions" tabindex="0">
+          <div class="document-version-head">
+            <div>
+              <h5>Immutable version history</h5>
+              <p class="document-workflow-note">Each upload is stored separately. Approving a revision never changes the bytes, hash, or approval record of an earlier version.</p>
+            </div>
+          </div>
+          <ol class="ui-history document-version-list">
+            @forelse($doc->versions as $version)
+              <li class="document-version-row">
+                <div>
+                  <p>
+                    <strong>Version {{ $version->version_number }}</strong>
+                    <x-ui.status-badge :status="$version->isApproved() ? 'approved' : 'draft'" :label="$version->isApproved() ? 'Approved' : 'Not approved'" />
+                    @if((int) $doc->currentVersion?->id === (int) $version->id)<span class="document-share-state is-active">Current</span>@endif
+                  </p>
+                  <p class="muted">{{ $version->original_name }} · {{ $version->formattedSize() }} · Uploaded by {{ $version->uploaderName() }} · {{ $version->created_at->format('M j, Y') }}</p>
+                  @if($version->revision_note)<p class="muted">{{ $version->revision_note }}</p>@endif
+                  @if($version->isApproved())
+                    <p class="muted">Approved {{ $version->approved_at->format('M j, Y') }}@if($version->approverName()) by {{ $version->approverName() }}@else · approver not recorded for this legacy version @endif</p>
+                  @endif
+                </div>
+                <div>
+                  @if(auth()->user()->can('viewVersion', [$doc, $version]))
+                    <a class="btn btn-small btn-outline" href="{{ route($prefix.'.documents.versions.download', [$doc, $version]) }}"><x-icon name="download" />Download v{{ $version->version_number }}</a>
+                  @else
+                    <span class="muted">Not available</span>
+                  @endif
+                </div>
+              </li>
+            @empty
+              <li><x-ui.empty-state icon="inbox" title="No version history yet." variant="modal" size="sm" /></li>
+            @endforelse
+          </ol>
+
+          @if($canRevise)
+            <form method="POST" action="{{ route($prefix.'.documents.revisions.store', $doc) }}" enctype="multipart/form-data" class="document-sharing-form"
+              data-confirm
+              data-confirm-title="Upload a new revision?"
+              data-confirm-message="The new file becomes a separate draft. The current approved version remains approved and downloadable until this revision is approved."
+              data-confirm-action="Upload revision">
+              @csrf
+              <h5>Upload a controlled revision</h5>
+              <p class="document-workflow-note">The new version starts as a draft and must go through review and approval. It is never approved automatically.</p>
+              <div class="field">
+                <label for="rev-file-{{ $doc->id }}">Replacement file</label>
+                <input id="rev-file-{{ $doc->id }}" type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.png,.jpg,.jpeg,.webp,.zip" />
+                <p class="field-hint">Maximum {{ (int) round(config('documents.max_kb') / 1024) }} MB.</p>
+              </div>
+              <div class="field">
+                <label for="rev-note-{{ $doc->id }}">Revision note (optional)</label>
+                <textarea id="rev-note-{{ $doc->id }}" name="revision_note" maxlength="1000" placeholder="What changed in this version?"></textarea>
+              </div>
+              <div class="document-form-actions"><button class="btn btn-outline" type="submit"><x-icon name="upload" />Upload revision</button></div>
+            </form>
+          @endif
+        </section>
+      @endif
 
       @if($showSharing)
       @php($isApprovedDoc = ($doc->status ?? 'draft') === 'approved')
@@ -342,7 +462,11 @@
               @endforeach
             @endif
             @forelse($doc->activities as $act)
-              <x-ui.history-entry :title="ucfirst($act->action)" :time="$act->created_at->diffForHumans()" :actor="'By '.$act->actorName().($act->action === 'shared' && !empty($act->meta['to']) ? ' · To '.($committeeAbbr[$act->meta['to']] ?? strtoupper($act->meta['to'])) : '')" />
+              <x-ui.history-entry
+                :title="ucfirst($act->action)"
+                :time="$act->created_at->diffForHumans()"
+                :actor="'By '.$act->actorName().($act->action === 'shared' && !empty($act->meta['to']) ? ' · To '.($committeeAbbr[$act->meta['to']] ?? strtoupper($act->meta['to'])) : '')"
+                :note="$act->action === 'moved' ? 'From '.($act->meta['from_folder_name'] ?? 'committee root').' to '.($act->meta['to_folder_name'] ?? 'the selected folder').'. Ownership, status and sharing unchanged.' : null" />
             @empty
               @unless($doc->relationLoaded('statusHistories') && $doc->statusHistories->count())
                 <li><x-ui.empty-state icon="inbox" title="No activity recorded." variant="modal" size="sm" /></li>

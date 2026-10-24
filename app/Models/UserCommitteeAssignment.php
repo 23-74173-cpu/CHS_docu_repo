@@ -13,11 +13,15 @@ class UserCommitteeAssignment extends Model
         'committee_key',
         'position',
         'active',
+        'expires_at',
     ];
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return [
+            'active' => 'boolean',
+            'expires_at' => 'datetime',
+        ];
     }
 
     public function scopeForCommittee(Builder $query, string $committeeKey): Builder
@@ -27,7 +31,10 @@ class UserCommitteeAssignment extends Model
 
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('active', true);
+        return $query->where('active', true)
+            ->where(fn (Builder $inner): Builder => $inner
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>', now()));
     }
 
     public function hasPosition(string $position): bool

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\CommitteeRegistry;
 use App\Services\DashboardMetrics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,7 +16,7 @@ class AnalyticsController extends Controller
     public function index(Request $request): View
     {
         $validated = $request->validate([
-            'committee' => ['nullable', Rule::in(array_keys(config('committees.operational', [])))],
+            'committee' => ['nullable', Rule::in(CommitteeRegistry::keys())],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
         ]);

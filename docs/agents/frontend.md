@@ -45,6 +45,15 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   viewer has a review action (`$canReview` mirrors the panel's `@can` guards) —
   a tab never opens empty. Do not move guest actions into the executive
   oversight view.
+- The committee picker uses `CommitteeRegistry` entries. Keep the
+  `DEMO / UNVERIFIED` warning and badge on demo slots; never present a demo
+  slot as an official committee. The member dashboard opens the existing
+  authorized request-detail modal from its queue rows.
+- Document folders use `resources/views/documents/_folder-browser.blade.php`,
+  `_folder-nav.blade.php`, and `_folder-tree-items.blade.php`. Keep stable-ID
+  URLs, server-rendered breadcrumbs/counts, and the native `<details>`
+  "Browse folders" disclosure when no folder is selected. Folder cards and
+  controls must stay at least 44px and must not overflow at 320px.
 - Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
   actions. Never use native `confirm()` or `alert()`.
 - The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,

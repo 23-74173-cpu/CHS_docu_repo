@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-4d179eff01746241552a1a753661f649813454b1ae55d2754ce81c7cce041ec2-8.5.11";s:4:"data";a:3:{s:7:"classes";a:1:{s:43:"laravel\socialite\two\invalidstateexception";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

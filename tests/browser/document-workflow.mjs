@@ -68,7 +68,8 @@ async function uploadDoc(page, title) {
 }
 
 async function openDetailModal(page) {
-  const opener = page.locator('[data-open-modal^="docModal-"]').first();
+  const opener = page.locator('[data-open-modal^="docModal-"]:visible').first();
+  await opener.waitFor({ timeout: 10000 });
   const modalId = await opener.getAttribute('data-open-modal');
   await opener.click();
   await page.locator(`#${modalId}.is-open`).waitFor();

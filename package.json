@@ -7,7 +7,8 @@
         "dev": "vite",
         "test:browser": "npm run test:browser:smoke",
         "test:browser:smoke": "node tests/browser/sidebar-breakpoint.mjs && node tests/browser/loading-errors.mjs && node tests/browser/accessibility-responsive.mjs && node tests/browser/portal-nav-smoke.mjs && node tests/browser/uat-roles.mjs",
-        "test:browser:full": "npm run test:browser:smoke && node tests/browser/committee-requests.mjs && node tests/browser/committee-request-details.mjs && node tests/browser/navigation-behavior.mjs && node tests/browser/document-workflow.mjs && node tests/browser/fulfillment-ui.mjs && node tests/browser/guest-requests.mjs && node tests/browser/layout-audit.mjs && node tests/browser/leadership-cards.mjs && node tests/browser/responsive-layout.mjs && node tests/browser/system-wide-ui-review.mjs && node tests/browser/contact-flow.mjs && node tests/browser/google-forms-local-smoke.mjs && node --test tests/browser/google-forms-script.test.mjs",
+        "test:browser:full": "npm run test:browser:smoke && node tests/browser/committee-requests.mjs && node tests/browser/committee-request-details.mjs && node tests/browser/navigation-behavior.mjs && node tests/browser/document-workflow.mjs && node tests/browser/folder-dms.mjs && node tests/browser/fulfillment-ui.mjs && node tests/browser/guest-requests.mjs && node tests/browser/layout-audit.mjs && node tests/browser/leadership-cards.mjs && node tests/browser/responsive-layout.mjs && node tests/browser/system-wide-ui-review.mjs && node tests/browser/contact-flow.mjs && node tests/browser/google-forms-local-smoke.mjs && node --test tests/browser/google-forms-script.test.mjs",
+        "test:browser:folders": "node tests/browser/folder-dms.mjs",
         "test:responsive": "node tests/browser/responsive-layout.mjs"
     },
     "devDependencies": {

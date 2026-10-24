@@ -61,21 +61,19 @@ class UimContent
     /** All committee identifiers authorized for operational access. */
     public static function knownCommitteeIds(): array
     {
-        return array_keys(config('committees.operational', []));
+        return CommitteeRegistry::keys();
     }
 
     /** @return array<string, string> */
     public static function operationalCommitteeOptions(): array
     {
-        return collect(config('committees.operational', []))
-            ->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr'].' — '.$committee['name']])
-            ->all();
+        return CommitteeRegistry::options();
     }
 
     /** Fail closed: unknown or null keys grant nothing. */
     public static function isKnownCommitteeKey(?string $key): bool
     {
-        return is_string($key) && $key !== '' && in_array($key, self::knownCommitteeIds(), true);
+        return CommitteeRegistry::isKnown($key);
     }
 
     /** @return array<string, string> */

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\CommitteeRequest;
 
 use App\Models\CommitteeRequest;
+use App\Services\CommitteeRegistry;
 use App\Services\UimContent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,22 +13,18 @@ class StoreCommitteeRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->can('create', CommitteeRequest::class) === true
-            && UimContent::isKnownCommitteeKey((string) $this->route('committee'));
+            && UimContent::isKnownCommitteeKey((string) $this->route('committee'))
+            && CommitteeRegistry::submissionEnabled((string) $this->route('committee'));
     }
 
     public function rules(): array
     {
-        $committee = (string) $this->route('committee');
+        $kind = CommitteeRegistry::kind((string) $this->route('committee'));
 
         return [
             'kind' => [
                 'required',
-                Rule::in(match ($committee) {
-                    'cfim' => ['funds'],
-                    'chear' => ['assistance'],
-                    'cads' => ['tracking'],
-                    default => [],
-                }),
+                Rule::in($kind === null ? [] : [$kind]),
             ],
             'submission_key' => ['required', 'uuid', 'max:64'],
             'description' => ['required_if:kind,funds', 'nullable', 'string', 'max:5000'],
@@ -51,12 +48,10 @@ class StoreCommitteeRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $kind = match ((string) $this->route('committee')) {
-            'cfim' => 'funds',
-            'chear' => 'assistance',
-            default => 'tracking',
-        };
+        $kind = CommitteeRegistry::kind((string) $this->route('committee'));
 
-        $this->merge(['kind' => $kind]);
+        if ($kind !== null) {
+            $this->merge(['kind' => $kind]);
+        }
     }
 }

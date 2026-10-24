@@ -5,14 +5,21 @@ namespace App\Http\Controllers\Member;
 use App\Enums\DocumentStatus;
 use App\Exceptions\DocumentTransitionException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Document\RevisionDocumentRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\TransitionDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
+use App\Models\DocumentVersion;
+use App\Models\Folder;
 use App\Services\CommitteeContext;
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
+use App\Services\DocumentVersions;
 use App\Services\DocumentWorkflow;
+use App\Services\FolderAccess;
+use App\Services\FolderService;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,15 +48,28 @@ class DocumentController extends Controller
             $tab = DocumentStatus::Approved->value;
         }
 
-        $query = Document::visibleTo($user)->with(['uploader', 'shares']);
+        // Shared and queue tabs are cross-folder views; do not keep a folder
+        // heading or folder-scoped counts over a query that ignores folder_id.
+        $currentFolder = in_array($tab, ['shared', 'queue'], true)
+            ? null
+            : $this->resolveCurrentFolder($request, $user, $activeCommittee);
+        $folderScoped = $currentFolder !== null;
+
+        $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
 
         if ($tab === 'shared') {
             $query->where('committee_key', '!=', $activeCommittee)
-                ->whereHas('shares', fn ($s) => $s->where('committee_key', $activeCommittee));
+                ->whereHas('shares', fn ($s) => $s->active()->where('committee_key', $activeCommittee));
         } elseif ($tab === 'queue') {
             $this->applyQueueScope($query, $user);
         } else {
-            $query->where('committee_key', $activeCommittee)->where('status', $tab);
+            if ($folderScoped) {
+                $query->where('folder_id', $currentFolder->id);
+            }
+            if (! $currentFolder?->isShared()) {
+                $query->where('committee_key', $activeCommittee);
+            }
+            $query->where('status', $tab);
         }
 
         if ($request->filled('q')) {
@@ -74,23 +94,50 @@ class DocumentController extends Controller
         $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
 
         // Eager-load details for the per-row modals.
-        $documents->load(['activities.user', 'statusHistories.actor', 'uploader']);
+        $documents->load(['activities.user', 'statusHistories.actor', 'uploader', 'versions.uploader', 'versions.approver', 'currentVersion', 'latestApprovedVersion']);
 
         $copyFrom = null;
         if ($request->filled('copy_from')) {
             $copyFrom = Document::visibleTo($user)->find($request->query('copy_from'));
         }
 
+        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : null;
+        $folderTree = $folderRoot ? FolderService::tree($folderRoot) : [];
+        $folderIds = $currentFolder ? [$currentFolder->id] : [];
+        $this->collectFolderIds($folderTree, $folderIds);
+        $folderCounts = FolderService::documentCounts($user, array_values(array_unique($folderIds)));
+        $showArchived = $request->boolean('archived') && $currentFolder !== null && $user->can('manage', $currentFolder);
+
         return view('member.documents', [
             'documents' => $documents,
             'tab' => $tab,
-            'tabs' => $this->tabsWithCounts($user, $activeCommittee),
+            'tabs' => $this->tabsWithCounts($user, $activeCommittee, $currentFolder, $folderScoped),
             'showQueue' => $this->hasQueueAuthority($user),
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->otherCommittees($user->committeeKeys()),
             'activeCommittee' => $activeCommittee,
             'committeeAbbr' => $this->committeeAbbr(),
             'copyFrom' => $copyFrom,
+            'currentFolder' => $currentFolder,
+            'folderRoot' => $folderRoot,
+            'folderTree' => $folderTree,
+            'folderRoots' => FolderAccess::rootsFor($user, $activeCommittee),
+            'folderCounts' => $folderCounts,
+            'childFolders' => $currentFolder ? $currentFolder->children()->whereNull('archived_at')->get() : collect(),
+            'folderActivities' => $currentFolder
+                ? $currentFolder->activities()->with('user')->limit(8)->get()
+                : collect(),
+            'archivedFolders' => $showArchived
+                ? $currentFolder->children()->whereNotNull('archived_at')->orderBy('name')->get()
+                : collect(),
+            'showArchived' => $showArchived,
+            'folderMoveTargets' => $currentFolder && ! $currentFolder->isRoot() && $user->can('manage', $currentFolder)
+                ? FolderService::moveTargetsForFolder($user, $currentFolder)
+                : [],
+            'documentMoveTargets' => $folderScoped && $currentFolder
+                ? FolderService::moveTargetsForScope($user, $currentFolder)
+                : [],
+            'folderScoped' => $folderScoped,
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
@@ -110,14 +157,18 @@ class DocumentController extends Controller
     }
 
     /** @return array<string, int> tab => count badge */
-    protected function tabsWithCounts($user, ?string $activeCommittee): array
+    protected function tabsWithCounts($user, ?string $activeCommittee, ?Folder $currentFolder = null, bool $folderScoped = false): array
     {
         $counts = [];
         foreach ([DocumentStatus::Draft, DocumentStatus::PendingReview, DocumentStatus::PendingApproval, DocumentStatus::RevisionRequired, DocumentStatus::Approved, DocumentStatus::Rejected] as $status) {
-            $counts[$status->value] = Document::visibleTo($user)
-                ->where('committee_key', $activeCommittee)
-                ->where('status', $status->value)
-                ->count();
+            $query = Document::visibleTo($user)->where('status', $status->value);
+            if ($folderScoped && $currentFolder) {
+                $query->where('folder_id', $currentFolder->id);
+            }
+            if (! $currentFolder?->isShared()) {
+                $query->where('committee_key', $activeCommittee);
+            }
+            $counts[$status->value] = $query->count();
         }
         $counts['shared'] = Document::visibleTo($user)
             ->where('committee_key', '!=', $activeCommittee)
@@ -184,8 +235,9 @@ class DocumentController extends Controller
         $user = $request->user();
         $committeeKey = CommitteeContext::current($request, $user);
         $this->authorize('upload', [Document::class, $committeeKey]);
+        $folder = $this->resolveUploadFolder($request, $user, $committeeKey);
 
-        $document = DocumentWorkflow::uploadDraft($user, $committeeKey, $request->file('file'), $request->validated());
+        $document = DocumentWorkflow::uploadDraft($user, $committeeKey, $request->file('file'), $request->validated(), $folder);
 
         // New draft from a rejected document: fresh file bytes are required,
         // so the copy keeps metadata plus an audit link to the original.
@@ -197,10 +249,16 @@ class DocumentController extends Controller
             abort_unless($original->committee_key === $document->committee_key, 422, 'Copies stay in the same committee.');
             DocumentWorkflow::recordCopy($user, $document, $original);
 
-            return redirect()->route('member.documents', ['tab' => DocumentStatus::Draft->value])->with('status', 'New draft created from the rejected document.');
+            return redirect()->route('member.documents', array_filter([
+                'tab' => DocumentStatus::Draft->value,
+                'folder' => $folder?->id,
+            ]))->with('status', 'New draft created from the rejected document.');
         }
 
-        return redirect()->route('member.documents', ['tab' => DocumentStatus::Draft->value])->with('status', 'Document uploaded as a draft.');
+        return redirect()->route('member.documents', array_filter([
+            'tab' => DocumentStatus::Draft->value,
+            'folder' => $folder?->id,
+        ]))->with('status', 'Document uploaded as a draft.');
     }
 
     /**
@@ -255,9 +313,44 @@ class DocumentController extends Controller
     {
         // Scoped lookup: documents the member must not know exist read as 404.
         $doc = Document::visibleTo($request->user())->findOrFail($document);
-        $this->authorize('view', $doc);
+        $this->authorize('download', $doc);
 
-        return $this->stream($request, $doc);
+        $version = DocumentVersions::downloadVersionFor($doc, $request->user());
+        abort_unless($version !== null, 404);
+
+        return $this->streamVersion($request, $doc, $version);
+    }
+
+    public function downloadVersion(Request $request, int $document, int $version): StreamedResponse
+    {
+        $doc = Document::visibleTo($request->user())->findOrFail($document);
+        $record = $doc->versions()->findOrFail($version);
+        $this->authorize('viewVersion', [$doc, $record]);
+
+        return $this->streamVersion($request, $doc, $record, DocumentActivity::VERSION_DOWNLOADED);
+    }
+
+    /**
+     * Upload a controlled revision. The old approved binary remains intact;
+     * the new version starts as a draft and must be submitted explicitly.
+     */
+    public function revision(RevisionDocumentRequest $request, int $document): RedirectResponse
+    {
+        $user = $request->user();
+        $doc = Document::visibleTo($user)->findOrFail($document);
+        $this->authorize('revise', $doc);
+
+        $updated = DocumentVersions::createRevision(
+            $user,
+            $doc,
+            $request->file('file'),
+            $request->validated('revision_note'),
+        );
+
+        return redirect()->route('member.documents', array_filter([
+            'tab' => DocumentStatus::Draft->value,
+            'folder' => $updated->folder_id,
+        ]))->with('status', 'Revision uploaded as a new draft. Submit it for review when ready.');
     }
 
     public function update(UpdateDocumentRequest $request, int $document): RedirectResponse
@@ -275,36 +368,82 @@ class DocumentController extends Controller
         $doc = Document::visibleTo($request->user())->findOrFail($document);
         $this->authorize('delete', $doc);
 
-        DocumentActivity::create([
-            'document_id' => $doc->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::DELETED,
-            'meta' => ['title' => $doc->title],
-        ]);
-        Storage::disk('documents')->delete($doc->stored_path);
-        $doc->delete();
+        $data = $request->validate(['archive_reason' => ['nullable', 'string', 'max:500']]);
+        DocumentVersions::archive($request->user(), $doc, $data['archive_reason'] ?? null);
 
-        return redirect()->route('member.documents')->with('status', 'Document deleted.');
+        return redirect()->route('member.documents')->with('status', 'Document archived. An administrator can restore it without regranting revoked access.');
     }
 
-    /** Stream the file with safe headers. No direct URLs ever. */
-    protected function stream(Request $request, Document $doc): StreamedResponse
+    /** Stream a specific immutable version with safe headers. No direct URLs ever. */
+    protected function streamVersion(Request $request, Document $doc, DocumentVersion $version, string $action = DocumentActivity::DOWNLOADED): StreamedResponse
     {
-        abort_unless(Storage::disk('documents')->exists($doc->stored_path), 404);
+        abort_unless((int) $version->document_id === (int) $doc->id, 404);
+        abort_unless(Storage::disk('documents')->exists($version->stored_path), 404);
 
         DocumentActivity::create([
             'document_id' => $doc->id,
             'user_id' => $request->user()->id,
-            'action' => DocumentActivity::DOWNLOADED,
+            'action' => $action,
+            'meta' => ['version_number' => $version->version_number, 'document_version_id' => $version->id],
         ]);
 
-        $safe = Str::ascii($doc->original_name);
+        $safe = Str::ascii($version->original_name);
         $safe = str_replace(['"', "\r", "\n"], '', $safe);
-        $safe = $safe !== '' ? $safe : 'document-'.$doc->id;
+        $safe = $safe !== '' ? $safe : 'document-'.$doc->id.'-v'.$version->version_number;
 
-        return Storage::disk('documents')->download($doc->stored_path, $safe, [
+        return Storage::disk('documents')->download($version->stored_path, $safe, [
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function resolveCurrentFolder(Request $request, $user, ?string $activeCommittee): ?Folder
+    {
+        if ($request->query('folder') === 'all') {
+            return null;
+        }
+
+        if ($request->filled('folder')) {
+            $folder = Folder::query()->with('parent')->find($request->integer('folder'));
+            abort_unless($folder !== null && FolderAccess::canView($user, $folder), 404);
+            if ($folder->isCommittee()) {
+                abort_unless($activeCommittee !== null && $folder->committee_key === $activeCommittee, 404);
+            }
+
+            return $folder;
+        }
+
+        if ($activeCommittee !== null) {
+            return FolderAccess::committeeRoot($activeCommittee);
+        }
+
+        $shared = FolderAccess::sharedRoot();
+
+        return $shared !== null && FolderAccess::canView($user, $shared) ? $shared : null;
+    }
+
+    private function resolveUploadFolder(Request $request, $user, ?string $committeeKey): ?Folder
+    {
+        if ($request->filled('folder_id')) {
+            $folder = Folder::find($request->integer('folder_id'));
+            abort_unless($folder !== null && FolderAccess::canView($user, $folder), 404);
+            if ($folder->isCommittee()) {
+                abort_unless($folder->committee_key === $committeeKey, 422, 'The destination folder belongs to another committee.');
+            }
+            $this->authorize('acceptDocument', $folder);
+
+            return $folder;
+        }
+
+        return $committeeKey !== null ? FolderAccess::committeeRoot($committeeKey) : null;
+    }
+
+    /** @param array<int, array{folder: Folder, children: array<int, mixed>}> $tree */
+    private function collectFolderIds(array $tree, array &$ids): void
+    {
+        foreach ($tree as $node) {
+            $ids[] = $node['folder']->id;
+            $this->collectFolderIds($node['children'], $ids);
+        }
     }
 
     protected function otherCommittees(array $own): array
@@ -352,6 +491,6 @@ class DocumentController extends Controller
 
     protected function committeeAbbr(): array
     {
-        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
+        return CommitteeRegistry::abbrMap();
     }
 }

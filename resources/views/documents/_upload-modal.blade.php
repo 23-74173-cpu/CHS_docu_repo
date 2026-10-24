@@ -5,7 +5,15 @@
     $committees ([id => label]) — options for the admin select
     $accept (string) — file input accept attribute
     $maxMb (int) — client-side hint; server limit in config/documents.php
+    $showFolderSelect (bool) — admins pick a destination folder
+    $currentFolder (Folder|null) — preselected folder context
+    $folderOptions ([id => path]) — admin destination options
 --}}
+@php
+  $showFolderSelect = $showFolderSelect ?? false;
+  $currentFolder = $currentFolder ?? null;
+  $folderOptions = $folderOptions ?? [];
+@endphp
 <x-modal id="uploadModal" title="Upload document" size="large">
   <form id="uploadForm" method="POST" action="{{ $uploadAction }}" enctype="multipart/form-data"
     data-confirm
@@ -18,6 +26,9 @@
       <input type="hidden" name="copy_from" value="{{ $copyFrom->id }}" />
       <p class="muted" style="margin-bottom:1rem">New draft based on rejected “{{ $copyFrom->title }}”. Upload fresh file bytes — approval is never carried to the changed file.</p>
     @endif
+    @if($currentFolder)
+      <p class="folder-upload-context"><x-icon name="documents" /><span>Destination: <strong>{{ $currentFolder->name }}</strong>{{ $currentFolder->isShared() ? ' · Council Shared' : '' }}</span></p>
+    @endif
     @if($showCommitteeSelect)
       <div class="field">
         <label for="up-committee">Owning committee</label>
@@ -28,6 +39,20 @@
           @endforeach
         </select>
       </div>
+    @endif
+    @if($showFolderSelect)
+      <div class="field">
+        <label for="up-folder">Destination folder (optional)</label>
+        <select id="up-folder" name="folder_id">
+          <option value="">Committee root (default)</option>
+          @foreach($folderOptions as $id => $label)
+            <option value="{{ $id }}" {{ (string) old('folder_id', $currentFolder?->id) === (string) $id ? 'selected' : '' }}>{{ $label }}</option>
+          @endforeach
+        </select>
+        <p class="field-hint">A folder does not grant document access; the owning committee and approval state still control who can open the file.</p>
+      </div>
+    @elseif($currentFolder)
+      <input type="hidden" name="folder_id" value="{{ $currentFolder->id }}" />
     @endif
     <div class="field">
       <label for="up-title">Title</label>

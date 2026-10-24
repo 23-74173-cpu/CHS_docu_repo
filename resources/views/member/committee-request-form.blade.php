@@ -1,10 +1,13 @@
 @extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
 
-@section('title', strtoupper($committee).' request')
+@section('title', $committeeAbbr.' request')
 
 @section('content')
 <div class="stack committee-request-form ui-stack">
-  <x-page-header title="{{ strtoupper($committee) }} request" subtitle="Your submission is stored in the member workspace and routed to the {{ strtoupper($committee) }} committee." />
+  <x-page-header title="{{ $committeeAbbr }} request" subtitle="{{ $committeeName }}. Your submission is stored in the member workspace and routed to the {{ $committeeAbbr }} committee." />
+  @if($isDemo)
+    <div class="alert alert-warning" role="status"><strong>DEMO / UNVERIFIED committee slot.</strong> This committee key, roster, and authority are synthetic UAT fixtures. Do not treat submissions or decisions as real council records.</div>
+  @endif
   <p class="muted">What happens next: a configured Project Head reviews your submission, then a configured Facilitating Officer makes the final decision. You can follow the stage and any updates in Committee Requests.</p>
 
   @if($errors->any())
@@ -17,7 +20,7 @@
   @endif
 
   <div class="card">
-    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Submit request?" data-confirm-message="The request will be stored and routed to {{ strtoupper($committee) }}." data-confirm-action="Submit request">
+    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Submit request?" data-confirm-message="The request will be stored and routed to {{ $committeeAbbr }}." data-confirm-action="Submit request">
       @csrf
       <input type="hidden" name="kind" value="{{ $kind }}" />
       <input type="hidden" name="submission_key" value="{{ old('submission_key', $submissionKey) }}" />

@@ -37,6 +37,22 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+## folder-dms.mjs
+
+Covers the Phase 2–3 secure folder workspace: private committee root
+discovery, nested folder creation and breadcrumbs, upload into the current
+folder, document movement between folders, explicit Council Shared grants
+(view-only versus manage), cross-committee invisibility, and responsive
+layouts at 320/390/768/1440 px. It writes evidence screenshots under
+`qa-audit/implementation/phase-02-03/screenshots/`.
+
+```sh
+BROWSER_DB_USERNAME=chs_test BROWSER_DB_PASSWORD=... npm run test:browser:folders
+```
+
+The script boots the guarded `chs_uim_test` fixture and must not be pointed
+at a real database.
+
 ## Running inside Docker
 
 `Dockerfile.browser` bundles the PHP test env (including pdo_sqlite) with

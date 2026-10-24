@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Document;
 use App\Models\User;
+use App\Services\FolderAccess;
 use Database\Seeders\UatTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -161,6 +163,9 @@ class UatEnvironmentTest extends TestCase
 
         $this->assertTrue(Hash::check($password, User::where('email', 'uat.adviser@example.test')->firstOrFail()->password));
         Storage::disk('documents')->assertExists('uat/uat-cfim-budget.txt');
+
+        $document = Document::query()->where('hash', hash('sha256', 'uat-cfim-document'))->firstOrFail();
+        $this->assertSame(FolderAccess::committeeRoot('cfim')?->id, $document->folder_id);
     }
 
     private function configureUat(): void

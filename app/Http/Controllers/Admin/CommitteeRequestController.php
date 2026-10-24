@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CommitteeRequest;
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeRequestFiles;
 use App\Services\CommitteeRequests;
 use App\Services\UimContent;
@@ -56,7 +57,7 @@ class CommitteeRequestController extends Controller
 
     protected function committeeAbbr(): array
     {
-        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
+        return CommitteeRegistry::abbrMap();
     }
 
     public function decide(Request $request, CommitteeRequest $committeeRequest): RedirectResponse

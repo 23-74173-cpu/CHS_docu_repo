@@ -45,6 +45,7 @@ class DocumentWorkflowUpdated extends Notification implements ShouldQueue
             'override' => ['Document decision overridden', 'An Adviser recorded an override decision.'],
             'routed_to_adviser' => ['Document needs an Adviser', 'The uploader holds the only stage authority, so an Adviser must act.'],
             'copied' => ['Draft created from rejected document', 'A new draft was created from a rejected document.'],
+            'revision_uploaded' => ['Document revision uploaded', 'A new version was uploaded as a draft and needs review.'],
         ];
         [$title, $body] = $messages[$this->event] ?? ['Document updated', 'A document workflow event occurred.'];
 

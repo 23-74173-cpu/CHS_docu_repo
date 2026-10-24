@@ -52,7 +52,7 @@ class DashboardMetrics
     /** @return array<string, string> */
     public static function operationalCommitteeOptions(): array
     {
-        return collect(config('committees.operational', []))
+        return collect(CommitteeRegistry::all())
             ->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['name'] ?? $committee['abbr'] ?? strtoupper($key)])
             ->all();
     }
@@ -139,7 +139,7 @@ class DashboardMetrics
     /** @return array<string, mixed> */
     public static function admin(?Carbon $from = null, ?Carbon $to = null, ?string $committeeKey = null): array
     {
-        $keys = array_keys(config('committees.operational', []));
+        $keys = CommitteeRegistry::keys();
         $now = now();
         $nextWeek = $now->copy()->addDays(7);
 
@@ -229,7 +229,7 @@ class DashboardMetrics
      */
     public static function analytics(Carbon $from, Carbon $to, ?string $committeeKey = null): array
     {
-        $keys = array_keys(config('committees.operational', []));
+        $keys = CommitteeRegistry::keys();
         $documentQuery = Document::query()->whereIn('committee_key', $keys)->whereBetween('created_at', [$from, $to]);
         $requestQuery = CommitteeRequest::query()->whereIn('committee_key', $keys)->whereBetween('created_at', [$from, $to]);
         $documentRequestQuery = DocumentRequest::query()->whereBetween('created_at', [$from, $to]);
@@ -318,7 +318,7 @@ class DashboardMetrics
      */
     private static function guestAnalytics(Carbon $from, Carbon $to, ?string $committeeKey): array
     {
-        $keys = array_keys(config('committees.operational', []));
+        $keys = CommitteeRegistry::keys();
         $base = GuestRequest::query()
             ->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys)
             ->whereBetween('submitted_at', [$from, $to]);

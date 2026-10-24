@@ -329,6 +329,9 @@ a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
 .dashboard-queue strong,.dashboard-activity strong{display:block;font-size:.88rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dashboard-queue .muted,.dashboard-activity span{display:block;font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dashboard-activity time,.dashboard-queue time{flex:none;color:var(--ink-soft);font-size:.72rem;white-space:nowrap}
+.task-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;flex:none;flex-wrap:wrap}
+.search-results-list .cr-card-title{display:flex;align-items:center;gap:.4rem;text-decoration:none}
+.search-results-list .cr-card-title .icon{flex:none;width:1rem;height:1rem;color:var(--pine)}
 .admin-queue{margin-top:1rem}
 .metric-bars{display:grid;gap:.65rem;margin-top:.9rem}
 .metric-bar-row{display:grid;grid-template-columns:5rem minmax(0,1fr) 2rem;gap:.6rem;align-items:center;font-size:.76rem}
@@ -414,6 +417,9 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.65rem;white-space:nowrap;ov
   .metric-bar-row{grid-template-columns:4.25rem minmax(0,1fr) 1.75rem}
   .analytics-panels>.card{margin-top:1rem}
   .dashboard-queue li,.dashboard-activity li{align-items:flex-start}
+  .task-list li{flex-direction:column;align-items:flex-start}
+  .task-list-actions{justify-content:flex-start;width:100%}
+  .task-list-actions .btn{flex:1 1 auto;justify-content:center}
   .profile-hero{grid-template-columns:auto minmax(0,1fr)}
  .profile-hero .actions{grid-column:1/-1;width:100%;margin:0}
  .profile-hero .actions .btn{flex:1;justify-content:center}

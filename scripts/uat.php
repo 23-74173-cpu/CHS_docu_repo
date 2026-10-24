@@ -56,6 +56,7 @@ $environment = array_replace($environment, [
     'QUEUE_CONNECTION' => 'sync',
     'UIM_BROWSER_CHECK_ROUTES' => 'true',
     'UAT_PASSWORD' => $credentials['UAT_PASSWORD'] ?? '',
+    'UIM_ALLOW_DEMO_COMMITTEES' => 'true',
 ]);
 
 $check = new Process([PHP_BINARY, 'artisan', 'uat:check', '--no-interaction'], $root, $environment);
@@ -65,9 +66,19 @@ if (! $check->isSuccessful() || $action === 'check') {
     exit($check->getExitCode());
 }
 
-$arguments = $action === 'seed'
-    ? ['db:seed', '--class=UatTestSeeder', '--no-interaction']
-    : ['serve', '--host=127.0.0.1', '--port=8001', '--tries=1', '--no-reload', '--no-interaction'];
-$process = new Process([PHP_BINARY, 'artisan', ...$arguments], $root, $environment);
+if ($action === 'seed') {
+    foreach (['UatTestSeeder', 'DemoCommitteeSeeder'] as $seeder) {
+        $seed = new Process([PHP_BINARY, 'artisan', 'db:seed', '--class='.$seeder, '--no-interaction'], $root, $environment);
+        $seed->setTimeout(null);
+        $code = $seed->run(fn (string $type, string $output) => fwrite($type === Process::ERR ? STDERR : STDOUT, $output));
+        if ($code !== 0) {
+            exit($code);
+        }
+    }
+
+    exit(0);
+}
+
+$process = new Process([PHP_BINARY, 'artisan', 'serve', '--host=127.0.0.1', '--port=8001', '--tries=1', '--no-reload', '--no-interaction'], $root, $environment);
 $process->setTimeout(null);
 exit($process->run(fn (string $type, string $output) => fwrite($type === Process::ERR ? STDERR : STDOUT, $output)));

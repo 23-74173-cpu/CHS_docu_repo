@@ -20,7 +20,9 @@ Helpers:
   manage members, content, and other sensitive administration.
 - `canBypassCommitteeScope()` currently has the same result.
 - `committeeKeys()` returns active known assignments and uses legacy fields only
-  when needed.
+  when needed. An assignment with a past `expires_at` is inactive even when its
+  `active` flag is true; the same check applies to position, secretariat, and
+  reviewer/approver eligibility.
 
 Middleware:
 
@@ -33,6 +35,11 @@ Policy source of truth:
 - `DocumentPolicy`: view, upload, edit, delete, direct share, revoke, shares,
   plus workflow `submit`/`review`/`decide`/`override`/`copyFromRejected`.
   Only `approved` documents pass `share`/`offer`.
+- `FolderPolicy`: folder view, manage, create-in, shared grant, and document
+  acceptance. Committee folders require active membership in the folder's
+  committee; Council Shared requires an unexpired explicit grant; grant
+  management is limited to sensitive administrators. Folder grants never
+  authorize document content. See `FolderDmsTest`.
 - `DocumentRequestPolicy`: visibility, request/offer creation, pending decisions,
   creator/admin cancellation, receiving-committee receipt acknowledgement,
   owning-context preparation and request-sourced grant controls, comments and
@@ -47,7 +54,9 @@ Policy source of truth:
   comments, remarks, completion, and cancellation. `decide()` is intentionally
   false; workflow methods are explicit. Optional document request association
   requires owning acting context or sensitive admin and independent visibility
-  of the linked record; it never drives workflow transitions.
+  of the linked record; it never drives workflow transitions. Review completion
+  rejects selecting the reviewer or creator as final approver, and approval
+  reassignment rejects the reviewer as replacement.
 - `UserPolicy`: self-profile updates, member administration, and authority admin.
 - `SiteContentPolicy`: CMS management by sensitive administrators only.
 

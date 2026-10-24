@@ -11,6 +11,8 @@ use App\Models\DocumentShare;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\CommitteeRequestUpdated;
+use App\Services\FolderAccess;
+use App\Services\FolderProvisioner;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +52,9 @@ class UatTestSeeder extends Seeder
         }
 
         DB::transaction(function () use ($password): void {
+            FolderProvisioner::ensureAll();
+            $cfimRoot = FolderAccess::committeeRoot('cfim');
+
             $users = [
                 'cfim' => ['name' => 'UAT CFIM Member', 'email' => 'uat.cfim.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'CFIM Member']]],
                 'chear' => ['name' => 'UAT CHEAR Member', 'email' => 'uat.chear.member@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'CHEAR Member']]],
@@ -99,6 +104,7 @@ class UatTestSeeder extends Seeder
                 ['hash' => hash('sha256', 'uat-cfim-document')],
                 [
                     'committee_key' => 'cfim',
+                    'folder_id' => $cfimRoot?->id,
                     'uploaded_by' => $accounts['executive']->id,
                     'title' => 'UAT CFIM Budget Document',
                     'description' => 'Fictional document used for UAT visibility and sharing checks.',

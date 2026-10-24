@@ -7,6 +7,8 @@ use App\Http\Requests\CommitteeWorkflowAuthorityRequest;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeWorkflowAuthority;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ class CommitteeWorkflowAuthorityController extends Controller
     {
         $this->authorize('manageWorkflowAuthorities', User::class);
 
-        $committees = collect(CommitteeWorkflowAuthorities::COMMITTEES)
+        $committees = collect(CommitteeWorkflowAuthorities::committees())
             ->mapWithKeys(function (string $committeeKey): array {
                 $pendingCounts = CommitteeRequest::query()
                     ->where('committee_key', $committeeKey)
@@ -27,14 +29,26 @@ class CommitteeWorkflowAuthorityController extends Controller
                     ->groupBy('workflow_stage')
                     ->pluck('total', 'workflow_stage');
 
+                $reviewAuthorities = CommitteeWorkflowAuthorities::activeAuthorities($committeeKey, CommitteeWorkflowAuthority::STAGE_REVIEW);
+                $approvalAuthorities = CommitteeWorkflowAuthorities::activeAuthorities($committeeKey, CommitteeWorkflowAuthority::STAGE_APPROVAL);
+
                 return [$committeeKey => [
                     'key' => $committeeKey,
-                    'abbr' => config("committees.operational.{$committeeKey}.abbr", strtoupper($committeeKey)),
-                    'name' => config("committees.operational.{$committeeKey}.name", strtoupper($committeeKey)),
+                    'abbr' => CommitteeRegistry::abbr($committeeKey),
+                    'name' => CommitteeRegistry::name($committeeKey),
+                    'label' => CommitteeRegistry::label($committeeKey),
+                    'demo' => CommitteeRegistry::isDemo($committeeKey),
+                    'slot' => CommitteeRegistry::slot($committeeKey),
+                    'directoryId' => CommitteeRegistry::directoryId($committeeKey),
+                    'submissionEnabled' => CommitteeRegistry::submissionEnabled($committeeKey),
                     'reviewers' => CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Project Head'),
                     'approvers' => CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Facilitating Officer'),
-                    'reviewAuthorities' => CommitteeWorkflowAuthorities::activeAuthorities($committeeKey, CommitteeWorkflowAuthority::STAGE_REVIEW),
-                    'approvalAuthorities' => CommitteeWorkflowAuthorities::activeAuthorities($committeeKey, CommitteeWorkflowAuthority::STAGE_APPROVAL),
+                    'reviewAuthorities' => $reviewAuthorities,
+                    'approvalAuthorities' => $approvalAuthorities,
+                    'rosterCount' => UserCommitteeAssignment::query()
+                        ->active()
+                        ->where('committee_key', $committeeKey)
+                        ->count(),
                     'pending' => [
                         'submitted' => (int) ($pendingCounts['submitted'] ?? 0),
                         'review' => (int) ($pendingCounts['review'] ?? 0),

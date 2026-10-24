@@ -292,13 +292,16 @@ class PublishingTest extends TestCase
         $this->assertSame('/storage/uim/member-a.webp', $members[1]['photo']);
     }
 
-    public function test_uim_content_contains_ten_unique_committees_with_only_three_operational_keys(): void
+    public function test_uim_content_contains_ten_unique_committees_with_verified_and_demo_operational_keys(): void
     {
         $committees = UimContent::defaultCommittees();
 
         $this->assertCount(10, $committees);
         $this->assertCount(10, collect($committees)->pluck('id')->unique());
-        $this->assertSame(['cfim', 'chear', 'cads'], UimContent::knownCommitteeIds());
+        $known = UimContent::knownCommitteeIds();
+        $this->assertCount(10, $known);
+        $this->assertSame(['cfim', 'chear', 'cads'], array_slice($known, 0, 3));
+        $this->assertContains('demo-cams', $known);
         $this->assertFalse(UimContent::isKnownCommitteeKey('directory-01'));
         $this->assertTrue(collect($committees)->firstWhere('id', 'directory-01')['directory_only']);
         foreach ($committees as $committee) {

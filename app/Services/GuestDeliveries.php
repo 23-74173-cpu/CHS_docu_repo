@@ -48,7 +48,9 @@ class GuestDeliveries
             }
             $token = bin2hex(random_bytes(32));
             $grant = $locked->deliveryGrants()->create([
-                'document_id' => $document->id, 'created_by' => $actor->id,
+                'document_id' => $document->id,
+                'document_version_id' => DocumentVersions::latestApproved($document)?->id,
+                'created_by' => $actor->id,
                 'recipient_email' => $locked->requester_email, 'token_hash' => hash('sha256', $token),
                 'expires_at' => now()->addMinutes(max(1, (int) config('guest_forms.delivery_minutes'))),
                 'download_limit' => max(1, (int) config('guest_forms.download_limit')),
@@ -106,11 +108,12 @@ class GuestDeliveries
 
             return;
         }
-        $grant = $request->deliveryGrants()->with('document')->lockForUpdate()->find($request->ack_grant_id);
+        $grant = $request->deliveryGrants()->with(['document', 'version'])->lockForUpdate()->find($request->ack_grant_id);
+        $version = $grant?->document ? DocumentVersions::approvedVersionForGrant($grant->document, $grant->version) : null;
         abort_unless($request->status === GuestRequest::APPROVED && $grant && ! $grant->revoked_at && $grant->expires_at->isFuture()
             && hash_equals($grant->recipient_email, $request->requester_email) && $grant->attempts()->where('status', 'sent')->exists()
-            && $grant->document && $grant->document->isApproved() && ! $grant->document->restricted
-            && $grant->document->committee_key === $request->committee_key && Storage::disk('documents')->exists($grant->document->stored_path), 403, 'This receipt link is invalid or expired.');
+            && $grant->document && $version && ! $grant->document->restricted
+            && $grant->document->committee_key === $request->committee_key && Storage::disk('documents')->exists($version->stored_path), 403, 'This receipt link is invalid or expired.');
     }
 
     public function acknowledge(int $requestId, string $token): void

@@ -13,6 +13,7 @@ use App\Http\Requests\Request\StoreOfferRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Services\CommitteeContext;
+use App\Services\CommitteeRegistry;
 use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
@@ -217,6 +218,6 @@ class RequestController extends Controller
 
     protected function committeeAbbr(): array
     {
-        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
+        return CommitteeRegistry::abbrMap();
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AccountSession;
+use App\Services\CommitteeRegistry;
 use App\Services\UimContent;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
@@ -232,7 +233,7 @@ class MemberAccountController extends Controller
                     'committee_key' => $assignment['committee_key'],
                     'position' => $assignment['position'],
                 ],
-                ['active' => true],
+                ['active' => true, 'expires_at' => null],
             );
         }
 
@@ -256,6 +257,6 @@ class MemberAccountController extends Controller
 
     private function committeeAbbr(): array
     {
-        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
+        return CommitteeRegistry::abbrMap();
     }
 }

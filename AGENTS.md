@@ -34,6 +34,9 @@ Laravel 13 / PHP 8.5, MySQL, Blade + Vite, Tailwind 4. Public CMS landing page, 
 
 ## Repo-specific notes
 
+- Committee identity comes from `config/committees.php` through `App\Services\CommitteeRegistry`: three stable keys (`cfim`, `chear`, `cads`) and seven synthetic `demo-*` slots. Demo entries load only when `committees.allow_demo` is true (local/testing default, false in production) and must stay labelled `DEMO / UNVERIFIED`. Unknown or demo-disabled keys fail closed.
+- `AllCommitteeActivationTest` and `tests/browser/all-committee-workflow.mjs` cover all ten slots. The browser harness wipes `chs_uim_test`; reseed UAT with `php scripts/uat.php seed`, which runs both UAT seeders. Never run `DemoCommitteeSeeder` outside guarded testing.
+- Folders are virtual `folders` rows; `documents.folder_id` is only an organizational pointer. Committee roots are private, Council Shared needs an explicit unexpired grant, and folder grants never imply document access. Moves are same-scope and change only `folder_id` plus move audit; owner, status, shares, binary path/hash, and history must not change. `FolderDmsTest` and `tests/browser/folder-dms.mjs` guard this.
 - Guest timestamps render `Asia/Manila`/PHT; persistence and `config('app.timezone')` remain UTC.
 - CSS tokens are in `:root` in `public/css/ui.css`; page styles in `layouts/base.blade.php` consume them. Reuse `x-page-header`, `x-ui.card`, `x-ui.filter-card`, `x-ui.status-badge`, `x-ui.empty-state`, `x-modal`, `x-avatar`, and `x-app-shell`.
 - Text uses `overflow-wrap:break-word`; `anywhere` is reserved for unbreakable tokens (`.document-mime`, filenames, `.cr-token`, mail/contact links); `FrontendConventionsTest` enforces this.

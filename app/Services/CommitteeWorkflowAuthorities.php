@@ -12,12 +12,15 @@ use Illuminate\Validation\ValidationException;
 
 class CommitteeWorkflowAuthorities
 {
-    /** @var array<int, string> */
-    public const COMMITTEES = ['cfim', 'chear', 'cads'];
+    /** @return array<int, string> */
+    public static function committees(): array
+    {
+        return CommitteeRegistry::keys();
+    }
 
     public static function isOperationalCommittee(string $committeeKey): bool
     {
-        return in_array($committeeKey, self::COMMITTEES, true);
+        return CommitteeRegistry::isKnown($committeeKey);
     }
 
     public static function isEligibleReviewer(User $user, string $committeeKey): bool

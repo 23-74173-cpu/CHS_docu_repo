@@ -433,6 +433,7 @@ class DocumentRequests
         $share->committee_key = $committeeKey;
         $share->shared_by = $sharedBy;
         $share->recipient_user_id = null;
+        $share->document_version_id = DocumentVersions::latestApproved($doc)?->id;
         $share->note = $attrs['note'] ?? $share->note;
         $share->source = $attrs['source'] ?? DocumentShare::SOURCE_ADMIN;
         $share->request_id = $attrs['request_id'] ?? null;
@@ -463,6 +464,7 @@ class DocumentRequests
         $share->committee_key = null;
         $share->recipient_user_id = $recipient->id;
         $share->shared_by = $sharedBy;
+        $share->document_version_id = DocumentVersions::latestApproved($doc)?->id;
         $share->note = $attrs['note'] ?? $share->note;
         $share->source = $attrs['source'] ?? DocumentShare::SOURCE_ADMIN;
         $share->request_id = $attrs['request_id'] ?? null;
@@ -491,9 +493,10 @@ class DocumentRequests
             foreach ($docs as $doc) {
                 abort_if((int) $doc->uploaded_by === (int) $actor->id, 403, 'The uploader cannot confirm receipt on behalf of another committee.');
                 $share = $doc->shares()->active()->where('committee_key', $locked->receivingCommittee())->lockForUpdate()->first();
-                abort_unless($share && $doc->isApproved() && ! $doc->restricted
+                $version = $share ? DocumentVersions::approvedVersionForShare($doc, $share) : null;
+                abort_unless($share && $version && ! $doc->restricted
                     && $doc->committee_key === ($locked->isOffer() ? $locked->from_committee_key : $locked->to_committee_key)
-                    && $actor->can('view', $doc) && Storage::disk('documents')->exists($doc->stored_path), 422, 'Delivery is no longer accessible.');
+                    && $actor->can('view', $doc) && Storage::disk('documents')->exists($version->stored_path), 422, 'Delivery is no longer accessible.');
             }
             $locked->update(['fulfilled_at' => now(), 'fulfilled_by' => $actor->id]);
             DocumentActivity::create(['user_id' => $actor->id, 'action' => 'receipt_confirmed', 'meta' => ['request_id' => $locked->id, 'committee_key' => $locked->receivingCommittee()]]);
@@ -532,7 +535,8 @@ class DocumentRequests
             }
             if ($action === 'extend') {
                 abort_unless($days !== null && $days >= 1 && $days <= 30, 422);
-                abort_unless(Storage::disk('documents')->exists($doc->stored_path), 422, 'Document unavailable.');
+                $version = DocumentVersions::approvedVersionForShare($doc, $share);
+                abort_unless($version && Storage::disk('documents')->exists($version->stored_path), 422, 'Document unavailable.');
             }
             $previous = $share->expires_at?->toIso8601String();
             $share->update(['expires_at' => $action === 'revoke' ? now() : now()->addDays($days)]);
@@ -579,10 +583,14 @@ class DocumentRequests
             $deliveryIds = $request->delivered_document_ids ?? [];
             $available = $deliveryIds !== [] && collect($deliveryIds)->every(function ($id) use ($documents, $request): bool {
                 $doc = $documents->get($id);
+                if (! $doc || $doc->restricted) {
+                    return false;
+                }
+                $share = $doc->shares->firstWhere('committee_key', $request->receivingCommittee());
+                $version = $share ? DocumentVersions::approvedVersionForShare($doc, $share) : null;
 
-                return $doc && $doc->isApproved() && ! $doc->restricted
-                    && $doc->shares->contains('committee_key', $request->receivingCommittee())
-                    && Storage::disk('documents')->exists($doc->stored_path);
+                return $share !== null && $version !== null
+                    && Storage::disk('documents')->exists($version->stored_path);
             });
             $request->setRelation('deliveryAccessible', $available);
         }

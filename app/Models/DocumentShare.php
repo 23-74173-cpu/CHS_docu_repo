@@ -16,6 +16,7 @@ class DocumentShare extends Model
 
     protected $fillable = [
         'document_id',
+        'document_version_id',
         'committee_key',
         'recipient_user_id',
         'shared_by',
@@ -48,6 +49,11 @@ class DocumentShare extends Model
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
+    }
+
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(DocumentVersion::class, 'document_version_id');
     }
 
     public function sharer(): BelongsTo

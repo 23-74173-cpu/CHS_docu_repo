@@ -1,0 +1,2 @@
+php artisan test --compact > qa-audit/evidence/logs/phpunit-full.log 2>&1  12.56s user 1.19s system 37% cpu 37.075 total
+EXIT=0

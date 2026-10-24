@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CommitteeRequest\LinkDocumentFulfillment;
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
 use App\Models\CommitteeRequest;
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeRequestFiles;
 use App\Services\CommitteeRequests;
 use App\Services\UimContent;
@@ -52,6 +53,7 @@ class CommitteeRequestController extends Controller
             'requests' => $requests,
             'statuses' => $statuses,
             'committeeAbbr' => $this->committeeAbbr(),
+            'committeeOptions' => CommitteeRegistry::submissionEntries(),
             'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee($user->committeeKeys()),
             'approverOptions' => CommitteeRequests::eligibleApproversByCommittee($user->committeeKeys()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
@@ -59,21 +61,21 @@ class CommitteeRequestController extends Controller
 
     protected function committeeAbbr(): array
     {
-        return collect(config('committees.operational', []))->mapWithKeys(fn (array $committee, string $key): array => [$key => $committee['abbr']])->all();
+        return CommitteeRegistry::abbrMap();
     }
 
     public function create(string $committee): View
     {
         $this->authorize('create', CommitteeRequest::class);
         abort_unless(UimContent::isKnownCommitteeKey($committee), 404);
+        abort_unless(CommitteeRegistry::submissionEnabled($committee), 404);
 
         return view('member.committee-request-form', [
             'committee' => $committee,
-            'kind' => match ($committee) {
-                'cfim' => CommitteeRequest::KIND_FUNDS,
-                'chear' => CommitteeRequest::KIND_ASSISTANCE,
-                'cads' => CommitteeRequest::KIND_TRACKING,
-            },
+            'kind' => CommitteeRegistry::kind($committee),
+            'committeeName' => CommitteeRegistry::name($committee),
+            'committeeAbbr' => CommitteeRegistry::abbr($committee),
+            'isDemo' => CommitteeRegistry::isDemo($committee),
             'submissionKey' => (string) Str::uuid(),
         ]);
     }
