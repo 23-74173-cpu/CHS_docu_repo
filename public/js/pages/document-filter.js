@@ -1,6 +1,39 @@
 (function () {
   'use strict';
 
+  /* Locations drawer (`folderLocations` in _folder-browser): desktop keeps the
+     pane permanently visible; below 900px it collapses behind its summary.
+     Keep this state here so a partial folder refresh cannot reopen a drawer
+     the user just closed. Without JS, the server-rendered `open` attribute
+     keeps all locations available. */
+  var locationsMq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width:899px)') : null;
+
+  function syncFolderLocations() {
+    var box = document.getElementById('folderLocations');
+    if (!box) return;
+    if (!locationsMq) return;
+    if (!locationsMq.matches) {
+      box.open = true;
+      delete box.dataset.uimLocationsExpanded;
+      return;
+    }
+    box.open = box.dataset.uimLocationsExpanded === '1';
+  }
+
+  if (locationsMq) {
+    if (typeof locationsMq.addEventListener === 'function') {
+      locationsMq.addEventListener('change', syncFolderLocations);
+    } else if (typeof locationsMq.addListener === 'function') {
+      locationsMq.addListener(syncFolderLocations);
+    }
+  }
+
+  document.addEventListener('toggle', function (event) {
+    if (!event.target || event.target.id !== 'folderLocations' || !locationsMq || !locationsMq.matches) return;
+    if (event.target.open) event.target.dataset.uimLocationsExpanded = '1';
+    else delete event.target.dataset.uimLocationsExpanded;
+  }, true);
+
   function initForm(form) {
     if (!form || form.dataset.filterReady || !window.fetch || !window.DOMParser) return;
     var regionId = form.getAttribute('aria-controls');
@@ -224,6 +257,11 @@
       if (folderUrl.origin !== window.location.origin || folderUrl.pathname !== window.location.pathname) return;
 
       event.preventDefault();
+      // Files-app behavior: choosing a location from the collapsed mobile
+      // drawer hides it so the chosen content owns the viewport (the server
+      // renders the new folder into [data-folder-content] below).
+      var drawer = link.closest('#folderLocations');
+      if (drawer && drawer.open && locationsMq && locationsMq.matches) drawer.open = false;
       var folderContent = folderWorkspace.querySelector('[data-folder-content]');
       var target = folderUrl.searchParams.get('folder') || 'all';
       var currentUrl = window.location.href;
@@ -250,6 +288,9 @@
           if (!nextWorkspace || !nextContent || !folderContent || !folderContent.isConnected) throw new Error('Missing folder content');
           folderContent.replaceWith(nextContent);
           folderContent = nextContent;
+          // The fetched page has `open` for no-JS fallback. Reapply the
+          // breakpoint default after each partial folder navigation.
+          syncFolderLocations();
           refreshFolderModals(parsed);
           window.history.pushState(state, '', folderUrl.href);
           setActiveFolder(target);
@@ -292,6 +333,7 @@
           if (!nextContent || !currentContent) return;
           currentContent.replaceWith(nextContent);
           refreshFolderModals(parsed);
+          syncFolderLocations();
           document.dispatchEvent(new CustomEvent('uim:documents-updated', { detail: { region: nextContent } }));
           setActiveFolder(targetId);
           syncFolderLocation(targetUrl);
@@ -320,9 +362,10 @@
   }
 
   function init(scope) {
+    syncFolderLocations();
     (scope || document).querySelectorAll('[data-document-filter]').forEach(initForm);
   }
 
   init(document);
-  window.UIMDocumentFilter = { init: init };
+  window.UIMDocumentFilter = { init: init, syncFolderLocations: syncFolderLocations };
 })();

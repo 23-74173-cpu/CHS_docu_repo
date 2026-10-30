@@ -42,6 +42,17 @@ class AuthPortalsTest extends TestCase
         $this->get('/admin/dashboard')->assertRedirect('/login');
     }
 
+    public function test_login_page_has_an_accessible_password_visibility_toggle(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('id="toggle-password"', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('aria-pressed="false"', false)
+            ->assertSee('Show password')
+            ->assertSee('nonce="', false);
+    }
+
     public function test_retired_portal_logins_redirect_to_the_single_login(): void
     {
         $this->get('/member/login')->assertRedirect('/login');

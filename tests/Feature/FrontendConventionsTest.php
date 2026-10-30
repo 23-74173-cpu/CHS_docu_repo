@@ -337,6 +337,18 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString("@include('documents._results'", file_get_contents(resource_path('views/documents/_folder-browser.blade.php')));
     }
 
+    public function test_member_documents_use_folder_browser_without_legacy_view_controls(): void
+    {
+        $memberView = file_get_contents(resource_path('views/member/documents.blade.php'));
+        $folderBrowser = file_get_contents(resource_path('views/documents/_folder-browser.blade.php'));
+
+        $this->assertStringContainsString("@include('documents._folder-browser'", $memberView);
+        $this->assertStringNotContainsString('Card view', $memberView);
+        $this->assertStringNotContainsString('label="Document view"', $memberView);
+        $this->assertStringNotContainsString("request('view'", $memberView.$folderBrowser);
+        $this->assertStringNotContainsString("'view' => 'folders'", $memberView.$folderBrowser);
+    }
+
     public function test_admin_all_documents_lists_the_filtered_document_scope_inside_the_folder_browser(): void
     {
         $admin = new User;

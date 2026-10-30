@@ -5,6 +5,8 @@
   'notifications' => false,
   'sectionLabel' => null,
   'pageLabel' => 'Workspace',
+  'workspace' => false,
+  'brandUrl' => null,
 ])
 {{--
   Account top bar: notification bell + user chip.
@@ -25,9 +27,19 @@
 @php($showChipRole = strtolower(trim($chipUser->name ?? '')) !== strtolower(trim($chipRole)))
 <header class="topbar-main" aria-label="Application toolbar">
   <div class="topbar-left">
+    @if($workspace)
+    {{-- Workspace shell (Documents pages): no sidebar to collapse — the
+         button is the entry point of the accessible UIM navigation dialog,
+         and the compact brand links back to the portal dashboard. --}}
+    <button type="button" class="icon-btn" data-open-modal="workspaceNavModal" aria-haspopup="dialog" aria-label="Open UIM navigation">
+      <x-icon name="menu" />
+    </button>
+    @if($brandUrl)<a class="workspace-brand" href="{{ $brandUrl }}" aria-label="UIM home"><x-brand-logo size="sm" /></a>@endif
+    @else
     <button type="button" class="icon-btn" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse sidebar">
       <x-icon name="menu" />
     </button>
+    @endif
     <div class="topbar-context" aria-label="Current location">
       @if($sectionLabel)<span class="topbar-section">{{ $sectionLabel }}</span>@endif
       <strong class="topbar-title">{{ $pageLabel }}</strong>

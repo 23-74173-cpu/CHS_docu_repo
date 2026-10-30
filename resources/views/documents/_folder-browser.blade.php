@@ -4,7 +4,7 @@
   $canManage = $currentFolder ? auth()->user()->can('manage', $currentFolder) : false;
   $canGrant = $currentFolder ? auth()->user()->can('grant', $currentFolder) : false;
   $linkTab = in_array($tab ?? '', ['shared', 'queue'], true) ? null : ($tab ?? null);
-  $folderState = array_filter(['view' => $prefix === 'member' ? 'folders' : null, 'q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
+  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
   $personalMode = $currentFolder?->isPersonal() ?? false;
   $isUnfiled = $isUnfiled ?? false;
   $folderLink = fn (int $id) => route($prefix.'.documents', array_merge($folderState, array_filter(['folder' => $id, 'tab' => $linkTab])));
@@ -18,18 +18,24 @@
     </div>
   </header>
   @endif
-  <aside class="folder-sidebar">
-    @include('documents._folder-nav', [
-      'prefix' => $prefix,
-      'tab' => $tab ?? null,
-      'currentFolder' => $currentFolder,
-      'folderRoots' => $folderRoots,
-      'personalRoot' => $personalRoot ?? null,
-      'folderRoot' => $folderRoot,
-      'folderTree' => $folderTree,
-      'folderCounts' => $folderCounts,
-    ])
-  </aside>
+  <details class="folder-locations" id="folderLocations" open>
+    <summary class="folder-locations-summary">
+      <span>Locations</span>
+      <x-icon name="chevron" />
+    </summary>
+    <aside class="folder-sidebar">
+      @include('documents._folder-nav', [
+        'prefix' => $prefix,
+        'tab' => $tab ?? null,
+        'currentFolder' => $currentFolder,
+        'folderRoots' => $folderRoots,
+        'personalRoot' => $personalRoot ?? null,
+        'folderRoot' => $folderRoot,
+        'folderTree' => $folderTree,
+        'folderCounts' => $folderCounts,
+      ])
+    </aside>
+  </details>
 
   <div class="folder-main" data-folder-content>
     @if($isUnfiled)
@@ -45,7 +51,7 @@
         'committeeAbbr' => $committeeAbbr,
         'activeCommittee' => null,
         'tab' => $tab ?? null,
-        'resetUrl' => route('member.documents', ['folder' => 'unfiled', 'view' => 'folders']),
+        'resetUrl' => route('member.documents', ['folder' => 'unfiled']),
         'currentFolder' => null,
         'folderScoped' => false,
         'documentMoveTargets' => [],
@@ -59,7 +65,7 @@
     @elseif($currentFolder)
       <nav class="folder-breadcrumbs" aria-label="Breadcrumb">
         <ol>
-          <li><a href="{{ $prefix === 'admin' ? route('admin.documents', array_merge($folderState, ['folder' => 'all'], array_filter(['tab' => $tab ?? null]))) : route('member.documents', array_filter(['tab' => $tab ?? null, 'folder' => 'all', 'view' => 'folders'])) }}">{{ $prefix === 'admin' ? 'All documents' : 'All folders' }}</a></li>
+          <li><a href="{{ $prefix === 'admin' ? route('admin.documents', array_merge($folderState, ['folder' => 'all'], array_filter(['tab' => $tab ?? null]))) : route('member.documents', array_filter(['tab' => $tab ?? null, 'folder' => 'all'])) }}">{{ $prefix === 'admin' ? 'All documents' : 'All folders' }}</a></li>
           @foreach($folderPath as $crumb)
             <li>
               @if(!$loop->last)
@@ -165,7 +171,6 @@
         'resetUrl' => route($prefix.'.documents', array_filter([
           'folder' => $currentFolder->id,
           'tab' => $tab ?? null,
-          'view' => $prefix === 'member' ? 'folders' : null,
           'sort' => request('sort'),
           'dir' => request('dir'),
         ])),
@@ -337,3 +342,8 @@
   'canManage' => $canManage,
   'folderMoveTargets' => $folderMoveTargets,
 ])
+
+{{--
+  Desktop (>=900px) keeps Locations permanently visible; narrow viewports
+  collapse the pane behind the summary. The markup stays expanded without JS.
+--}}

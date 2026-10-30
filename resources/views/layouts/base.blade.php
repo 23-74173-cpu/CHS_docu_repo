@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-uim-shell="{{ request()->routeIs('member.documents*', 'member.folders*', 'admin.documents*', 'admin.folders*') ? 'workspace' : 'portal' }}">
 <head>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">try{if(localStorage.getItem('sidebar-collapsed')==='1'){document.documentElement.classList.add('sidebar-collapsed')}}catch(e){}</script>
 <meta charset="utf-8" />
@@ -1049,6 +1049,11 @@ img{max-width:100%}
 .auth-card .muted{margin-top:.35rem}
 .auth-card form{margin-top:1.25rem;text-align:left}
 .auth-card input{border-radius:var(--radius-md)}
+.auth-password-control{position:relative}
+.auth-password-control input{padding-right:7rem}
+.auth-password-toggle{position:absolute;top:50%;right:.5rem;transform:translateY(-50%);min-height:2.75rem;padding:.35rem .55rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--pine);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.auth-password-toggle:hover{text-decoration:underline;text-underline-offset:3px}
+.auth-password-toggle:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .auth-card .btn{border-radius:var(--radius-md)}
 .auth-card input:focus-visible{border-radius:var(--radius-md)}
 .auth-card .btn:focus-visible,.auth-brand-link:focus-visible{border-radius:var(--radius-md)}

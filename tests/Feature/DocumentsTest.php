@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\DocumentVersions;
-use App\Enums\DocumentStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -186,7 +186,7 @@ class DocumentsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/documents')
             ->assertOk()
-            ->assertSee('data-open-modal="send-'.$doc->id.'"', false);
+            ->assertSee('data-open-modal="docModal-'.$doc->id.'" data-doc-open-tab="sharing"', false);
 
         $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
@@ -205,5 +205,4 @@ class DocumentsTest extends TestCase
             'committees' => ['chear'],
         ])->assertForbidden();
     }
-
 }

@@ -41,6 +41,8 @@
   brand-role="Admin"
   nav-label="Admin navigation"
   :sections="$adminSections"
+  :workspace="request()->routeIs('admin.documents*', 'admin.folders*')"
+  :brand-url="route('admin.dashboard')"
   :logout-action="route('admin.logout')"
   logout-form-id="adminLogoutForm"
   :live-site-url="url('/')"
