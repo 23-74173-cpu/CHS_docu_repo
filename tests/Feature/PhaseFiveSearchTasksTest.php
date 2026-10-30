@@ -2,14 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\Folder;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use App\Services\CommitteeContext;
 use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\FolderAccess;
 use App\Services\UnifiedSearch;
@@ -89,6 +87,7 @@ class PhaseFiveSearchTasksTest extends TestCase
         $cfimFolder = Folder::create([
             'scope' => Folder::SCOPE_COMMITTEE,
             'committee_key' => 'cfim',
+            'root_owner_key' => 0,
             'parent_id' => $cfimRoot->id,
             'name' => 'Search Cabinet',
             'name_normalized' => 'search cabinet',
@@ -98,6 +97,7 @@ class PhaseFiveSearchTasksTest extends TestCase
         Folder::create([
             'scope' => Folder::SCOPE_COMMITTEE,
             'committee_key' => 'chear',
+            'root_owner_key' => 0,
             'parent_id' => $chearRoot->id,
             'name' => 'Search Cabinet',
             'name_normalized' => 'search cabinet',

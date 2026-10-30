@@ -13,6 +13,7 @@ use App\Models\UserCommitteeAssignment;
 use App\Notifications\DocumentWorkflowUpdated;
 use App\Services\DocumentRequests;
 use App\Services\DocumentWorkflow;
+use App\Services\FolderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -600,9 +601,12 @@ class DocumentWorkflowTest extends TestCase
 
         $draft = $this->uploadAs($uploader, 'Tab Draft');
         $this->transitionAs($uploader, $draft, 'pending_review')->assertRedirect();
+        FolderService::placeDocumentUnfiled($uploader, $draft);
 
-        $response = $this->actingAs($uploader)->get('/member/documents?tab=pending_review')->assertOk();
-        $response->assertSee('Pending Review', false)->assertSee('Tab Draft', false);
+        // Workflow state does not replace or erase a user's personal placement.
+        $response = $this->actingAs($uploader)->get('/member/documents?tab=pending_review&folder=personal')->assertOk();
+        $response->assertSee('Pending Review', false);
+        $response->assertSee('Tab Draft', false);
 
         // Reviewer queue shows the awaiting item; URL sync works per tab.
         $this->actingAs($reviewer)->get('/member/documents?tab=queue')->assertOk()->assertSee('Tab Draft', false);
