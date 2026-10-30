@@ -204,11 +204,19 @@ class ErrorPagesTest extends TestCase
             throw new \Exception('s3cr3t-boom-marker');
         });
 
-        $response = $this->get('/_test/boom-php');
+        Route::get('/member/documents/_test/boom-php', function () {
+            throw new \Exception('documents-process-marker');
+        });
+
+        $response = $this->get('/member/documents/_test/boom-php');
+        $process = 'GET member/documents/_test/boom-php';
         $response->assertServerError()
             ->assertSee('Something went wrong', false)
+            ->assertSee('Section:</strong> Documents', false)
+            ->assertSee('GET member/documents/_test/boom-php', false)
+            ->assertSee('Copyable report:', false)
             ->assertSee('Back to home', false)
-            ->assertDontSee('s3cr3t-boom-marker')
+            ->assertDontSee('documents-process-marker')
             ->assertDontSee('Stack trace');
 
         $this->actingAs($this->member())->get('/_test/boom')
@@ -224,10 +232,10 @@ class ErrorPagesTest extends TestCase
         $this->assertStringContainsString($m[1], $log);
 
         // JSON callers get the same message + reference, no internals.
-        $this->getJson('/_test/boom-php')
+        $this->getJson('/member/documents/_test/boom-php')
             ->assertServerError()
-            ->assertJsonCount(2)
-            ->assertJsonStructure(['message', 'ref'])
+            ->assertJsonStructure(['message', 'ref', 'section', 'process'])
+            ->assertJsonPath('section', 'Documents')
             ->assertJsonPath('message', "Sorry — something broke on our side. We've logged the problem and will look into it.");
     }
 
