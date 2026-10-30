@@ -34,6 +34,13 @@
     return url.href;
   }
 
+  // The server marks which persistent shell composes the page
+  // (layouts/base.blade.php). Documents workspace pages render without the
+  // sidebar, so crossing a shell boundary must be a full document load.
+  function shellOf(doc) {
+    return doc.documentElement.getAttribute('data-uim-shell') || 'portal';
+  }
+
   function sameDocument(url) {
     return normalizedUrl(url) === normalizedUrl(window.location.href);
   }
@@ -169,6 +176,13 @@
           window.location.assign(url);
           throw new Error('No portal shell');
         }
+        if (shellOf(parsed) !== shellOf(document)) {
+          // Back/forward already sits on the target URL (reload restores it);
+          // the click path still points at the previous document.
+          if (options.history === 'none') window.location.reload();
+          else window.location.assign(url);
+          throw new Error('Shell boundary');
+        }
         var live = contentRoot();
         if (!live) {
           window.location.assign(url);
@@ -208,7 +222,7 @@
       })
       .catch(function (error) {
         if (error.name === 'AbortError' || mySequence !== sequence) return;
-        if (error.message === 'Redirected' || error.message === 'HTTP' || error.message === 'No portal shell' || error.message === 'Non-HTML') return;
+        if (error.message === 'Redirected' || error.message === 'HTTP' || error.message === 'No portal shell' || error.message === 'Non-HTML' || error.message === 'Shell boundary') return;
         // Offline or failed fetch: full navigation retries (and shows the
         // error page when appropriate) instead of stranding the user.
         window.location.assign(url);

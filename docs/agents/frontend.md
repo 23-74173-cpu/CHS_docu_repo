@@ -52,13 +52,24 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Document folders use `resources/views/documents/_folder-browser.blade.php`,
   `_folder-nav.blade.php`, and `_folder-tree-items.blade.php`. Keep stable-ID
   URLs and server-rendered breadcrumbs/counts inside one `.folder-workspace`
-  card. Admin always uses the browser and its `folder=all` view; members keep
-  Card/Folders tabs, while Shared/queue stay outside the workspace. Folder
+  card. Both member and admin Documents use this workspace directly; do not
+  render legacy Card/Folders view controls. Member workflow status tabs remain,
+  and Shared/queue stay cross-folder lists outside the workspace. Folder
   links are progressively enhanced by `public/js/pages/document-filter.js`,
   which swaps `[data-folder-content]`, preserves scroll, updates active state
   and folder-scoped controls, and pushes history; plain links remain the
   fallback. Folder cards and controls must stay at least 44px and must not
   overflow at 320px.
+- Documents routes use the workspace shell flag from `layouts/base.blade.php`:
+  only member/admin Documents (and folders) routes omit `#appSidebar` and render
+  `#workspaceNavModal`. Its links reuse the role-filtered sections payload from
+  the existing portal layouts. Keep `public/js/portal-nav.js` full-navigation
+  fallback when crossing `data-uim-shell` boundaries; partial swaps cannot
+  replace the persistent shell. Folder Locations uses a native `<details>`
+  disclosure below 900px (the folder grid stack breakpoint), separate from the
+  portal sidebar's 1024px breakpoint; `document-filter.js` owns disclosure
+  state across responsive changes and partial folder refreshes. Keep its
+  server-rendered `open` fallback for no-JS users.
 - Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
   actions. Never use native `confirm()` or `alert()`.
 - The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,

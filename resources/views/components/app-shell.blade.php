@@ -9,6 +9,8 @@
   'profileUrl' => null,
   'liveSiteUrl' => null,
   'notifications' => false,
+  'workspace' => false,
+  'brandUrl' => null,
 ])
 {{--
   Shared sidebar shell for the admin and member layouts.
@@ -17,8 +19,15 @@
   - Mobile (<1024px): sidebar is an off-canvas drawer with a backdrop.
   Labels live in .side-label spans so the rail can hide them; every link
   also carries title + aria-label for tooltips and screen readers.
+
+  Workspace mode (Documents pages only): the persistent sidebar is replaced
+  by a compact topbar (menu button + section context) and an accessible
+  UIM navigation dialog owned by the shared modal runtime. It reuses the
+  exact same authorized $sections/$links payload, so the menu can never
+  expose more than the sidebar does. Other UIM pages keep the sidebar.
 --}}
 <div class="layout">
+@if(! $workspace)
   <aside class="sidebar" id="appSidebar" aria-label="{{ $navLabel }}">
     <div class="sidebar-head">
       <div class="brand"><x-brand-logo size="md" /><span class="brand-copy"><span class="brand-full">{{ $brand }}</span>@if($brandRole)<span class="brand-role">{{ $brandRole }}</span>@endif</span></div>
@@ -50,6 +59,7 @@
     </div>
   </aside>
   <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+@endif
   <div class="main">
     @php
       $activeSection = collect($sections)->first(fn (array $section): bool => collect($section['items'] ?? [])->contains(fn (array $link): bool => !empty($link['active'])));
@@ -62,6 +72,8 @@
       :notifications="$notifications"
       :section-label="$activeSection['label'] ?? null"
       :page-label="$activeLink['label'] ?? 'Workspace'"
+      :workspace="$workspace"
+      :brand-url="$brandUrl"
     >
       {{ $topbarContext ?? '' }}
     </x-topbar>
@@ -70,6 +82,29 @@
       {{ $slot }}
     </main>
   </div>
+  @if($workspace)
+  <x-modal id="workspaceNavModal" title="UIM navigation" size="default" body-class="workspace-nav-body">
+    <nav class="workspace-nav" aria-label="UIM sections">
+      @foreach($sections ?: [['label' => null, 'items' => $links]] as $section)
+        @if(!empty($section['label']))
+          <p class="workspace-nav-label">{{ $section['label'] }}</p>
+        @endif
+        <ul class="workspace-nav-list">
+          @foreach($section['items'] ?? [] as $link)
+            <li>
+              <a href="{{ $link['url'] }}"
+                class="workspace-nav-link{{ !empty($link['active']) ? ' is-active' : '' }}"
+                @if(!empty($link['active'])) aria-current="page" @endif
+                @if(!empty($link['blank'])) target="_blank" rel="noopener" @endif>
+                <x-icon :name="$link['icon']" /><span class="workspace-nav-text">{{ $link['label'] }}</span>@if(!empty($link['badge']))<span class="nav-badge" aria-label="{{ $link['badge'] }} pending">{{ $link['badge'] > 99 ? '99+' : $link['badge'] }}</span>@endif
+              </a>
+            </li>
+          @endforeach
+        </ul>
+      @endforeach
+    </nav>
+  </x-modal>
+  @endif
   <x-quick-actions />
 </div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">

@@ -40,7 +40,10 @@
       </div>
       <div class="field">
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" required autocomplete="current-password" />
+        <div class="auth-password-control">
+          <input id="password" type="password" name="password" required autocomplete="current-password" />
+          <button id="toggle-password" class="auth-password-toggle" type="button" aria-controls="password" aria-pressed="false">Show password</button>
+        </div>
       </div>
       <div class="auth-stack">
         <button class="btn btn-primary" type="submit">Log in</button>
@@ -79,4 +82,15 @@
   </main>
   </div>
 </div>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+  document.getElementById('toggle-password')?.addEventListener('click', (event) => {
+    const button = event.currentTarget;
+    const password = document.getElementById(button.getAttribute('aria-controls'));
+    const isVisible = password.type === 'text';
+
+    password.type = isVisible ? 'password' : 'text';
+    button.setAttribute('aria-pressed', String(!isVisible));
+    button.textContent = isVisible ? 'Show password' : 'Hide password';
+  });
+</script>
 @endsection

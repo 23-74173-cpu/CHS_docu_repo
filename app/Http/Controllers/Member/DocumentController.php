@@ -62,7 +62,7 @@ class DocumentController extends Controller
 
         $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
 
-        if ($isUnfiled && $request->query('view') === 'folders') {
+        if ($isUnfiled) {
             $query = FolderService::unfiledPersonalDocuments($user)->with(['uploader', 'shares.version', 'folder']);
         } elseif ($isUnfiled) {
             $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
@@ -115,7 +115,7 @@ class DocumentController extends Controller
             $copyFrom = Document::visibleTo($user)->find($request->query('copy_from'));
         }
 
-        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : ($isUnfiled && $request->query('view') === 'folders' ? $personalRoot : null);
+        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : ($isUnfiled ? $personalRoot : null);
         if ($isPersonalRoot) {
             $folderRoot = $personalRoot;
         }
@@ -125,7 +125,7 @@ class DocumentController extends Controller
         if ($personalMode && $isPersonalRoot) {
             $folderIds = array_merge($folderIds, FolderService::descendants($currentFolder)->pluck('id')->all());
         }
-        $folderCounts = $folderRoot?->isPersonal() && $request->query('view') === 'folders'
+        $folderCounts = $folderRoot?->isPersonal()
             ? FolderService::personalPlacementCounts($user, array_values(array_unique($folderIds)))
             : FolderService::documentCounts($user, array_values(array_unique($folderIds)));
         $showArchived = $request->boolean('archived') && $currentFolder !== null && $user->can('manage', $currentFolder);
@@ -164,7 +164,7 @@ class DocumentController extends Controller
             'personalMode' => $personalMode,
             'personalRoot' => $personalRoot,
             'isUnfiled' => $isUnfiled,
-            'personalPlacement' => $personalMode && $request->query('view') === 'folders'
+            'personalPlacement' => $personalMode
                 ? FolderPlacement::query()->where('user_id', $user->id)->whereIn('folder_id', array_values(array_unique($folderIds)))->get()->keyBy('document_id')
                 : collect(),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');

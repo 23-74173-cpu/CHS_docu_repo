@@ -42,6 +42,7 @@ Laravel 13 / PHP 8.5, MySQL, Blade + Vite, Tailwind 4. Public CMS landing page, 
 - CSS tokens are in `:root` in `public/css/ui.css`; page styles in `layouts/base.blade.php` consume them. Reuse `x-page-header`, `x-ui.card`, `x-ui.filter-card`, `x-ui.status-badge`, `x-ui.empty-state`, `x-modal`, `x-avatar`, and `x-app-shell`.
 - Text uses `overflow-wrap:break-word`; `anywhere` is reserved for unbreakable tokens (`.document-mime`, filenames, `.cr-token`, mail/contact links); `FrontendConventionsTest` enforces this.
 - Portal surfaces stay neutral (no brown/tan). `public/js/uim-confirm.js` owns modal focus/ESC/trap/scroll-lock; `public/js/pages/editor-tabs.js` owns ARIA tabs. Honor reduced motion; targets ≥44px.
+- Documents pages only use the workspace shell: the UIM navigation dialog reuses role-filtered layout sections, while `portal-nav.js` forces full navigation across shell boundaries. Folder Locations collapses below 900px (folder workspace stack breakpoint); this is distinct from the 1024px portal sidebar boundary. See `docs/agents/frontend.md`.
 - No `pdo_sqlite`; browser work uses UAT Chromium (`php scripts/uat.php check/seed/serve`, port 8001). Check route/config commands when framework behavior is relevant.
 
 ## Maintenance

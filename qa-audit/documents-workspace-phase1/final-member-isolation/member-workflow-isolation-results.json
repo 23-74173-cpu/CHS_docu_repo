@@ -1,0 +1,218 @@
+{
+  "generatedAt": "2026-10-30T16:40:23.526Z",
+  "head": "080d88b454f5821f9ef85f2854625b2504bc882b",
+  "browserVersion": "154.0.8037.97",
+  "baseUrl": "http://127.0.0.1:45623",
+  "fixtureCounts": {
+    "users": 3,
+    "folders": 14,
+    "documents": 6,
+    "versions": 6,
+    "shares": 3,
+    "migrations": 51
+  },
+  "results": {
+    "cfimMember": {
+      "login": "/member/dashboard",
+      "tabs": [
+        {
+          "label": "Drafts",
+          "key": "draft",
+          "url": "/member/documents?tab=draft&folder=1",
+          "selected": [
+            "Drafts"
+          ],
+          "cards": [
+            {
+              "title": "QA Draft CFIM Schedule",
+              "status": "Draft",
+              "actions": [
+                "Download",
+                "Details"
+              ]
+            }
+          ],
+          "count": "1 document",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Pending Review",
+          "key": "pending_review",
+          "url": "/member/documents?tab=pending_review&folder=1",
+          "selected": [
+            "Pending Review"
+          ],
+          "cards": [
+            {
+              "title": "QA Pending CFIM Minutes",
+              "status": "Pending review",
+              "actions": [
+                "Download",
+                "Details"
+              ]
+            }
+          ],
+          "count": "1 document",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Pending Approval",
+          "key": "pending_approval",
+          "url": "/member/documents?tab=pending_approval&folder=1",
+          "selected": [
+            "Pending Approval"
+          ],
+          "cards": [],
+          "count": "0 documents",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Revision Required",
+          "key": "revision_required",
+          "url": "/member/documents?tab=revision_required&folder=1",
+          "selected": [
+            "Revision Required"
+          ],
+          "cards": [],
+          "count": "0 documents",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Approved",
+          "key": "approved",
+          "url": "/member/documents?tab=approved&folder=1",
+          "selected": [
+            "Approved"
+          ],
+          "cards": [],
+          "count": "0 documents",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Rejected",
+          "key": "rejected",
+          "url": "/member/documents?tab=rejected&folder=1",
+          "selected": [
+            "Rejected"
+          ],
+          "cards": [],
+          "count": "0 documents",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": "All folders\nCFIM — Committee Files"
+        },
+        {
+          "label": "Shared With Us",
+          "key": "shared",
+          "url": "/member/documents?tab=shared&folder=1",
+          "selected": [
+            "Shared With Us"
+          ],
+          "cards": [
+            {
+              "title": "QA CHEAR Committee Record",
+              "status": "Approved",
+              "actions": [
+                "Download",
+                "Details"
+              ]
+            }
+          ],
+          "count": "1 document",
+          "empty": null,
+          "legacy": false,
+          "breadcrumb": null
+        }
+      ],
+      "browserHistory": {
+        "back": "pending_review",
+        "forward": "approved"
+      }
+    },
+    "chearMember": {
+      "status": 200,
+      "chearLocationVisible": true,
+      "cfimLocationHidden": true,
+      "ownDocumentCards": [
+        "QA CHEAR Private Record",
+        "QA CHEAR Committee Record"
+      ]
+    },
+    "directCommitteeIsolation": {
+      "cfimCases": [
+        {
+          "name": "authorized CFIM document",
+          "status": 200,
+          "expected": 200,
+          "bodyMarkerPresent": true
+        },
+        {
+          "name": "unauthorized CHEAR document",
+          "status": 404,
+          "expected": 404,
+          "forbiddenMarkerPresent": false
+        },
+        {
+          "name": "unauthorized CHEAR folder",
+          "status": 404,
+          "expected": 404,
+          "forbiddenMarkerPresent": false
+        },
+        {
+          "name": "authorized CFIM folder",
+          "status": 200,
+          "expected": 200,
+          "bodyMarkerPresent": true
+        }
+      ]
+    },
+    "admin": {
+      "chearDocumentDownloadStatus": 200,
+      "documentBodyContainsSyntheticMarker": true,
+      "chearFolderStatus": 200,
+      "folderBodyContainsChear": true
+    }
+  },
+  "unexpectedErrors": [],
+  "failedRequests": [],
+  "expectedDenials": [
+    {
+      "role": "cfim",
+      "url": "/member/documents/95/download",
+      "status": 404
+    },
+    {
+      "role": "cfim",
+      "url": "/member/documents/95/download",
+      "status": 404
+    },
+    {
+      "role": "cfim",
+      "url": "/member/documents",
+      "status": 404
+    }
+  ],
+  "allowedDownloads": [
+    {
+      "role": "cfim",
+      "url": "/member/documents/90/download",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "url": "/admin/documents/95/download",
+      "status": 200
+    }
+  ],
+  "unexpectedHttpErrors": []
+}

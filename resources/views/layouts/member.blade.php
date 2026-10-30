@@ -4,6 +4,8 @@
 <x-app-shell
   brand="CHS SC · UIM"
   nav-label="Member navigation"
+  :workspace="request()->routeIs('member.documents*', 'member.folders*')"
+  :brand-url="route('member.dashboard')"
   :sections="[
     ['label' => 'Workspace', 'items' => [
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('member.dashboard'), 'active' => request()->routeIs('member.dashboard')],

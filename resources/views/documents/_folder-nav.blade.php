@@ -2,11 +2,11 @@
   $folderPath = $currentFolder ? \App\Services\FolderAccess::path($currentFolder) : [];
   $rootId = $folderPath[0]->id ?? null;
   $linkTab = in_array($tab ?? '', ['shared', 'queue'], true) ? null : ($tab ?? null);
-  $folderState = array_filter(['view' => $prefix === 'member' ? 'folders' : null, 'q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
+  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
   $allActive = $currentFolder === null && request('folder') === 'all';
   $allHref = $prefix === 'admin'
       ? route('admin.documents', array_merge($folderState, ['folder' => 'all'], array_filter(['tab' => $linkTab])))
-      : route('member.documents', array_filter(['tab' => $linkTab, 'folder' => 'all', 'view' => 'folders', 'q' => request('q'), 'type' => request('type')]));
+      : route('member.documents', array_filter(['tab' => $linkTab, 'folder' => 'all', 'q' => request('q'), 'type' => request('type')]));
 @endphp
 <nav class="folder-nav" aria-label="Folder locations">
   <a
