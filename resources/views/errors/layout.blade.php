@@ -13,6 +13,8 @@
   $title = $title ?? 'Something went wrong';
   $explanation = $explanation ?? 'Sorry — something broke on our side. Please try again.';
   $ref = $ref ?? null;
+  $section = $section ?? null;
+  $process = $process ?? null;
   $primaryUrl = $primaryUrl ?? '/';
   $primaryLabel = $primaryLabel ?? 'Back to home';
 @endphp
@@ -48,7 +50,11 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
 .err-wrap h1{font-family:var(--font-display);font-weight:500;font-size:clamp(1.75rem,1rem + 4.4vw,3rem);line-height:1.1;letter-spacing:-.01em;margin-top:.5rem;max-width:20ch;text-wrap:balance}
 .err-explain{margin-top:.9rem;color:var(--ink-soft);max-width:52ch}
 .err-ref{margin-top:1rem;font-size:.82rem;color:var(--ink-soft)}
-.err-ref code{font-family:ui-monospace,monospace;background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:.1rem .45rem}
+ .err-ref code{font-family:ui-monospace,monospace;background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:.1rem .45rem}
+ .err-diagnostics{margin-top:1rem;display:grid;gap:.45rem;text-align:left;width:min(100%,38rem);padding:1rem;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--card)}
+ .err-diagnostics p{font-size:.82rem;color:var(--ink-soft);overflow-wrap:anywhere}
+ .err-diagnostics strong{color:var(--ink)}
+ .err-diagnostics code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
 .err-actions{margin-top:1.75rem;display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
 .err-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;min-height:2.75rem;font-size:.875rem;font-weight:500;text-decoration:none;border:1px solid var(--pine);color:var(--pine);background:none;cursor:pointer}
 .err-btn-primary{background:var(--pine);color:var(--paper)}
@@ -65,6 +71,13 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
   <p class="err-explain">{{ $explanation }}</p>
   @if(!empty($ref))
     <p class="err-ref">Reference: <code>{{ $ref }}</code> — quote this if you contact support.</p>
+  @endif
+  @if(!empty($section) || !empty($process))
+    <section class="err-diagnostics" aria-label="Error troubleshooting details">
+      @if(!empty($section))<p><strong>Section:</strong> {{ $section }}</p>@endif
+      @if(!empty($process))<p><strong>Process:</strong> <code>{{ $process }}</code></p>@endif
+      @if(!empty($ref))<p><strong>Copyable report:</strong> <code>Reference {{ $ref }} · {{ $section }} · {{ $process }}</code></p>@endif
+    </section>
   @endif
   <div class="err-actions">
     <a class="err-btn err-btn-primary" href="{{ $primaryUrl }}">{{ $primaryLabel }}</a>

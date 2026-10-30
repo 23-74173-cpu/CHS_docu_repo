@@ -103,16 +103,35 @@ $app = Application::configure(basePath: dirname(__DIR__))
             // so support can correlate reports. Logging must never break
             // error rendering itself.
             $ref = substr(str_replace('-', '', (string) Str::uuid()), 0, 12);
+            $section = match (true) {
+                $request->is('member/documents*'), $request->is('admin/documents*') => 'Documents',
+                $request->is('member/search*'), $request->is('admin/search*') => 'Search',
+                $request->is('member/*') => 'Member portal',
+                $request->is('admin/*') => 'Admin portal',
+                $request->is('api/*') => 'API',
+                default => 'Website',
+            };
+            $process = strtoupper($request->method()).' '.$request->path();
             if ($code >= 500) {
                 try {
-                    Log::error("HTTP {$code}: ".$e->getMessage(), ['ref' => $ref, 'exception' => $e]);
+                    Log::error("HTTP {$code} [{$section}]: ".$e->getMessage(), [
+                        'ref' => $ref,
+                        'section' => $section,
+                        'process' => $process,
+                        'exception' => $e,
+                    ]);
                 } catch (Throwable) {
                     // Error rendering must survive a broken log channel.
                 }
             }
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => $explanation, 'ref' => $ref], $code);
+                return response()->json([
+                    'message' => $explanation,
+                    'ref' => $ref,
+                    'section' => $section,
+                    'process' => $process,
+                ], $code);
             }
 
             // Role-aware primary action. Auth/session/cache may all be down;
@@ -154,6 +173,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 'title' => $title,
                 'explanation' => $explanation,
                 'ref' => $ref,
+                'section' => $section,
+                'process' => $process,
                 'homeUrl' => $homeUrl,
                 'homeLabel' => $homeLabel,
                 'primaryUrl' => match ($code) {
