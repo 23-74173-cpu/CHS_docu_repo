@@ -43,6 +43,16 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 ## Known sharp edges and project-specific gotchas
 
 - `composer.json` holds version ranges; `composer show` holds installed versions.
+- Folder sibling uniqueness rides a **virtual** generated column
+  (`folders.sibling_key`, migration `2026_10_30_001000`). On MySQL 8.0.45 a
+  STORED generated column cannot coexist with the self-referencing
+  `folders_parent_id_foreign` (errno 1215), and generated/functional index
+  expressions cannot embed `archived_at` next to indexed parts. Keep the
+  column virtual, keep `archived_at` out of the indexed expression, and do not
+  fold `sibling_key` into a foreign key. Archived rows key as NULL by design
+  (archived names are reusable); restoring against an active same-name sibling
+  surfaces `ValidationException`, and two live same-name siblings stay
+  impossible.
 - PHPUnit uses MySQL `chs_uim_test`. The Playwright harness is **not** SQLite: its
   `bootApp()` targets MySQL `chs_uim_test` and runs a destructive `migrate:fresh`,
   so run browser scripts only against an isolated MySQL (the MySQL 8.0 container

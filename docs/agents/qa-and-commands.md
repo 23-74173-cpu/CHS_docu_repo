@@ -48,8 +48,9 @@ Browser tests:
   with `php scripts/uat.php seed`.
 - `npm run test:browser:folders` (or `node tests/browser/folder-dms.mjs`) covers
   folder creation, breadcrumbs, upload-to-folder, document movement, shared
-  grants, cross-committee invisibility, and 320/390/768/1440 px. It also wipes
-  the guarded test database; reseed UAT afterward.
+  grants, cross-committee invisibility, scroll-preserving folder history,
+  admin All-documents filtering, and 320/390/768/1440 px. It also wipes the
+  guarded test database; reseed UAT afterward.
 - `tests/browser/accessibility-responsive.mjs` audits representative public,
   member, and admin pages at 360/768/1440 px, accessible names, image `alt`,
   keyboard focus visibility, and `prefers-reduced-motion`; see
