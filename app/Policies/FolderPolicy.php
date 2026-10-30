@@ -35,6 +35,10 @@ class FolderPolicy
     /** Destination check for uploads and moves. */
     public function acceptDocument(User $user, Folder $folder): bool
     {
+        if ($folder->isPersonal()) {
+            return false;
+        }
+
         return ! $folder->isArchived()
             && ! FolderAccess::hasArchivedAncestor($folder)
             && FolderAccess::canView($user, $folder)

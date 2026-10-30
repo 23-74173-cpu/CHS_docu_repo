@@ -7,8 +7,10 @@ use App\Models\DocumentActivity;
 use App\Models\Folder;
 use App\Models\FolderActivity;
 use App\Models\FolderGrant;
+use App\Models\FolderPlacement;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +23,49 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 final class FolderService
 {
+    public static function personalRootFor(User $user): Folder
+    {
+        return DB::transaction(function () use ($user): Folder {
+            $userId = (int) $user->id;
+            $lockKey = 'personal-folder-root-'.$userId;
+            $lock = DB::selectOne('SELECT GET_LOCK(?, 5) AS acquired', [$lockKey]);
+            if ((int) ($lock?->acquired ?? 0) !== 1) {
+                throw new \RuntimeException('Unable to acquire personal-folder provisioning lock.');
+            }
+
+            try {
+                $root = Folder::query()
+                    ->whereNull('parent_id')
+                    ->where('scope', Folder::SCOPE_PERSONAL)
+                    ->where('owner_id', $userId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($root && ! $root->isArchived() && ! FolderAccess::hasArchivedAncestor($root)) {
+                    return $root;
+                }
+
+                if ($root) {
+                    return $root;
+                }
+
+                return Folder::create([
+                    'scope' => Folder::SCOPE_PERSONAL,
+                    'owner_id' => $userId,
+                    'root_owner_key' => $userId,
+                    'committee_key' => null,
+                    'parent_id' => null,
+                    'name' => 'My folders',
+                    'name_normalized' => FolderProvisioner::normalizeName('My folders'),
+                    'depth' => 0,
+                    'created_by' => $user->id,
+                ]);
+            } finally {
+                DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lockKey]);
+            }
+        }, attempts: 3);
+    }
+
     public static function create(User $actor, Folder $parent, string $name): Folder
     {
         $name = self::validName($name);
@@ -28,6 +73,10 @@ final class FolderService
         return DB::transaction(function () use ($actor, $parent, $name): Folder {
             $parent = Folder::query()->lockForUpdate()->findOrFail($parent->id);
             Gate::forUser($actor)->authorize('createIn', $parent);
+
+            if ($parent->isPersonal() && (int) $parent->owner_id !== (int) $actor->id) {
+                throw ValidationException::withMessages(['parent_id' => 'Choose a folder in your personal tree.']);
+            }
 
             if ($parent->isArchived() || FolderAccess::hasArchivedAncestor($parent)) {
                 throw ValidationException::withMessages(['parent_id' => 'Choose an active folder.']);
@@ -43,6 +92,8 @@ final class FolderService
             $folder = Folder::create([
                 'scope' => $parent->scope,
                 'committee_key' => $parent->committee_key,
+                'owner_id' => $parent->owner_id,
+                'root_owner_key' => (int) ($parent->root_owner_key ?? 0),
                 'parent_id' => $parent->id,
                 'name' => $name,
                 'name_normalized' => FolderProvisioner::normalizeName($name),
@@ -68,7 +119,9 @@ final class FolderService
         return DB::transaction(function () use ($actor, $folder, $name, $expectedUpdatedAt): Folder {
             $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
             Gate::forUser($actor)->authorize('manage', $folder);
-            self::assertNotRoot($folder, 'The committee root and Council Shared root cannot be renamed.');
+            if (! $folder->isPersonal()) {
+                self::assertNotRoot($folder, 'Root folders cannot be renamed.');
+            }
             if ($folder->isArchived() || FolderAccess::hasArchivedAncestor($folder)) {
                 throw ValidationException::withMessages(['folder' => 'Restore this folder before renaming it.']);
             }
@@ -111,8 +164,8 @@ final class FolderService
                 throw ValidationException::withMessages(['parent_id' => 'A folder cannot be moved into itself or its own descendant.']);
             }
 
-            if ($folder->scope !== $parent->scope || $folder->committee_key !== $parent->committee_key) {
-                throw ValidationException::withMessages(['parent_id' => 'Folders can only move within the same committee or shared area.']);
+            if ($folder->scope !== $parent->scope || $folder->committee_key !== $parent->committee_key || $folder->owner_id !== $parent->owner_id) {
+                throw ValidationException::withMessages(['parent_id' => 'Folders can only move within the same committee, shared area, or personal tree.']);
             }
 
             if ($parent->isArchived() || FolderAccess::hasArchivedAncestor($parent)) {
@@ -154,7 +207,9 @@ final class FolderService
         return DB::transaction(function () use ($actor, $folder): Folder {
             $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
             Gate::forUser($actor)->authorize('manage', $folder);
-            self::assertNotRoot($folder, 'The committee root and Council Shared root cannot be archived.');
+            if (! $folder->isPersonal()) {
+                self::assertNotRoot($folder, 'Root folders cannot be archived.');
+            }
 
             if (! $folder->isArchived()) {
                 $folder->update(['archived_at' => now(), 'archived_by' => $actor->id]);
@@ -181,6 +236,26 @@ final class FolderService
             }
 
             if ($folder->isArchived()) {
+                // The active-only sibling key enforces this in MySQL; surface a
+                // validation message instead of a raw integrity failure when an
+                // active sibling already holds the same name.
+                $conflict = Folder::query()
+                    ->where('scope', $folder->scope)
+                    ->where('owner_id', $folder->owner_id)
+                    ->whereNull('archived_at')
+                    ->where('name_normalized', $folder->name_normalized)
+                    ->where('id', '!=', $folder->id)
+                    ->when(
+                        $folder->parent_id !== null,
+                        fn ($query) => $query->where('parent_id', $folder->parent_id),
+                        fn ($query) => $query->whereNull('parent_id'),
+                    )
+                    ->exists();
+
+                if ($conflict) {
+                    throw ValidationException::withMessages(['folder' => 'Another active folder with the same name must be renamed first.']);
+                }
+
                 $folder->update(['archived_at' => null, 'archived_by' => null]);
                 FolderActivity::create([
                     'folder_id' => $folder->id,
@@ -199,15 +274,23 @@ final class FolderService
         DB::transaction(function () use ($actor, $folder): void {
             $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
             Gate::forUser($actor)->authorize('manage', $folder);
-            self::assertNotRoot($folder, 'Root folders cannot be deleted.');
+            if (! $folder->isPersonal() || ! $folder->isRoot()) {
+                self::assertNotRoot($folder, 'Root folders cannot be deleted.');
+            }
 
             $children = Folder::query()->where('parent_id', $folder->id)->lockForUpdate()->count();
-            $documents = Document::withTrashed()->where('folder_id', $folder->id)->lockForUpdate()->count();
-
+            $documents = $folder->isPersonal() ? 0 : Document::withTrashed()->where('folder_id', $folder->id)->lockForUpdate()->count();
+            $placements = $folder->isPersonal()
+                ? FolderPlacement::query()->where('folder_id', $folder->id)->lockForUpdate()->get()
+                : collect();
             if ($children > 0 || $documents > 0) {
                 throw ValidationException::withMessages([
                     'folder' => 'Only an empty folder can be deleted. Move or remove its contents, or archive the folder instead.',
                 ]);
+            }
+
+            if ($folder->isPersonal() && $placements->isNotEmpty()) {
+                FolderPlacement::query()->whereKey($placements->modelKeys())->delete();
             }
 
             FolderActivity::create([
@@ -292,6 +375,135 @@ final class FolderService
 
             return $document->refresh();
         }, attempts: 3);
+    }
+
+    public static function placeDocument(User $actor, Document $document, Folder $folder): FolderPlacement
+    {
+        return self::moveDocumentPlacement($actor, $document, $folder);
+    }
+
+    public static function placeDocumentUnfiled(User $actor, Document $document): FolderPlacement
+    {
+        $root = self::personalRootFor($actor);
+
+        return self::placeDocument($actor, $document, $root);
+    }
+
+    public static function moveDocumentPlacement(User $actor, Document $document, Folder $folder): FolderPlacement
+    {
+        return DB::transaction(function () use ($actor, $document, $folder): FolderPlacement {
+            $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
+            self::authorizePersonalFolder($actor, $folder, allowArchived: false);
+
+            $document = Document::visibleTo($actor)->lockForUpdate()->findOrFail($document->id);
+            $existing = FolderPlacement::query()
+                ->where('user_id', $actor->id)
+                ->where('document_id', $document->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing && (int) $existing->folder_id === (int) $folder->id) {
+                return $existing;
+            }
+
+            $oldFolderId = $existing?->folder_id;
+            if ($existing) {
+                $existing->update(['folder_id' => $folder->id]);
+                $placement = $existing->refresh();
+            } else {
+                $placement = FolderPlacement::create([
+                    'user_id' => $actor->id,
+                    'folder_id' => $folder->id,
+                    'document_id' => $document->id,
+                ]);
+            }
+
+            FolderActivity::create([
+                'folder_id' => $folder->id,
+                'user_id' => $actor->id,
+                'action' => $oldFolderId === null ? FolderActivity::CREATED : FolderActivity::MOVED,
+                'meta' => [
+                    'kind' => 'document_placement',
+                    'document_id' => $document->id,
+                    'from_folder_id' => $oldFolderId,
+                    'to_folder_id' => $folder->id,
+                ],
+            ]);
+
+            return $placement;
+        }, attempts: 3);
+    }
+
+    public static function removePlacement(User $actor, Document $document): void
+    {
+        DB::transaction(function () use ($actor, $document): void {
+            $document = Document::visibleTo($actor)->lockForUpdate()->findOrFail($document->id);
+            $placement = FolderPlacement::query()
+                ->where('user_id', $actor->id)
+                ->where('document_id', $document->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $placement) {
+                return;
+            }
+
+            $folder = Folder::query()->lockForUpdate()->findOrFail($placement->folder_id);
+            self::authorizePersonalFolder($actor, $folder, allowArchived: true);
+            $placement->delete();
+
+            FolderActivity::create([
+                'folder_id' => $folder->id,
+                'user_id' => $actor->id,
+                'action' => FolderActivity::DELETED,
+                'meta' => ['kind' => 'document_placement', 'document_id' => $document->id],
+            ]);
+        }, attempts: 3);
+    }
+
+    /** @return Builder<Document> */
+    public static function personalDocuments(User $user, Folder $folder, bool $includeDescendants = false): Builder
+    {
+        self::authorizePersonalFolder($user, $folder, allowArchived: false);
+
+        $folderIds = [$folder->id];
+        if ($includeDescendants) {
+            $folderIds = array_merge($folderIds, self::descendants($folder)->pluck('id')->all());
+        }
+
+        return Document::visibleTo($user)
+            ->join('folder_placements', function ($join) use ($user, $folderIds): void {
+                $join->on('documents.id', '=', 'folder_placements.document_id')
+                    ->where('folder_placements.user_id', '=', $user->id)
+                    ->whereIn('folder_placements.folder_id', $folderIds);
+            })
+            ->whereIn('folder_placements.folder_id', $folderIds)
+            ->select('documents.*');
+    }
+
+    /** @return Builder<Document> */
+    public static function unfiledPersonalDocuments(User $user): Builder
+    {
+        return Document::visibleTo($user)
+            ->whereNotExists(function ($query) use ($user): void {
+                $query->selectRaw('1')
+                    ->from('folder_placements')
+                    ->whereColumn('folder_placements.document_id', 'documents.id')
+                    ->where('folder_placements.user_id', $user->id);
+            });
+    }
+
+    private static function authorizePersonalFolder(User $user, Folder $folder, bool $allowArchived): void
+    {
+        if (! $folder->isPersonal() || (int) $folder->owner_id !== (int) $user->id) {
+            abort(404);
+        }
+
+        Gate::forUser($user)->authorize('manage', $folder);
+
+        if (! $allowArchived && ($folder->isArchived() || FolderAccess::hasArchivedAncestor($folder))) {
+            throw ValidationException::withMessages(['folder_id' => 'Choose an active personal folder.']);
+        }
     }
 
     public static function grant(
@@ -382,15 +594,20 @@ final class FolderService
     /** @return array<int, array{folder: Folder, children: array<int, mixed>}> */
     public static function tree(Folder $root): array
     {
+        if ($root->isPersonal() && $root->owner_id === null) {
+            return [];
+        }
+
         $folders = Folder::query()
             ->where('scope', $root->scope)
             ->when($root->isCommittee(), fn ($q) => $q->where('committee_key', $root->committee_key))
+            ->when($root->isPersonal(), fn ($q) => $q->where('owner_id', $root->owner_id))
             ->whereNull('archived_at')
             ->orderBy('name')
             ->get()
             ->groupBy('parent_id');
 
-        $build = function (int $parentId, int $level = 0) use (&$build, $folders): array {
+        $build = function (?int $parentId, int $level = 0) use (&$build, $folders): array {
             if ($level > Folder::MAX_DEPTH + 1) {
                 return [];
             }
@@ -433,7 +650,10 @@ final class FolderService
 
         return Folder::query()
             ->where('scope', $folder->scope)
+            ->when($folder->isPersonal(), fn ($q) => $q->where('owner_id', $folder->owner_id))
             ->when($folder->isCommittee(), fn ($q) => $q->where('committee_key', $folder->committee_key))
+            ->when($folder->isCommittee(), fn ($q) => $q->where('committee_key', $folder->committee_key))
+            ->when($folder->isPersonal(), fn ($q) => $q->where('owner_id', $folder->owner_id))
             ->whereNull('archived_at')
             ->whereNotIn('id', $excluded)
             ->orderBy('name')
@@ -448,7 +668,10 @@ final class FolderService
     {
         return Folder::query()
             ->where('scope', $scopeFolder->scope)
+            ->when($scopeFolder->isPersonal(), fn ($q) => $q->where('owner_id', $scopeFolder->owner_id))
             ->when($scopeFolder->isCommittee(), fn ($q) => $q->where('committee_key', $scopeFolder->committee_key))
+            ->when($scopeFolder->isCommittee(), fn ($q) => $q->where('committee_key', $scopeFolder->committee_key))
+            ->when($scopeFolder->isPersonal(), fn ($q) => $q->where('owner_id', $scopeFolder->owner_id))
             ->whereNull('archived_at')
             ->where('id', '!=', $scopeFolder->id)
             ->orderBy('name')
@@ -516,6 +739,27 @@ final class FolderService
             ->all();
     }
 
+    /** @return array<int, int> */
+    public static function personalPlacementCounts(User $user, array $folderIds): array
+    {
+        if ($folderIds === []) {
+            return [];
+        }
+
+        return Document::visibleTo($user)
+            ->join('folder_placements', function ($join) use ($user, $folderIds): void {
+                $join->on('documents.id', '=', 'folder_placements.document_id')
+                    ->where('folder_placements.user_id', '=', $user->id)
+                    ->whereIn('folder_placements.folder_id', $folderIds);
+            })
+            ->whereIn('folder_placements.folder_id', $folderIds)
+            ->selectRaw('folder_placements.folder_id, COUNT(*) as aggregate')
+            ->groupBy('folder_placements.folder_id')
+            ->pluck('aggregate', 'folder_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+    }
+
     private static function assertUniqueSibling(?Folder $parent, string $name, ?int $exceptId = null): void
     {
         if (! $parent) {
@@ -524,6 +768,9 @@ final class FolderService
 
         $exists = Folder::query()
             ->where('parent_id', $parent->id)
+            ->where('scope', $parent->scope)
+            ->where('owner_id', $parent->owner_id)
+            ->whereNull('archived_at')
             ->where('name_normalized', FolderProvisioner::normalizeName($name))
             ->when($exceptId !== null, fn ($q) => $q->where('id', '!=', $exceptId))
             ->exists();
@@ -535,7 +782,7 @@ final class FolderService
 
     private static function assertNotRoot(Folder $folder, string $message): void
     {
-        if ($folder->isRoot()) {
+        if ($folder->isRoot() && ! $folder->isPersonal()) {
             throw ValidationException::withMessages(['folder' => $message]);
         }
     }

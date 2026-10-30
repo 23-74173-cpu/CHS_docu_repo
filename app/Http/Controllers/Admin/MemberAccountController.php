@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Folder;
+use App\Models\FolderActivity;
+use App\Models\FolderGrant;
 use App\Models\User;
 use App\Services\AccountSession;
 use App\Services\CommitteeRegistry;
@@ -172,7 +175,28 @@ class MemberAccountController extends Controller
         abort_if($member->isAdmin(), 403);
         AccountSession::revoke($member);
         $this->deleteProfilePhoto($member);
-        $member->delete();
+        DB::transaction(function () use ($member): void {
+            $personalFolderIds = Folder::query()
+                ->where('owner_id', $member->id)
+                ->where('scope', Folder::SCOPE_PERSONAL)
+                ->pluck('id');
+
+            if ($personalFolderIds->isNotEmpty()) {
+                $member->folderPlacements()->delete();
+                FolderActivity::query()->whereIn('folder_id', $personalFolderIds)->delete();
+                FolderGrant::query()->whereIn('folder_id', $personalFolderIds)->delete();
+                $member->personalFolders()->whereNull('parent_id')->update(['parent_id' => null]);
+                $personalFolderIdsByDepth = Folder::query()
+                    ->whereIn('id', $personalFolderIds)
+                    ->orderByDesc('depth')
+                    ->pluck('id');
+                foreach ($personalFolderIdsByDepth as $folderId) {
+                    Folder::query()->whereKey($folderId)->delete();
+                }
+            }
+
+            $member->delete();
+        });
 
         return redirect()->route('admin.members')->with('status', 'Member account removed.');
     }

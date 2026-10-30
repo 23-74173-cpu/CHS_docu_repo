@@ -42,8 +42,8 @@ class DocumentController extends MemberDocumentController
         $this->authorize('manageMembers', User::class);
 
         $currentFolder = null;
-        if ($request->filled('folder')) {
-            $currentFolder = Folder::query()->with('parent')->find($request->integer('folder'));
+        if ($request->filled('folder') && $request->query('folder') !== 'all') {
+            $currentFolder = Folder::query()->with('parent')->where('scope', '!=', Folder::SCOPE_PERSONAL)->find($request->integer('folder'));
             abort_unless($currentFolder !== null && $request->user()->can('view', $currentFolder), 404);
         }
 
@@ -463,7 +463,7 @@ class DocumentController extends MemberDocumentController
     {
         $query = $request->boolean('archived') ? Document::onlyTrashed() : Document::query();
 
-        if ($request->filled('folder')) {
+        if ($request->filled('folder') && $request->query('folder') !== 'all') {
             $query->where('folder_id', $request->integer('folder'));
         }
 
