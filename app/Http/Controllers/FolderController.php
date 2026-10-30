@@ -117,6 +117,58 @@ class FolderController extends Controller
         );
     }
 
+    public function placeDocument(Request $request, int $document): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($request->routeIs('member.*'), 404);
+        $doc = Document::visibleTo($user)->findOrFail($document);
+        $folderId = (int) $request->validate(['folder_id' => ['required', 'integer']])['folder_id'];
+        $folder = Folder::query()->where('scope', Folder::SCOPE_PERSONAL)->where('owner_id', $user->id)->findOrFail($folderId);
+        FolderService::placeDocument($user, $doc, $folder);
+
+        return redirect()->route(str_starts_with((string) $request->route()?->getName(), 'admin.') ? 'admin.documents' : 'member.documents', array_filter([
+            'folder' => str_starts_with((string) $request->route()?->getName(), 'admin.') ? $folder->id : 'personal',
+            'view' => 'folders',
+            'tab' => $request->input('tab'),
+            'q' => $request->input('q'),
+            'type' => $request->input('type'),
+        ]))->with('status', 'Document placed in My folders.');
+    }
+
+    public function movePlacement(Request $request, int $document): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($request->routeIs('member.*'), 404);
+        $doc = Document::visibleTo($user)->findOrFail($document);
+        $folderId = (int) $request->validate(['folder_id' => ['required', 'integer']])['folder_id'];
+        $folder = Folder::query()->where('scope', Folder::SCOPE_PERSONAL)->where('owner_id', $user->id)->findOrFail($folderId);
+        FolderService::moveDocumentPlacement($user, $doc, $folder);
+
+        return redirect()->route(str_starts_with((string) $request->route()?->getName(), 'admin.') ? 'admin.documents' : 'member.documents', [
+            'folder' => str_starts_with((string) $request->route()?->getName(), 'admin.') ? $folder->id : 'personal',
+            'view' => 'folders',
+            'tab' => $request->input('tab'),
+            'q' => $request->input('q'),
+            'type' => $request->input('type'),
+        ])->with('status', 'Document moved in My folders.');
+    }
+
+    public function removePlacement(Request $request, int $document): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($request->routeIs('member.*'), 404);
+        $doc = Document::visibleTo($user)->findOrFail($document);
+        FolderService::removePlacement($user, $doc);
+
+        return redirect()->route(str_starts_with((string) $request->route()?->getName(), 'admin.') ? 'admin.documents' : 'member.documents', array_filter([
+            'folder' => $request->input('folder', 'unfiled'),
+            'view' => 'folders',
+            'tab' => $request->input('tab'),
+            'q' => $request->input('q'),
+            'type' => $request->input('type'),
+        ]))->with('status', 'Document removed from My folders.');
+    }
+
     public function grant(GrantFolderRequest $request, int $folder): RedirectResponse
     {
         $folder = Folder::findOrFail($folder);
@@ -152,11 +204,23 @@ class FolderController extends Controller
 
     private function manageableFolder(Request $request, int $folderId): Folder
     {
-        $folder = Folder::query()->with('parent')->find($folderId);
         $user = $request->user();
 
+        $folderQuery = Folder::query()->with('parent');
+        if ($request->routeIs('member.*', 'admin.*')) {
+            $folderQuery->where(function ($query) use ($user): void {
+                $query->where('scope', '!=', Folder::SCOPE_PERSONAL)
+                    ->orWhere(function ($personal) use ($user): void {
+                        $personal->where('scope', Folder::SCOPE_PERSONAL)->where('owner_id', $user->id);
+                    });
+            });
+        }
+        $folder = $folderQuery->find($folderId);
+
         abort_unless($folder !== null, 404);
-        $this->assertActiveCommittee($request, $folder);
+        if (! $folder->isPersonal()) {
+            $this->assertActiveCommittee($request, $folder);
+        }
         abort_unless(Gate::forUser($user)->allows('manage', $folder), 404);
 
         return $folder;
@@ -183,6 +247,7 @@ class FolderController extends Controller
         $params = array_filter([
             'folder' => $folderId,
             'tab' => $request->input('tab'),
+            'view' => $prefix === 'member' && $request->input('view') === 'folders' ? 'folders' : null,
         ], fn ($value): bool => $value !== null && $value !== '');
 
         return redirect()->route($prefix.'.documents', $params)->with('status', $status);

@@ -46,6 +46,7 @@ final class FolderProvisioner
         return Folder::create([
             'scope' => Folder::SCOPE_COMMITTEE,
             'committee_key' => $committeeKey,
+            'root_owner_key' => 0,
             'parent_id' => null,
             'name' => $name,
             'name_normalized' => self::normalizeName($name),
@@ -68,6 +69,7 @@ final class FolderProvisioner
         return Folder::create([
             'scope' => Folder::SCOPE_SHARED,
             'committee_key' => null,
+            'root_owner_key' => 0,
             'parent_id' => null,
             'name' => 'Council Shared',
             'name_normalized' => self::normalizeName('Council Shared'),

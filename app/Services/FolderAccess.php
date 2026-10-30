@@ -39,13 +39,23 @@ final class FolderAccess
     /** @return array<int, Folder> */
     public static function rootsFor(User $user, ?string $activeCommittee = null): array
     {
+        $personalRoot = Folder::query()
+            ->whereNull('parent_id')
+            ->where('scope', Folder::SCOPE_PERSONAL)
+            ->where('owner_id', $user->id)
+            ->whereNull('archived_at')
+            ->whereDoesntHave('parent', fn ($parent) => $parent->whereNotNull('archived_at'))
+            ->first();
+
         if ($user->canBypassCommitteeScope()) {
             return Folder::query()
                 ->whereNull('parent_id')
                 ->whereNull('archived_at')
+                ->where('scope', '!=', Folder::SCOPE_PERSONAL)
                 ->orderByRaw("CASE WHEN scope = 'shared' THEN 1 ELSE 0 END")
                 ->orderBy('name')
                 ->get()
+                ->push(...($personalRoot ? [$personalRoot] : []))
                 ->all();
         }
 
@@ -63,11 +73,21 @@ final class FolderAccess
             $roots[] = $shared;
         }
 
+        if ($personalRoot) {
+            $roots[] = $personalRoot;
+        }
+
         return $roots;
     }
 
     public static function canView(User $user, Folder $folder): bool
     {
+        if ($folder->isPersonal()) {
+            return (int) $folder->owner_id === (int) $user->id
+                && ! $folder->isArchived()
+                && ! self::hasArchivedAncestor($folder);
+        }
+
         if ($user->canBypassCommitteeScope()) {
             return true;
         }
@@ -92,6 +112,12 @@ final class FolderAccess
 
     public static function canManage(User $user, Folder $folder): bool
     {
+        if ($folder->isPersonal()) {
+            return (int) $folder->owner_id === (int) $user->id
+                && ! $folder->isArchived()
+                && ! self::hasArchivedAncestor($folder);
+        }
+
         if ($user->canBypassCommitteeScope()) {
             return true;
         }

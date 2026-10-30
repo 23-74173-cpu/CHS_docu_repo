@@ -107,6 +107,9 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::delete('/documents/{document}', [MemberDocumentController::class, 'destroy'])->name('documents.destroy');
     Route::post('/documents/{document}/transitions', [MemberDocumentController::class, 'transition'])->middleware('throttle:20,1')->name('documents.transitions');
     Route::post('/documents/{document}/move', [FolderController::class, 'moveDocument'])->middleware('throttle:20,1')->name('documents.move');
+    Route::post('/documents/{document}/placements', [FolderController::class, 'placeDocument'])->middleware('throttle:20,1')->name('documents.placements.store');
+    Route::put('/documents/{document}/placements', [FolderController::class, 'movePlacement'])->middleware('throttle:20,1')->name('documents.placements.update');
+    Route::delete('/documents/{document}/placements', [FolderController::class, 'removePlacement'])->middleware('throttle:20,1')->name('documents.placements.destroy');
 
     Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
     Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');
@@ -184,6 +187,9 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/documents/{document}/shares/user/{user}', [AdminDocumentController::class, 'revokeUser'])->name('documents.shares.user.destroy');
     Route::post('/documents/{document}/shares/{committee}/extend', [AdminDocumentController::class, 'extend'])->name('documents.shares.extend');
     Route::post('/documents/{document}/move', [FolderController::class, 'moveDocument'])->middleware('throttle:20,1')->name('documents.move');
+    Route::post('/documents/{document}/placements', [FolderController::class, 'placeDocument'])->middleware('throttle:20,1')->name('documents.placements.store');
+    Route::put('/documents/{document}/placements', [FolderController::class, 'movePlacement'])->middleware('throttle:20,1')->name('documents.placements.update');
+    Route::delete('/documents/{document}/placements', [FolderController::class, 'removePlacement'])->middleware('throttle:20,1')->name('documents.placements.destroy');
 
     Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
     Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');

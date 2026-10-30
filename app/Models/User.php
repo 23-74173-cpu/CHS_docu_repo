@@ -99,6 +99,16 @@ class User extends Authenticatable
         return $this->committeeAssignments()->active();
     }
 
+    public function personalFolders(): HasMany
+    {
+        return $this->hasMany(Folder::class, 'owner_id')->where('scope', Folder::SCOPE_PERSONAL);
+    }
+
+    public function folderPlacements(): HasMany
+    {
+        return $this->hasMany(FolderPlacement::class);
+    }
+
     /** @return array<int, string> */
     public function committeeKeys(): array
     {

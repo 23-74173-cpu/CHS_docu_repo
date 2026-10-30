@@ -13,6 +13,7 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentVersion;
 use App\Models\Folder;
+use App\Models\FolderPlacement;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
@@ -48,28 +49,41 @@ class DocumentController extends Controller
             $tab = DocumentStatus::Approved->value;
         }
 
-        // Shared and queue tabs are cross-folder views; do not keep a folder
-        // heading or folder-scoped counts over a query that ignores folder_id.
-        $currentFolder = in_array($tab, ['shared', 'queue'], true)
+        // Shared and queue tabs are cross-folder views; workflow status tabs
+        // remain scoped to the selected canonical or personal location.
+        $isUnfiled = $request->query('folder') === 'unfiled';
+        $personalRoot = FolderService::personalRootFor($user);
+        $currentFolder = in_array($tab, ['shared', 'queue'], true) && ! $isUnfiled
             ? null
-            : $this->resolveCurrentFolder($request, $user, $activeCommittee);
+            : ($isUnfiled ? null : $this->resolveCurrentFolder($request, $user, $activeCommittee));
         $folderScoped = $currentFolder !== null;
+        $personalMode = $isUnfiled || $currentFolder?->isPersonal() === true;
+        $isPersonalRoot = $currentFolder?->isPersonal() && $currentFolder->isRoot();
 
         $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
 
-        if ($tab === 'shared') {
+        if ($isUnfiled && $request->query('view') === 'folders') {
+            $query = FolderService::unfiledPersonalDocuments($user)->with(['uploader', 'shares.version', 'folder']);
+        } elseif ($isUnfiled) {
+            $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
+        } elseif ($personalMode && $currentFolder) {
+            $query = FolderService::personalDocuments($user, $currentFolder, includeDescendants: $isPersonalRoot)
+                ->with(['uploader', 'shares.version', 'folder']);
+        } elseif ($tab === 'shared') {
             $query->where('committee_key', '!=', $activeCommittee)
                 ->whereHas('shares', fn ($s) => $s->active()->where('committee_key', $activeCommittee));
         } elseif ($tab === 'queue') {
             $this->applyQueueScope($query, $user);
         } else {
-            if ($folderScoped) {
+            if ($folderScoped && ! $personalMode) {
                 $query->where('folder_id', $currentFolder->id);
             }
-            if (! $currentFolder?->isShared()) {
+            if (! $currentFolder?->isShared() && ! $currentFolder?->isPersonal()) {
                 $query->where('committee_key', $activeCommittee);
             }
-            $query->where('status', $tab);
+            if (! $personalMode) {
+                $query->where('status', $tab);
+            }
         }
 
         if ($request->filled('q')) {
@@ -101,17 +115,25 @@ class DocumentController extends Controller
             $copyFrom = Document::visibleTo($user)->find($request->query('copy_from'));
         }
 
-        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : null;
+        $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : ($isUnfiled && $request->query('view') === 'folders' ? $personalRoot : null);
+        if ($isPersonalRoot) {
+            $folderRoot = $personalRoot;
+        }
         $folderTree = $folderRoot ? FolderService::tree($folderRoot) : [];
         $folderIds = $currentFolder ? [$currentFolder->id] : [];
         $this->collectFolderIds($folderTree, $folderIds);
-        $folderCounts = FolderService::documentCounts($user, array_values(array_unique($folderIds)));
+        if ($personalMode && $isPersonalRoot) {
+            $folderIds = array_merge($folderIds, FolderService::descendants($currentFolder)->pluck('id')->all());
+        }
+        $folderCounts = $folderRoot?->isPersonal() && $request->query('view') === 'folders'
+            ? FolderService::personalPlacementCounts($user, array_values(array_unique($folderIds)))
+            : FolderService::documentCounts($user, array_values(array_unique($folderIds)));
         $showArchived = $request->boolean('archived') && $currentFolder !== null && $user->can('manage', $currentFolder);
 
         return view('member.documents', [
             'documents' => $documents,
             'tab' => $tab,
-            'tabs' => $this->tabsWithCounts($user, $activeCommittee, $currentFolder, $folderScoped),
+            'tabs' => $this->tabsWithCounts($user, $activeCommittee, $personalMode ? null : $currentFolder, $personalMode ? false : $folderScoped),
             'showQueue' => $this->hasQueueAuthority($user),
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->otherCommittees($user->committeeKeys()),
@@ -122,6 +144,7 @@ class DocumentController extends Controller
             'folderRoot' => $folderRoot,
             'folderTree' => $folderTree,
             'folderRoots' => FolderAccess::rootsFor($user, $activeCommittee),
+            'personalRoot' => $personalRoot,
             'folderCounts' => $folderCounts,
             'childFolders' => $currentFolder ? $currentFolder->children()->whereNull('archived_at')->get() : collect(),
             'folderActivities' => $currentFolder
@@ -138,6 +161,12 @@ class DocumentController extends Controller
                 ? FolderService::moveTargetsForScope($user, $currentFolder)
                 : [],
             'folderScoped' => $folderScoped,
+            'personalMode' => $personalMode,
+            'personalRoot' => $personalRoot,
+            'isUnfiled' => $isUnfiled,
+            'personalPlacement' => $personalMode && $request->query('view') === 'folders'
+                ? FolderPlacement::query()->where('user_id', $user->id)->whereIn('folder_id', array_values(array_unique($folderIds)))->get()->keyBy('document_id')
+                : collect(),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'document-results');
     }
 
@@ -165,7 +194,7 @@ class DocumentController extends Controller
             if ($folderScoped && $currentFolder) {
                 $query->where('folder_id', $currentFolder->id);
             }
-            if (! $currentFolder?->isShared()) {
+            if (! $currentFolder?->isShared() && ! $currentFolder?->isPersonal()) {
                 $query->where('committee_key', $activeCommittee);
             }
             $counts[$status->value] = $query->count();
@@ -398,12 +427,21 @@ class DocumentController extends Controller
 
     private function resolveCurrentFolder(Request $request, $user, ?string $activeCommittee): ?Folder
     {
-        if ($request->query('folder') === 'all') {
+        if (in_array($request->query('folder'), ['all', 'unfiled'], true)) {
             return null;
         }
 
+        if (in_array($request->query('folder'), ['personal', null], true)) {
+            return FolderService::personalRootFor($user);
+        }
+
         if ($request->filled('folder')) {
-            $folder = Folder::query()->with('parent')->find($request->integer('folder'));
+            $folderQuery = Folder::query()->with('parent');
+            $folderQuery->where(function ($query) use ($user): void {
+                $query->where('scope', '!=', Folder::SCOPE_PERSONAL)
+                    ->orWhere(fn ($personal) => $personal->where('scope', Folder::SCOPE_PERSONAL)->where('owner_id', $user->id));
+            });
+            $folder = $folderQuery->find($request->integer('folder'));
             abort_unless($folder !== null && FolderAccess::canView($user, $folder), 404);
             if ($folder->isCommittee()) {
                 abort_unless($activeCommittee !== null && $folder->committee_key === $activeCommittee, 404);

@@ -13,12 +13,16 @@ class Folder extends Model
 
     public const SCOPE_SHARED = 'shared';
 
+    public const SCOPE_PERSONAL = 'personal';
+
     /** Five visible levels including the root (root depth 0). */
     public const MAX_DEPTH = 4;
 
     protected $fillable = [
         'scope',
         'committee_key',
+        'owner_id',
+        'root_owner_key',
         'parent_id',
         'name',
         'name_normalized',
@@ -71,6 +75,16 @@ class Folder extends Model
         return $this->hasMany(FolderGrant::class);
     }
 
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function placements(): HasMany
+    {
+        return $this->hasMany(FolderPlacement::class);
+    }
+
     public function activities(): HasMany
     {
         return $this->hasMany(FolderActivity::class)->orderByDesc('created_at');
@@ -99,6 +113,11 @@ class Folder extends Model
     public function isShared(): bool
     {
         return $this->scope === self::SCOPE_SHARED;
+    }
+
+    public function isPersonal(): bool
+    {
+        return $this->scope === self::SCOPE_PERSONAL;
     }
 
     public function isRoot(): bool

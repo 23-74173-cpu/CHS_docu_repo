@@ -74,6 +74,11 @@ class Document extends Model
         return $this->belongsTo(Folder::class);
     }
 
+    public function folderPlacements(): HasMany
+    {
+        return $this->hasMany(FolderPlacement::class);
+    }
+
     /** Every binary revision, oldest first. Rows are immutable. */
     public function versions(): HasMany
     {
