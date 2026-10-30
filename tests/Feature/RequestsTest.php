@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\AdminSendReceived;
 use App\Notifications\ShareExpiring;
+use App\Services\CommitteeContext;
+use App\Services\DocumentVersions;
 use App\Services\UimContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -29,6 +31,12 @@ class RequestsTest extends TestCase
         $user->role = User::ROLE_MEMBER;
         $user->committee_key = $committee;
         $user->save();
+        UserCommitteeAssignment::create([
+            'user_id' => $user->id,
+            'committee_key' => $committee,
+            'position' => 'Member',
+            'active' => true,
+        ]);
 
         return $user;
     }
@@ -95,6 +103,7 @@ class RequestsTest extends TestCase
         $doc = $this->uploadAs($owner, 'Secret Budget');
         $outsider = $this->member('chear');
         $loner = $this->member('cfim', '-loner');
+        $loner->committeeAssignments()->delete();
         $loner->committee_key = null;
         $loner->save();
 
@@ -122,6 +131,7 @@ class RequestsTest extends TestCase
         $approver = $this->member('chear');
         $doc = $this->uploadAs($approver, 'Shared Figures');
         $doc->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($doc, $approver);
 
         $req = $this->fileRequest($requester, 'chear');
 
@@ -138,13 +148,16 @@ class RequestsTest extends TestCase
             now()->addDays(7)->format('Y-m-d'),
             $share->expires_at->format('Y-m-d')
         );
+        $this->assertSame($doc->currentVersion()->value('id'), $share->document_version_id);
 
-        // Requester gains access…
-        $this->actingAs($requester)->get("/member/documents/{$doc->id}/download")->assertOk();
+        // Requester gains access in their selected receiving committee.
+        $this->actingAs($requester)->withSession([CommitteeContext::SESSION_KEY => 'cfim'])
+            ->get("/member/documents/{$doc->id}/download")->assertOk();
 
         // …and loses it after expiry.
         $share->update(['expires_at' => now()->subHour()]);
-        $this->actingAs($requester)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->actingAs($requester)->withSession([CommitteeContext::SESSION_KEY => 'cfim'])
+            ->get("/member/documents/{$doc->id}/download")->assertNotFound();
     }
 
     public function test_approving_without_documents_returns_validation_error_and_keeps_request_pending(): void
@@ -436,6 +449,7 @@ class RequestsTest extends TestCase
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Offered Doc');
         $doc->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($doc, $owner);
 
         $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
             'to_committee_key' => 'chear',
@@ -450,11 +464,13 @@ class RequestsTest extends TestCase
 
         $share = $doc->shares()->where('committee_key', 'chear')->firstOrFail();
         $this->assertSame('committee_offer', $share->source);
-        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+        $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
+            ->get("/member/documents/{$doc->id}/download")->assertOk();
 
         // Second offer, declined: no share.
         $doc2 = $this->uploadAs($owner, 'Declined Offer Doc');
         $doc2->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($doc2, $owner);
         $this->actingAs($owner)->post("/member/documents/{$doc2->id}/offers", [
             'to_committee_key' => 'chear',
         ])->assertRedirect();
@@ -464,7 +480,8 @@ class RequestsTest extends TestCase
             'response_note' => 'Not needed',
         ])->assertRedirect();
         $this->assertSame(0, $doc2->shares()->count());
-        $this->actingAs($target)->get("/member/documents/{$doc2->id}/download")->assertNotFound();
+        $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
+            ->get("/member/documents/{$doc2->id}/download")->assertNotFound();
     }
 
     public function test_restricted_documents_need_admin_send(): void
@@ -474,6 +491,7 @@ class RequestsTest extends TestCase
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Secret Doc');
         $doc->update(['status' => 'approved', 'restricted' => true]);
+        DocumentVersions::markCurrentApproved($doc, $owner);
 
         // Members cannot offer restricted documents.
         $this->actingAs($owner)->post("/member/documents/{$doc->id}/offers", [
@@ -492,7 +510,8 @@ class RequestsTest extends TestCase
         $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
         ])->assertRedirect();
-        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+        $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
+            ->get("/member/documents/{$doc->id}/download")->assertOk();
 
         // The old direct member share route is gone.
         $this->actingAs($owner)->post("/member/documents/{$doc->id}/shares", [
@@ -510,6 +529,7 @@ class RequestsTest extends TestCase
         $owner = $this->member('cfim', '-direct-share');
         $document = $this->uploadAs($owner, 'Executive briefing');
         $document->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($document, $owner);
 
         $this->actingAs($admin)->post('/admin/documents/'.$document->id.'/shares', [
             'users' => [$president->id],
@@ -615,6 +635,7 @@ class RequestsTest extends TestCase
         $recipient = $this->executive('-active');
         $document = $this->uploadAs($owner, 'Independent executive grants');
         $document->update(['uploaded_by' => $uploader->id]);
+        DocumentVersions::markCurrentApproved($document, $owner);
         $document->shares()->create([
             'recipient_user_id' => $uploader->id,
             'shared_by' => $owner->id,
@@ -744,6 +765,7 @@ class RequestsTest extends TestCase
     public function test_active_assignments_override_legacy_committee_notification_targeting(): void
     {
         $staleLegacyMember = $this->member('cfim', '-stale');
+        $staleLegacyMember->committeeAssignments()->delete();
         UserCommitteeAssignment::create([
             'user_id' => $staleLegacyMember->id,
             'committee_key' => 'chear',
@@ -767,6 +789,7 @@ class RequestsTest extends TestCase
         $target = $this->member('chear');
         $doc = $this->uploadAs($owner, 'Fading Doc');
         $doc->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($doc, $owner);
 
         $this->actingAs($this->admin())->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
@@ -784,13 +807,15 @@ class RequestsTest extends TestCase
         $this->assertSame(0, $owner->notifications()->where('type', ShareExpiring::class)->count());
 
         // Still accessible before expiry…
-        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertOk();
+        $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
+            ->get("/member/documents/{$doc->id}/download")->assertOk();
 
         $this->travelTo(now()->addDays(2));
         $this->artisan('shares:expire')->assertSuccessful();
 
         // …and gone after.
-        $this->actingAs($target)->get("/member/documents/{$doc->id}/download")->assertNotFound();
+        $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
+            ->get("/member/documents/{$doc->id}/download")->assertNotFound();
         $this->travelBack();
     }
 

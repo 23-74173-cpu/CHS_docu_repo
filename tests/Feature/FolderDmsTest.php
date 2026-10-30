@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
+use App\Services\DocumentVersions;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
 use App\Services\FolderService;
@@ -99,6 +100,18 @@ class FolderDmsTest extends TestCase
         return Document::query()->where('title', $title)->firstOrFail();
     }
 
+    /**
+     * Approve through the version pipeline so shared recipients have a real
+     * approved binary to download; status alone is not downloadable.
+     */
+    private function approve(Document $doc, User $actor): void
+    {
+        DocumentVersions::ensureInitial($doc);
+        DocumentVersions::markCurrentApproved($doc, $actor);
+        $doc->update(['status' => 'approved']);
+        $doc->refresh();
+    }
+
     private function createFolder(User $user, Folder $parent, string $name, ?string $activeCommittee = null): Folder
     {
         $request = $this->actingAs($user);
@@ -159,7 +172,7 @@ class FolderDmsTest extends TestCase
         ]);
 
         $this->actingAs($member)
-            ->get('/member/documents?folder='.$nested->id.'&tab=draft')
+            ->get('/member/documents?view=folders&folder='.$nested->id.'&tab=draft')
             ->assertOk()
             ->assertSee('Meeting minutes')
             ->assertSee('2026')
@@ -227,7 +240,7 @@ class FolderDmsTest extends TestCase
         ])->assertRedirect();
 
         $this->assertNotNull($folder->fresh()->archived_at);
-        $this->actingAs($member)->get('/member/documents?folder='.$folder->id)->assertNotFound();
+        $this->actingAs($member)->get('/member/documents?view=folders&folder='.$folder->id)->assertNotFound();
         $this->actingAs($member)->put('/member/folders/'.$folder->id, [
             'name' => 'Renamed archived',
             'tab' => 'draft',
@@ -236,7 +249,7 @@ class FolderDmsTest extends TestCase
             'parent_id' => $root->id,
             'tab' => 'draft',
         ])->assertSessionHasErrors('folder');
-        $this->actingAs($member)->get('/member/documents?folder='.$root->id.'&archived=1')
+        $this->actingAs($member)->get('/member/documents?view=folders&folder='.$root->id.'&archived=1')
             ->assertOk()
             ->assertSee('Old minutes')
             ->assertSee('Restore');
@@ -333,7 +346,7 @@ class FolderDmsTest extends TestCase
         $chear = $this->member('chear');
         $shared = $this->shared();
 
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertNotFound();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
 
         $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
             'subject_type' => 'committee',
@@ -341,8 +354,8 @@ class FolderDmsTest extends TestCase
             'can_manage' => 0,
         ])->assertRedirect();
 
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertOk();
-        $this->actingAs($chear)->get('/member/documents?folder='.$shared->id)->assertNotFound();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertOk();
+        $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
 
         $this->actingAs($cfim)->post('/member/folders', [
             'parent_id' => $shared->id,
@@ -364,7 +377,7 @@ class FolderDmsTest extends TestCase
         $this->actingAs($admin)->delete('/admin/folders/'.$shared->id.'/grants/'.$grant->id)
             ->assertRedirect();
 
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertNotFound();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
     }
 
     public function test_expired_shared_grant_and_user_grants_are_evaluated(): void
@@ -374,13 +387,13 @@ class FolderDmsTest extends TestCase
         $shared = $this->shared();
 
         FolderService::grant($admin, $shared, 'committee', 'cfim', false, now()->subDay());
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertNotFound();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
 
         $grant = FolderService::grant($admin, $shared, 'user', $cfim->id, true);
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertOk();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertOk();
 
         FolderService::revokeGrant($admin, $shared, $grant);
-        $this->actingAs($cfim)->get('/member/documents?folder='.$shared->id)->assertNotFound();
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
     }
 
     public function test_unknown_grant_subject_is_rejected(): void
@@ -414,9 +427,9 @@ class FolderDmsTest extends TestCase
         ])->assertRedirect();
 
         $doc = $this->uploadAs($cfim, $shared, 'CFIM shared placement');
-        $doc->update(['status' => 'approved']);
+        $this->approve($doc, $admin);
 
-        $this->actingAs($chear)->get('/member/documents?folder='.$shared->id)
+        $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$shared->id)
             ->assertOk()
             ->assertDontSee('CFIM shared placement');
         $this->actingAs($chear)->get('/member/documents/'.$doc->id.'/download')->assertNotFound();
@@ -427,7 +440,7 @@ class FolderDmsTest extends TestCase
             'note' => 'Explicit document share',
         ])->assertRedirect();
 
-        $this->actingAs($chear)->get('/member/documents?folder='.$shared->id)
+        $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$shared->id)
             ->assertOk()
             ->assertSee('CFIM shared placement');
         $this->actingAs($chear)->get('/member/documents/'.$doc->id.'/download')->assertOk();
@@ -440,7 +453,7 @@ class FolderDmsTest extends TestCase
         $chear = $this->member('chear');
         $cfimRoot = $this->root('cfim');
         $doc = $this->uploadAs($cfim, $cfimRoot, 'CFIM approved');
-        $doc->update(['status' => 'approved']);
+        $this->approve($doc, $admin);
 
         $this->actingAs($admin)->post('/admin/documents/'.$doc->id.'/shares', [
             'committees' => ['chear'],
@@ -448,8 +461,8 @@ class FolderDmsTest extends TestCase
         ])->assertRedirect();
 
         $this->actingAs($chear)->get('/member/documents/'.$doc->id.'/download')->assertOk();
-        $this->actingAs($chear)->get('/member/documents?folder='.$cfimRoot->id)->assertNotFound();
-        $this->actingAs($chear)->get('/member/documents')->assertOk()->assertDontSee('CFIM — Committee Files');
+        $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$cfimRoot->id)->assertNotFound();
+        $this->actingAs($chear)->get('/member/documents?view=folders')->assertOk()->assertDontSee('CFIM — Committee Files');
     }
 
     public function test_document_move_changes_only_the_pointer_and_preserves_owner_status_shares_and_bytes(): void
@@ -460,7 +473,7 @@ class FolderDmsTest extends TestCase
         $root = $this->root('cfim');
         $destination = $this->createFolder($cfim, $root, 'Moved here');
         $doc = $this->uploadAs($cfim, $root, 'Move me');
-        $doc->update(['status' => 'approved']);
+        $this->approve($doc, $admin);
 
         $this->actingAs($admin)->post('/admin/documents/'.$doc->id.'/shares', [
             'committees' => ['chear'],
@@ -493,11 +506,11 @@ class FolderDmsTest extends TestCase
         ]);
 
         $this->actingAs($chear)->get('/member/documents/'.$doc->id.'/download')->assertOk();
-        $this->actingAs($cfim)->get('/member/documents?folder='.$destination->id.'&tab=approved')
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$destination->id.'&tab=approved')
             ->assertOk()
             ->assertSee('Move me')
             ->assertSee('Ownership, status and sharing unchanged.');
-        $this->actingAs($cfim)->get('/member/documents?folder='.$root->id.'&tab=approved')
+        $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$root->id.'&tab=approved')
             ->assertOk()
             ->assertDontSee('Move me');
 
@@ -784,9 +797,9 @@ class FolderDmsTest extends TestCase
         $shared = $this->shared();
         FolderService::grant($admin, $shared, 'committee', 'cfim', false);
 
-        $this->actingAs($cfim)->get('/member/documents?tab=shared&folder='.$shared->id)
+        $this->actingAs($cfim)->get('/member/documents?view=folders&tab=shared&folder='.$shared->id)
             ->assertOk()
-            ->assertSee('Browse folders')
+            ->assertSee('No documents shared with your committee yet.')
             ->assertDontSee('Recent folder activity');
     }
 }

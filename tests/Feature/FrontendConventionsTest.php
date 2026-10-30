@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Document;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
@@ -12,6 +15,8 @@ use Tests\TestCase;
  */
 class FrontendConventionsTest extends TestCase
 {
+    use RefreshDatabase;
+
     /** @return array<string, string> path => source without <script> blocks */
     private function viewSources(): array
     {
@@ -320,6 +325,101 @@ class FrontendConventionsTest extends TestCase
             $this->assertStringContainsString($preservedState, $source, $view.' must retain or synchronize its state');
         }
         $this->assertStringNotContainsString('data-header-search', file_get_contents(resource_path('views/components/page-header.blade.php')), 'The header component must stay page/section scoped.');
+    }
+
+    public function test_admin_documents_use_folder_browser_as_the_only_view(): void
+    {
+        $view = file_get_contents(resource_path('views/admin/documents.blade.php'));
+
+        $this->assertStringNotContainsString('document-view-switcher', $view);
+        $this->assertStringNotContainsString("request('view'", $view);
+        $this->assertStringContainsString("@include('documents._folder-browser'", $view);
+        $this->assertStringContainsString("@include('documents._results'", file_get_contents(resource_path('views/documents/_folder-browser.blade.php')));
+    }
+
+    public function test_admin_all_documents_lists_the_filtered_document_scope_inside_the_folder_browser(): void
+    {
+        $admin = new User;
+        $admin->name = 'All Documents Administrator';
+        $admin->email = 'all-documents-admin@example.test';
+        $admin->password = 'test-password';
+        $admin->role = User::ROLE_ADMIN;
+        $admin->save();
+        $this->createDocument('Visible all-location record', 'cfim');
+        $this->createDocument('Different committee record', 'chear');
+
+        $all = $this->actingAs($admin)->get(route('admin.documents'))
+            ->assertOk()
+            ->assertSee('Visible all-location record')
+            ->assertSee('Different committee record')
+            ->assertSee('2 documents')
+            ->assertSee('Sort documents', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('Card view', $all);
+        $this->assertStringNotContainsString('Select a committee, Council Shared, My folders, or Unfiled location', $all);
+
+        $filtered = $this->actingAs($admin)->get(route('admin.documents', ['committee' => 'cfim']))
+            ->assertOk()
+            ->assertSee('Visible all-location record')
+            ->getContent();
+
+        $this->assertStringNotContainsString('Different committee record', $filtered);
+
+        $empty = $this->actingAs($admin)->get(route('admin.documents', ['q' => 'no-such-document']))
+            ->assertOk()
+            ->assertSee('No documents match your search or filters.')
+            ->getContent();
+
+        $this->assertStringContainsString('href="'.route('admin.documents', ['folder' => 'all']).'"', $empty);
+    }
+
+    public function test_member_shared_and_queue_remain_cross_folder_document_lists(): void
+    {
+        $member = User::factory()->create([
+            'role' => User::ROLE_MEMBER,
+            'committee_key' => 'cfim',
+        ]);
+
+        $shared = $this->actingAs($member)->get(route('member.documents', ['tab' => 'shared']))
+            ->assertOk()
+            ->assertSee('No documents shared with your committee yet.')
+            ->getContent();
+
+        $this->assertStringNotContainsString('Browse folders', $shared);
+        $this->assertStringNotContainsString('folder-workspace', $shared);
+        $this->assertStringContainsString('document-results', $shared);
+
+        $queue = $this->actingAs($member)->get(route('member.documents', ['tab' => 'queue']))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('Browse folders', $queue);
+        $this->assertStringNotContainsString('folder-workspace', $queue);
+    }
+
+    private function createDocument(string $title, string $committee): Document
+    {
+        $document = new Document;
+        $document->committee_key = $committee;
+        $uploader = new User;
+        $uploader->name = 'Document Test Uploader';
+        $uploader->email = 'uploader-'.strtolower(str_replace(' ', '-', $title)).'@example.test';
+        $uploader->password = 'test-password';
+        $uploader->role = User::ROLE_MEMBER;
+        $uploader->committee_key = $committee;
+        $uploader->save();
+        $document->uploaded_by = $uploader->id;
+        $document->title = $title;
+        $document->original_name = strtolower(str_replace(' ', '-', $title)).'.pdf';
+        $document->stored_path = 'tests/'.strtolower(str_replace(' ', '-', $title)).'.pdf';
+        $document->mime_type = 'application/pdf';
+        $document->size = 10;
+        $document->hash = hash('sha256', $title);
+        $document->status = 'approved';
+        $document->save();
+
+        return $document;
     }
 
     public function test_status_badge_contract_keeps_long_labels_inside_the_pill(): void
