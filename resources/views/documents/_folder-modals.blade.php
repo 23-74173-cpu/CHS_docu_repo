@@ -1,9 +1,10 @@
 @if($currentFolder && $canManage)
+  @php($personalMode = $currentFolder->isPersonal())
   <x-modal id="folderCreateModal" title="New folder" size="small">
     <form method="POST" action="{{ route($prefix.'.folders.store') }}"
       data-confirm
       data-confirm-title="Create folder?"
-      data-confirm-message="The folder is private to this workspace and starts empty."
+      data-confirm-message="{{ $personalMode ? 'This folder is private to your view and starts empty.' : 'The folder is private to this workspace and starts empty.' }}"
       data-confirm-action="Create folder"
       data-confirm-variant="default">
       @csrf
@@ -25,7 +26,7 @@
       <form method="POST" action="{{ route($prefix.'.folders.update', $currentFolder) }}"
         data-confirm
         data-confirm-title="Rename folder?"
-        data-confirm-message="The folder name changes for everyone who can see this workspace."
+        data-confirm-message="{{ $personalMode ? 'This changes only how the document is organized in your personal view.' : 'The folder name changes for everyone who can see this workspace.' }}"
         data-confirm-action="Save name"
         data-confirm-variant="default">
         @csrf

@@ -10,6 +10,7 @@
   $arrow = fn ($c) => $sort === $c ? ($dir === 'asc' ? ' ↑' : ' ↓') : '';
   $baseQuery = fn ($except) => route('admin.documents', collect(request()->query())->except($except)->all());
   $folderId = $currentFolder?->id;
+  $folderQuery = request('folder', $folderId ?? 'all');
   $chips = [];
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if ($currentFolder) $chips[] = ['label' => 'Folder: '.$currentFolder->name, 'url' => $baseQuery('folder')];
@@ -37,35 +38,17 @@
 <div class="page-search-source" data-page-search-source hidden>
     <form method="GET" action="{{ route('admin.documents') }}" class="header-search" role="search" aria-label="Search documents" data-page-search data-header-search data-sync-target="[data-document-filter]">
       <label class="visually-hidden" for="admin-document-search">Search documents</label>
-      @if($folderId)<input type="hidden" name="folder" value="{{ $folderId }}" />@endif
+      <input type="hidden" name="folder" value="{{ $folderQuery }}" />
       <span class="search-wrap"><x-icon name="search" /><input id="admin-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
     </form>
 </div>
 
-  @include('documents._folder-browser', [
-    'prefix' => 'admin',
-    'tab' => null,
-    'currentFolder' => $currentFolder,
-    'folderRoot' => $folderRoot,
-    'folderRoots' => $folderRoots,
-    'folderTree' => $folderTree,
-    'folderCounts' => $folderCounts,
-    'childFolders' => $childFolders,
-    'archivedFolders' => $archivedFolders,
-    'showArchived' => $showArchived,
-    'folderMoveTargets' => $folderMoveTargets,
-    'documentMoveTargets' => $documentMoveTargets,
-    'folderScoped' => $folderScoped,
-    'committeeAbbr' => $committeeAbbr,
-    'sharedGrants' => $sharedGrants,
-    'sharedUsers' => $sharedUsers,
-    'sharedCommittees' => $sharedCommittees,
-  ])
-
 <x-ui.filter-card label="Filters" label-id="adminDocFiltersLabel">
   <form method="GET" action="{{ route('admin.documents') }}" class="filter-grid" aria-labelledby="adminDocFiltersLabel" aria-controls="documentResults" data-document-filter>
     <input type="hidden" name="q" value="{{ request('q') }}" />
-    @if($folderId)<input type="hidden" name="folder" value="{{ $folderId }}" />@endif
+    @if(request()->filled('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}" />@endif
+    @if(request()->filled('dir'))<input type="hidden" name="dir" value="{{ request('dir') }}" />@endif
+    <input type="hidden" name="folder" value="{{ $folderQuery }}" />
     @if(!empty($archived))<input type="hidden" name="archived" value="1" />@endif
     <div class="field">
       <label for="committee">Committee</label>
@@ -104,24 +87,33 @@
       </select>
     </div>
     <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('admin.documents') }}" data-document-reset>Reset</a>
+      <a class="btn btn-quiet" href="{{ route('admin.documents', array_filter(['folder' => $folderQuery, 'sort' => request('sort'), 'dir' => request('dir')])) }}" data-document-reset>Reset</a>
       <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
     </div>
   </form>
 </x-ui.filter-card>
 
-<x-ui.lazy-section label="Document list" minHeight="12rem">
-  @fragment('document-results')
-    @include('documents._results', [
+<x-ui.lazy-section label="Document workspace" minHeight="18rem">
+  @include('documents._folder-browser', [
       'prefix' => 'admin',
-      'activeCommittee' => null,
       'tab' => null,
-      'resetUrl' => route('admin.documents'),
       'currentFolder' => $currentFolder,
-      'folderScoped' => $folderScoped,
+      'folderRoot' => $folderRoot,
+      'folderRoots' => $folderRoots,
+      'folderTree' => $folderTree,
+      'folderCounts' => $folderCounts,
+      'childFolders' => $childFolders,
+      'archivedFolders' => $archivedFolders,
+      'showArchived' => $showArchived,
+      'folderMoveTargets' => $folderMoveTargets,
       'documentMoveTargets' => $documentMoveTargets,
-    ])
-  @endfragment
+      'folderScoped' => $folderScoped,
+      'hasFilters' => $hasFilters,
+      'committeeAbbr' => $committeeAbbr,
+      'sharedGrants' => $sharedGrants,
+      'sharedUsers' => $sharedUsers,
+      'sharedCommittees' => $sharedCommittees,
+  ])
 </x-ui.lazy-section>
 </div>
 
@@ -146,6 +138,6 @@
   @endif
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
   <a class="qa-item" href="{{ route('admin.documents.export', collect(request()->query())->except('page')->all()) }}"><x-icon name="download" /><span>Export CSV</span></a>
-  <a class="qa-item" href="{{ route('admin.documents') }}"><x-icon name="x" /><span>Reset filters</span></a>
+   <a class="qa-item" href="{{ route('admin.documents', ['folder' => 'all']) }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
 @endsection

@@ -10,6 +10,11 @@
   $documentMoveTargets = $documentMoveTargets ?? [];
   $canRevise = $canRevise ?? false;
   $canRestore = $canRestore ?? false;
+  $personalMode = $personalMode ?? false;
+  $personalPlacement = $personalPlacement ?? collect();
+  $personalRoot = $personalRoot ?? null;
+  $currentPersonalFolderId = $currentPersonalFolderId ?? null;
+  $personalRootId = $personalRootId ?? $personalRoot?->id;
 @endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
 <x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
@@ -254,6 +259,24 @@
               <div class="document-form-actions"><button class="btn btn-small btn-outline" type="submit">Move document</button></div>
             </form>
           </details>
+        @endif
+
+        @if($prefix === 'member' && $personalMode && $personalRoot)
+          @if($currentPersonalFolderId && $currentPersonalFolderId !== $personalRootId && $personalPlacement->has($doc->id))
+            <form method="POST" action="{{ route('member.documents.placements.destroy', $doc) }}">
+              @csrf @method('DELETE')
+              <input type="hidden" name="folder" value="{{ $currentPersonalFolderId }}" />
+              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+              <button class="btn btn-small btn-outline" type="submit">Remove from folder</button>
+            </form>
+          @elseif(!$personalPlacement->has($doc->id))
+            <form method="POST" action="{{ route('member.documents.placements.store', $doc) }}">
+              @csrf
+              <input type="hidden" name="folder_id" value="{{ $currentPersonalFolderId ?? $personalRoot->id }}" />
+              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+              <button class="btn btn-small btn-outline" type="submit">Place in my folders</button>
+            </form>
+          @endif
         @endif
 
         @if($canDelete && ! $doc->trashed())

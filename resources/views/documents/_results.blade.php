@@ -2,6 +2,14 @@
   $currentFolder = $currentFolder ?? null;
   $folderScoped = $folderScoped ?? false;
   $documentMoveTargets = $documentMoveTargets ?? [];
+  $personalMode = $personalMode ?? false;
+  $personalPlacement = $personalPlacement ?? collect();
+  $personalRoot = $personalRoot ?? null;
+  $currentPersonalFolderId = $currentPersonalFolderId ?? null;
+  $personalRootId = $personalRootId ?? $personalRoot?->id;
+  $committeeAbbr = $committeeAbbr ?? [];
+  $hasFilters = $hasFilters ?? false;
+  $chips = $chips ?? [];
   $archived = $archived ?? false;
   $canUploadHere = ! $archived && ($prefix === 'admin'
       || ($currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
@@ -9,14 +17,6 @@
 @endphp
 <section class="document-results" id="documentResults" data-document-results aria-busy="false" tabindex="-1">
   <div class="document-results-progress" data-document-progress aria-hidden="true"><span></span></div>
-
-  @if($hasFilters)
-    <div class="chips document-filter-chips" aria-label="Active filters">
-      @foreach($chips as $chip)
-        <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
-      @endforeach
-    </div>
-  @endif
 
   <div class="document-list-shell">
     <div class="document-list-head">
@@ -39,6 +39,12 @@
             'committeeAbbr' => $committeeAbbr,
             'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc),
             'share' => $myShare,
+            'personalMode' => $personalMode,
+            'hasPersonalPlacement' => $personalPlacement->has($doc->id),
+            'personalFolderId' => $currentPersonalFolderId,
+            'personalRootId' => $personalRootId,
+            'personalRoot' => $personalRoot ?? null,
+            'tab' => $tab,
           ])
         @endforeach
       </div>
@@ -85,9 +91,11 @@
   </div>
 
   @foreach($documents as $doc)
-    @include('documents._detail-modal', [
+      @include('documents._detail-modal', [
       'doc' => $doc,
       'prefix' => $prefix,
+      'committeeAbbr' => $committeeAbbr,
+      'committeeAbbr' => $committeeAbbr,
       'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc),
       'canEdit' => $prefix === 'admin' || auth()->user()->can('update', $doc),
       'canDelete' => $prefix === 'admin' || auth()->user()->can('delete', $doc),
@@ -99,6 +107,11 @@
          : $otherCommittees,
        'executives' => $executives ?? collect(),
        'committeeAbbr' => $committeeAbbr,
-    ])
+       'personalMode' => $personalMode,
+       'personalPlacement' => $personalPlacement,
+       'personalRoot' => $personalRoot ?? null,
+       'currentPersonalFolderId' => $currentFolder?->isPersonal() ? $currentFolder->id : null,
+       'personalRootId' => $personalRoot?->id,
+     ])
   @endforeach
 </section>

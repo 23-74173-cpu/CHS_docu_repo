@@ -14,6 +14,6 @@
     </x-ui.connected>
 --}}
 @props(['label' => null])
-<div class="ui-connected" @if($label) role="region" aria-label="{{ $label }}" @endif {{ $attributes }}>
+<div {{ $attributes->class(['ui-connected']) }} @if($label) role="region" aria-label="{{ $label }}" @endif>
   {{ $slot }}
 </div>

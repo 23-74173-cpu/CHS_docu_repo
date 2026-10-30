@@ -4,34 +4,62 @@
   $canManage = $currentFolder ? auth()->user()->can('manage', $currentFolder) : false;
   $canGrant = $currentFolder ? auth()->user()->can('grant', $currentFolder) : false;
   $linkTab = in_array($tab ?? '', ['shared', 'queue'], true) ? null : ($tab ?? null);
-  $folderLink = fn (int $id) => route($prefix.'.documents', array_filter(['folder' => $id, 'tab' => $linkTab]));
+  $folderState = array_filter(['view' => $prefix === 'member' ? 'folders' : null, 'q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
+  $personalMode = $currentFolder?->isPersonal() ?? false;
+  $isUnfiled = $isUnfiled ?? false;
+  $folderLink = fn (int $id) => route($prefix.'.documents', array_merge($folderState, array_filter(['folder' => $id, 'tab' => $linkTab])));
 @endphp
-@if($currentFolder === null)
-  <details class="folder-workspace-disclosure">
-    <summary><span>Browse folders</span><span class="folder-disclosure-meta">{{ count($folderRoots) }} locations</span></summary>
-@endif
-<section class="folder-workspace" aria-label="Folder workspace">
-  <aside class="folder-sidebar">
+<section class="folder-workspace{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace>
+  @if($prefix === 'admin')
+  <header class="folder-workspace-head">
     <div class="folder-sidebar-head">
       <h2>Folders</h2>
-      <p>Private committee files</p>
+      <p>Committee and shared files, plus your private organization</p>
     </div>
+  </header>
+  @endif
+  <aside class="folder-sidebar">
     @include('documents._folder-nav', [
       'prefix' => $prefix,
       'tab' => $tab ?? null,
       'currentFolder' => $currentFolder,
       'folderRoots' => $folderRoots,
+      'personalRoot' => $personalRoot ?? null,
       'folderRoot' => $folderRoot,
       'folderTree' => $folderTree,
       'folderCounts' => $folderCounts,
     ])
   </aside>
 
-  <div class="folder-main">
-    @if($currentFolder)
+  <div class="folder-main" data-folder-content>
+    @if($isUnfiled)
+      <div class="folder-toolbar">
+        <div class="folder-heading">
+          <p class="folder-eyebrow">My folders · private to you</p>
+          <h2>Unfiled</h2>
+          <p class="muted">Documents you can access that have not been placed in any of your personal folders.</p>
+        </div>
+      </div>
+      @include('documents._results', [
+        'prefix' => 'member',
+        'committeeAbbr' => $committeeAbbr,
+        'activeCommittee' => null,
+        'tab' => $tab ?? null,
+        'resetUrl' => route('member.documents', ['folder' => 'unfiled', 'view' => 'folders']),
+        'currentFolder' => null,
+        'folderScoped' => false,
+        'documentMoveTargets' => [],
+        'personalMode' => true,
+        'personalPlacement' => collect(),
+        'personalRoot' => $personalRoot ?? null,
+        'currentPersonalFolderId' => null,
+        'hasFilters' => false,
+        'chips' => [],
+      ])
+    @elseif($currentFolder)
       <nav class="folder-breadcrumbs" aria-label="Breadcrumb">
         <ol>
-          <li><a href="{{ $prefix === 'admin' ? route('admin.documents', array_filter(['tab' => $tab ?? null])) : route('member.documents', array_filter(['tab' => $tab ?? null, 'folder' => 'all'])) }}">{{ $prefix === 'admin' ? 'All documents' : 'All folders' }}</a></li>
+          <li><a href="{{ $prefix === 'admin' ? route('admin.documents', array_merge($folderState, ['folder' => 'all'], array_filter(['tab' => $tab ?? null]))) : route('member.documents', array_filter(['tab' => $tab ?? null, 'folder' => 'all', 'view' => 'folders'])) }}">{{ $prefix === 'admin' ? 'All documents' : 'All folders' }}</a></li>
           @foreach($folderPath as $crumb)
             <li>
               @if(!$loop->last)
@@ -46,11 +74,11 @@
 
       <div class="folder-toolbar">
         <div class="folder-heading">
-          <p class="folder-eyebrow">{{ $currentFolder->isShared() ? 'Council Shared' : (($committeeAbbr[$currentFolder->committee_key] ?? null) ?: 'Committee folder') }}</p>
+          <p class="folder-eyebrow">{{ $personalMode ? 'My folders · private to you' : ($currentFolder->isShared() ? 'Council Shared' : (($committeeAbbr[$currentFolder->committee_key] ?? null) ?: 'Committee folder')) }}</p>
           <h2>{{ $currentFolder->name }}</h2>
           <p class="muted">
-            {{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }} in this view
-            @if($childFolders->count()) · {{ $childFolders->count() }} {{ \Illuminate\Support\Str::plural('subfolder', $childFolders->count()) }}@endif
+          {{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }} in this view
+          @if($prefix !== 'admin' && $childFolders->count()) · {{ $childFolders->count() }} {{ \Illuminate\Support\Str::plural('subfolder', $childFolders->count()) }}@endif
           </p>
         </div>
         <div class="folder-actions">
@@ -63,7 +91,7 @@
               <button type="button" class="btn btn-small btn-outline" data-open-modal="folderMoveModal">Move</button>
             @endif
           @endif
-          @if($canManage)
+          @if($canManage && $prefix !== 'admin')
             <a class="btn btn-small btn-quiet" href="{{ request()->fullUrlWithQuery(['archived' => $showArchived ? null : 1]) }}">
               {{ $showArchived ? 'Hide archived' : 'Show archived' }}
             </a>
@@ -127,8 +155,31 @@
           @endforeach
         </div>
       @else
-        <p class="folder-empty-note">No subfolders here yet. Create one to organize these files.</p>
+        <p class="folder-empty-note">{{ $personalMode ? 'No personal subfolders here yet. Create one to organize your view.' : 'No subfolders here yet. Create one to organize these files.' }}</p>
       @endif
+
+      @include('documents._results', [
+        'prefix' => $prefix,
+        'activeCommittee' => null,
+        'tab' => $tab ?? null,
+        'resetUrl' => route($prefix.'.documents', array_filter([
+          'folder' => $currentFolder->id,
+          'tab' => $tab ?? null,
+          'view' => $prefix === 'member' ? 'folders' : null,
+          'sort' => request('sort'),
+          'dir' => request('dir'),
+        ])),
+        'currentFolder' => $currentFolder,
+        'folderScoped' => true,
+        'documentMoveTargets' => $personalMode ? [] : $documentMoveTargets,
+        'personalMode' => $personalMode,
+        'personalPlacement' => $personalPlacement ?? collect(),
+        'personalRoot' => $personalRoot ?? null,
+        'currentPersonalFolderId' => $personalMode && ! $currentFolder->isRoot() ? $currentFolder->id : null,
+        'personalRootId' => $personalRoot->id ?? null,
+        'hasFilters' => $hasFilters ?? false,
+        'chips' => [],
+      ])
 
       @if(($folderActivities ?? collect())->isNotEmpty())
         <details class="folder-activity">
@@ -246,19 +297,38 @@
         </details>
       @endif
     @else
-      <div class="folder-toolbar">
-        <div class="folder-heading">
-          <p class="folder-eyebrow">{{ $prefix === 'admin' ? 'All documents' : 'All folders' }}</p>
-          <h2>{{ $prefix === 'admin' ? 'Every document' : 'Every committee file' }}</h2>
-          <p class="muted">Select a committee or Council Shared folder to browse its files.</p>
+      @if($prefix === 'admin')
+        <div class="folder-toolbar">
+          <div class="folder-heading">
+            <p class="folder-eyebrow">All documents</p>
+            <h2>Every document</h2>
+          </div>
         </div>
-      </div>
+        @include('documents._results', [
+          'prefix' => $prefix,
+          'committeeAbbr' => $committeeAbbr,
+          'activeCommittee' => null,
+          'tab' => $tab ?? null,
+          'resetUrl' => route($prefix.'.documents', array_filter(['folder' => 'all', 'q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')])),
+          'currentFolder' => null,
+          'folderScoped' => false,
+          'documentMoveTargets' => [],
+          'personalMode' => false,
+          'hasFilters' => $hasFilters ?? false,
+          'chips' => [],
+        ])
+      @else
+        <div class="folder-toolbar">
+          <div class="folder-heading">
+            <p class="folder-eyebrow">All folders</p>
+            <h2>Every committee file</h2>
+            <p class="muted">Select a committee, Council Shared, or My folders location to browse files.</p>
+          </div>
+        </div>
+      @endif
     @endif
   </div>
 </section>
-@if($currentFolder === null)
-  </details>
-@endif
 
 @include('documents._folder-modals', [
   'prefix' => $prefix,
