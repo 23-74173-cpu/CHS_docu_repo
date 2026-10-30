@@ -9,6 +9,6 @@
   pass through to the tablist element.
 --}}
 @props(['label' => 'Sections'])
-<nav class="ui-tabs ui-connected__tabs" aria-label="{{ $label }}" {{ $attributes }}>
+<nav {{ $attributes->class(['ui-tabs', 'ui-connected__tabs']) }} aria-label="{{ $label }}">
   {{ $slot }}
 </nav>

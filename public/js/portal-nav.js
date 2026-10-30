@@ -49,6 +49,9 @@
     // async fragments update in place, confirmations must run first.
     if (link.hasAttribute('data-confirm')) return false;
     if (link.hasAttribute('data-async-reset') || link.hasAttribute('data-document-reset')) return false;
+    // Folder navigation is owned by document-filter.js so it can swap only
+    // the workspace content and keep the current scroll position.
+    if (link.closest('[data-folder-workspace]')) return false;
     if (link.closest('[data-document-results], [data-async-results], [data-request-results], [data-committee-request-results]')) return false;
     try {
       var url = new URL(link.href, window.location.href);
@@ -238,6 +241,7 @@
   });
 
   window.addEventListener('popstate', function () {
+    if (window.history.state && window.history.state.uimFolder) return;
     swapContent(window.location.href, { history: 'none', force: true });
   });
 })();

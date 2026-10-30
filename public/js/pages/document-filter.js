@@ -14,11 +14,53 @@
   var requestSequence = 0;
   var pendingUrl = null;
   var renderedUrl = normalizedUrl(window.location.href);
+  var folderScrollKey = 'uim-folder-scroll:' + window.location.pathname;
 
   function normalizedUrl(value) {
     var url = new URL(value, window.location.href);
     url.hash = '';
     return url.href;
+  }
+
+  function setActiveFolder(target) {
+    var links = document.querySelectorAll('[data-folder-workspace] .folder-nav a, [data-folder-workspace] .folder-tree a');
+    links.forEach(function (item) {
+      var href = new URL(item.href, window.location.href);
+      var folder = href.searchParams.get('folder') || 'all';
+      var active = folder === target;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+  }
+
+  function syncFolderLocation(value) {
+    var folder = new URL(value, window.location.href).searchParams.get('folder') || 'all';
+    document.querySelectorAll('[data-document-filter] input[name="folder"], [data-page-search] input[name="folder"]').forEach(function (input) {
+      input.value = folder;
+    });
+    document.querySelectorAll('[data-link-tabs] a[href], [data-document-filter] a[data-document-reset]').forEach(function (link) {
+      var url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return;
+      url.searchParams.set('folder', folder);
+      link.href = url.href;
+    });
+  }
+
+  function replaceModalFromResponse(parsed, id) {
+    var current = document.getElementById(id);
+    var next = parsed.getElementById(id);
+    if (!current && !next) return;
+    var replacement = next ? document.importNode(next, true) : null;
+    if (current && replacement) current.replaceWith(replacement);
+    else if (current) current.remove();
+    else document.body.appendChild(replacement);
+  }
+
+  function refreshFolderModals(parsed) {
+    ['uploadModal', 'folderCreateModal', 'folderRenameModal', 'folderMoveModal'].forEach(function (id) {
+      replaceModalFromResponse(parsed, id);
+    });
   }
 
   function urlFromForm() {
@@ -27,6 +69,8 @@
       var text = String(value).trim();
       if (text) url.searchParams.append(name, text);
     });
+    var activeViewTab = document.querySelector('[data-view-tabs] [data-editor-tab][aria-selected="true"]');
+    if (activeViewTab) url.searchParams.set('view', activeViewTab.getAttribute('data-editor-tab'));
     url.searchParams.delete('page');
     return url.href;
   }
@@ -169,7 +213,62 @@
     if (!form.isConnected) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var link = event.target.closest('[data-document-reset], [data-document-results] a[href]');
+    if (!link) {
+      link = event.target.closest('[data-folder-workspace] a[href]');
+      var folderWorkspace = document.querySelector('[data-folder-workspace]');
+      if (!link || !folderWorkspace || !folderWorkspace.contains(link)) return;
+      if (!link.closest('.folder-nav, .folder-tree, .folder-breadcrumbs, .folder-grid')) return;
+      if (link.target || link.hasAttribute('download')) return;
+
+      var folderUrl = new URL(link.href, window.location.href);
+      if (folderUrl.origin !== window.location.origin || folderUrl.pathname !== window.location.pathname) return;
+
+      event.preventDefault();
+      var folderContent = folderWorkspace.querySelector('[data-folder-content]');
+      var target = folderUrl.searchParams.get('folder') || 'all';
+      var currentUrl = window.location.href;
+      var currentTarget = new URL(currentUrl).searchParams.get('folder') || 'all';
+      var state = { uimFolder: true, url: folderUrl.href, target: target, scrollY: window.scrollY };
+      window.history.replaceState(Object.assign({}, window.history.state || {}, {
+        uimFolder: true,
+        url: currentUrl,
+        target: currentTarget,
+        scrollY: window.scrollY,
+      }), '', currentUrl);
+      folderUrl.searchParams.delete('_folder_scroll');
+      folderUrl.searchParams.delete('_folder_partial');
+      if (folderContent) folderContent.setAttribute('aria-busy', 'true');
+      fetch(folderUrl.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.text();
+        })
+        .then(function (html) {
+          var parsed = new DOMParser().parseFromString(html, 'text/html');
+          var nextWorkspace = parsed.querySelector('[data-folder-workspace]');
+          var nextContent = nextWorkspace && nextWorkspace.querySelector('[data-folder-content]');
+          if (!nextWorkspace || !nextContent || !folderContent || !folderContent.isConnected) throw new Error('Missing folder content');
+          folderContent.replaceWith(nextContent);
+          folderContent = nextContent;
+          refreshFolderModals(parsed);
+          window.history.pushState(state, '', folderUrl.href);
+          setActiveFolder(target);
+          syncFolderLocation(folderUrl.href);
+          document.dispatchEvent(new CustomEvent('uim:documents-updated', { detail: { region: nextContent } }));
+        })
+        .catch(function () {
+          folderUrl.searchParams.delete('_folder_partial');
+          folderUrl.searchParams.set('_folder_scroll', '1');
+          try { sessionStorage.setItem(folderScrollKey, String(window.scrollY)); } catch (error) {}
+          window.location.assign(folderUrl.href);
+        })
+        .finally(function () {
+          if (folderContent && folderContent.isConnected) folderContent.removeAttribute('aria-busy');
+        });
+      return;
+    }
     if (!link || !region.contains(link)) return;
+    if (link.closest('.folder-workspace')) return;
 
     var url = new URL(link.href, window.location.href);
     var action = new URL(form.action, window.location.href);
@@ -181,10 +280,42 @@
   });
 
   window.addEventListener('popstate', function () {
+    if (window.history.state && window.history.state.uimFolder) {
+      var targetUrl = window.history.state.url || window.location.href;
+      var targetId = window.history.state.target || new URL(targetUrl, window.location.href).searchParams.get('folder') || 'all';
+      fetch(targetUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.text(); })
+        .then(function (html) {
+          var parsed = new DOMParser().parseFromString(html, 'text/html');
+          var nextContent = parsed.querySelector('[data-folder-content]');
+          var currentContent = document.querySelector('[data-folder-content]');
+          if (!nextContent || !currentContent) return;
+          currentContent.replaceWith(nextContent);
+          refreshFolderModals(parsed);
+          document.dispatchEvent(new CustomEvent('uim:documents-updated', { detail: { region: nextContent } }));
+          setActiveFolder(targetId);
+          syncFolderLocation(targetUrl);
+          window.scrollTo(0, Number(window.history.state.scrollY) || 0);
+        });
+      return;
+    }
     if (!form.isConnected) return;
     window.clearTimeout(debounceTimer);
     syncForm(window.location.href);
     requestResults(window.location.href, { history: 'none', focus: false, force: true });
+  });
+
+  window.addEventListener('pageshow', function () {
+    var url = new URL(window.location.href);
+    if (url.searchParams.get('_folder_scroll') !== '1') return;
+    url.searchParams.delete('_folder_scroll');
+    window.history.replaceState(window.history.state, '', url.href);
+    var savedScroll = null;
+    try {
+      savedScroll = sessionStorage.getItem(folderScrollKey);
+      sessionStorage.removeItem(folderScrollKey);
+    } catch (error) {}
+    if (savedScroll !== null) window.scrollTo(0, Number(savedScroll) || 0);
   });
   }
 

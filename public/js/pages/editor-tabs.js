@@ -60,6 +60,9 @@
       var active = panel.getAttribute(attr) === name;
       panel.hidden = !active;
       panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+      var tabControl = root.querySelector('[data-' + (root.hasAttribute('data-doc-tabs') ? 'doc-tab' : 'editor-tab') + '="' + panel.getAttribute(attr) + '"]');
+      if (tabControl && panel.id) tabControl.setAttribute('aria-controls', panel.id);
+      if (panel.id && tabControl && tabControl.id) panel.setAttribute('aria-labelledby', tabControl.id);
       if (active && window.UIMLazy) {
         panel.querySelectorAll('[data-lazy-section]').forEach(function (sec) {
           window.UIMLazy.hydrate(sec);
@@ -70,7 +73,8 @@
     if (remember && root.hasAttribute('data-editor-tabs')) {
       try {
         var url = new URL(window.location.href);
-        url.searchParams.set('tab', name);
+        var key = root.hasAttribute('data-view-tabs') ? 'view' : 'tab';
+        url.searchParams.set(key, name);
         if (remember === 'push') history.pushState({ tab: name }, '', url.toString());
         else history.replaceState(null, '', url.toString());
       } catch (err) { /* file:// or old engine */ }
@@ -94,7 +98,8 @@
 
   function initialName(root) {
     try {
-      var tab = new URLSearchParams(window.location.search).get('tab');
+      var key = root.hasAttribute('data-view-tabs') ? 'view' : 'tab';
+      var tab = new URLSearchParams(window.location.search).get(key);
       if (tab && root.querySelector('[data-editor-tab="' + tab + '"]')) return tab;
       var hash = (window.location.hash || '').replace('#', '');
       if (hash) {
@@ -186,14 +191,15 @@
       // Normalize snap URLs (?tab= missing) so refresh/back/shared links
       // always carry the visible tab. Replaces, never pushes.
       try {
-        if (!new URLSearchParams(window.location.search).has('tab') && first) {
+        var key = stateKey();
+        if (!new URLSearchParams(window.location.search).has(key) && first) {
           var clean = new URL(window.location.href);
-          clean.searchParams.set('tab', first);
+          clean.searchParams.set(key, first);
           history.replaceState(null, '', clean.toString());
         }
       } catch (err) { /* file:// or old engine */ }
 
-      window.addEventListener('popstate', function () {
+      if (!root.hasAttribute('data-view-tabs')) window.addEventListener('popstate', function () {
         var name = initialName(root);
         if (name) activate(root, name, false, false);
       });

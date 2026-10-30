@@ -10,5 +10,5 @@
 @if($href)
 <a href="{{ $href }}" class="ui-tabs__tab ui-connected__tab{{ $active ? ' is-active' : '' }}" @if($active) aria-current="page" @endif {{ $attributes }}>{{ $slot }}@if($badge)<span class="tab-badge">{{ $badge }}</span>@endif</a>
 @else
-<button type="button" class="ui-tabs__tab ui-connected__tab{{ $active ? ' is-active' : '' }}" role="tab" aria-selected="{{ $active ? 'true' : 'false' }}" @if(!$active) tabindex="-1" @endif {{ $attributes }}>{{ $slot }}@if($badge)<span class="tab-badge">{{ $badge }}</span>@endif</button>
+<button type="button" {{ $attributes->class(['ui-tabs__tab', 'ui-connected__tab', 'is-active' => $active]) }} role="tab" aria-selected="{{ $active ? 'true' : 'false' }}" @if(!$active) tabindex="-1" @endif>{{ $slot }}@if($badge)<span class="tab-badge">{{ $badge }}</span>@endif</button>
 @endif

@@ -1,5 +1,10 @@
 @php
   $share = $share ?? null;
+  $personalMode = $personalMode ?? false;
+  $hasPersonalPlacement = $hasPersonalPlacement ?? false;
+  $personalFolderId = $personalFolderId ?? null;
+  $personalRootId = $personalRootId ?? null;
+  $tab = $tab ?? null;
   $shareSources = [
     'admin' => 'Sent by administrator',
     'committee_request' => 'Approved request',
@@ -48,6 +53,23 @@
     <button type="button" class="btn btn-small btn-quiet" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="details">Details</button>
     @if($canShare)
       <button type="button" class="document-share-action" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
+    @endif
+    @if($prefix === 'member' && $personalMode && $personalFolderId !== null)
+      @if($personalFolderId && $personalFolderId !== $personalRootId && $hasPersonalPlacement)
+        <form method="POST" action="{{ route('member.documents.placements.destroy', $doc) }}">
+          @csrf @method('DELETE')
+          <input type="hidden" name="folder" value="{{ $personalFolderId }}" />
+          <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+          <button class="btn btn-small btn-outline" type="submit">Remove from folder</button>
+        </form>
+      @elseif(!$hasPersonalPlacement)
+        <form method="POST" action="{{ route('member.documents.placements.store', $doc) }}">
+          @csrf
+          <input type="hidden" name="folder_id" value="{{ $personalRoot->id ?? '' }}" />
+          <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+          <button class="btn btn-small btn-outline" type="submit">Place in my folders</button>
+        </form>
+      @endif
     @endif
   </div>
 </article>
