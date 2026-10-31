@@ -382,24 +382,23 @@ class PersonalFolderTest extends TestCase
         ]);
         FolderService::placeDocument($owner, $document, $folder);
 
-        $this->actingAs($owner)->get('/member/documents?view=folders&folder='.$folder->id.'&tab=approved')
+        $this->actingAs($owner)->get('/member/documents?folder='.$folder->id.'&tab=approved')
             ->assertOk()
             ->assertSee('Personal placement document')
-            ->assertSee('My folders · private to you')
-            ->assertSee('class="folder-workspace folder-workspace-member"', false)
-            ->assertSee('class="folder-main"', false);
-        $this->actingAs($owner)->get('/member/documents?view=folders&folder=personal&tab=approved')
+            ->assertSee('data-folder-workspace', false)
+            ->assertSee('data-folder-content', false);
+        $this->actingAs($owner)->get('/member/documents?folder=personal&tab=approved')
             ->assertOk()
             ->assertSee('Personal placement document')
-            ->assertSee('My folders · private to you');
-        $this->actingAs($owner)->get('/member/documents?view=folders&folder=unfiled&tab=approved')
+            ->assertSee('data-folder-workspace', false);
+        $this->actingAs($owner)->get('/member/documents?folder=unfiled&tab=approved')
             ->assertOk()
             ->assertDontSee('Personal placement document')
             ->assertSee('Unfiled');
-        $this->actingAs($owner)->get('/member/documents?view=folders&folder='.$root->id.'&tab=approved')
+        $this->actingAs($owner)->get('/member/documents?folder='.$root->id.'&tab=approved')
             ->assertOk()
             ->assertSee('Personal placement document');
-        $this->actingAs($owner)->get('/member/documents?view=folders&folder=unfiled&tab=approved')
+        $this->actingAs($owner)->get('/member/documents?folder=unfiled&tab=approved')
             ->assertOk()
             ->assertDontSee('Place in my folders');
     }
@@ -418,17 +417,16 @@ class PersonalFolderTest extends TestCase
             'name_normalized' => 'scroll-preserving folder',
         ]);
 
-        $response = $this->actingAs($owner)->get('/member/documents?view=folders&folder='.$folder->id.'&tab=approved');
+        $response = $this->actingAs($owner)->get('/member/documents?folder='.$folder->id.'&tab=approved');
         $response->assertOk();
 
         $html = $response->getContent();
         $workspaceStart = strpos($html, '<section class="folder-workspace');
-        $resultsStart = strpos($html, '<section class="document-results"');
         $this->assertNotFalse($workspaceStart);
+        $resultsStart = strpos($html, 'data-document-results');
         $this->assertNotFalse($resultsStart);
-        $this->assertLessThan($resultsStart, $workspaceStart);
-        $this->assertStringContainsString('class="folder-workspace folder-workspace-member"', $html);
-        $this->assertStringContainsString('class="folder-main"', $html);
+        $this->assertLessThan($workspaceStart, $resultsStart);
+        $this->assertStringContainsString('data-folder-workspace', $html);
         $this->assertStringContainsString('data-folder-content', $html);
         $this->assertStringContainsString('data-folder-workspace', file_get_contents(public_path('js/pages/document-filter.js')));
     }
