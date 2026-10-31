@@ -5,7 +5,7 @@
 @section('content')
 <div class="stack admin-members admin-redesign ui-stack">
 <x-page-header title="Member accounts" subtitle="Committee logins. There is no public self-registration." />
-<div class="page-search-source" data-page-search-source hidden>
+<div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-page-search data-header-search data-sync-target="[data-member-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
       <label class="visually-hidden" for="admin-member-search">Search members</label>
@@ -13,7 +13,7 @@
     </form>
 </div>
 
-<x-ui.filter-card label="Filters" label-id="memberFiltersLabel">
+<x-ui.filter-card label="Filters" label-id="memberFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('admin.members') }}" class="filter-grid filter-grid-3" aria-labelledby="memberFiltersLabel" data-member-filters>
     <input type="hidden" name="q" value="{{ request('q') }}" />
     <div class="field">

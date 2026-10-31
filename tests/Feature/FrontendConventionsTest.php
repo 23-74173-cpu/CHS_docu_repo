@@ -293,10 +293,13 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('form.dataset.syncTarget', $module);
         $this->assertStringContainsString('peer.requestSubmit()', $module);
         $this->assertStringContainsString('data-header-search', file_get_contents(public_path('js/ui.js')));
-        $this->assertStringContainsString('topbar-search-slot', file_get_contents(resource_path('views/components/topbar.blade.php')));
+        $this->assertStringNotContainsString('topbar-search-slot', file_get_contents(resource_path('views/components/topbar.blade.php')));
         $appShell = file_get_contents(resource_path('views/components/app-shell.blade.php'));
-        $this->assertStringContainsString("document.querySelector('[data-page-search]')", $appShell);
-        $this->assertStringContainsString('if (source) source.remove()', $appShell);
+        $this->assertStringNotContainsString("document.querySelector('[data-page-search]')", $appShell);
+        $this->assertStringNotContainsString('if (source) source.remove()', $appShell);
+        $this->assertStringContainsString('data-topbar-mounted', $appShell);
+        $this->assertStringContainsString('if (!root.contains(control)) control.remove()', $appShell);
+        $this->assertStringContainsString('page-search-source', file_get_contents(resource_path('views/layouts/base.blade.php')));
         $this->assertStringContainsString("control.type === 'hidden'", $module);
         $this->assertStringContainsString('peer.appendChild(control.cloneNode(true))', $module);
 

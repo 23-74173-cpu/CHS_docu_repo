@@ -6,7 +6,7 @@
 <div class="ui-stack">
   <x-page-header title="Search" subtitle="Authorized documents, folders, and requests in {{ $activeCommitteeName }}." />
 
-  <x-ui.filter-card label="Search filters" label-id="memberSearchFilters">
+  <x-ui.filter-card label="Search filters" label-id="memberSearchFilters" data-topbar-control>
     <form method="GET" action="{{ route('member.search') }}" class="filter-grid" role="search" aria-labelledby="memberSearchFilters">
       <div class="field">
         <label for="member-search-q">Search term</label>

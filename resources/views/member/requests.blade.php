@@ -21,7 +21,7 @@
 @endphp
 <div class="stack ui-stack">
 <x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents." />
-<div class="page-search-source" data-page-search-source hidden>
+<div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'tab', 'status', 'committee', 'date_from', 'date_to', 'mine', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
@@ -40,7 +40,7 @@
 <x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. My requests shows the requests submitted by your committee." />
 <p class="muted">What happens next: the receiving committee reviews the request and may approve, decline, or ask for clarification. Approval shares only the selected documents; receipt confirmation remains a separate step when delivery requires it.</p>
 
-<x-ui.filter-card label="Filters" label-id="reqFiltersLabel">
+<x-ui.filter-card label="Filters" label-id="reqFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('member.requests') }}" class="filter-grid" aria-labelledby="reqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <input type="hidden" name="tab" value="{{ $tab }}" />
     <input type="hidden" name="q" value="{{ request('q') }}" />

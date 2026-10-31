@@ -19,7 +19,7 @@
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
   <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions." />
-      <div class="page-search-source" data-page-search-source hidden>
+      <div class="page-search-source" data-page-search-source data-topbar-control>
       <form method="GET" action="{{ route('admin.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
         <label class="visually-hidden" for="admin-committee-request-search">Search committee requests</label>
@@ -28,7 +28,7 @@
       </div>
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
 
-  <x-ui.filter-card label="Filters" label-id="adminCrFiltersLabel">
+  <x-ui.filter-card label="Filters" label-id="adminCrFiltersLabel" data-topbar-control>
     <form method="GET" action="{{ route('admin.committee-requests') }}" class="filter-grid filter-grid-3" aria-labelledby="adminCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
       @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       <input type="hidden" name="q" value="{{ request('q') }}" />

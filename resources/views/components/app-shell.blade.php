@@ -82,6 +82,53 @@
       {{ $slot }}
     </main>
   </div>
+  <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+  (function () {
+    var pending = false;
+    function mountTopbarControls() {
+      pending = false;
+      var target = document.querySelector('[data-topbar-contextual]');
+      var root = document.querySelector('.main .wrap');
+      if (!target || !root) return;
+      var incomingControls = root.querySelectorAll('[data-topbar-control]');
+      if (incomingControls.length) {
+        target.querySelectorAll('[data-topbar-mounted]').forEach(function (control) {
+          if (!root.contains(control)) control.remove();
+        });
+      }
+      Array.prototype.forEach.call(root.querySelectorAll('[data-topbar-control]'), function (control) {
+        if (control.parentElement !== target) target.appendChild(control);
+        control.setAttribute('data-topbar-mounted', '');
+        var searchInput = control.matches('[data-page-search-source]') ? control.querySelector('input[type="search"]') : null;
+        if (searchInput && searchInput.value) control.setAttribute('data-search-open', '');
+        if (control.matches('[data-filter-panel]')) {
+          var toggle = control.querySelector('[data-filter-toggle]');
+          if (toggle && !control.hasAttribute('data-topbar-ready')) {
+            control.setAttribute('data-collapsed', '');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Show filters');
+            control.setAttribute('data-topbar-ready', '1');
+          }
+        }
+      });
+      if (window.UIMFilterToggle) {
+        target.querySelectorAll('[data-filter-panel]').forEach(window.UIMFilterToggle.sync);
+      }
+    }
+    function scheduleMount() {
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(mountTopbarControls);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountTopbarControls, { once: true });
+    else mountTopbarControls();
+    window.addEventListener('pageshow', scheduleMount);
+    if ('MutationObserver' in window) {
+      var shell = document.querySelector('.main');
+      if (shell) new MutationObserver(scheduleMount).observe(shell, { childList: true, subtree: true });
+    }
+  })();
+  </script>
   @if($workspace)
   <x-modal id="workspaceNavModal" title="UIM navigation" size="default" body-class="workspace-nav-body">
     <nav class="workspace-nav" aria-label="UIM sections">
@@ -109,38 +156,3 @@
     <x-quick-actions />
   @endunless
 </div>
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">
-(function () {
-  var pending = false;
-
-  function mountSectionSearch() {
-    pending = false;
-    var mount = document.querySelector('.topbar-search-slot');
-    var search = document.querySelector('[data-page-search]');
-    if (!mount || !search) return;
-    if (search.parentElement !== mount) mount.replaceChildren(search);
-    var source = search.closest('[data-page-search-source]');
-    if (source) source.remove();
-    search.dataset.pageSearchMounted = 'true';
-  }
-
-  function scheduleMount() {
-    if (pending) return;
-    pending = true;
-    window.requestAnimationFrame(mountSectionSearch);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountSectionSearch, { once: true });
-  } else {
-    mountSectionSearch();
-  }
-  window.addEventListener('pageshow', scheduleMount);
-
-  if ('MutationObserver' in window) {
-    var observer = new MutationObserver(scheduleMount);
-    var shell = document.querySelector('.main');
-    if (shell) observer.observe(shell, { childList: true, subtree: true });
-  }
-})();
-</script>

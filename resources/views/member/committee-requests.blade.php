@@ -18,7 +18,7 @@
 @endphp
 <div class="stack ui-stack">
   <x-page-header title="Committee requests" subtitle="Operational submissions routed to all configured committees. Demo / unverified slots are labelled and are not official council identities." />
-      <div class="page-search-source" data-page-search-source hidden>
+      <div class="page-search-source" data-page-search-source data-topbar-control>
       <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
         <label class="visually-hidden" for="member-committee-request-search">Search committee requests</label>
@@ -47,7 +47,7 @@
     </x-slot:footer>
   </x-modal>
 
-  <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel">
+  <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel" data-topbar-control>
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
       @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       <input type="hidden" name="q" value="{{ request('q') }}" />
