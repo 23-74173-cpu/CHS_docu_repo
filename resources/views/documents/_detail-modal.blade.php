@@ -54,6 +54,7 @@
       @php($showSharing = ($prefix ?? null) === 'admin' || auth()->user()->can('share', $doc) || auth()->user()->can('revoke', $doc) || (auth()->user()->isMember() && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted))
       <div class="document-modal-tabs" role="tablist" aria-label="Document information">
         <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-details" aria-selected="true" aria-controls="doc-{{ $doc->id }}-details" data-doc-tab="details">Details</button>
+        <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-properties" aria-selected="false" aria-controls="doc-{{ $doc->id }}-properties" tabindex="-1" data-doc-tab="properties">Properties</button>
         @if($doc->versions->count() || $canRevise)
           <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-versions" aria-selected="false" aria-controls="doc-{{ $doc->id }}-versions" tabindex="-1" data-doc-tab="versions">
             Versions
@@ -298,6 +299,19 @@
             </div>
           </details>
         @endif
+      </section>
+
+      <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-properties" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-properties" data-doc-panel="properties" tabindex="0" hidden>
+        <dl class="document-detail-grid document-properties-grid">
+          <div><dt>Type</dt><dd>{{ $friendlyType }} · {{ strtoupper($doc->extension()) }}</dd></div>
+          <div><dt>Size</dt><dd>{{ $doc->formatted_size }}</dd></div>
+          <div><dt>Committee</dt><dd>{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</dd></div>
+          <div><dt>Owner</dt><dd>{{ $doc->uploaderName() }}</dd></div>
+          <div><dt>Status</dt><dd>{{ ucfirst(str_replace('_', ' ', $doc->status ?? 'draft')) }}</dd></div>
+          <div><dt>Version</dt><dd>{{ $doc->currentVersion?->version_number ?? 1 }}</dd></div>
+          <div><dt>Location</dt><dd>{{ $doc->folder?->name ?? 'Unfiled' }}</dd></div>
+          <div><dt>Created</dt><dd>{{ $doc->created_at->format('M j, Y') }}</dd></div>
+        </dl>
       </section>
 
       @if($doc->versions->count() || $canRevise)

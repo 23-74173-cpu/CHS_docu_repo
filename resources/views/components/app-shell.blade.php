@@ -105,7 +105,9 @@
     </nav>
   </x-modal>
   @endif
-  <x-quick-actions />
+  @unless($workspace)
+    <x-quick-actions />
+  @endunless
 </div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 (function () {

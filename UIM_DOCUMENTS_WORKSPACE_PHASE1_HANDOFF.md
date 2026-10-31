@@ -86,3 +86,10 @@ Phase 2 is not authorized or implemented by this handoff. Before starting it:
 3. Write and review a Phase 2 spec, including empty/loading/error/denied states, mobile behavior, keyboard/accessibility requirements, and migration/security implications.
 4. Use a separately approved isolated test target and preserve the current disposable QA fixtures/evidence; do not run the destructive stock browser harness against protected or retained data.
 5. Start implementation only after a separate explicit request and then add focused tests before behavior changes.
+
+### Phase 2 safe UI-only follow-up — 2026-10-31
+
+- Following an explicit request to proceed with safe UI-only work, the existing folder workspace received an explorer-style address bar, browser-history controls, larger folder tiles, a responsive document-icon grid, native sort selector, and read-only Properties rendering of already-authorized tile metadata. Existing folder/document routes, authorization, details modal, and workflow lists remain the source of behavior.
+- This is a partial presentation enhancement, not full Phase 2 acceptance. No new properties endpoint/panel, generic context menu, bulk operations, drag-and-drop, sharing policy, or metadata-edit behavior was introduced. These remain subject to product/policy approval.
+- Visual comparison against the referenced screenshot and browser viewport QA remain pending because the reference image was unavailable to the active implementation context and no independently verified safe browser target was available. Retained disposable QA fixtures were not touched.
+- The current source edits are uncommitted and require review; no application service/controller or database schema was changed.

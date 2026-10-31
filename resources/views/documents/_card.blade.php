@@ -11,14 +11,19 @@
     'committee_offer' => 'Shared by committee',
   ];
 @endphp
-<article class="document-card">
-  <div class="document-file" aria-hidden="true">
-    <x-icon name="file" />
+@if(request()->query('view', 'grid') === 'list')
+@include('documents._list-row', ['kind' => 'document', 'item' => $doc])
+@else
+<article class="document-card docGrid__card explorer-entry" data-explorer-item data-explorer-entry data-entry-kind="document" data-document-id="{{ $doc->id }}" data-document-move-url="{{ route($prefix.'.documents.move', $doc) }}" data-from-folder-id="{{ $doc->folder_id }}" data-document-drop-allowed="{{ $currentFolder && !$currentFolder->isPersonal() && auth()->user()->can('update', $doc) && auth()->user()->can('acceptDocument', $currentFolder) && $doc->committee_key === $currentFolder->committee_key ? 'true' : 'false' }}" draggable="{{ $canEdit ? 'true' : 'false' }}" tabindex="0" aria-selected="false" aria-haspopup="menu" aria-label="{{ $doc->title }}, {{ strtoupper($doc->extension()) }}, {{ $doc->formatted_size }}" data-document-title="{{ $doc->title }}" data-document-type="{{ strtoupper($doc->extension()) }}" data-document-size="{{ $doc->formatted_size }}" data-document-status="{{ $doc->status }}" data-document-created="{{ $doc->created_at?->toIso8601String() }}" data-document-modified="{{ $doc->updated_at?->diffForHumans() }}" data-document-committee="{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}" data-document-owner="{{ $doc->uploaderName() }}" data-document-version="{{ $doc->currentVersion?->version_number ?? 1 }}" data-document-location="{{ $doc->folder?->name ?? 'Unfiled' }}">
+  <div class="document-file document-file-{{ strtolower($doc->extension()) }}" aria-hidden="true" data-file-type="{{ strtoupper($doc->extension()) }}">
+    <x-icon :name="match(strtolower($doc->extension())) { 'pdf' => 'file-pdf', 'doc', 'docx' => 'file-word', 'xls', 'xlsx', 'csv' => 'file-sheet', 'png', 'jpg', 'jpeg', 'webp' => 'file-image', 'txt' => 'file-text', default => 'file' }" />
     <span>{{ strtoupper($doc->extension()) }}</span>
   </div>
+  @include('documents._info-button', ['folder' => false, 'modalId' => 'docModal-'.$doc->id])
 
   <div class="document-summary">
     <h2 class="document-title">{{ $doc->title }}</h2>
+    <span class="document-grid-type">{{ strtoupper($doc->extension()) }}</span>
     @if($doc->description)
       <p class="document-description">{{ \Illuminate\Support\Str::limit($doc->description, 120) }}</p>
     @endif
@@ -36,6 +41,10 @@
     @endif
   </div>
 
+  <span class="document-list-type">{{ strtoupper($doc->extension()) }}</span>
+  <span class="document-list-size">{{ $doc->formatted_size }}</span>
+  <span class="document-list-modified">{{ $doc->created_at->diffForHumans() }}</span>
+
   <dl class="document-meta">
     <div class="document-uploader">
       <dt>Uploader</dt>
@@ -48,12 +57,23 @@
     @endif
   </dl>
 
-  <div class="document-actions">
-    <a class="btn btn-small btn-primary" title="Download {{ $doc->title }}" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
-    <button type="button" class="btn btn-small btn-quiet" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="details">Details</button>
-    @if($canShare)
-      <button type="button" class="document-share-action" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
-    @endif
+  <div class="document-actions" aria-label="Actions for {{ $doc->title }}">
+    <details class="document-item-menu">
+      <summary aria-label="Actions for {{ $doc->title }}" title="Actions"><x-icon name="more" /></summary>
+      <div class="document-item-menu-popover" role="menu" aria-label="Actions for {{ $doc->title }}">
+        <a role="menuitem" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
+        <button type="button" role="menuitem" data-explorer-open-details data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="details"><x-icon name="info" />Details</button>
+        @if($canShare)
+          <button type="button" role="menuitem" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
+        @endif
+        @if($canDelete ?? false)
+          <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}" data-confirm data-confirm-title="Delete document?" data-confirm-message="This archives the document and keeps its history." data-confirm-action="Delete document" data-confirm-variant="danger">
+            @csrf @method('DELETE')
+            <button type="submit" role="menuitem"><x-icon name="trash" />Delete</button>
+          </form>
+        @endif
+      </div>
+    </details>
     @if($prefix === 'member' && $personalMode && $personalFolderId !== null)
       @if($personalFolderId && $personalFolderId !== $personalRootId && $hasPersonalPlacement)
         <form method="POST" action="{{ route('member.documents.placements.destroy', $doc) }}">
@@ -73,3 +93,4 @@
     @endif
   </div>
 </article>
+@endif

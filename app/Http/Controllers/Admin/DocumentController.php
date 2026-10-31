@@ -13,8 +13,10 @@ use App\Http\Requests\Document\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
+use App\Models\DocumentVersion;
 use App\Models\Folder;
 use App\Models\User;
+use App\Models\UserPinnedFolder;
 use App\Notifications\AdminSendReceived;
 use App\Services\CommitteeRegistry;
 use App\Services\DocumentRequests;
@@ -50,7 +52,7 @@ class DocumentController extends MemberDocumentController
         $archived = $request->boolean('archived');
         $query = $this->filteredDocumentQuery($request)->with(['uploader', 'shares.recipient', 'shares.version', 'folder', 'archiver']);
 
-        $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
+        $documents = $query->orderBy(...$this->sortOrder($request))->paginate($currentFolder ? 100 : 12)->withQueryString();
         $documents->load(['activities.user', 'statusHistories.actor', 'uploader', 'versions.uploader', 'versions.approver', 'currentVersion', 'latestApprovedVersion']);
 
         $folderRoot = $currentFolder ? (FolderAccess::path($currentFolder)[0] ?? null) : null;
@@ -72,7 +74,13 @@ class DocumentController extends MemberDocumentController
             'folderRoot' => $folderRoot,
             'folderTree' => $folderTree,
             'folderRoots' => FolderAccess::rootsFor($request->user()),
-            'folderCounts' => FolderService::documentCounts($request->user(), array_values(array_unique($folderIds))),
+            'pinnedFolders' => UserPinnedFolder::query()->with('folder.parent')->where('user_id', $request->user()->id)->latest('created_at')->get()
+                ->pluck('folder')->filter(fn (Folder $folder): bool => FolderAccess::canView($request->user(), $folder) && ! FolderAccess::hasArchivedAncestor($folder) && ! $folder->isArchived())->values(),
+            'explorerFolders' => $currentFolder
+                ? $currentFolder->children()->whereNull('archived_at')->orderBy('name')->get()
+                : Folder::query()->whereNull('parent_id')->where('scope', '!=', Folder::SCOPE_PERSONAL)->whereNull('archived_at')->orderBy('name')->get(),
+            'folderCounts' => FolderService::documentCounts($request->user(), array_merge(array_values(array_unique($folderIds)), Folder::query()->whereNull('parent_id')->where('scope', '!=', Folder::SCOPE_PERSONAL)->whereNull('archived_at')->pluck('id')->all())),
+            'pinnedFolderIds' => UserPinnedFolder::query()->where('user_id', $request->user()->id)->pluck('folder_id'),
             'childFolders' => $currentFolder ? $currentFolder->children()->whereNull('archived_at')->get() : collect(),
             'folderActivities' => $currentFolder
                 ? $currentFolder->activities()->with('user')->limit(8)->get()
@@ -150,6 +158,7 @@ class DocumentController extends MemberDocumentController
     public function downloadVersion(Request $request, int $document, int $version): StreamedResponse
     {
         $doc = Document::withTrashed()->findOrFail($document);
+        /** @var DocumentVersion $record */
         $record = $doc->versions()->findOrFail($version);
         $this->authorize('viewVersion', [$doc, $record]);
 
@@ -290,17 +299,23 @@ class DocumentController extends MemberDocumentController
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Committee', 'Title', 'Original filename', 'Version', 'Status', 'Folder', 'Uploader', 'Size (bytes)', 'Uploaded at', 'Approved at', 'Archived at', 'Restricted']);
             foreach ($rows as $doc) {
+                /** @var DocumentVersion|null $currentVersion */
+                $currentVersion = $doc->currentVersion;
+                /** @var Folder|null $folder */
+                $folder = $doc->folder;
+                $createdAt = $doc->created_at;
+                $approvedAt = $currentVersion?->approved_at;
                 fputcsv($out, array_map(fn ($value): string => $this->csvCell($value), [
                     strtoupper((string) $doc->committee_key),
                     $doc->title,
                     $doc->original_name,
-                    $doc->currentVersion?->version_number,
+                    $currentVersion?->version_number,
                     $doc->status,
-                    $doc->folder?->name,
+                    $folder?->name,
                     $doc->uploaderName(),
                     $doc->size,
-                    $doc->created_at?->toIso8601String(),
-                    $doc->currentVersion?->approved_at?->toIso8601String(),
+                    $this->formatCsvTimestamp($createdAt),
+                    $this->formatCsvTimestamp($approvedAt),
                     $doc->deleted_at?->toIso8601String(),
                     $doc->restricted ? 'Yes' : 'No',
                 ]));
@@ -459,6 +474,7 @@ class DocumentController extends MemberDocumentController
     }
 
     /** Shared filter scope for the list and the audited CSV export. */
+    /** @return Builder<Document> */
     private function filteredDocumentQuery(Request $request): Builder
     {
         $query = $request->boolean('archived') ? Document::onlyTrashed() : Document::query();
@@ -510,5 +526,10 @@ class DocumentController extends MemberDocumentController
         }
 
         return $cell;
+    }
+
+    private function formatCsvTimestamp(mixed $value): string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : (string) ($value ?? '');
     }
 }

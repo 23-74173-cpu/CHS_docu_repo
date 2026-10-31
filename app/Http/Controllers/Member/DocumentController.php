@@ -13,7 +13,11 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentVersion;
 use App\Models\Folder;
+use App\Models\FolderActivity;
 use App\Models\FolderPlacement;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use App\Models\UserPinnedFolder;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
@@ -24,6 +28,7 @@ use App\Services\FolderService;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -31,6 +36,65 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
+    public function info(Request $request, Folder $folder): JsonResponse
+    {
+        abort_unless(FolderAccess::canView($request->user(), $folder), 404);
+
+        $folder->load(['parent', 'owner', 'creator']);
+        /** @var Folder|null $parent */
+        $parent = $folder->parent;
+        /** @var User|null $owner */
+        $owner = $folder->owner;
+        /** @var User|null $creator */
+        $creator = $folder->creator;
+        /** @var Collection<int, FolderActivity> $activities */
+        $activities = $folder->activities()->with('user')->limit(8)->get();
+        $path = collect(FolderAccess::path($folder))->pluck('name')->implode(' / ');
+        $documents = $folder->documents();
+
+        return response()->json([
+            'name' => $folder->name,
+            'path' => $path ?: $folder->name,
+            'location' => $parent !== null ? $parent->name : 'Home',
+            'owner' => ($owner !== null ? $owner->name : null) ?? ($creator !== null ? $creator->name : null) ?? '—',
+            'access' => $folder->isPersonal() ? 'Private' : ($folder->isShared() ? 'Council Shared' : 'Committee'),
+            'created' => $folder->created_at?->diffForHumans() ?? '—',
+            'modified' => $folder->updated_at?->diffForHumans() ?? '—',
+            'folders' => $folder->children()->count(),
+            'files' => $documents->count(),
+            'size' => $this->formatBytes((int) $documents->sum('size')),
+            'actions' => [
+                'open' => route($request->user()->isAdmin() ? 'admin.documents' : 'member.documents', ['folder' => $folder->id, 'view' => 'grid']),
+                'rename' => $request->user()->can('update', $folder) ? route($request->user()->isAdmin() ? 'admin.folders.update' : 'member.folders.update', $folder) : null,
+                'move' => $request->user()->can('manage', $folder) && ! $folder->isRoot() ? route($request->user()->isAdmin() ? 'admin.folders.move' : 'member.folders.move', $folder) : null,
+                'share' => $request->user()->can('grant', $folder) ? route($request->user()->isAdmin() ? 'admin.documents' : 'member.documents', ['folder' => $folder->id, 'view' => 'grid']) : null,
+                'delete' => $request->user()->can('delete', $folder) ? route($request->user()->isAdmin() ? 'admin.folders.destroy' : 'member.folders.destroy', $folder) : null,
+            ],
+            'activity' => $activities->map(function (FolderActivity $activity): array {
+                /** @var User|null $actor */
+                $actor = $activity->user;
+                /** @var array{name?: string, document_name?: string}|null $meta */
+                $meta = $activity->meta;
+
+                return [
+                    'actor' => $actor !== null ? $actor->name : 'Former member',
+                    'action' => \Illuminate\Support\Str::headline($activity->action),
+                    'target' => $meta['document_name'] ?? $meta['name'] ?? 'Folder',
+                    'time' => $activity->created_at?->diffForHumans() ?? '—',
+                ];
+            })->values(),
+            'activityUrl' => null,
+        ]);
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes < 1024) return $bytes.' B';
+        if ($bytes < 1048576) return round($bytes / 1024, 1).' KB';
+        if ($bytes < 1073741824) return round($bytes / 1048576, 1).' MB';
+        return round($bytes / 1073741824, 1).' GB';
+    }
+
     /**
      * Tabs (URL-synced ?tab=): drafts, pending_review, pending_approval,
      * revision_required, approved, rejected, shared ("shared with us"), and
@@ -64,8 +128,6 @@ class DocumentController extends Controller
 
         if ($isUnfiled) {
             $query = FolderService::unfiledPersonalDocuments($user)->with(['uploader', 'shares.version', 'folder']);
-        } elseif ($isUnfiled) {
-            $query = Document::visibleTo($user)->with(['uploader', 'shares.version', 'folder']);
         } elseif ($personalMode && $currentFolder) {
             $query = FolderService::personalDocuments($user, $currentFolder, includeDescendants: $isPersonalRoot)
                 ->with(['uploader', 'shares.version', 'folder']);
@@ -105,7 +167,7 @@ class DocumentController extends Controller
             }
         }
 
-        $documents = $query->orderBy(...$this->sortOrder($request))->paginate(12)->withQueryString();
+        $documents = $query->orderBy(...$this->sortOrder($request))->paginate($currentFolder && ! $currentFolder->isPersonal() ? 100 : 12)->withQueryString();
 
         // Eager-load details for the per-row modals.
         $documents->load(['activities.user', 'statusHistories.actor', 'uploader', 'versions.uploader', 'versions.approver', 'currentVersion', 'latestApprovedVersion']);
@@ -128,6 +190,10 @@ class DocumentController extends Controller
         $folderCounts = $folderRoot?->isPersonal()
             ? FolderService::personalPlacementCounts($user, array_values(array_unique($folderIds)))
             : FolderService::documentCounts($user, array_values(array_unique($folderIds)));
+        if ($currentFolder && ! $currentFolder->isPersonal()) {
+            $childIds = $currentFolder->children()->whereNull('archived_at')->pluck('id')->all();
+            $folderCounts += FolderService::documentCounts($user, $childIds);
+        }
         $showArchived = $request->boolean('archived') && $currentFolder !== null && $user->can('manage', $currentFolder);
 
         return view('member.documents', [
@@ -144,8 +210,14 @@ class DocumentController extends Controller
             'folderRoot' => $folderRoot,
             'folderTree' => $folderTree,
             'folderRoots' => FolderAccess::rootsFor($user, $activeCommittee),
+            'pinnedFolders' => UserPinnedFolder::query()->with('folder.parent')->where('user_id', $user->id)->latest('created_at')->get()
+                ->pluck('folder')->filter(fn (Folder $folder): bool => FolderAccess::canView($user, $folder) && ! FolderAccess::hasArchivedAncestor($folder) && ! $folder->isArchived())->values(),
             'personalRoot' => $personalRoot,
             'folderCounts' => $folderCounts,
+            'explorerFolders' => $currentFolder && ! $currentFolder->isPersonal()
+                ? $currentFolder->children()->whereNull('archived_at')->orderBy('name')->get()
+                : ($activeCommittee !== null && $tab === DocumentStatus::Approved->value ? FolderAccess::committeeRoot($activeCommittee)?->children()->whereNull('archived_at')->orderBy('name')->get() ?? collect() : collect()),
+            'pinnedFolderIds' => UserPinnedFolder::query()->where('user_id', $user->id)->pluck('folder_id'),
             'childFolders' => $currentFolder ? $currentFolder->children()->whereNull('archived_at')->get() : collect(),
             'folderActivities' => $currentFolder
                 ? $currentFolder->activities()->with('user')->limit(8)->get()
@@ -344,6 +416,7 @@ class DocumentController extends Controller
         $doc = Document::visibleTo($request->user())->findOrFail($document);
         $this->authorize('download', $doc);
 
+        /** @var DocumentVersion|null $version */
         $version = DocumentVersions::downloadVersionFor($doc, $request->user());
         abort_unless($version !== null, 404);
 
@@ -354,6 +427,7 @@ class DocumentController extends Controller
     {
         $doc = Document::visibleTo($request->user())->findOrFail($document);
         $record = $doc->versions()->findOrFail($version);
+        /** @var DocumentVersion $record */
         $this->authorize('viewVersion', [$doc, $record]);
 
         return $this->streamVersion($request, $doc, $record, DocumentActivity::VERSION_DOWNLOADED);
@@ -427,12 +501,20 @@ class DocumentController extends Controller
 
     private function resolveCurrentFolder(Request $request, $user, ?string $activeCommittee): ?Folder
     {
+        if ($request->query('folder') === 'home') {
+            return $activeCommittee !== null ? FolderAccess::committeeRoot($activeCommittee) : null;
+        }
+
         if (in_array($request->query('folder'), ['all', 'unfiled'], true)) {
             return null;
         }
 
-        if (in_array($request->query('folder'), ['personal', null], true)) {
+        if ($request->query('folder') === 'personal') {
             return FolderService::personalRootFor($user);
+        }
+
+        if ($request->query('folder') === null) {
+            return $activeCommittee !== null ? FolderAccess::committeeRoot($activeCommittee) : null;
         }
 
         if ($request->filled('folder')) {

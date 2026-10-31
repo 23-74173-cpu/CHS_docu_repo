@@ -8,13 +8,18 @@ use App\Http\Requests\Folder\MoveFolderRequest;
 use App\Http\Requests\Folder\StoreFolderRequest;
 use App\Http\Requests\Folder\UpdateFolderRequest;
 use App\Models\Document;
+use App\Models\DocumentVersion;
 use App\Models\Folder;
 use App\Models\FolderGrant;
+use App\Models\UserPinnedFolder;
 use App\Services\CommitteeContext;
+use App\Services\FolderAccess;
 use App\Services\FolderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Folder mutations shared by the member and admin portals. Authorization is
@@ -22,6 +27,74 @@ use Illuminate\Support\Facades\Gate;
  */
 class FolderController extends Controller
 {
+    public function download(Request $request, int $folder)
+    {
+        $folder = Folder::query()->findOrFail($folder);
+        abort_unless(FolderAccess::canView($request->user(), $folder), 404);
+
+        $folderIds = FolderService::descendants($folder)->pluck('id')->push($folder->id);
+        $documents = Document::visibleTo($request->user())
+            ->whereIn('folder_id', $folderIds)
+            ->with('currentVersion')
+            ->get()
+            ->filter(fn (Document $document): bool => $document->currentVersion !== null && $request->user()->can('download', $document));
+
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'chs-folder-');
+        abort_if($temporaryPath === false, 500, 'Folder archive could not be created.');
+        $archive = new \ZipArchive;
+        abort_unless($archive->open($temporaryPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true, 500, 'Folder archive could not be created.');
+        $disk = Storage::disk('documents');
+
+        foreach ($documents as $document) {
+            /** @var DocumentVersion|null $version */
+            $version = $document->currentVersion;
+            if (! $version?->stored_path || ! $disk->exists($version->stored_path)) {
+                continue;
+            }
+            $name = Str::ascii($version->original_name) ?: 'document-'.$document->id;
+            $archive->addFromString($name, $disk->get($version->stored_path));
+        }
+
+        $archive->close();
+
+        return response()->download($temporaryPath, Str::ascii($folder->name).'.zip', [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function pin(Request $request, int $folder): RedirectResponse
+    {
+        $user = $request->user();
+        $folder = Folder::query()->with('parent')->findOrFail($folder);
+        abort_unless(Gate::forUser($user)->allows('view', $folder), 404);
+        abort_if($folder->isArchived() || FolderAccess::hasArchivedAncestor($folder), 404);
+        if (! $user->canBypassCommitteeScope() && $folder->isCommittee()) {
+            $this->assertActiveCommittee($request, $folder);
+        }
+        UserPinnedFolder::query()->firstOrCreate(['user_id' => $user->id, 'folder_id' => $folder->id]);
+
+        $returnFolder = $request->filled('return_folder')
+            ? $this->visibleReturnFolder($request, (int) $request->input('return_folder'))?->id
+            : $folder->id;
+
+        return $this->redirectToDocuments($request, $returnFolder, 'Folder pinned.');
+    }
+
+    public function unpin(Request $request, int $folder): RedirectResponse
+    {
+        UserPinnedFolder::query()
+            ->where('user_id', $request->user()->id)
+            ->where('folder_id', $folder)
+            ->delete();
+
+        $returnFolder = $request->filled('return_folder')
+            ? $this->visibleReturnFolder($request, (int) $request->input('return_folder'))?->id
+            : null;
+
+        return $this->redirectToDocuments($request, $returnFolder, 'Folder unpinned.');
+    }
+
     public function store(StoreFolderRequest $request): RedirectResponse
     {
         $parent = $this->manageableFolder($request, (int) $request->input('parent_id'));
@@ -90,6 +163,7 @@ class FolderController extends Controller
         $doc = Document::visibleTo($user)->findOrFail($document);
         $this->authorize('update', $doc);
 
+        /** @var Folder $destination */
         $destination = Folder::findOrFail((int) $request->input('folder_id'));
         abort_unless(Gate::forUser($user)->allows('view', $destination), 404);
 
@@ -112,7 +186,7 @@ class FolderController extends Controller
 
         return $this->redirectToDocuments(
             $request,
-            $request->filled('from_folder_id') ? (int) $request->input('from_folder_id') : null,
+            $request->filled('from_folder_id') ? (int) $request->input('from_folder_id') : (int) $destination->id,
             'Document moved. Access, ownership and approval are unchanged.',
         );
     }
@@ -247,9 +321,32 @@ class FolderController extends Controller
         $params = array_filter([
             'folder' => $folderId,
             'tab' => $request->input('tab'),
-            'view' => $prefix === 'member' && $request->input('view') === 'folders' ? 'folders' : null,
+            'view' => in_array($request->input('view'), ['grid', 'list'], true) ? $request->input('view') : null,
         ], fn ($value): bool => $value !== null && $value !== '');
 
+        if ($prefix === 'member' && $folderId === null) {
+            $params['folder'] = 'home';
+        }
+
         return redirect()->route($prefix.'.documents', $params)->with('status', $status);
+    }
+
+    private function visibleReturnFolder(Request $request, int $folderId): ?Folder
+    {
+        $folder = Folder::query()->with('parent')->find($folderId);
+        if (! $folder || ! Gate::forUser($request->user())->allows('view', $folder)) {
+            return null;
+        }
+        if ($folder->isArchived() || FolderAccess::hasArchivedAncestor($folder)) {
+            return null;
+        }
+        if (! $request->user()->canBypassCommitteeScope() && $folder->isCommittee()) {
+            $activeCommittee = CommitteeContext::current($request, $request->user());
+            if ($activeCommittee === null || $folder->committee_key !== $activeCommittee) {
+                return null;
+            }
+        }
+
+        return $folder;
     }
 }
