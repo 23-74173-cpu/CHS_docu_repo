@@ -85,18 +85,23 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">
   (function () {
     var pending = false;
+    var rootSequence = 0;
     function mountTopbarControls() {
       pending = false;
       var target = document.querySelector('[data-topbar-contextual]');
       var root = document.querySelector('.main .wrap');
       if (!target || !root) return;
       var incomingControls = root.querySelectorAll('[data-topbar-control]');
-      if (incomingControls.length) {
-        target.querySelectorAll('[data-topbar-mounted]').forEach(function (control) {
-          if (!root.contains(control)) control.remove();
-        });
+      var rootId = root.getAttribute('data-topbar-root-id');
+      if (!rootId) {
+        rootId = 'topbar-root-' + (++rootSequence);
+        root.setAttribute('data-topbar-root-id', rootId);
       }
+      target.querySelectorAll('[data-topbar-mounted]').forEach(function (control) {
+        if (control.getAttribute('data-topbar-owner') !== rootId) control.remove();
+      });
       Array.prototype.forEach.call(root.querySelectorAll('[data-topbar-control]'), function (control) {
+        control.setAttribute('data-topbar-owner', rootId);
         if (control.parentElement !== target) target.appendChild(control);
         control.setAttribute('data-topbar-mounted', '');
         var searchInput = control.matches('[data-page-search-source]') ? control.querySelector('input[type="search"]') : null;
