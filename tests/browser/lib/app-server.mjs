@@ -24,7 +24,40 @@ export function artisan(args, env, capture = false) {
   const destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
   const appEnvironment = env.APP_ENV || process.env.APP_ENV || '';
   const username = env.DB_USERNAME || process.env.BROWSER_DB_USERNAME || process.env.DB_USERNAME || '';
+  if (env.UIM_PHASE2_BROWSER === '1' || process.env.UIM_PHASE2_BROWSER === '1') {
+    const phase2 = (env.UIM_ALLOW_PHASE2_QA || process.env.UIM_ALLOW_PHASE2_QA) === '1'
+      && (env.UIM_ALLOW_PHASE2_BROWSER_RESET || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET) === '1'
+      && database === 'test_uim_workspace_phase2_20261031'
+      && (env.UIM_TEST_DISPOSABLE_DB || process.env.UIM_TEST_DISPOSABLE_DB) === database
+      && appEnvironment === 'testing'
+      && (env.DB_CONNECTION || process.env.DB_CONNECTION) === 'mysql'
+      && (env.DB_HOST || process.env.BROWSER_DB_HOST) === '127.0.0.1'
+      && String(env.DB_PORT || process.env.BROWSER_DB_PORT) === '3312'
+      && username === 'uim_phase2_qa'
+      && Boolean(env.DB_PASSWORD || process.env.BROWSER_DB_PASSWORD)
+      && (env.DB_URL ?? process.env.DB_URL) === ''
+      && (env.DB_SOCKET ?? process.env.DB_SOCKET) === ''
+      && (env.DATABASE_URL ?? process.env.DATABASE_URL) === ''
+      && Boolean(env.UIM_PHASE2_SERVER_UUID || process.env.UIM_PHASE2_SERVER_UUID);
+    if (!phase2) throw new Error('Refusing Phase 2 browser artisan command without exact authorized database identity settings.');
+    if (args.includes('Phase2WorkspaceQaSeeder')
+      && (env.UIM_ALLOW_PHASE2_SEED || process.env.UIM_ALLOW_PHASE2_SEED) !== '1') {
+      throw new Error('Refusing Phase 2 fixture seeding without UIM_ALLOW_PHASE2_SEED=1.');
+    }
+    const preflight = spawnSync('bash', ['scripts/test-documents-phase2-disposable.sh', '--preflight'], {
+      cwd: REPO,
+      env: { ...process.env, ...env, DB_HOST: env.DB_HOST || process.env.BROWSER_DB_HOST, DB_PORT: env.DB_PORT || process.env.BROWSER_DB_PORT, DB_DATABASE: database, DB_USERNAME: username, DB_PASSWORD: env.DB_PASSWORD || process.env.BROWSER_DB_PASSWORD, UIM_TEST_DISPOSABLE_DB: database, UIM_ALLOW_PHASE2_QA: '1', APP_ENV: 'testing', DB_CONNECTION: 'mysql', DB_URL: '', DB_SOCKET: '', DATABASE_URL: '', UIM_PHASE2_SERVER_UUID: process.env.UIM_PHASE2_SERVER_UUID },
+      encoding: 'utf8',
+    });
+    if (preflight.status !== 0) throw new Error(`Refusing Phase 2 browser artisan command: database preflight failed. ${preflight.stderr || preflight.stdout}`);
+    if (destructive.some((command) => args.includes(command))
+      && (env.UIM_ALLOW_PHASE2_BROWSER_RESET || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET) !== '1') {
+      throw new Error('Refusing Phase 2 destructive browser command without explicit reset authorization.');
+    }
+  }
   if (destructive.some((command) => args.includes(command))
+    && !((env.UIM_PHASE2_BROWSER === '1' || process.env.UIM_PHASE2_BROWSER === '1')
+      && database === 'test_uim_workspace_phase2_20261031' && appEnvironment === 'testing' && username === 'uim_phase2_qa')
     && (database !== 'chs_uim_test' || appEnvironment !== 'testing' || username !== 'chs_test')) {
     throw new Error('Refusing destructive browser setup unless APP_ENV=testing, DB_DATABASE=chs_uim_test, and the test-only chs_test account is configured.');
   }
@@ -137,8 +170,20 @@ const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 // seeds: [{ name, email, password, role, committee?, position?, assignments? }]
 export async function bootApp({ seeds = [], workflowAuthorities = [], uatPassword = null } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
-  const database = process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
-  if (database !== 'chs_uim_test') {
+  const phase2 = process.env.UIM_PHASE2_BROWSER === '1';
+  const database = phase2 ? process.env.BROWSER_DB_DATABASE : process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
+  if (phase2 && (database !== 'test_uim_workspace_phase2_20261031'
+    || process.env.UIM_TEST_DISPOSABLE_DB !== database
+    || process.env.UIM_ALLOW_PHASE2_QA !== '1'
+    || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET !== '1'
+    || process.env.BROWSER_DB_HOST !== '127.0.0.1'
+    || process.env.BROWSER_DB_PORT !== '3312'
+    || process.env.BROWSER_DB_USERNAME !== 'uim_phase2_qa'
+    || !process.env.BROWSER_DB_PASSWORD
+    || !process.env.UIM_PHASE2_SERVER_UUID)) {
+    throw new Error('Phase 2 browser target missing or inconsistent; refusing setup.');
+  }
+  if (!phase2 && database !== 'chs_uim_test') {
     throw new Error('BROWSER_DB_DATABASE must be chs_uim_test. Refusing browser test setup.');
   }
   let server = null;
@@ -184,10 +229,14 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     APP_KEY: appKey,
     APP_URL: 'placeholder', // replaced once the port is known
     DB_CONNECTION: 'mysql',
+    UIM_TEST_DISPOSABLE_DB: phase2 ? database : '',
+    UIM_PHASE2_BROWSER: phase2 ? '1' : '0',
     DB_HOST: process.env.BROWSER_DB_HOST || process.env.DB_HOST || '127.0.0.1',
     DB_PORT: process.env.BROWSER_DB_PORT || process.env.DB_PORT || '3306',
     DB_DATABASE: database,
     DB_URL: '',
+    DB_SOCKET: '',
+    DATABASE_URL: '',
     // Cookie sessions keep auth state client-side (plain `serve` runs one
     // request per PHP execution, so in-memory array sessions cannot survive
     // across requests). The array cache only costs recomputation on misses.
@@ -202,12 +251,18 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   if (process.env.BROWSER_DB_PASSWORD) serveEnv.DB_PASSWORD = process.env.BROWSER_DB_PASSWORD;
 
   if (uatPassword !== null) {
-    const storage = path.join(REPO, 'storage', 'uat');
+    const storage = phase2
+      ? '/tmp/opencode/uim-documents-phase2-storage'
+      : path.join(REPO, 'storage', 'uat');
     for (const directory of ['framework/cache/data', 'framework/sessions', 'framework/views', 'logs', 'app/private/documents']) {
       mkdirSync(path.join(storage, directory), { recursive: true, mode: 0o700 });
     }
     Object.assign(serveEnv, {
       UAT_PASSWORD: uatPassword,
+      UIM_QA_SEED_PASSWORD: uatPassword,
+      UIM_ALLOW_PHASE2_QA: phase2 ? '1' : undefined,
+      UIM_ALLOW_PHASE2_SEED: phase2 ? '1' : undefined,
+      UIM_PHASE2_SERVER_UUID: phase2 ? process.env.UIM_PHASE2_SERVER_UUID : undefined,
       LARAVEL_STORAGE_PATH: storage,
       DOCUMENTS_DISK: 'local',
       VIEW_COMPILED_PATH: path.join(storage, 'framework/views'),
@@ -219,9 +274,21 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     });
   }
 
-  artisan(['migrate:fresh', '--force'], serveEnv);
-  artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
-  for (const s of seeds) {
+  mkdirSync(scratch, { recursive: true, mode: 0o700 });
+
+  if (!phase2) {
+    artisan(['migrate:fresh', '--force', '--no-interaction'], serveEnv);
+  } else {
+    const migrationCheck = spawnSync('php', ['-r', `try {$pdo=new PDO('mysql:host=127.0.0.1;port=3312;dbname=test_uim_workspace_phase2_20261031','uim_phase2_qa',getenv('BROWSER_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$id=$pdo->query("SELECT DATABASE(),CURRENT_USER(),VERSION(),@@server_uuid")->fetch(PDO::FETCH_NUM);$tables=$pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA='test_uim_workspace_phase2_20261031' AND TABLE_NAME='migrations'")->fetchColumn();if($id!==['test_uim_workspace_phase2_20261031','uim_phase2_qa@%','8.0.45',getenv('UIM_PHASE2_SERVER_UUID')] || (int)$tables!==1){exit(3);} echo 'ready';}catch(Throwable $e){exit(4);}`], {
+      encoding: 'utf8',
+      env: process.env,
+    });
+    if (migrationCheck.status !== 0 || migrationCheck.stdout.trim() !== 'ready') {
+      throw new Error('Phase 2 browser run requires an already-migrated target; it will not reset the schema.');
+    }
+  }
+  if (!phase2) artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
+  for (const s of phase2 ? [] : seeds) {
     const seedAssignments = s.assignments || (s.committee ? [{ committee_key: s.committee, position: s.position || 'Member' }] : []);
     const assignments = seedAssignments.map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');
     artisan(
@@ -234,7 +301,7 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
       true,
     );
   }
-  for (const authority of workflowAuthorities) {
+  for (const authority of phase2 ? [] : workflowAuthorities) {
     if (!/^(cfim|chear|cads|demo-[a-z]+)$/.test(authority.committee_key)
       || !['review', 'approval'].includes(authority.stage)
       || typeof authority.email !== 'string') {

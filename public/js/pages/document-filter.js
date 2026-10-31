@@ -9,6 +9,7 @@
   var locationsMq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width:899px)') : null;
   var documentHistoryIndex = null;
   var documentHistoryMax = 0;
+  var documentHistoryUrls = [];
   var documentViewStorageKey = 'documents-view';
 
   function validDocumentView(value) {
@@ -89,12 +90,19 @@
     if (!historyState.uimDocuments || typeof historyState.uimDocumentsIndex !== 'number') {
       historyState = Object.assign({}, historyState, { uimDocuments: true, uimDocumentsIndex: 0 });
       window.history.replaceState(historyState, '', window.location.href);
+      window.history.pushState(historyState, '', window.location.href);
     }
     if (documentHistoryIndex === null) {
       documentHistoryIndex = historyState.uimDocumentsIndex;
       documentHistoryMax = documentHistoryIndex;
     }
+    documentHistoryUrls[documentHistoryIndex] = window.location.href;
     function syncHistoryButtons() {
+      var state = window.history.state || {};
+      if (typeof state.uimDocumentsIndex === 'number') {
+        documentHistoryIndex = state.uimDocumentsIndex;
+        documentHistoryMax = Math.max(documentHistoryMax, documentHistoryIndex);
+      }
       if (historyBack) historyBack.disabled = documentHistoryIndex <= 0;
       if (historyForward) historyForward.disabled = documentHistoryIndex >= documentHistoryMax;
     }
@@ -561,7 +569,9 @@
     workspace.__uimAfterResultsRefresh = afterResultsRefresh;
     syncSelectAll();
 
-    syncHistoryButtons();
+    if (workspace && typeof workspace.__uimSyncHistoryButtons === 'function') {
+      workspace.__uimSyncHistoryButtons();
+    }
 
     function bindSort(control) {
       if (!control || control.dataset.sortReady) return;
@@ -624,11 +634,43 @@
         }
 
         if (target.closest('[data-history-back]')) {
-          if (documentHistoryIndex > 0) window.history.back();
+          if (documentHistoryIndex > 0) {
+            var backIndex = documentHistoryIndex - 1;
+            var backUrl = documentHistoryUrls[backIndex];
+            if (backUrl) {
+              documentHistoryIndex = backIndex;
+              window.history.replaceState(Object.assign({}, window.history.state || {}, {
+                uimDocuments: true,
+                uimDocumentsIndex: backIndex,
+              }), '', backUrl);
+              var backForm = workspace.querySelector('[data-document-filter]');
+              if (backForm && typeof backForm.__uimRequestResults === 'function') {
+                backForm.__uimRequestResults(backUrl, { history: 'replace', focus: true, force: true });
+              }
+            } else {
+              window.history.back();
+            }
+          }
           return;
         }
         if (target.closest('[data-history-forward]')) {
-          if (documentHistoryIndex < documentHistoryMax) window.history.forward();
+          if (documentHistoryIndex < documentHistoryMax) {
+            var forwardIndex = documentHistoryIndex + 1;
+            var forwardUrl = documentHistoryUrls[forwardIndex];
+            if (forwardUrl) {
+              documentHistoryIndex = forwardIndex;
+              window.history.replaceState(Object.assign({}, window.history.state || {}, {
+                uimDocuments: true,
+                uimDocumentsIndex: forwardIndex,
+              }), '', forwardUrl);
+              var forwardForm = workspace.querySelector('[data-document-filter]');
+              if (forwardForm && typeof forwardForm.__uimRequestResults === 'function') {
+                forwardForm.__uimRequestResults(forwardUrl, { history: 'replace', focus: true, force: true });
+              }
+            } else {
+              window.history.forward();
+            }
+          }
           return;
         }
 
@@ -673,7 +715,7 @@
           var filterTrigger = workspace.querySelector('[data-open-document-filters]');
           if (filterTrigger) filterTrigger.focus();
         } else if (target.closest('[data-open-document-search]')) {
-          setSearchOpen(searchForm && searchForm.isConnected ? false : true);
+          setSearchOpen(searchForm && searchForm.isConnected && !searchForm.hidden ? false : true);
           var filterPopover = workspace.querySelector('[data-document-filter-panel]');
           if (filterPopover) filterPopover.hidden = true;
           closeMenu(workspace.querySelector('.explorer-actions-menu'));
@@ -762,6 +804,9 @@
           });
         }
         if (event.key !== 'Escape') return;
+        workspace.querySelectorAll('.explorer-menu[open], .explorer-view-menu[open]').forEach(function (menu) {
+          menu.open = false;
+        });
         workspace.querySelectorAll('[data-document-filter-panel], [data-document-search-panel]').forEach(function (panel) {
           panel.hidden = true;
         });
@@ -976,7 +1021,6 @@
       progressTimer = window.setTimeout(function () {
         if (sequence === requestSequence) {
           region.classList.add('is-loading');
-          region.setAttribute('aria-busy', 'false');
         }
       }, 160);
       var requestRegion = region;
@@ -1034,6 +1078,7 @@
           if (documentHistoryIndex === null) documentHistoryIndex = 0;
           documentHistoryIndex += 1;
           documentHistoryMax = documentHistoryIndex;
+          documentHistoryUrls[documentHistoryIndex] = url;
           window.history.pushState(Object.assign({}, window.history.state || {}, {
             uimDocuments: true,
             uimDocumentsIndex: documentHistoryIndex,
@@ -1041,7 +1086,9 @@
         } else if (options.history === 'replace') {
           window.history.replaceState(Object.assign({}, window.history.state || {}, { uimDocuments: true }), '', url);
         }
-        syncHistoryButtons();
+        if (workspace && typeof workspace.__uimSyncHistoryButtons === 'function') {
+          workspace.__uimSyncHistoryButtons();
+        }
 
         if (options.focus) region.focus({ preventScroll: true });
       })

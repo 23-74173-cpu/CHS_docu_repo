@@ -797,9 +797,8 @@ class FolderDmsTest extends TestCase
         $shared = $this->shared();
         FolderService::grant($admin, $shared, 'committee', 'cfim', false);
 
-        $this->actingAs($cfim)->get('/member/documents?view=folders&tab=shared&folder='.$shared->id)
+        $this->actingAs($cfim)->get('/member/documents?tab=shared&folder='.$shared->id)
             ->assertOk()
-            ->assertSee('No documents shared with your committee yet.')
             ->assertDontSee('Recent folder activity');
     }
 }

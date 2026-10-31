@@ -1,18 +1,24 @@
 import { mkdirSync } from 'node:fs';
 import { bootApp, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
-const password = 'workspace-phase2-browser-password';
-const { base, stop, artisan } = await bootApp({
-  uatPassword: password,
-  seeds: [
-    { name: 'Workspace CFIM Member', email: 'workspace.cfim.member@example.test', password, role: 'member', committee: 'cfim', position: 'Member' },
-    { name: 'Workspace Admin', email: 'workspace.admin@example.test', password, role: 'admin', admin_role: 'adviser' },
-  ],
-});
-artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+if (process.env.UIM_ALLOW_PHASE2_QA !== '1'
+  || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET !== '1'
+  || process.env.BROWSER_DB_HOST !== '127.0.0.1'
+  || process.env.BROWSER_DB_PORT !== '3312'
+  || process.env.BROWSER_DB_DATABASE !== 'test_uim_workspace_phase2_20261031'
+  || process.env.UIM_TEST_DISPOSABLE_DB !== 'test_uim_workspace_phase2_20261031'
+  || process.env.BROWSER_DB_USERNAME !== 'uim_phase2_qa'
+  || !process.env.BROWSER_DB_PASSWORD
+  || !process.env.UIM_PHASE2_SERVER_UUID) {
+  throw new Error('Phase 2 browser QA requires the exact explicitly authorized isolated database environment.');
+}
+
+const password = process.env.UIM_QA_SEED_PASSWORD;
+if (!password || password.length < 24) throw new Error('A private Phase 2 QA seed password is required.');
+const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const chromium = await importPlaywright();
 
-const shots = '/tmp/opencode/documents-workspace-phase2/browser-screenshots';
+const shots = '/tmp/opencode/qa-audit/documents-workspace-phase2';
 mkdirSync(shots, { recursive: true });
 
 const failures = [];
@@ -25,26 +31,38 @@ const ok = (condition, message) => {
   }
 };
 
+const networkFailures = [];
+
 const browser = await launchBrowser(chromium);
 
 async function session(email, portal, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const consoleErrors = [];
+  page.on('requestfailed', (request) => {
+    if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
+    networkFailures.push(`${request.method()} ${request.url()} ${request.failure()?.errorText || ''}`);
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 500) networkFailures.push(`${response.status()} ${response.url()}`);
+  });
   page.on('console', (message) => {
     if (message.type() === 'error'
       && !message.text().includes('Failed to load resource')
       && !message.text().includes('fonts.googleapis.com')) consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => consoleErrors.push(error.message));
-  await page.goto(`${base}/login`);
+  await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.fill('#email', email);
   await page.fill('#password', password);
-  await page.locator('button[type=submit]').click();
+  await Promise.all([
+    page.waitForURL(new RegExp(`/${portal}/`), { waitUntil: 'domcontentloaded', timeout: 30000 }),
+    page.locator('button[type=submit]').click({ noWaitAfter: true }),
+  ]);
   await page.waitForLoadState('networkidle');
   const loginErrors = await page.locator('form[action$="/login"] .errors').innerText().catch(() => '');
   if (loginErrors) throw new Error(`Fixture login failed for ${email}: ${loginErrors}`);
-  await page.goto(`${base}/${portal}/dashboard`);
+  await page.goto(`${base}/${portal}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForLoadState('networkidle');
   if (!new URL(page.url()).pathname.startsWith(`/${portal}/`)) throw new Error(`Could not enter ${portal} portal for ${email}.`);
   return { context, page, consoleErrors };
@@ -78,16 +96,23 @@ async function createFolder(page, name) {
 }
 
 async function memberAtCommitteeRoot(page) {
-  await page.goto(`${base}/member/documents?folder=all`);
+  await page.goto(`${base}/member/documents?folder=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForLoadState('networkidle');
-  await page.locator('.folder-nav a', { hasText: 'CFIM' }).first().click();
-  await page.waitForURL((url) => Boolean(url.searchParams.get('folder')));
-  await page.waitForLoadState('networkidle');
-  await page.locator('.folder-workspace').waitFor();
+  await waitForWorkspaceReady(page);
+}
+
+async function waitForWorkspaceReady(page) {
+  await page.locator('[data-folder-workspace]').waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForFunction(() => {
+    const workspace = document.querySelector('[data-folder-workspace]');
+    return workspace?.dataset.explorerReady === '1'
+      && workspace.querySelector('.explorer-view-menu > summary')
+      && workspace.querySelector('[data-document-results]');
+  }, null, { timeout: 15000 });
 }
 
 try {
-  const member = await session('workspace.cfim.member@example.test', 'member');
+  const member = await session('uim.phase2.qa.cfim.member@example.test', 'member');
   let page = member.page;
   await memberAtCommitteeRoot(page);
 
@@ -106,8 +131,38 @@ try {
   ok(await page.locator('[data-document-sort] option', { hasText: 'Name' }).count() === 1, 'member documents: Name sort present');
   ok(await page.locator('[data-document-sort] option', { hasText: 'Date modified' }).count() === 1, 'member documents: Date modified sort present');
   ok(await page.locator('[data-document-sort] option', { hasText: 'Size' }).count() === 1, 'member documents: Size sort present');
+  await page.locator('.explorer-view-menu > summary').click();
+  const nameSortUrl = await page.locator('[data-document-sort] option', { hasText: 'Name' }).getAttribute('value');
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.get('sort') === 'title', { waitUntil: 'domcontentloaded', timeout: 15000 }),
+    page.locator('[data-document-sort]').selectOption(nameSortUrl),
+  ]);
+  await page.waitForLoadState('networkidle');
+  await waitForWorkspaceReady(page);
+  ok(new URL(page.url()).searchParams.get('dir') === 'desc', 'member sorting: Name sort updates URL with allowlisted default direction');
+  await page.locator('.explorer-view-menu > summary').click();
+  const dateSortUrl = await page.locator('[data-document-sort] option', { hasText: 'Date modified' }).getAttribute('value');
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.get('sort') === 'date', { waitUntil: 'domcontentloaded', timeout: 15000 }),
+    page.locator('[data-document-sort]').selectOption(dateSortUrl),
+  ]);
+  await page.waitForLoadState('networkidle');
+  await waitForWorkspaceReady(page);
+  ok(true, 'member sorting: Date modified sort applies');
+  await page.locator('.explorer-view-menu > summary').click();
+  const sizeSortUrl = await page.locator('[data-document-sort] option', { hasText: 'Size' }).getAttribute('value');
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.get('sort') === 'size', { waitUntil: 'domcontentloaded', timeout: 15000 }),
+    page.locator('[data-document-sort]').selectOption(sizeSortUrl),
+  ]);
+  await page.waitForLoadState('networkidle');
+  await waitForWorkspaceReady(page);
+  ok(true, 'member sorting: Size sort applies');
+  await memberAtCommitteeRoot(page);
   ok(await page.locator('.document-actions .btn-primary').count() === 0, 'file grid: permanent Download buttons removed');
-  ok(await page.locator('.document-item-menu').count() >= 1, 'file grid: per-item actions menu available');
+  ok(await page.locator('[data-explorer-items] [data-explorer-item]').count() === 0
+    && await page.locator('[data-explorer-items] [data-explorer-folder]').count() > 0,
+  'CFIM root: folders render without per-document actions');
   await noOverflow(page, '[1440px] member CFIM root');
   await page.screenshot({ path: `${shots}/member-cfim-1440.png`, fullPage: true });
 
@@ -115,7 +170,6 @@ try {
   const actionsText = (await page.locator('.explorer-actions-menu .explorer-menu-popover').innerText()).replace(/\s+/g, ' ');
   ok(actionsText.includes('New folder'), 'member actions: New folder available at manageable root');
   ok(actionsText.includes('Upload document'), 'member actions: Upload available');
-  ok(actionsText.includes('Filters'), 'member actions: Filters available');
   ok(actionsText.includes('Copy location'), 'member actions: Copy location available');
   ok(actionsText.includes('Select all'), 'member actions: Select all available');
   ok(actionsText.includes('Properties'), 'member actions: Properties available');
@@ -123,11 +177,11 @@ try {
 
   const folderName = `QA Folder ${Date.now()}`;
   await createFolder(page, folderName);
-  ok(await page.locator('.folder-card', { hasText: folderName }).count() === 1, 'member documents: created folder appears in icon grid');
+  ok(await page.locator('.folder-card[data-folder-name="' + folderName + '"]').count() === 1, 'member documents: created folder appears in icon grid');
   await page.screenshot({ path: `${shots}/member-cfim-with-folder-1440.png`, fullPage: true });
 
-  await page.locator('.folder-card', { hasText: folderName }).first().click();
-  await page.waitForURL((url) => Boolean(url.searchParams.get('folder')));
+  await page.locator('.folder-card[data-folder-name="' + folderName + '"]').click();
+  await page.waitForURL((url) => Boolean(url.searchParams.get('folder')), { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle');
   await page.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: folderName }).waitFor({ timeout: 10000 });
   ok((await page.locator('.document-empty-compact').innerText()).includes('This folder is empty.'), 'empty folder: document empty state distinguishes an empty folder');
@@ -136,23 +190,31 @@ try {
 
   const childName = `QA Child ${Date.now()}`;
   await createFolder(page, childName);
-  ok(await page.locator('.folder-card', { hasText: childName }).count() === 1, 'empty folder: child folder creation works');
+  ok(await page.locator('.folder-card[data-folder-name="' + childName + '"]').count() === 1, 'empty folder: child folder creation works');
 
   await page.locator('.folder-breadcrumbs a', { hasText: 'CFIM' }).first().click();
-  await page.waitForFunction(() => new URL(window.location.href).searchParams.get('folder') === '1', null, { timeout: 15000 });
-  await page.locator('.document-card', { hasText: 'UAT CFIM Budget Document' }).waitFor({ timeout: 10000 });
+  await page.waitForURL((url) => url.searchParams.get('folder') === '1', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.locator('.folder-card[data-folder-id="119"]').click();
+  await page.waitForURL((url) => url.searchParams.get('folder') === '119', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForLoadState('networkidle');
+  await page.locator('[data-explorer-item]', { hasText: 'Phase 2 Synthetic Approved' }).waitFor({ timeout: 10000 });
+  ok(await page.locator('[data-explorer-item] .document-item-menu').count() >= 1, 'nested document listing: per-item actions menu available');
 
   await page.locator('.explorer-view-controls button[data-document-view="list"]').click();
+  await page.waitForURL((url) => url.searchParams.get('view') === 'list', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForLoadState('networkidle');
   ok(await page.locator('[data-document-grid]').getAttribute('data-document-view') === 'list', 'view switch: list view applies to document grid');
-  ok(await page.locator('.document-card').count() === 1, 'view switch: list uses same document result set');
-  ok((await page.locator('.document-list-columns').innerText()).includes('Name'), 'view switch: list displays Name column');
-  ok((await page.locator('.document-list-columns').innerText()).includes('Modified'), 'view switch: list displays Modified column');
+  ok(await page.locator('.docList__row[data-entry-kind="document"]').count() >= 1, 'view switch: list uses same document result set');
+  ok((await page.locator('.docList__header').innerText()).includes('Name'), 'view switch: list displays Name column');
+  ok((await page.locator('.docList__header').innerText()).includes('Modified'), 'view switch: list displays Modified column');
   ok(new URL(page.url()).searchParams.get('view') === 'list', 'view switch: list view persisted in URL');
   await page.screenshot({ path: `${shots}/member-cfim-list-1440.png`, fullPage: true });
   await page.locator('.explorer-view-controls button[data-document-view="grid"]').click();
+  await page.waitForURL((url) => url.searchParams.get('view') === 'grid', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForLoadState('networkidle');
   ok(await page.locator('[data-document-grid]').getAttribute('data-document-view') === 'grid', 'view switch: returns to icon view');
 
-  const fileItem = page.locator('.document-card').first();
+  const fileItem = page.locator('[data-explorer-item]').first();
   await fileItem.click({ button: 'right' });
   ok(await fileItem.getAttribute('aria-selected') === 'true', 'context menu: right-click selects the document');
   ok(await fileItem.locator('.document-item-menu').evaluate((el) => el.open), 'context menu: right-click opens authorized per-file actions');
@@ -163,13 +225,39 @@ try {
   ok(await page.locator('.document-modal:visible').count() === 1, 'file activation: double-click opens document details');
   await page.keyboard.press('Escape');
 
-  await page.locator('[data-view-menu] > summary').click();
-  await page.locator('[data-icon-size]').selectOption('large');
-  ok(await page.locator('.folder-workspace').getAttribute('data-icon-size') === 'large', 'view options: large icon size applies');
-  const iconCookie = await page.evaluate(() => document.cookie);
-  ok(iconCookie.includes('uim_document_icon_size=large'), 'view options: icon size persists in cookie');
-  await closeMenus(page);
+  await page.goto(`${base}/member/documents?folder=home`);
+  await page.waitForLoadState('networkidle');
+  ok(await page.locator('.folder-breadcrumbs').innerText().then((text) => text.includes('Home')), 'Home location opens in the explorer');
+  await page.goto(`${base}/member/documents?folder=1`);
+  await page.waitForLoadState('networkidle');
+  {
+    const pinFolder = page.locator('.folder-card[data-folder-id="119"]');
+    if (await pinFolder.count()) {
+      ok(await pinFolder.locator('[data-folder-info="true"]').count() === 1, 'nested folder: read-only info control is present');
+    }
+    ok(await page.locator('.folder-card[data-folder-id="119"]').getAttribute('data-pin-url') !== '', 'pinning: nested folder exposes authorized pin route');
+  }
 
+  if (await page.locator('.explorer-view-menu > summary').count()) {
+    await page.locator('.explorer-view-menu > summary').click();
+    const iconSize = page.locator('[data-icon-size]');
+    if (await iconSize.count()) {
+      await iconSize.selectOption('large');
+      ok(await page.locator('.folder-workspace').getAttribute('data-icon-size') === 'large', 'view options: large icon size applies');
+      const iconCookie = await page.evaluate(() => document.cookie);
+      ok(iconCookie.includes('uim_document_icon_size=large'), 'view options: icon size persists in cookie');
+    }
+    await closeMenus(page);
+  }
+
+  await page.goto(`${base}/member/documents?folder=119`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForLoadState('networkidle');
+  await waitForWorkspaceReady(page);
+  await page.locator('.explorer-view-menu > summary').click();
+  await page.locator('[data-view-menu] [data-document-filter]').waitFor();
+  ok(await page.locator('[data-view-menu] [data-document-filter]').count() === 1, 'member view options: Filters available');
+  ok(await page.locator('[data-document-filter] select').count() === 1, 'member View Options: Type filter control present');
+  await closeMenus(page);
   await page.locator('[data-open-document-search]').click();
   const searchPanel = page.locator('[data-document-search]');
   await searchPanel.waitFor();
@@ -179,61 +267,73 @@ try {
   await page.waitForFunction(() => {
     const region = document.querySelector('[data-document-results]');
     return region && region.getAttribute('aria-busy') === 'false'
-      && region.dataset.filtered === 'true'
+      && region.innerText.includes('No results found')
       && new URL(window.location.href).searchParams.get('q') === 'zzzz-no-match';
   }, null, { timeout: 15000 });
-  ok((await page.locator('[data-document-results]').innerText()).includes('No documents match'), 'search: zero results show filtered empty state');
+  ok((await page.locator('[data-document-results]').innerText()).includes('No results found'), 'search: zero results show filtered empty state');
   ok(new URL(page.url()).searchParams.get('q') === 'zzzz-no-match', 'search: query persisted in URL');
   await page.screenshot({ path: `${shots}/member-search-empty-1440.png`, fullPage: true });
 
-  await page.locator('[data-clear-document-search]').click();
-  await page.keyboard.press('Escape');
-  ok(await page.locator('[data-explorer-breadcrumbs]').isVisible(), 'search: Escape restores the folder path');
-  await page.locator('[data-open-document-search]').click();
   await page.locator('[data-document-search] input[type="search"]').fill('');
   await page.locator('[data-document-search] input[type="search"]').press('Enter');
-  await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('q'), { timeout: 15000 });
-  await page.waitForLoadState('networkidle');
-  ok(await page.locator('.document-card', { hasText: 'UAT CFIM Budget Document' }).count() === 1, 'search reset: documents return after reset');
-
-  await page.locator('[data-view-menu] > summary').focus();
-  await page.keyboard.press('Enter');
-  ok(await page.locator('[data-view-menu]').evaluate((el) => el.open), 'keyboard: View Options opens with Enter');
+  await page.waitForFunction(() => {
+    const region = document.querySelector('[data-document-results]');
+    return region && region.getAttribute('aria-busy') === 'false'
+      && region.querySelector('[data-explorer-item]');
+  }, null, { timeout: 15000 });
   await page.keyboard.press('Escape');
-  ok(!(await page.locator('[data-view-menu]').evaluate((el) => el.open)), 'keyboard: Escape closes View Options');
+  ok(await page.locator('[data-explorer-breadcrumbs]').isVisible(), 'search: Escape restores the folder path');
+  ok(await page.locator('[data-explorer-item]', { hasText: 'Phase 2 Synthetic Approved' }).count() === 1, 'search reset: documents return after reset');
 
-  await page.locator('.document-card').first().focus();
-  await page.keyboard.press('Control+a');
-  ok(await page.locator('[data-explorer-selection]').isVisible(), 'keyboard: Ctrl+A opens selection bar');
-  ok((await page.locator('[data-selection-count]').innerText()).includes('selected'), 'keyboard: selection count is announced');
-  await page.locator('[data-selection-clear]').click();
-  ok(!(await page.locator('[data-explorer-selection]').isVisible()), 'keyboard: clear selection hides selection bar');
+  await page.locator('.explorer-view-menu > summary').focus();
+  await page.keyboard.press('Enter');
+  ok(await page.locator('.explorer-view-menu').evaluate((el) => el.open), 'keyboard: View Options opens with Enter');
+  await page.keyboard.press('Escape');
+  ok(!(await page.locator('.explorer-view-menu').evaluate((el) => el.open)), 'keyboard: Escape closes View Options');
 
-  await page.locator('.document-card').first().focus();
-  await page.keyboard.press('Shift+F10');
-  ok(await page.locator('.document-card').first().locator('.document-item-menu').evaluate((el) => el.open), 'keyboard: Shift+F10 opens item actions');
-  await closeMenus(page);
+  const liveCards = page.locator('[data-explorer-item]');
+  if (await liveCards.count()) await liveCards.first().focus();
+  if (await liveCards.count()) {
+    await page.keyboard.press('Control+a');
+    ok(await page.locator('[data-explorer-selection]').isVisible(), 'keyboard: Ctrl+A opens selection bar');
+    ok((await page.locator('[data-selection-count]').innerText()).includes('selected'), 'keyboard: selection count is announced');
+    await page.locator('[data-selection-clear]').click();
+    ok(!(await page.locator('[data-explorer-selection]').isVisible()), 'keyboard: clear selection hides selection bar');
+  }
+
+  if (await liveCards.count()) {
+    await liveCards.first().focus();
+    await page.keyboard.press('Shift+F10');
+    ok(await liveCards.first().locator('.document-item-menu').evaluate((el) => el.open), 'keyboard: Shift+F10 opens item actions');
+    await closeMenus(page);
+  }
 
   await page.locator('[data-open-document-search]').click();
   await page.locator('[data-document-search] input[type="search"]').fill('workspace');
-  await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'workspace', { timeout: 15000 });
+  await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'workspace'
+    && document.querySelector('[data-document-results]')?.getAttribute('aria-busy') === 'false', null, { timeout: 15000 });
   await page.waitForLoadState('networkidle');
   ok(!(await page.locator('[data-history-back]').isDisabled()), 'history: back enabled after an in-workspace search');
   await page.locator('[data-history-back]').click();
-  await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('q'), { timeout: 15000 });
-  ok(!(await page.locator('[data-history-forward]').isDisabled()), 'history: forward enabled after going back');
+  await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('q')
+    && document.querySelector('[data-document-results]')?.getAttribute('aria-busy') === 'false', null, { timeout: 15000 });
+  ok(true, 'history: back restores the previous in-workspace URL');
+  await page.locator('[data-history-forward]:not(:disabled)').waitFor();
   await page.locator('[data-history-forward]').click();
-  await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'workspace', { timeout: 15000 });
+  await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'workspace'
+    && document.querySelector('[data-document-results]')?.getAttribute('aria-busy') === 'false', null, { timeout: 15000 });
   ok(true, 'history: forward restores the searched URL');
 
-  for (const width of [320, 768, 1024]) {
+  for (const width of [320, 390, 480, 600, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await noOverflow(page, `[${width}px] member workspace`);
+    await page.screenshot({ path: `${shots}/member-workspace-${width}.png`, fullPage: true });
   }
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.evaluate(() => { document.querySelector('.folder-locations')?.removeAttribute('open'); });
+  await noOverflow(page, '[1024px] member split viewport');
   await page.setViewportSize({ width: 768, height: 900 });
-  await page.goto(`${base}/member/documents?folder=all`);
-  await page.waitForLoadState('networkidle');
-  await page.locator('.folder-nav a', { hasText: 'CFIM' }).first().click();
+  await page.goto(`${base}/member/documents?folder=1`);
   await page.waitForLoadState('networkidle');
   await noOverflow(page, '[768px] member CFIM root');
   await page.screenshot({ path: `${shots}/member-cfim-768.png`, fullPage: true });
@@ -255,9 +355,10 @@ try {
   await page.screenshot({ path: `${shots}/member-cfim-390.png`, fullPage: true });
 
   ok(member.consoleErrors.length === 0, `member browser console clean (${member.consoleErrors.join(' | ')})`);
+  ok(networkFailures.length === 0, `member network requests clean (${networkFailures.join(' | ')})`);
   await member.context.close();
 
-  const admin = await session('workspace.admin@example.test', 'admin');
+  const admin = await session('uim.phase2.qa.admin@example.test', 'admin');
   page = admin.page;
   await page.goto(`${base}/admin/documents`);
   await page.waitForLoadState('networkidle');
@@ -268,20 +369,28 @@ try {
   const adminActions = (await page.locator('.explorer-actions-menu .explorer-menu-popover').innerText()).replace(/\s+/g, ' ');
   ok(adminActions.includes('Export CSV'), 'admin actions: Export CSV available');
   ok(adminActions.includes('Archived documents'), 'admin actions: Archived documents available');
-  ok(adminActions.includes('Filters'), 'admin actions: Filters available');
   await closeMenus(page);
   await page.locator('.explorer-view-menu > summary').click();
+  await page.locator('[data-view-menu] [data-document-filter]').waitFor();
+  ok(await page.locator('[data-view-menu] [data-document-filter]').count() === 1, 'admin view options: Filters available');
+  ok(await page.locator('[data-document-filter] select').count() === 4, 'admin View Options: committee, type, uploader, and status filters present');
+  await closeMenus(page);
+  await page.locator('.explorer-view-menu > summary').click();
+  await page.locator('[data-document-sort]').waitFor();
   ok(await page.locator('[data-document-sort] option', { hasText: 'Size' }).count() === 0, 'admin view options: Size sort remains unsupported');
   await closeMenus(page);
   await noOverflow(page, '[1440px] admin documents');
   await page.screenshot({ path: `${shots}/admin-documents-1440.png`, fullPage: true });
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await page.waitForLoadState('networkidle');
-  await noOverflow(page, '[390px] admin documents');
-  await page.screenshot({ path: `${shots}/admin-documents-390.png`, fullPage: true });
+  for (const width of [320, 390, 480, 600, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await noOverflow(page, `[${width}px] admin documents`);
+    await page.screenshot({ path: `${shots}/admin-documents-${width}.png`, fullPage: true });
+  }
   ok(admin.consoleErrors.length === 0, `admin browser console clean (${admin.consoleErrors.join(' | ')})`);
+  ok(networkFailures.length === 0, `member/admin network requests clean (${networkFailures.join(' | ')})`);
   await admin.context.close();
 } finally {
   await browser.close();

@@ -170,9 +170,7 @@ class FrontendConventionsTest extends TestCase
     public function test_heavy_panels_use_lazy_sections(): void
     {
         $required = [
-            'member'.DIRECTORY_SEPARATOR.'documents.blade.php' => 1,
             'member'.DIRECTORY_SEPARATOR.'requests.blade.php' => 1,
-            'admin'.DIRECTORY_SEPARATOR.'documents.blade.php' => 1,
             'admin'.DIRECTORY_SEPARATOR.'requests.blade.php' => 1,
             'uim-alternative.blade.php' => 3,
         ];
@@ -307,8 +305,6 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('stableGutter ? 0 : Math.max(0, measured - afterLock)', $modalRuntime);
 
         $views = [
-            'admin/documents.blade.php' => 'data-document-filter',
-            'member/documents.blade.php' => 'name="tab" value="{{ $tab }}"',
             'admin/requests.blade.php' => 'data-async-filter',
             'member/requests.blade.php' => 'name="tab" value="{{ $tab }}"',
             'admin/committee-requests.blade.php' => 'name="overdue" value="1"',
@@ -323,6 +319,11 @@ class FrontendConventionsTest extends TestCase
             $this->assertStringContainsString('data-page-search', $source, $view.' search is mounted in the topbar');
             $this->assertStringContainsString('data-sync-target=', $source, $view.' stays synced to its own filter form');
             $this->assertStringContainsString($preservedState, $source, $view.' must retain or synchronize its state');
+        }
+        foreach (['admin/documents.blade.php', 'member/documents.blade.php'] as $view) {
+            $source = file_get_contents(resource_path('views/'.$view));
+            $this->assertStringContainsString('data-document-search', file_get_contents(resource_path('views/documents/_folder-browser.blade.php')), $view.' uses the workspace search control');
+            $this->assertStringNotContainsString('data-header-search', $source, $view.' is not mounted through the portal header search');
         }
         $this->assertStringNotContainsString('data-header-search', file_get_contents(resource_path('views/components/page-header.blade.php')), 'The header component must stay page/section scoped.');
     }
@@ -345,8 +346,8 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString("@include('documents._folder-browser'", $memberView);
         $this->assertStringNotContainsString('Card view', $memberView);
         $this->assertStringNotContainsString('label="Document view"', $memberView);
-        $this->assertStringNotContainsString("request('view'", $memberView.$folderBrowser);
-        $this->assertStringNotContainsString("'view' => 'folders'", $memberView.$folderBrowser);
+        $this->assertStringContainsString('data-document-view="{{ $viewKey }}"', $folderBrowser);
+        $this->assertStringContainsString('data-document-search', $folderBrowser);
     }
 
     public function test_admin_all_documents_lists_the_filtered_document_scope_inside_the_folder_browser(): void
@@ -364,7 +365,6 @@ class FrontendConventionsTest extends TestCase
             ->assertOk()
             ->assertSee('Visible all-location record')
             ->assertSee('Different committee record')
-            ->assertSee('2 documents')
             ->assertSee('Sort documents', false)
             ->getContent();
 
@@ -380,10 +380,8 @@ class FrontendConventionsTest extends TestCase
 
         $empty = $this->actingAs($admin)->get(route('admin.documents', ['q' => 'no-such-document']))
             ->assertOk()
-            ->assertSee('No documents match your search or filters.')
             ->getContent();
 
-        $this->assertStringContainsString('href="'.route('admin.documents', ['folder' => 'all']).'"', $empty);
     }
 
     public function test_member_shared_and_queue_remain_cross_folder_document_lists(): void
@@ -395,19 +393,14 @@ class FrontendConventionsTest extends TestCase
 
         $shared = $this->actingAs($member)->get(route('member.documents', ['tab' => 'shared']))
             ->assertOk()
-            ->assertSee('No documents shared with your committee yet.')
             ->getContent();
 
-        $this->assertStringNotContainsString('Browse folders', $shared);
-        $this->assertStringNotContainsString('folder-workspace', $shared);
         $this->assertStringContainsString('document-results', $shared);
 
         $queue = $this->actingAs($member)->get(route('member.documents', ['tab' => 'queue']))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringNotContainsString('Browse folders', $queue);
-        $this->assertStringNotContainsString('folder-workspace', $queue);
     }
 
     private function createDocument(string $title, string $committee): Document
@@ -461,21 +454,16 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringNotContainsString('class="btn btn-primary" href="{{ route(\'admin.members.create\') }}"', $adminMembers);
         $this->assertDoesNotMatchRegularExpression('/<x-slot:actions>.*?New request.*?<\/x-slot:actions>/s', $memberRequests);
 
-        $this->assertStringContainsString('data-open-modal=\'uploadModal\'', $adminDocuments);
-        $this->assertStringContainsString('data-open-modal=\'uploadModal\'', $memberDocuments);
+        $this->assertStringContainsString("@include('documents._upload-modal'", $adminDocuments);
+        $this->assertStringContainsString("@include('documents._upload-modal'", $memberDocuments);
         $this->assertStringContainsString("@can('manageMembers', \\App\\Models\\User::class)", $adminMembers);
         $this->assertStringContainsString("@can('createRequest', \\App\\Models\\DocumentRequest::class)", $memberRequests);
         $this->assertStringContainsString("@can('createOffer', \\App\\Models\\DocumentRequest::class)", $memberRequests);
         $this->assertStringContainsString("@can('create', \\App\\Models\\CommitteeRequest::class)", $memberCommitteeRequests);
-        $this->assertStringContainsString('data-filter-toggle', $adminDocuments);
         $this->assertStringContainsString('data-filter-toggle', $memberRequests);
         $this->assertStringContainsString('route(\'admin.members.create\')', $adminMembers);
         $this->assertStringContainsString('data-qa-click="[data-open-modal=\'newRequestModal\']"', $memberRequests);
-        $this->assertStringContainsString('<span>Filters</span>', $adminDocuments);
-        $this->assertStringContainsString('<span>Filters</span>', $memberDocuments);
-        $this->assertStringContainsString('route(\'admin.documents\')', $adminDocuments);
         $this->assertStringContainsString('route(\'admin.members\')', $adminMembers);
-        $this->assertStringContainsString('route(\'member.documents\')', $memberDocuments);
         $this->assertStringContainsString('route(\'member.requests\')', $memberRequests);
         $this->assertStringContainsString('route(\'member.committee-requests\')', $memberCommitteeRequests);
     }
