@@ -1,4 +1,3 @@
-# Progress — Migration Release-Safety Review
+# Progress: Documents Workspace Phase 2
 
-- 2026-10-30: verified Boost inspection interface (probe table; write-sniffing confirmed; no session leakage); inventoried dev `chs_uim` read-only (19 users / 9 docs / 11 active folder roots; no orphans; `000832` applied, `001000` pending); reproduced the 1553 defect exactly; proved the applied stored-generated `root_owner_key` rejects all folder inserts (1906) on a dev-exact MariaDB 13.0.2 replica; fixed `000832` down() (reorder only, diff-verified) and authored `000900 NormalizeRootOwnerKeyColumn` (detect→convert→backfill, marker-faithful down()); ran the full two-engine verification matrix (MySQL 8.0.45 + MariaDB 13.0.2 fresh chains, step=3 rollbacks, conversion fidelity cycles); battery green on converted replica and final-files schema (43/43, 294 assertions each); dev DB confirmed untouched at close; wrote `UIM_DOCUMENTS_MIGRATION_RELEASE_SAFETY_RESULTS.md` — verdict **GO** for continuing Workspace development, deploy of corrections gated on client authorization.
-- Carried: `UatAuthorizationTest` unverified; archived-personal restore policy decision; engine-dialect doc recommendation (dev/test server is MariaDB 13.0.2 while docs say MySQL).
+- 2026-10-31: Began targeted architecture and ownership inspection. No implementation changes yet.

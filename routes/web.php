@@ -99,6 +99,8 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::get('/tasks', [MemberTaskController::class, 'index'])->name('tasks');
 
     Route::get('/documents', [MemberDocumentController::class, 'index'])->name('documents');
+    Route::get('/folders/{folder}/download', [FolderController::class, 'download'])->name('folders.download');
+    Route::get('/folders/{folder}/info', [MemberDocumentController::class, 'info'])->name('folders.info');
     Route::post('/documents', [MemberDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [MemberDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
     Route::get('/documents/{document}/versions/{version}/download', [MemberDocumentController::class, 'downloadVersion'])->middleware('throttle:60,1')->name('documents.versions.download');
@@ -112,6 +114,8 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::delete('/documents/{document}/placements', [FolderController::class, 'removePlacement'])->middleware('throttle:20,1')->name('documents.placements.destroy');
 
     Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
+    Route::post('/folders/{folder}/pin', [FolderController::class, 'pin'])->middleware('throttle:30,1')->name('folders.pin');
+    Route::delete('/folders/{folder}/pin', [FolderController::class, 'unpin'])->middleware('throttle:30,1')->name('folders.unpin');
     Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');
     Route::post('/folders/{folder}/move', [FolderController::class, 'move'])->middleware('throttle:20,1')->name('folders.move');
     Route::post('/folders/{folder}/archive', [FolderController::class, 'archive'])->middleware('throttle:20,1')->name('folders.archive');
@@ -173,6 +177,8 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'index'])->name('committee-workflow-authorities');
     Route::put('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'update'])->name('committee-workflow-authorities.update');
     Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents');
+    Route::get('/folders/{folder}/download', [FolderController::class, 'download'])->name('folders.download');
+    Route::get('/folders/{folder}/info', [AdminDocumentController::class, 'info'])->name('folders.info');
     Route::get('/documents/export', [AdminDocumentController::class, 'export'])->middleware('throttle:10,1')->name('documents.export');
     Route::post('/documents', [AdminDocumentController::class, 'store'])->middleware('throttle:20,1')->name('documents.store');
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->middleware('throttle:60,1')->name('documents.download');
@@ -192,6 +198,8 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/documents/{document}/placements', [FolderController::class, 'removePlacement'])->middleware('throttle:20,1')->name('documents.placements.destroy');
 
     Route::post('/folders', [FolderController::class, 'store'])->middleware('throttle:20,1')->name('folders.store');
+    Route::post('/folders/{folder}/pin', [FolderController::class, 'pin'])->middleware('throttle:30,1')->name('folders.pin');
+    Route::delete('/folders/{folder}/pin', [FolderController::class, 'unpin'])->middleware('throttle:30,1')->name('folders.unpin');
     Route::put('/folders/{folder}', [FolderController::class, 'update'])->middleware('throttle:20,1')->name('folders.update');
     Route::post('/folders/{folder}/move', [FolderController::class, 'move'])->middleware('throttle:20,1')->name('folders.move');
     Route::post('/folders/{folder}/archive', [FolderController::class, 'archive'])->middleware('throttle:20,1')->name('folders.archive');

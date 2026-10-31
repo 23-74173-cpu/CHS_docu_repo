@@ -1,5 +1,5 @@
+@php($personalMode = $currentFolder?->isPersonal() ?? false)
 @if($currentFolder && $canManage)
-  @php($personalMode = $currentFolder->isPersonal())
   <x-modal id="folderCreateModal" title="New folder" size="small">
     <form method="POST" action="{{ route($prefix.'.folders.store') }}"
       data-confirm
@@ -20,7 +20,6 @@
       </div>
     </form>
   </x-modal>
-
   @if(!$currentFolder->isRoot())
     <x-modal id="folderRenameModal" title="Rename folder" size="small">
       <form method="POST" action="{{ route($prefix.'.folders.update', $currentFolder) }}"

@@ -46,6 +46,10 @@
 
   function initRoot(root) {
     if (!root || root.dataset.qaReady) return;
+    if (document.querySelector('[data-folder-workspace]')) {
+      root.remove();
+      return;
+    }
     var source = document.querySelector('[data-qa-source]');
     var declared = source
       ? Array.prototype.slice.call(source.querySelectorAll('.qa-item'))
