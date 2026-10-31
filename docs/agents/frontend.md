@@ -28,7 +28,13 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Section search belongs in page-header actions with a section-specific label
   and placeholder; `header-search.js` forwards values into that page’s existing
   filter form so its scope, filters, query state, and fragment behavior stay
-  authoritative. Never reuse it for cross-module search.
+  authoritative. Never reuse it for cross-module search. The shared topbar is
+  reserved for navigation context, notifications, account actions, and the
+  member committee selector; it must not mount page-specific search, filters,
+  sorting, or explorer actions.
+- Search and advanced filters on list/report pages use the shared
+  `x-ui.explorer-toolbar` shell through `x-ui.filter-card`; preserve the
+  existing filter-toggle hooks and form semantics when changing its appearance.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.

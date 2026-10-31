@@ -20,7 +20,7 @@
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
 <x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access." />
-<div class="page-search-source" data-page-search-source hidden>
+<div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'status', 'kind', 'committee', 'date_from', 'date_to', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="admin-request-search">Search document requests</label>
@@ -28,7 +28,7 @@
     </form>
 </div>
 
-  <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel">
+  <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <input type="hidden" name="q" value="{{ request('q') }}" />
     <div class="field">

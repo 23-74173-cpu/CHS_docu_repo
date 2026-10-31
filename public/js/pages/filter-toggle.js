@@ -87,7 +87,7 @@
     var body = panel.querySelector('[data-filter-body]');
     if (!toggle || !body) return;
 
-    setExpanded(panel, !isMobile());
+    setExpanded(panel, !isMobile() && !panel.closest('[data-topbar-contextual]'));
 
     toggle.addEventListener('click', function () {
       panel.setAttribute('data-user-toggled', '1');

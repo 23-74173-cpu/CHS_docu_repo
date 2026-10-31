@@ -68,7 +68,7 @@
       'sharedCommittees' => [],
     ])
   @else
-    <div class="page-search-source" data-page-search-source hidden>
+    <div class="page-search-source" data-page-search-source>
       <form method="GET" action="{{ route('member.documents') }}" class="header-search" role="search" aria-label="Search documents" data-page-search>
         <input type="hidden" name="tab" value="{{ $tab }}" />
         @if(request()->filled('folder'))<input type="hidden" name="folder" value="{{ request('folder') }}" />@endif

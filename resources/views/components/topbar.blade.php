@@ -46,7 +46,7 @@
     </div>
   </div>
   <div class="topbar-right">
-  <div class="topbar-search-slot"></div>
+  <div class="topbar-contextual" data-topbar-contextual aria-label="Page controls"></div>
   @if(trim((string) $slot) !== '')
     <div class="topbar-workspace">{{ $slot }}</div>
   @endif
