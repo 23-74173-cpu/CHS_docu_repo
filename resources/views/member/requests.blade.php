@@ -3,7 +3,6 @@
 @section('title', 'Requests')
 
 @section('content')
-<x-request-workflow-help />
 @php
   $tabQuery = fn ($t) => route('member.requests', array_merge(collect(request()->query())->except('page')->all(), ['tab' => $t]));
   $sort = request('sort', 'created_at');
@@ -20,7 +19,9 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
-<x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents." />
+<x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents.">
+  <x-slot:info><x-request-workflow-help /></x-slot:info>
+</x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />

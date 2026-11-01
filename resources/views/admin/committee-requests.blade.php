@@ -3,7 +3,6 @@
 @section('title', 'Committee requests')
 
 @section('content')
-<x-request-workflow-help />
 @php
   $sort = request('sort', 'created_at');
   $dir = request('dir', 'desc') === 'asc' ? 'asc' : 'desc';
@@ -18,7 +17,9 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
-  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions." />
+  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
+    <x-slot:info><x-request-workflow-help /></x-slot:info>
+  </x-page-header>
       <div class="page-search-source" data-page-search-source data-topbar-control>
       <form method="GET" action="{{ route('admin.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif

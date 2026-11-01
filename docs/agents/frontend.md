@@ -34,6 +34,12 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Search and advanced filters on list/report pages use the shared
   `x-ui.explorer-toolbar` shell through `x-ui.filter-card`; preserve the
   existing filter-toggle hooks and form semantics when changing its appearance.
+- Static page descriptions are rendered through the shared
+  `x-ui.info-popover` inside `x-page-header`. Keep page titles, actionable
+  status/warning text, and imminent workflow restrictions visible; move
+  non-critical explanatory prose into the popover. The component owns Escape,
+  outside-click, and focus restoration behavior through
+  `public/js/pages/info-popover.js`.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.
