@@ -1,7 +1,8 @@
 @props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false, 'cardClass' => null])
 {{--
   Shared page-header card for every admin/member page.
-  Titles and subtitles always render inside the card container.
+  Titles render inside the card; subtitles are available through the
+  Information popover.
   The legacy `plain` prop is accepted for compatibility but no longer
   removes the card wrapper, keeping one header spec across modules.
   Optional "actions" slot for header search and buttons.
@@ -21,9 +22,16 @@
         @endforeach
       </nav>
     @endif
-    <h1 class="page-title">{{ $title }}</h1>
-    @if($subtitle)<p class="muted page-subtitle">{{ $subtitle }}</p>@endif
+    <div class="page-title-row">
+      <h1 class="page-title">{{ $title }}</h1>
+    </div>
   </div>
+  @if($subtitle || isset($info))
+    <x-ui.info-popover :label="'About '.$title">
+      @if($subtitle)<p>{{ $subtitle }}</p>@endif
+      @isset($info)<div class="ui-info-extra">{{ $info }}</div>@endisset
+    </x-ui.info-popover>
+  @endif
   @isset($actions)
     <div class="page-head-actions">{{ $actions }}</div>
   @endisset

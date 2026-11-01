@@ -130,10 +130,20 @@ html.uim-modal-open{scrollbar-gutter:stable}
 .avatar-photo-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;opacity:0;transition:opacity .3s ease}
 .avatar-photo-img.is-loaded{opacity:1}
 @media(prefers-reduced-motion:reduce){.avatar-photo-img{transition:none}}
-.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0;position:relative}
+.page-title-row{display:flex;align-items:center;gap:.55rem;min-width:0}
+.page-title-row .page-title{margin:0}
+.ui-info-popover{position:relative;flex:0 0 auto;margin-left:auto}
+.ui-info-button{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-soft);cursor:pointer}
+.ui-info-button:hover{background:var(--paper-2);color:var(--pine)}
+.ui-info-button .icon{width:1.1rem;height:1.1rem}
+.ui-info-panel{position:absolute;right:0;top:calc(100% + .5rem);z-index:60;width:min(28rem,calc(100vw - 2rem));max-height:min(20rem,calc(100vh - 7rem));overflow:auto;padding:.85rem 1rem;background:var(--surface-raised);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-md);font-size:.84rem;line-height:1.55}
+.ui-info-panel p{margin:0}
+.ui-info-extra{margin-top:.65rem}
+.ui-info-panel[hidden]{display:none}
+@media(max-width:767px){.ui-info-panel{left:0;right:auto;width:calc(100vw - 2rem);max-width:28rem}}
 .page-head-card{margin-top:0}
 .page-title{margin:0}
-.page-subtitle{margin-top:.3rem}
 .page-head-actions{flex:none}
 .crumbs{font-size:.8rem;color:var(--ink-soft);margin-bottom:.35rem;display:flex;gap:.4rem;align-items:center}
 .crumbs a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
@@ -1288,7 +1298,6 @@ img{max-width:100%}
 .admin-redesign{--admin-gap:1rem}
 .admin-redesign>.page-head,.admin-redesign>.page-head-card .page-head{margin:0 0 1rem;padding:0 0 .95rem;border-bottom:1px solid var(--line-strong)}
 .admin-redesign .page-title{font-size:clamp(1.65rem,1.2rem + 1.4vw,2.25rem);letter-spacing:-.02em}
-.admin-redesign .page-subtitle{max-width:70ch}
 .admin-redesign>.card,.admin-redesign .dashboard-work-card{border-radius:var(--radius-md);padding:1.1rem 1.2rem;box-shadow:0 1px 0 rgba(30,78,60,.04)}
 .admin-redesign .card-header{padding-bottom:.75rem;border-bottom:1px solid var(--line-soft)}
 .admin-redesign .card-header h2{font-size:1.15rem}

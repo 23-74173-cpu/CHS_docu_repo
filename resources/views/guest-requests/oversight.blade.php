@@ -1,9 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Guest request oversight')
 @section('content')
-<x-request-workflow-help />
 <div class="stack ui-stack">
-<x-page-header title="Guest request oversight" subtitle="Read-only queue metadata. Requester details, attachments and delivery links are not available." />
+<x-page-header title="Guest request oversight" subtitle="Read-only queue metadata. Requester details, attachments and delivery links are not available.">
+  <x-slot:info><x-request-workflow-help /></x-slot:info>
+</x-page-header>
 <div class="document-list">
 @forelse($requests as $guest)
   <article class="document-card">

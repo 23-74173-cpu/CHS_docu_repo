@@ -1,9 +1,13 @@
 @extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
 @section('title', 'Guest Requests')
 @section('content')
-<x-request-workflow-help />
 <div class="stack ui-stack admin-redesign">
-<x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery." />
+<x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery.">
+  <x-slot:info>
+    <x-request-workflow-help />
+    <p>Review and approve the request first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery.</p>
+  </x-slot:info>
+</x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('guest-requests.index') }}" class="header-search" role="search" aria-label="Search guest requests" data-page-search data-header-search data-sync-target="[data-guest-filters]">
       @if(request()->filled('status'))<input type="hidden" name="status" value="{{ request('status') }}" />@endif
@@ -11,7 +15,6 @@
       <span class="search-wrap"><x-icon name="search" /><input id="guest-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search guest requests" /></span>
     </form>
 </div>
-<p class="muted">Review and approve the request first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery.</p>
 <x-ui.filter-card label="Guest request filters" label-id="guest-filter-label" data-topbar-control>
 <form method="GET" action="{{ route('guest-requests.index') }}" class="filter-grid" aria-labelledby="guest-filter-label" data-guest-filters>
 <input type="hidden" name="q" value="{{ request('q') }}" />
