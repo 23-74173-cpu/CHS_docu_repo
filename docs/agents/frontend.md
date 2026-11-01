@@ -25,13 +25,12 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - `public/js/ui.js` owns lazy sections, image settling, navigation progress,
   connectivity, form loading, dirty forms, and marker-based dynamic modules.
   Page modules live in `public/js/pages/*.js` and must follow the init pattern.
-- Section search belongs in page-header actions with a section-specific label
-  and placeholder; `header-search.js` forwards values into that page’s existing
-  filter form so its scope, filters, query state, and fragment behavior stay
-  authoritative. Never reuse it for cross-module search. The shared topbar is
-  reserved for navigation context, notifications, account actions, and the
-  member committee selector; it must not mount page-specific search, filters,
-  sorting, or explorer actions.
+- Section search belongs in the shared topbar on collection/report pages with a
+  section-specific label and placeholder; `header-search.js` forwards values
+  into that page’s existing filter form so its scope, filters, query state, and
+  fragment behavior stay authoritative. Never reuse it for cross-module
+  search. The topbar's single Options popover owns page-specific filters and
+  sorting; Documents Workspace keeps its explorer toolbar independent.
 - Search and advanced filters on list/report pages use the shared
   `x-ui.explorer-toolbar` shell through `x-ui.filter-card`; preserve the
   existing filter-toggle hooks and form semantics when changing its appearance.
