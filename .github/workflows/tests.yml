@@ -12,7 +12,7 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_DATABASE: chs_uim_test
+          MYSQL_DATABASE: test_uim_ci
           MYSQL_USER: chs_test
           MYSQL_PASSWORD: chs_test
         ports:
@@ -24,12 +24,15 @@ jobs:
           --health-retries=10
 
     env:
-      # phpunit.xml pins the isolated `chs_uim_test` schema; the service above
-      # creates it and the `chs_test` user. Only DB_PASSWORD is not set there.
+      # Use a disposable CI-only schema; protected local test schemas are
+      # rejected by tests/TestCase.php.
+      DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
-      DB_DATABASE: chs_uim_test
+      DB_DATABASE: test_uim_ci
+      DB_USERNAME: chs_test
       DB_PASSWORD: chs_test
+      UIM_TEST_DISPOSABLE_DB: test_uim_ci
 
     steps:
       - uses: actions/checkout@v4

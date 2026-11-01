@@ -29,13 +29,31 @@ class UatTestSeeder extends Seeder
      */
     public function run(): void
     {
+        $unifiedBrowser = env('UIM_UNIFIED_QA') === '1'
+            && env('UIM_QA_ROLE') === 'browser'
+            && preg_match('/^test_uim_[a-z0-9_]{1,48}$/', (string) config('database.connections.mysql.database'))
+            && config('database.connections.mysql.database') === env('UIM_QA_BROWSER_DB');
+        $unifiedBrowserWrite = env('UIM_UNIFIED_QA') === '1'
+            && env('UIM_QA_ROLE') === 'browser-write'
+            && preg_match('/^test_uim_[a-z0-9_]{1,48}$/', (string) config('database.connections.mysql.database'))
+            && config('database.connections.mysql.database') === env('UIM_QA_BROWSER_WRITE_DB')
+            && env('UIM_QA_ALLOW_BROWSER_FIXTURES') === '1';
+        $unifiedPhpunit = env('UIM_UNIFIED_QA') === '1'
+            && env('UIM_QA_ROLE') === 'phpunit'
+            && env('UIM_QA_ALLOW_TESTS') === '1'
+            && env('UIM_QA_ALLOW_MIGRATIONS') === '1'
+            && preg_match('/^test_uim_[a-z0-9_]{1,48}$/', (string) config('database.connections.mysql.database'))
+            && config('database.connections.mysql.database') === env('UIM_QA_PHPUNIT_DB')
+            && config('database.connections.mysql.database') === env('UIM_TEST_DISPOSABLE_DB')
+            && env('UIM_QA_ALLOW_UAT_FIXTURES') === '1';
+
         if (! app()->environment('testing')
             || config('database.default') !== 'mysql'
-            || config('database.connections.mysql.database') !== 'chs_uim_test'
+            || (! $unifiedBrowser && ! $unifiedBrowserWrite && ! $unifiedPhpunit && config('database.connections.mysql.database') !== 'chs_uim_test')
             || DB::connection()->getDriverName() !== 'mysql'
-            || DB::connection()->getDatabaseName() !== 'chs_uim_test'
-            || DB::selectOne('SELECT DATABASE() AS name')->name !== 'chs_uim_test') {
-            throw new LogicException('UAT fixtures may only seed the testing environment and chs_uim_test.');
+            || DB::connection()->getDatabaseName() !== config('database.connections.mysql.database')
+            || DB::selectOne('SELECT DATABASE() AS name')->name !== config('database.connections.mysql.database')) {
+            throw new LogicException('UAT fixtures may only seed the testing environment and an explicitly authorized QA schema.');
         }
 
         $password = config('uat.password');
@@ -43,7 +61,17 @@ class UatTestSeeder extends Seeder
             throw new LogicException('Configure a private UAT_PASSWORD of at least 16 characters before seeding.');
         }
 
-        if (storage_path() !== base_path('storage/uat')
+        $qaStoragePath = env('UIM_QA_UAT_STORAGE_PATH');
+        $expectedStoragePath = $unifiedPhpunit ? $qaStoragePath : base_path('storage/uat');
+        $qaStoragePathIsIsolated = is_string($qaStoragePath)
+            && str_starts_with(
+                $qaStoragePath,
+                rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'uim-qa-uat.'
+            )
+            && realpath($qaStoragePath) === $qaStoragePath;
+
+        if (($unifiedPhpunit && ! $qaStoragePathIsIsolated)
+            || storage_path() !== $expectedStoragePath
             || config('filesystems.disks.documents.driver') !== 'local'
             || config('filesystems.disks.documents.root') !== storage_path('app/private/documents')
             || (Storage::disk('documents')->getConfig()['driver'] ?? null) !== 'local'

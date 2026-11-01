@@ -171,7 +171,11 @@ const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 export async function bootApp({ seeds = [], workflowAuthorities = [], uatPassword = null } = {}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   const phase2 = process.env.UIM_PHASE2_BROWSER === '1';
-  const database = phase2 ? process.env.BROWSER_DB_DATABASE : process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
+  const unifiedQa = process.env.UIM_UNIFIED_QA === '1';
+  const unifiedFixtureWrites = unifiedQa
+    && process.env.UIM_QA_ROLE === 'browser-write'
+    && process.env.UIM_QA_ALLOW_BROWSER_FIXTURES === '1';
+  const database = phase2 || unifiedQa ? process.env.BROWSER_DB_DATABASE : process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
   if (phase2 && (database !== 'test_uim_workspace_phase2_20261031'
     || process.env.UIM_TEST_DISPOSABLE_DB !== database
     || process.env.UIM_ALLOW_PHASE2_QA !== '1'
@@ -183,7 +187,21 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     || !process.env.UIM_PHASE2_SERVER_UUID)) {
     throw new Error('Phase 2 browser target missing or inconsistent; refusing setup.');
   }
-  if (!phase2 && database !== 'chs_uim_test') {
+  if (unifiedQa && (!database?.match(/^test_uim_[a-z0-9_]{1,48}$/)
+    || process.env.UIM_TEST_DISPOSABLE_DB !== database
+    || !['browser', 'browser-write'].includes(process.env.UIM_QA_ROLE)
+    || process.env.UIM_QA_ALLOW_BROWSER_RESET !== '1'
+    || process.env.BROWSER_DB_HOST !== '127.0.0.1'
+    || !process.env.BROWSER_DB_PORT
+    || !process.env.BROWSER_DB_USERNAME
+    || !process.env.BROWSER_DB_PASSWORD
+    || !process.env.UIM_QA_SERVER_UUID)) {
+    throw new Error('Unified UIM QA browser target missing or inconsistent; refusing setup.');
+  }
+  if (unifiedQa && seeds.length > 0 && !unifiedFixtureWrites) {
+    throw new Error('Unified persistent browser fixtures are read-only; use the explicit disposable browser-write target for fixture writes.');
+  }
+  if (!phase2 && !unifiedQa && database !== 'chs_uim_test') {
     throw new Error('BROWSER_DB_DATABASE must be chs_uim_test. Refusing browser test setup.');
   }
   let server = null;
@@ -229,8 +247,9 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     APP_KEY: appKey,
     APP_URL: 'placeholder', // replaced once the port is known
     DB_CONNECTION: 'mysql',
-    UIM_TEST_DISPOSABLE_DB: phase2 ? database : '',
+    UIM_TEST_DISPOSABLE_DB: phase2 || unifiedQa ? database : '',
     UIM_PHASE2_BROWSER: phase2 ? '1' : '0',
+    UIM_UNIFIED_QA: unifiedQa ? '1' : '0',
     DB_HOST: process.env.BROWSER_DB_HOST || process.env.DB_HOST || '127.0.0.1',
     DB_PORT: process.env.BROWSER_DB_PORT || process.env.DB_PORT || '3306',
     DB_DATABASE: database,
@@ -263,6 +282,8 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
       UIM_ALLOW_PHASE2_QA: phase2 ? '1' : undefined,
       UIM_ALLOW_PHASE2_SEED: phase2 ? '1' : undefined,
       UIM_PHASE2_SERVER_UUID: phase2 ? process.env.UIM_PHASE2_SERVER_UUID : undefined,
+      UIM_QA_SERVER_UUID: unifiedQa ? process.env.UIM_QA_SERVER_UUID : undefined,
+      UIM_QA_EXPECTED_CURRENT_USER: phase2 ? 'uim_phase2_qa@%' : process.env.UIM_QA_EXPECTED_CURRENT_USER,
       LARAVEL_STORAGE_PATH: storage,
       DOCUMENTS_DISK: 'local',
       VIEW_COMPILED_PATH: path.join(storage, 'framework/views'),
@@ -276,19 +297,23 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
 
   mkdirSync(scratch, { recursive: true, mode: 0o700 });
 
-  if (!phase2) {
+  if (!phase2 && !unifiedQa) {
     artisan(['migrate:fresh', '--force', '--no-interaction'], serveEnv);
   } else {
-    const migrationCheck = spawnSync('php', ['-r', `try {$pdo=new PDO('mysql:host=127.0.0.1;port=3312;dbname=test_uim_workspace_phase2_20261031','uim_phase2_qa',getenv('BROWSER_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$id=$pdo->query("SELECT DATABASE(),CURRENT_USER(),VERSION(),@@server_uuid")->fetch(PDO::FETCH_NUM);$tables=$pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA='test_uim_workspace_phase2_20261031' AND TABLE_NAME='migrations'")->fetchColumn();if($id!==['test_uim_workspace_phase2_20261031','uim_phase2_qa@%','8.0.45',getenv('UIM_PHASE2_SERVER_UUID')] || (int)$tables!==1){exit(3);} echo 'ready';}catch(Throwable $e){exit(4);}`], {
+    const migrationCheck = spawnSync('php', ['-r', `try {$pdo=new PDO('mysql:host='.getenv('BROWSER_DB_HOST').';port='.getenv('BROWSER_DB_PORT').';dbname='.getenv('BROWSER_DB_DATABASE'),getenv('BROWSER_DB_USERNAME'),getenv('BROWSER_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$id=$pdo->query("SELECT DATABASE(),CURRENT_USER(),VERSION(),@@server_uuid")->fetch(PDO::FETCH_NUM);$tables=$pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='migrations'")->fetchColumn();if($id[0]!==getenv('BROWSER_DB_DATABASE') || $id[1]!==getenv('UIM_QA_EXPECTED_CURRENT_USER') || strpos($id[2],"8.0.")!==0 || $id[3]!==getenv('UIM_QA_SERVER_UUID') || (int)$tables!==1){exit(3);} echo 'ready';}catch(Throwable $e){exit(4);}`], {
       encoding: 'utf8',
-      env: process.env,
+      env: {
+        ...process.env,
+        UIM_QA_EXPECTED_CURRENT_USER: phase2 ? 'uim_phase2_qa@%' : process.env.UIM_QA_EXPECTED_CURRENT_USER,
+        UIM_QA_SERVER_UUID: phase2 ? process.env.UIM_PHASE2_SERVER_UUID : process.env.UIM_QA_SERVER_UUID,
+      },
     });
     if (migrationCheck.status !== 0 || migrationCheck.stdout.trim() !== 'ready') {
-      throw new Error('Phase 2 browser run requires an already-migrated target; it will not reset the schema.');
+      throw new Error(`${phase2 ? 'Phase 2' : 'Unified UIM QA'} browser run requires an already-migrated target; it will not reset the schema.`);
     }
   }
-  if (!phase2) artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
-  for (const s of phase2 ? [] : seeds) {
+  if (!phase2 && !unifiedQa) artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
+  for (const s of phase2 || (unifiedQa && !unifiedFixtureWrites) ? [] : seeds) {
     const seedAssignments = s.assignments || (s.committee ? [{ committee_key: s.committee, position: s.position || 'Member' }] : []);
     const assignments = seedAssignments.map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');
     artisan(

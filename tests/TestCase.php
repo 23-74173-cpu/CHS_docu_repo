@@ -2,11 +2,8 @@
 
 namespace Tests;
 
-use Illuminate\Console\Events\CommandStarting;
+use App\Services\FolderProvisioner;
 use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
-use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
 
@@ -18,6 +15,19 @@ abstract class TestCase extends BaseTestCase
     private const PROTECTED_DATABASES = ['chs_uim', 'chs_uim_test'];
 
     /**
+     * Persistent, retained, or browser-write-only schemas are not PHPUnit
+     * targets, even though their names use the test_uim_ prefix.
+     */
+    private const NON_PHPUNIT_DATABASES = [
+        'test_uim_qa_browser',
+        'test_uim_qa_browser_write',
+        'test_uim_workspace_phase1_20261030',
+        'test_uim_workspace_phase2_20261031',
+    ];
+
+    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313'];
+
+    /**
      * Allowlisted disposable schema names. Only schemas matching this
      * pattern may be used for the intentionally destructive migration and
      * concurrency classes, so a reset can never reach a protected database.
@@ -27,44 +37,71 @@ abstract class TestCase extends BaseTestCase
     public function createApplication(): Application
     {
         $disposable = self::disposableDatabase();
-        $existingSchema = getenv('UIM_TEST_EXISTING_SCHEMA') === '1';
 
-        if ($disposable === null && $existingSchema) {
-            $traits = class_uses_recursive(static::class);
-            if (isset($traits[DatabaseMigrations::class]) || isset($traits[DatabaseTruncation::class])) {
-                throw new RuntimeException('Migration/truncation test traits are prohibited in existing-schema mode.');
-            }
+        if ($disposable === null) {
+            throw new RuntimeException(
+                'Tests require an explicit disposable MySQL schema through UIM_TEST_DISPOSABLE_DB.'
+            );
         }
 
         $app = parent::createApplication();
 
         // Disposable-schema mode is the only path that permits destructive
-        // traits; every connection this process opens is pinned to the
-        // allowlisted schema, regardless of the DB_DATABASE environment.
+        // traits. Validate Laravel's resolved connection before RefreshDatabase
+        // can migrate, and refuse a mismatch instead of silently retargeting it.
         if ($disposable !== null) {
-            $app['config']->set('database.connections.mysql.database', $disposable);
+            $connection = $app['config']->get('database.connections.mysql', []);
+            $port = (string) ($connection['port'] ?? '');
 
-            return $app;
-        }
-
-        if ($existingSchema) {
-            if (! $app->environment('testing') || $app['config']->get('database.default') !== 'mysql'
-                || $app['db']->connection()->getDatabaseName() !== 'chs_uim_test') {
-                throw new RuntimeException('Existing-schema tests require chs_uim_test in testing.');
+            if ($app->configurationIsCached()
+                || ! $app->environment('testing')
+                || $app['config']->get('database.default') !== 'mysql'
+                || ($connection['driver'] ?? null) !== 'mysql'
+                || ($connection['host'] ?? null) !== '127.0.0.1'
+                || ! in_array($port, self::APPROVED_TEST_PORTS, true)
+                || ($connection['database'] ?? null) !== $disposable
+                || ! is_string($connection['username'] ?? null)
+                || $connection['username'] === ''
+                || ! in_array($connection['url'] ?? null, [null, ''], true)
+                || ! in_array($connection['unix_socket'] ?? null, [null, ''], true)
+                || self::hasEnvironmentOverride('DATABASE_URL')
+                || self::hasEnvironmentOverride('DB_URL')
+                || self::hasEnvironmentOverride('DB_SOCKET')) {
+                throw new RuntimeException(
+                    'Tests require an uncached testing MySQL connection to the explicit disposable '
+                    .'schema on an approved loopback QA port, with no URL or socket override.'
+                );
             }
 
-            // Opt-in transaction-only checks: never rebuild or wipe this schema.
-            $app['events']->listen(CommandStarting::class, function (CommandStarting $event): void {
-                if (str_starts_with($event->command ?? '', 'migrate') || $event->command === 'db:wipe') {
-                    throw new RuntimeException('Migration commands are disabled in existing-schema tests.');
+            $database = $app['db']->connection('mysql');
+            $identity = $database->selectOne(
+                'SELECT DATABASE() AS schema_name, CURRENT_USER() AS account'
+            );
+
+            if ($database->getDatabaseName() !== $disposable
+                || $identity->schema_name !== $disposable
+                || ! str_starts_with($identity->account, $connection['username'].'@')) {
+                throw new RuntimeException('Live MySQL identity does not match the disposable test target.');
+            }
+
+            $hasSchemaGrant = false;
+            foreach ($database->select('SHOW GRANTS FOR CURRENT_USER()') as $grantRow) {
+                $grant = (string) array_values((array) $grantRow)[0];
+                $schemaGrant = '/\bON\s+`?'.preg_quote($disposable, '/').'`?\.\*/i';
+                $usageGrant = '/\bGRANT\s+USAGE\s+ON\s+\*\.\*/i';
+
+                if (preg_match($schemaGrant, $grant)) {
+                    $hasSchemaGrant = true;
+                } elseif (! preg_match($usageGrant, $grant)) {
+                    throw new RuntimeException('MySQL test account has grants outside the disposable schema.');
                 }
-            });
-            $app['db']->connection()->beforeExecuting(function (string $query): void {
-                if (preg_match('/^\s*(?:create|alter|drop|truncate|rename)\b/i', $query)) {
-                    throw new RuntimeException('Schema-changing SQL is disabled in existing-schema tests.');
-                }
-            });
-            RefreshDatabaseState::$migrated = true;
+            }
+
+            if (! $hasSchemaGrant) {
+                throw new RuntimeException('MySQL test account has no grant scoped to the disposable schema.');
+            }
+
+            return $app;
         }
 
         return $app;
@@ -74,18 +111,22 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        $expected = self::disposableDatabase() ?? 'chs_uim_test';
+        $expected = self::disposableDatabase();
+        if ($expected === null) {
+            throw new RuntimeException('Tests require an explicit disposable MySQL schema through UIM_TEST_DISPOSABLE_DB.');
+        }
 
         if (! app()->environment('testing')
             || config('database.default') !== 'mysql'
             || config('database.connections.mysql.database') !== $expected) {
             throw new RuntimeException('Tests require the isolated MySQL database '.$expected.'.');
         }
+
+        FolderProvisioner::ensureAll();
     }
 
     /**
-     * Read and validate the opt-in disposable schema name. Returns null
-     * when the process should use the shared chs_uim_test database.
+     * Read and validate the required disposable schema name.
      */
     private static function disposableDatabase(): ?string
     {
@@ -96,13 +137,21 @@ abstract class TestCase extends BaseTestCase
         }
 
         if (! preg_match(self::DISPOSABLE_DATABASE_PATTERN, $value)
-            || in_array($value, self::PROTECTED_DATABASES, true)) {
+            || in_array($value, self::PROTECTED_DATABASES, true)
+            || in_array($value, self::NON_PHPUNIT_DATABASES, true)) {
             throw new RuntimeException(
                 'UIM_TEST_DISPOSABLE_DB must match '.self::DISPOSABLE_DATABASE_PATTERN
-                .' and must not be a protected database; got '.$value.'.'
+                .' and must not be protected, retained, or reserved for browser-write; got '.$value.'.'
             );
         }
 
         return $value;
+    }
+
+    private static function hasEnvironmentOverride(string $key): bool
+    {
+        $value = getenv($key);
+
+        return $value !== false && $value !== '';
     }
 }
