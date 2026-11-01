@@ -73,14 +73,26 @@ class DemoDataSeeder extends Seeder
 
     public static function allowedEnvironment(string $environment, string $database): bool
     {
+        $unifiedPhpunit = env('UIM_UNIFIED_QA') === '1'
+            && env('UIM_QA_ROLE') === 'phpunit'
+            && env('UIM_QA_ALLOW_TESTS') === '1'
+            && env('UIM_QA_ALLOW_MIGRATIONS') === '1'
+            && env('UIM_QA_ALLOW_DEMO_FIXTURES') === '1'
+            && $database === env('UIM_QA_PHPUNIT_DB')
+            && $database === env('UIM_TEST_DISPOSABLE_DB');
+
         return in_array($environment, ['local', 'testing'], true)
-            && in_array($database, ['chs_uim', 'chs_uim_test'], true);
+            && ($unifiedPhpunit || in_array($database, ['chs_uim', 'chs_uim_test'], true));
     }
 
     public static function ensureDemoEnvironment(): void
     {
-        if (! self::allowedEnvironment((string) app()->environment(), (string) DB::connection()->getDatabaseName())) {
-            throw new LogicException('Demo data may only be seeded on localhost (chs_uim) or isolated test runs (chs_uim_test).');
+        $database = (string) DB::connection()->getDatabaseName();
+
+        if (! self::allowedEnvironment((string) app()->environment(), $database)
+            || $database !== config('database.connections.mysql.database')
+            || DB::selectOne('SELECT DATABASE() AS name')->name !== $database) {
+            throw new LogicException('Demo data may only be seeded on localhost or a guarded disposable test schema.');
         }
     }
 

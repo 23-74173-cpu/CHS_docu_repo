@@ -24,13 +24,23 @@ class DemoCommitteeSeeder extends Seeder
 
     public function run(): void
     {
+        $unifiedPhpunit = env('UIM_UNIFIED_QA') === '1'
+            && env('UIM_QA_ROLE') === 'phpunit'
+            && env('UIM_QA_ALLOW_TESTS') === '1'
+            && env('UIM_QA_ALLOW_MIGRATIONS') === '1'
+            && env('UIM_QA_ALLOW_DEMO_FIXTURES') === '1'
+            && config('database.connections.mysql.database') === env('UIM_QA_PHPUNIT_DB')
+            && config('database.connections.mysql.database') === env('UIM_TEST_DISPOSABLE_DB');
+
         if (! app()->environment('testing')
             || config('database.default') !== 'mysql'
-            || config('database.connections.mysql.database') !== 'chs_uim_test'
             || DB::connection()->getDriverName() !== 'mysql'
-            || DB::connection()->getDatabaseName() !== 'chs_uim_test'
-            || DB::selectOne('SELECT DATABASE() AS name')->name !== 'chs_uim_test') {
-            throw new LogicException('Demo committee fixtures may only seed the testing environment and chs_uim_test.');
+            || DB::connection()->getDatabaseName() !== config('database.connections.mysql.database')
+            || DB::selectOne('SELECT DATABASE() AS name')->name !== config('database.connections.mysql.database')
+            || ($unifiedPhpunit
+                ? ! preg_match('/^test_uim_[a-z0-9_]{1,48}$/', (string) config('database.connections.mysql.database'))
+                : config('database.connections.mysql.database') !== 'chs_uim_test')) {
+            throw new LogicException('Demo committee fixtures may only seed a guarded testing schema.');
         }
 
         if (! CommitteeRegistry::allowDemo()) {

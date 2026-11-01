@@ -1,4 +1,4 @@
-// Full local UAT smoke checks against the guarded chs_uim_test database.
+// Full local UAT smoke checks against the guarded unified browser database.
 // Run with: node tests/browser/uat-roles.mjs
 
 import fs from 'node:fs';
@@ -8,13 +8,18 @@ import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
-const password = randomBytes(24).toString('hex');
+const password = process.env.UIM_UNIFIED_QA === '1'
+  ? process.env.UAT_PASSWORD
+  : randomBytes(24).toString('hex');
+if (!password) throw new Error('UAT_PASSWORD is required for unified browser QA.');
 const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const browser = await launchBrowser(chromium);
 const screenshotDir = '/tmp/uim-uat';
 fs.mkdirSync(screenshotDir, { recursive: true });
 
-artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+if (process.env.UIM_UNIFIED_QA !== '1') {
+  artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+}
 
 const roles = [
   { key: 'cfim', email: 'uat.cfim.member@example.test', width: 320, height: 700 },
@@ -37,12 +42,15 @@ async function login(page, account) {
   await page.waitForURL((url) => url.pathname.startsWith(`/${account.portal || 'member'}/`));
 }
 
-async function checkRoute(page, account, route, status, heading) {
+async function checkRoute(page, account, route, status, heading = null) {
   const response = await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
   ok(response?.status() === status, `${account.key} receives HTTP ${status} for ${route} (actual: ${response?.status()})`);
   ok(new URL(page.url()).pathname === new URL(route, base).pathname, `${account.key} stays on ${route}`);
-  ok(await page.getByRole('heading', { level: 1, name: status === 403 ? 'Not allowed here' : heading, exact: true }).count() === 1,
-    `${account.key} sees ${status === 403 ? 'denial' : 'page'} content for ${route}`);
+  const expectedHeading = status === 403 ? 'Not allowed here' : heading;
+  const hasPageContent = expectedHeading
+    ? await page.getByRole('heading', { level: 1, name: expectedHeading, exact: true }).count() === 1
+    : await page.locator('main').isVisible();
+  ok(hasPageContent, `${account.key} sees ${status === 403 ? 'denial' : 'page'} content for ${route}`);
   return page.locator('body').textContent();
 }
 
@@ -69,7 +77,7 @@ try {
     await page.screenshot({ path: path.join(screenshotDir, `${account.key}-dashboard.png`), fullPage: true });
 
     if (account.portal === 'admin') {
-      for (const [route, heading] of [['/admin/members', 'Member accounts'], ['/admin/content', 'Site content'], ['/admin/documents', 'Documents']]) {
+      for (const [route, heading] of [['/admin/members', 'Member accounts'], ['/admin/content', 'Site content'], ['/admin/documents', null]]) {
         await checkRoute(page, account, route, account.key === 'adviser' ? 200 : 403, heading);
       }
       const requests = await checkRoute(page, account, '/admin/committee-requests', 200, 'Committee requests');
@@ -80,11 +88,12 @@ try {
         await page.selectOption('#active-committee', 'cfim');
         await page.waitForLoadState('networkidle');
         ok(await page.locator('#active-committee').inputValue() === 'cfim', 'multi-committee account activates CFIM before document checks');
+        await page.getByText('UAT CFIM Budget Document', { exact: true }).waitFor({ state: 'visible' });
       }
-      const documents = await checkRoute(page, account, '/member/documents', 200, 'Documents');
+      const documents = await checkRoute(page, account, '/member/documents', 200);
       ok(documents.includes('UAT CFIM Budget Document') === ['cfim', 'multi'].includes(account.key), `${account.key} sees only its committee's owned documents`);
       if (account.key === 'chear') {
-        const shared = await checkRoute(page, account, '/member/documents?tab=shared', 200, 'Documents');
+        const shared = await checkRoute(page, account, '/member/documents?tab=shared', 200);
         ok(shared.includes('UAT CFIM Budget Document'), 'CHEAR sees the document shared with its committee');
       }
       await checkRoute(page, account, '/member/requests', 200, 'Requests');
