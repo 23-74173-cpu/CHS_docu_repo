@@ -183,9 +183,11 @@ class DocumentWorkflowTest extends TestCase
         $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
 
         // Return without feedback is rejected by validation (toast errors).
+        $activitiesBeforeInvalidReturn = DocumentActivity::query()->where('document_id', $doc->id)->count();
         $this->transitionAs($reviewer, $doc, 'revision_required')
             ->assertRedirect()->assertSessionHasErrors('feedback');
         $this->assertSame('pending_review', $doc->refresh()->status);
+        $this->assertSame($activitiesBeforeInvalidReturn, DocumentActivity::query()->where('document_id', $doc->id)->count());
 
         $this->transitionAs($reviewer, $doc, 'revision_required', 'Fix the totals')->assertRedirect();
         $this->assertSame('revision_required', $doc->refresh()->status);
@@ -199,13 +201,30 @@ class DocumentWorkflowTest extends TestCase
 
         // Forward again, then reject with a reason.
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
+        $activitiesBeforeInvalidReject = DocumentActivity::query()->where('document_id', $doc->id)->count();
         $this->transitionAs($approver, $doc, 'rejected')
             ->assertRedirect()->assertSessionHasErrors('feedback');
+        $this->assertSame($activitiesBeforeInvalidReject, DocumentActivity::query()->where('document_id', $doc->id)->count());
         $this->transitionAs($approver, $doc, 'rejected', 'Out of scope')->assertRedirect();
         $this->assertSame('rejected', $doc->refresh()->status);
 
         // Rejected is terminal: further transitions fail as toast errors.
+        $activitiesBeforeTerminalAttempt = DocumentActivity::query()->where('document_id', $doc->id)->count();
         $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect()->assertSessionHasErrors('workflow');
+        $this->assertSame($activitiesBeforeTerminalAttempt, DocumentActivity::query()->where('document_id', $doc->id)->count());
+
+        foreach ([
+            DocumentActivity::REVIEW_RETURNED => 1,
+            DocumentActivity::RESUBMITTED => 1,
+            DocumentActivity::REVIEW_FORWARDED => 2,
+            DocumentActivity::APPROVAL_RETURNED => 1,
+            DocumentActivity::REJECTED => 1,
+        ] as $action => $expectedCount) {
+            $this->assertSame($expectedCount, DocumentActivity::query()
+                ->where('document_id', $doc->id)
+                ->where('action', $action)
+                ->count(), "Unexpected {$action} audit-event count.");
+        }
     }
 
     public function test_new_draft_from_rejected_copies_metadata_and_links_original(): void

@@ -3,6 +3,7 @@
 use App\Models\Document;
 use App\Models\DocumentShare;
 use App\Models\Folder;
+use App\Models\FolderActivity;
 use App\Models\FolderPlacement;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
@@ -305,7 +306,7 @@ class PersonalFolderTest extends TestCase
         $document = Document::query()->create([
             'committee_key' => 'cfim',
             'uploaded_by' => $owner->id,
-            'folder_id' => 1,
+            'folder_id' => $root->id,
             'title' => 'Visible test document',
             'original_name' => 'visible.pdf',
             'stored_path' => 'test/visible.pdf',
@@ -318,15 +319,106 @@ class PersonalFolderTest extends TestCase
         $placement = FolderService::placeDocument($owner, $document, $folder);
 
         $this->assertSame($folder->id, $placement->folder_id);
+        $createdActivity = FolderActivity::query()
+            ->where('folder_id', $folder->id)
+            ->where('action', FolderActivity::CREATED)
+            ->where('meta->kind', 'document_placement')
+            ->firstOrFail();
+        $this->assertSame($owner->id, $createdActivity->user_id);
+        $this->assertSame($document->id, $createdActivity->meta['document_id']);
         $this->assertSame(1, FolderService::personalDocuments($owner, $folder)->count());
         $this->assertSame(1, FolderService::personalPlacementCounts($owner, [$folder->id])[$folder->id]);
-        $this->assertSame(1, $document->fresh()->folder_id);
+        $this->assertSame($root->id, $document->fresh()->folder_id);
         $this->assertSame('approved', $document->fresh()->status);
         $this->assertSame($document->hash, $document->fresh()->hash);
 
+        $destination = FolderService::create($owner, $root, 'Moved reference');
+        FolderService::moveDocumentPlacement($owner, $document, $destination);
+        $movedActivity = FolderActivity::query()
+            ->where('folder_id', $destination->id)
+            ->where('action', FolderActivity::MOVED)
+            ->where('meta->kind', 'document_placement')
+            ->firstOrFail();
+        $this->assertSame($owner->id, $movedActivity->user_id);
+        $this->assertSame($folder->id, $movedActivity->meta['from_folder_id']);
+        $this->assertSame($destination->id, $movedActivity->meta['to_folder_id']);
+
         FolderService::removePlacement($owner, $document);
         $this->assertDatabaseMissing('folder_placements', ['user_id' => $owner->id, 'document_id' => $document->id]);
-        $this->assertSame(1, $document->fresh()->folder_id);
+        $this->assertSame($root->id, $document->fresh()->folder_id);
+        $this->assertDatabaseHas('folder_activities', [
+            'folder_id' => $destination->id,
+            'user_id' => $owner->id,
+            'action' => FolderActivity::DELETED,
+        ]);
+    }
+
+    public function test_personal_placement_routes_are_owner_scoped_and_preserve_another_users_state(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
+        $other = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
+        foreach ([$owner, $other] as $user) {
+            UserCommitteeAssignment::create([
+                'user_id' => $user->id,
+                'committee_key' => 'cfim',
+                'position' => 'Member',
+                'active' => true,
+            ]);
+        }
+
+        $root = FolderService::personalRootFor($owner);
+        $folder = FolderService::create($owner, $root, 'Owned placement destination');
+        $document = Document::query()->create([
+            'committee_key' => 'cfim',
+            'uploaded_by' => $owner->id,
+            'title' => 'Shared committee document',
+            'original_name' => 'shared.pdf',
+            'stored_path' => 'test/shared.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 10,
+            'hash' => str_repeat('e', 64),
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($owner)->post(route('member.documents.placements.store', $document), [
+            'folder_id' => $folder->id,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('folder_placements', [
+            'user_id' => $owner->id,
+            'folder_id' => $folder->id,
+            'document_id' => $document->id,
+        ]);
+
+        $snapshot = fn (): array => [
+            'placements' => FolderPlacement::query()
+                ->where('document_id', $document->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (FolderPlacement $placement): array => $placement->getAttributes())
+                ->all(),
+            'activities' => FolderActivity::query()
+                ->whereIn('folder_id', [$root->id, $folder->id])
+                ->orderBy('id')
+                ->get()
+                ->map(fn (FolderActivity $activity): array => $activity->getAttributes())
+                ->all(),
+            'document' => $document->fresh()->only(['folder_id', 'stored_path', 'hash', 'status']),
+        ];
+        $before = $snapshot();
+
+        $this->actingAs($other)->post(route('member.documents.placements.store', $document), [
+            'folder_id' => $folder->id,
+        ])->assertNotFound();
+        $this->assertSame($before, $snapshot());
+
+        $this->actingAs($other)->put(route('member.documents.placements.update', $document), [
+            'folder_id' => $folder->id,
+        ])->assertNotFound();
+        $this->assertSame($before, $snapshot());
+
+        $this->actingAs($other)->delete(route('member.documents.placements.destroy', $document))
+            ->assertRedirect();
+        $this->assertSame($before, $snapshot());
     }
 
     public function test_personal_folder_routes_are_owner_scoped_for_members_and_admins(): void
@@ -371,7 +463,7 @@ class PersonalFolderTest extends TestCase
         $document = Document::query()->create([
             'committee_key' => 'cfim',
             'uploaded_by' => $owner->id,
-            'folder_id' => 1,
+            'folder_id' => $root->id,
             'title' => 'Personal placement document',
             'original_name' => 'personal.pdf',
             'stored_path' => 'test/personal.pdf',
@@ -448,7 +540,7 @@ class PersonalFolderTest extends TestCase
         $document = Document::query()->create([
             'committee_key' => 'chear',
             'uploaded_by' => null,
-            'folder_id' => 1,
+            'folder_id' => $root->id,
             'title' => 'Shared document',
             'original_name' => 'shared.pdf',
             'stored_path' => 'test/shared.pdf',
@@ -491,7 +583,7 @@ class PersonalFolderTest extends TestCase
         $document = Document::query()->create([
             'committee_key' => 'cfim',
             'uploaded_by' => $owner->id,
-            'folder_id' => 1,
+            'folder_id' => $root->id,
             'title' => 'Keep original',
             'original_name' => 'keep.pdf',
             'stored_path' => 'test/keep.pdf',
@@ -506,7 +598,7 @@ class PersonalFolderTest extends TestCase
 
         $this->assertDatabaseMissing('folders', ['id' => $folder->id]);
         $this->assertDatabaseMissing('folder_placements', ['document_id' => $document->id]);
-        $this->assertDatabaseHas('documents', ['id' => $document->id, 'folder_id' => 1, 'title' => 'Keep original']);
+        $this->assertDatabaseHas('documents', ['id' => $document->id, 'folder_id' => $root->id, 'title' => 'Keep original']);
     }
 
     public function test_personal_folder_tree_rules_and_account_deletion_cascade(): void
@@ -538,7 +630,7 @@ class PersonalFolderTest extends TestCase
         $document = Document::query()->create([
             'committee_key' => 'cfim',
             'uploaded_by' => $owner->id,
-            'folder_id' => 1,
+            'folder_id' => $root->id,
             'title' => 'Account cleanup target',
             'original_name' => 'cleanup.pdf',
             'stored_path' => 'test/cleanup.pdf',

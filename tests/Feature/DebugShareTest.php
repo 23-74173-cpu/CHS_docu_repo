@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Document;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -13,15 +14,26 @@ class DebugShareTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function member(string $committee = 'cfim'): User
+    private function member(string $emailOrCommittee = 'cfim', ?string $committee = null, string $position = 'Member'): User
     {
+        $committee ??= $emailOrCommittee;
+        $email = $committee === $emailOrCommittee
+            ? 'dana.'.$committee.'@g.batstate-u.edu.ph'
+            : $emailOrCommittee;
         $user = new User;
         $user->name = 'Dana '.$committee;
-        $user->email = 'dana.'.$committee.'@g.batstate-u.edu.ph';
+        $user->email = $email;
         $user->password = 'member-pass-1';
         $user->role = User::ROLE_MEMBER;
         $user->committee_key = $committee;
+        $user->position = $position;
         $user->save();
+        UserCommitteeAssignment::create([
+            'user_id' => $user->id,
+            'committee_key' => $committee,
+            'position' => $position,
+            'active' => true,
+        ]);
 
         return $user;
     }
@@ -33,6 +45,7 @@ class DebugShareTest extends TestCase
         $user->email = 'ari@g.batstate-u.edu.ph';
         $user->password = 'admin-pass-1';
         $user->role = User::ROLE_ADMIN;
+        $user->admin_role = User::ADMIN_ROLE_ADVISER;
         $user->save();
 
         return $user;

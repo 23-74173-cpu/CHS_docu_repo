@@ -105,8 +105,8 @@ class PhaseFiveSearchTasksTest extends TestCase
             'created_by' => $chear->id,
         ]);
 
-        $ownDocument = $this->upload($cfim, 'cfim', 'Search Cabinet Minutes', $cfimFolder);
-        $otherDocument = $this->upload($chear, 'chear', 'Search Cabinet Minutes');
+        $ownDocument = $this->upload($cfim, 'cfim', 'CFIM Search Cabinet Minutes', $cfimFolder);
+        $otherDocument = $this->upload($chear, 'chear', 'CHEAR Search Cabinet Minutes');
 
         DocumentRequest::create([
             'kind' => DocumentRequest::KIND_REQUEST,
@@ -121,18 +121,32 @@ class PhaseFiveSearchTasksTest extends TestCase
         ]);
 
         $response = $this->actingAs($cfim)->get(route('member.search', ['q' => 'Search Cabinet']));
-        $response->assertOk()->assertSee('Search Cabinet Minutes')->assertSee('Search Cabinet');
-        $response->assertDontSee(route('member.documents', $otherDocument));
+        $response->assertOk()
+            ->assertSee($ownDocument->title)
+            ->assertSee('Search Cabinet')
+            ->assertDontSee($otherDocument->title);
 
         $result = UnifiedSearch::run($cfim, 'cfim', 'Search Cabinet');
         $documentIds = collect($result['groups']['documents']['items'])->pluck('title')->all();
-        $this->assertSame(['Search Cabinet Minutes'], $documentIds);
+        $this->assertSame([$ownDocument->title], $documentIds);
         $this->assertSame(1, $result['groups']['folders']['count']);
         $this->assertSame(1, $result['groups']['requests']['count']);
+        $this->assertSame(1, $result['groups']['documents']['count']);
+        $this->actingAs($cfim)
+            ->get(route('member.documents.download', $otherDocument))
+            ->assertNotFound();
+        $this->actingAs($cfim)
+            ->get(route('member.documents.versions.download', [$otherDocument, $otherDocument->currentVersion()->firstOrFail()]))
+            ->assertNotFound();
 
         $otherCommitteeResult = UnifiedSearch::run($chear, 'chear', 'Search Cabinet');
-        $this->assertSame(['Search Cabinet Minutes'], collect($otherCommitteeResult['groups']['documents']['items'])->pluck('title')->all());
+        $this->assertSame([$otherDocument->title], collect($otherCommitteeResult['groups']['documents']['items'])->pluck('title')->all());
         $this->assertSame(1, $otherCommitteeResult['groups']['documents']['count']);
+        $this->assertSame(1, $otherCommitteeResult['groups']['folders']['count']);
+        $this->actingAs($chear)->get(route('member.search', ['q' => 'Search Cabinet']))
+            ->assertOk()
+            ->assertSee($otherDocument->title)
+            ->assertDontSee($ownDocument->title);
     }
 
     public function test_search_includes_only_active_shares_in_the_selected_committee(): void
@@ -214,5 +228,59 @@ class PhaseFiveSearchTasksTest extends TestCase
         $this->assertSame(0, $response['tasks']['counts']['reviews']);
         $this->assertSame(0, $response['tasks']['counts']['open']);
         $this->assertFalse(CommitteeWorkflowAuthorities::isEligibleReviewer($regular, 'cfim'));
+    }
+
+    public function test_action_center_hides_other_committee_tasks_after_switch_and_assignment_revocation(): void
+    {
+        $cfimUploader = $this->member('switch-cfim-uploader@example.test', 'cfim');
+        $chearUploader = $this->member('switch-chear-uploader@example.test', 'chear');
+        $reviewer = $this->member('switch-reviewer@example.test', 'cfim', 'Project Head');
+        $reviewer->committeeAssignments()->create([
+            'committee_key' => 'chear',
+            'position' => 'Project Head',
+            'active' => true,
+        ]);
+        $cfimApprover = $this->member('switch-cfim-approver@example.test', 'cfim', 'Facilitating Officer');
+        $chearApprover = $this->member('switch-chear-approver@example.test', 'chear', 'Facilitating Officer');
+        $this->configure('cfim', $reviewer, $cfimApprover);
+        $this->configure('chear', $reviewer, $chearApprover);
+
+        $cfimDocument = $this->upload($cfimUploader, 'cfim', 'CFIM private task');
+        $this->actingAs($cfimUploader)->post(route('member.documents.transitions', $cfimDocument), [
+            'to_status' => 'pending_review',
+        ])->assertRedirect();
+        $chearDocument = $this->upload($chearUploader, 'chear', 'CHEAR private task');
+        $this->actingAs($chearUploader)->post(route('member.documents.transitions', $chearDocument), [
+            'to_status' => 'pending_review',
+        ])->assertRedirect();
+
+        $this->withSession(['active_committee_key' => 'cfim'])
+            ->actingAs($reviewer)
+            ->get(route('member.tasks'))
+            ->assertOk()
+            ->assertSee('CFIM private task')
+            ->assertDontSee('CHEAR private task')
+            ->assertViewHas('tasks', fn (array $tasks): bool => $tasks['counts']['reviews'] === 1);
+
+        $this->post(route('member.committee-context.update'), ['committee_key' => 'chear'])
+            ->assertRedirect()
+            ->assertSessionHas('active_committee_key', 'chear');
+
+        $this->get(route('member.tasks'))
+            ->assertOk()
+            ->assertSee('CHEAR private task')
+            ->assertDontSee('CFIM private task')
+            ->assertViewHas('tasks', fn (array $tasks): bool => $tasks['counts']['reviews'] === 1);
+
+        $reviewer->committeeAssignments()
+            ->where('committee_key', 'chear')
+            ->update(['active' => false]);
+
+        $this->get(route('member.tasks'))
+            ->assertOk()
+            ->assertSee('CFIM private task')
+            ->assertDontSee('CHEAR private task')
+            ->assertSessionHas('active_committee_key', 'cfim')
+            ->assertViewHas('tasks', fn (array $tasks): bool => $tasks['counts']['reviews'] === 1);
     }
 }

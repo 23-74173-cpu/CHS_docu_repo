@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\CommitteeRequestDecisionMail;
 use App\Models\CommitteeImportReceipt;
 use App\Models\CommitteeRequest;
+use App\Models\CommitteeRequestActivity;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
@@ -105,6 +106,8 @@ class CommitteeImportTest extends TestCase
             'response_note' => 'Budget line missing from the request.',
         ])->assertRedirect();
 
+        $this->assertSame(CommitteeRequest::STATUS_DECLINED, $request->fresh()->status);
+
         Mail::assertQueued(CommitteeRequestDecisionMail::class, function (CommitteeRequestDecisionMail $mail) use ($request): bool {
             return $mail->hasTo('fixture.requester@example.test')
                 && $mail->reference === $request->reference()
@@ -122,12 +125,22 @@ class CommitteeImportTest extends TestCase
         Mail::fake();
         $this->import($this->payload())->assertOk();
         $request = CommitteeRequest::sole();
+        $adviser = $this->adviser();
 
-        $this->actingAs($this->adviser())->post(route('admin.committee-requests.override', $request), [
+        $this->actingAs($adviser)->post(route('admin.committee-requests.override', $request), [
             'status' => CommitteeRequest::STATUS_APPROVED,
             'reason' => 'Emergency approval issued during the break period.',
             'confirmed' => true,
         ])->assertRedirect();
+
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->fresh()->status);
+        $overrideEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_APPROVAL_OVERRIDE)
+            ->sole();
+        $this->assertSame($adviser->id, $overrideEvent->user_id);
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $overrideEvent->meta['status']);
+        $this->assertSame('Emergency approval issued during the break period.', $overrideEvent->meta['reason']);
+        $this->assertSame(0, $request->activities()->where('action', CommitteeRequestActivity::ACTION_STATUS_CHANGED)->count());
 
         Mail::assertQueued(CommitteeRequestDecisionMail::class, function (CommitteeRequestDecisionMail $mail) use ($request): bool {
             return $mail->hasTo('fixture.requester@example.test')

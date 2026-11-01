@@ -92,11 +92,9 @@ class LazyLoadingTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)->get('/admin/documents')->assertOk();
-        // Skeleton + hidden pre-rendered table: server pagination untouched.
-        $response->assertSee('data-lazy-section', false);
-        $response->assertSee('ui-lazy-skel', false);
-        $response->assertSee('docs-table', false);
-        $response->assertSee('aria-busy="true"', false);
+        $response->assertSee('data-folder-workspace', false);
+        $response->assertSee('aria-label="Folder workspace"', false);
+        $response->assertSee('data-document-filter', false);
     }
 
     public function test_page_modules_ship_with_their_markers(): void

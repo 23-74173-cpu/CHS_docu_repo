@@ -19,6 +19,7 @@ use App\Models\UserCommitteeAssignment;
 use App\Notifications\GuestDeliveryFailed;
 use App\Services\GuestDeliveries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -350,6 +351,59 @@ class GuestDeliveryTest extends TestCase
 
         $grant->update(['expires_at' => now()->addHour(), 'revoked_at' => now()]);
         $this->get($signed($raw))->assertForbidden();
+    }
+
+    public function test_expired_and_revoked_guest_grants_reject_direct_download_without_audit_or_count_changes(): void
+    {
+        $officer = $this->officer('cfim', 'approval', 'guest-revoke-audit@example.test');
+        $document = $this->approvedDocument('cfim', $officer, 'approved/revocation-audit.pdf');
+        $guest = $this->eligibleRequest('cfim', 'revocation-audit@example.test', $officer);
+        $rawToken = bin2hex(random_bytes(32));
+        $grant = GuestDeliveryGrant::factory()->create([
+            'guest_request_id' => $guest->id,
+            'document_id' => $document->id,
+            'recipient_email' => $guest->requester_email,
+            'token_hash' => hash('sha256', $rawToken),
+            'expires_at' => now()->addHour(),
+            'download_count' => 0,
+            'download_limit' => 3,
+        ]);
+        $signedUrl = fn (): string => URL::temporarySignedRoute(
+            'guest-delivery.download',
+            now()->addHour(),
+            ['grant' => $grant->id, 'token' => $rawToken],
+        );
+        $snapshot = fn (): array => [
+            'grant' => $grant->fresh()->getAttributes(),
+            'activities' => DB::table('guest_request_activities')
+                ->where('guest_request_id', $guest->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (object $activity): array => (array) $activity)
+                ->all(),
+        ];
+
+        $grant->update(['expires_at' => now()->subMinute()]);
+        $beforeExpiredAttempt = $snapshot();
+        $this->get($signedUrl())->assertForbidden();
+        $this->assertSame($beforeExpiredAttempt, $snapshot());
+
+        $grant->update(['expires_at' => now()->addHour()]);
+        $this->actingAs($officer)
+            ->post(route('guest-requests.revoke', [$guest, $grant]), ['reason' => 'Wrong file selected'])
+            ->assertRedirect();
+        $this->assertNotNull($grant->fresh()->revoked_at);
+        $revocationActivity = DB::table('guest_request_activities')
+            ->where('guest_request_id', $guest->id)
+            ->where('action', 'delivery_revoked')
+            ->first();
+        $this->assertNotNull($revocationActivity);
+        $this->assertSame($officer->id, (int) $revocationActivity->actor_id);
+        $this->assertSame('Wrong file selected', $revocationActivity->notes);
+
+        $beforeRevokedAttempt = $snapshot();
+        $this->get($signedUrl())->assertForbidden();
+        $this->assertSame($beforeRevokedAttempt, $snapshot());
     }
 
     public function test_status_changes_email_recipient_safe_updates(): void
