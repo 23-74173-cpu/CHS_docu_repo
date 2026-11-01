@@ -87,7 +87,11 @@ abstract class TestCase extends BaseTestCase
             $hasSchemaGrant = false;
             foreach ($database->select('SHOW GRANTS FOR CURRENT_USER()') as $grantRow) {
                 $grant = (string) array_values((array) $grantRow)[0];
-                $schemaGrant = '/\bON\s+`?'.preg_quote($disposable, '/').'`?\.\*/i';
+                $escapedSchema = str_replace('_', '\\\\_', $disposable);
+                $schemaGrant = '/\bON\s+`?(?:'
+                    .preg_quote($disposable, '/').'|'
+                    .preg_quote($escapedSchema, '/')
+                    .')`?\.\*/i';
                 $usageGrant = '/\bGRANT\s+USAGE\s+ON\s+\*\.\*/i';
 
                 if (preg_match($schemaGrant, $grant)) {
