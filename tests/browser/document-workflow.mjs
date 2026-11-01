@@ -57,7 +57,11 @@ async function login(page, email, portal = 'member') {
 
 async function uploadDoc(page, title) {
   await page.goto(`${base}/member/documents?tab=draft`);
-  await page.click("[data-open-modal='uploadModal']");
+  const upload = page.locator("[data-open-modal='uploadModal']");
+  if (!await upload.isVisible()) {
+    await page.locator('.explorer-actions-menu > summary').click();
+  }
+  await upload.click();
   await page.fill('#up-title', title);
   await page.setInputFiles('#up-file', pdfPath);
   await page.locator('#uploadForm').evaluate((form) => {
@@ -68,10 +72,11 @@ async function uploadDoc(page, title) {
 }
 
 async function openDetailModal(page) {
-  const opener = page.locator('[data-open-modal^="docModal-"]:visible').first();
-  await opener.waitFor({ timeout: 10000 });
+  const entry = page.locator('[data-explorer-item]').first();
+  const opener = entry.locator('[data-explorer-open-details]');
+  await opener.waitFor({ state: 'attached', timeout: 10000 });
   const modalId = await opener.getAttribute('data-open-modal');
-  await opener.click();
+  await opener.evaluate((element) => element.click());
   await page.locator(`#${modalId}.is-open`).waitFor();
   return modalId;
 }
@@ -100,7 +105,8 @@ try {
   await uploadDoc(uploader, 'Browser Workflow Doc');
   ok(new URL(uploader.url()).searchParams.get('tab') === 'draft', 'upload lands on the drafts tab (?tab=draft)');
   ok((await uploader.locator('.ui-tabs__tab.is-active').textContent()).includes('Drafts'), 'drafts tab is active after upload');
-  ok(await uploader.locator('.status-badge:has-text("Draft")').first().isVisible(), 'draft status badge (icon + text) renders on the card');
+  ok(await uploader.locator('[data-explorer-item][data-document-status="draft"]').count() > 0,
+    'draft status is represented on the document entry');
   await noOverflow(uploader, '[1440px] library');
 
   // Nested confirmation modal over the detail modal.

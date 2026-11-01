@@ -347,6 +347,22 @@ class FrontendConventionsTest extends TestCase
         }
     }
 
+    public function test_page_headers_use_accessible_information_popovers(): void
+    {
+        $header = file_get_contents(resource_path('views/components/page-header.blade.php'));
+        $component = file_get_contents(resource_path('views/components/ui/info-popover.blade.php'));
+        $module = file_get_contents(public_path('js/pages/info-popover.js'));
+
+        $this->assertStringContainsString('info-popover', $header);
+        $this->assertStringContainsString('data-info-trigger', $component);
+        $this->assertStringContainsString('aria-controls', $component);
+        $this->assertStringContainsString('aria-expanded', $component);
+        $this->assertStringContainsString('data-info-panel', $component);
+        $this->assertStringContainsString('Escape', $module);
+        $this->assertStringContainsString('trigger.focus()', $module);
+        $this->assertStringContainsString("'info-popover.js'", file_get_contents(public_path('js/ui.js')));
+    }
+
     public function test_admin_documents_use_folder_browser_as_the_only_view(): void
     {
         $view = file_get_contents(resource_path('views/admin/documents.blade.php'));
