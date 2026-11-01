@@ -299,7 +299,8 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringNotContainsString('if (source) source.remove()', $appShell);
         $this->assertStringContainsString('data-topbar-mounted', $appShell);
         $this->assertStringContainsString('data-topbar-owner', $appShell);
-        $this->assertStringContainsString("control.getAttribute('data-topbar-owner') !== rootId", $appShell);
+        $this->assertStringContainsString('controlKey(control)', $appShell);
+        $this->assertStringContainsString('hasIncomingReplacement', $appShell);
         $this->assertStringContainsString('page-search-source', file_get_contents(resource_path('views/layouts/base.blade.php')));
         $this->assertStringContainsString("control.type === 'hidden'", $module);
         $this->assertStringContainsString('peer.appendChild(control.cloneNode(true))', $module);

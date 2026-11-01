@@ -12,13 +12,13 @@
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
-      <details class="document-sort topbar-sort-menu" data-topbar-control>
-        <summary aria-label="Sort requests"><x-icon name="sliders" /><span class="visually-hidden">Sort</span></summary>
+      <div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests">
+        <span class="topbar-sort-label">Sort by</span>
         <div class="topbar-sort-popover">
-          <a href="{{ $sortUrl('subject') }}" @if($sort === 'subject') aria-current="true" @endif>Subject{{ $arrow('subject') }}</a>
-          <a href="{{ $sortUrl('created_at') }}" @if($sort === 'created_at') aria-current="true" @endif>Date{{ $arrow('created_at') }}</a>
+          <a href="{{ $sortUrl('subject') }}" @if($sort === 'subject') aria-current="true" @endif>Subject{{ $arrow('subject') }}@if($sort === 'subject') <x-icon name="check" /> @endif</a>
+          <a href="{{ $sortUrl('created_at') }}" @if($sort === 'created_at') aria-current="true" @endif>Date{{ $arrow('created_at') }}@if($sort === 'created_at') <x-icon name="check" /> @endif</a>
         </div>
-      </details>
+      </div>
     </div>
 
     @if($requests->count())
