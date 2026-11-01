@@ -221,7 +221,10 @@ try {
     const page = await context.newPage();
     await login(page, 'load.member@g.batstate-u.edu.ph', 'pw123456', '/member/dashboard');
     await page.goto(`${base}/member/documents`);
-    await page.click('button[data-open-modal="uploadModal"]');
+    // The workspace upload action is inside the Location actions menu.
+    const actionsMenu = page.locator('details[data-actions-menu]').first();
+    await actionsMenu.locator('summary').click();
+    await actionsMenu.locator('[data-open-modal="uploadModal"]').click();
     const maxKb = await page.evaluate(() => parseInt(document.getElementById('dropzone').dataset.maxKb || '0', 10));
     ok(maxKb > 0, 'upload: dropzone carries its limit');
     // Oversized file disables submit (proves pages/upload.js executed).
