@@ -471,7 +471,9 @@ class UimContent
             }
             if (is_string($seg) && str_starts_with($seg, 'member-id:')) {
                 $memberId = substr($seg, 10);
-                $idx = collect($ref)->search(fn ($member) => self::memberPhotoId('', $member) === $memberId);
+                $idx = collect($ref)->search(
+                    fn ($member) => is_array($member) && self::memberPhotoId('', $member) === $memberId
+                );
                 if ($idx === false) {
                     throw new \InvalidArgumentException('Unknown member image slot.');
                 }
