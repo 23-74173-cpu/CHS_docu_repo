@@ -11,6 +11,13 @@
 > `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`.
 > Verdict: **PARTIAL** (see §11).
 
+> **Current test-safety note:** This is a historical 17 October audit. Its
+> `UIM_TEST_EXISTING_SCHEMA=1` execution mode has since been removed because
+> it cannot guarantee committed-write isolation for every test or spawned
+> process. New Laravel tests must use an explicit disposable schema through
+> [`scripts/qa/test-phpunit.sh`](../scripts/qa/test-phpunit.sh); see the
+> [Phase 7 security/performance verification](../qa-audit/PHASE_07_SECURITY_PERFORMANCE_VERIFICATION.md).
+
 ---
 
 ## 0. Preservation of existing findings
@@ -280,8 +287,8 @@ disclosure was found in the reviewed scope.
 ### 7.1 Browser verification
 
 - Harness: `tests/browser/fulfillment-ui.mjs` (offline; serves synthetic
-  rendered HTML from `/tmp/opencode/uim-ui-*.html` plus repository static
-  assets, blocks all other requests, and makes **no server/DB writes**).
+  rendered HTML from a temporary local file plus repository static assets,
+  blocks all other requests, and makes **no server/DB writes**).
 - Coverage: **14 surfaces × 3 viewports (360 / 768 / 1440) = 384 checks**,
   `reducedMotion: 'reduce'`.
 - Result: **384 checks, 0 findings, exit 0.**
@@ -289,7 +296,7 @@ disclosure was found in the reviewed scope.
   and single visible panel, modal initial focus, modal overflow, clipped title,
   required-field validation, 35-Tab focus trap, Escape close, focus
   restoration, and zero JavaScript errors.
-- Screenshots: `/tmp/opencode/uim-integration-ui/`.
+- Screenshots: temporary local screenshot directory; path omitted.
 
 ### 7.2 Verified UI behaviours
 

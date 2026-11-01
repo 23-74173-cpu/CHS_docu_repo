@@ -117,12 +117,23 @@ reviewed paths. No TODO/FIXME cluster indicating unfinished core work.
   browser/a11y suites.
 - **Safety tooling:** `scripts/test-disposable.sh` (guarded throwaway schema),
   `UIM_TEST_EXISTING_SCHEMA=1` (transaction-only), and the browser harness that
-  **hard-refuses any DB other than `chs_uim_test`**. Strong test-safety posture.
+  **hard-refuses any DB other than `chs_uim_test`**. Strong test-safety posture
+  for the reviewed 17 October snapshot.
 - **UAT tooling:** `php scripts/uat.php check/seed/serve` — isolated, reseedable,
   dedicated port.
 - **Gaps:** no monitoring/alerting/health-check endpoint confirmed, no documented
   backup/restore drill, no queue worker requirement (because `sync`), no
   `staging`-vs-`production` parity documentation verified.
+
+### Later test-safety correction
+
+The safety description above is historical. The Phase 7 follow-up removed
+`UIM_TEST_EXISTING_SCHEMA` because transaction-only checks could not guarantee
+that every test or spawned process avoided committed writes. Current Laravel
+tests require an explicit disposable `UIM_TEST_DISPOSABLE_DB` and the unified
+QA runner; do not use the historical `chs_uim_test` instructions for new
+database-dependent tests. See
+[`PHASE_07_SECURITY_PERFORMANCE_VERIFICATION.md`](../PHASE_07_SECURITY_PERFORMANCE_VERIFICATION.md).
 
 ## 9. Right-sized recommendations
 
