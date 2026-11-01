@@ -58,6 +58,22 @@ jobs:
         # Formatting-only gate; the same command is safe to run locally.
         run: vendor/bin/pint --test
 
+      - name: Inspect CI MySQL grants
+        run: |
+          php -r '
+            $pdo = new PDO(
+                "mysql:host=127.0.0.1;port=3306;dbname=" . getenv("DB_DATABASE"),
+                getenv("DB_USERNAME"),
+                getenv("DB_PASSWORD"),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+            echo "Database: ", $pdo->query("SELECT DATABASE()")->fetchColumn(), PHP_EOL;
+            echo "Account: ", $pdo->query("SELECT CURRENT_USER()")->fetchColumn(), PHP_EOL;
+            foreach ($pdo->query("SHOW GRANTS FOR CURRENT_USER()") as $row) {
+                echo $row[0], PHP_EOL;
+            }
+          '
+
       - name: Run test suite
         run: php artisan test
 
