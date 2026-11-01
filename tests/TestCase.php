@@ -87,14 +87,14 @@ abstract class TestCase extends BaseTestCase
             $hasSchemaGrant = false;
             foreach ($database->select('SHOW GRANTS FOR CURRENT_USER()') as $grantRow) {
                 $grant = (string) array_values((array) $grantRow)[0];
-                $escapedSchema = str_replace('_', '\\\\_', $disposable);
-                $schemaGrant = '/\bON\s+`?(?:'
-                    .preg_quote($disposable, '/').'|'
-                    .preg_quote($escapedSchema, '/')
-                    .')`?\.\*/i';
+                // MySQL SHOW GRANTS may escape underscores in schema names.
+                $normalizedGrant = str_replace('\\_', '_', $grant);
+                $schemaGrant = '/\\bON\\s+`?'
+                    .preg_quote($disposable, '/')
+                    .'`?\\.\\*/i';
                 $usageGrant = '/\bGRANT\s+USAGE\s+ON\s+\*\.\*/i';
 
-                if (preg_match($schemaGrant, $grant)) {
+                if (preg_match($schemaGrant, $normalizedGrant)) {
                     $hasSchemaGrant = true;
                 } elseif (! preg_match($usageGrant, $grant)) {
                     throw new RuntimeException('MySQL test account has grants outside the disposable schema.');
