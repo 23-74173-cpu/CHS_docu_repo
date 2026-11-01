@@ -90,51 +90,81 @@ class CommitteeRequest extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return BelongsTo<DocumentRequest, $this>
+     */
     public function documentFulfillment(): BelongsTo
     {
         return $this->belongsTo(DocumentRequest::class, 'document_request_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function approvalAssignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approval_assignee_id');
     }
 
+    /**
+     * @return BelongsTo<UserCommitteeAssignment, $this>
+     */
     public function approvalAssignment(): BelongsTo
     {
         return $this->belongsTo(UserCommitteeAssignment::class, 'approval_assignment_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function approvalReassignedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approval_reassigned_by');
     }
 
+    /**
+     * @return HasMany<CommitteeRequestActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(CommitteeRequestActivity::class);

@@ -3,11 +3,15 @@
 namespace App\Models;
 
 use App\Services\UimContent;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property Carbon|null $due_at
+ */
 class DocumentRequest extends Model
 {
     public const KIND_REQUEST = 'request';
@@ -55,26 +59,41 @@ class DocumentRequest extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Document, $this>
+     */
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return BelongsTo<Document, $this>
+     */
     public function fulfillmentDocument(): BelongsTo
     {
         return $this->belongsTo(Document::class, 'fulfillment_document_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /**
+     * @return HasMany<DocumentShare, $this>
+     */
     public function shares(): HasMany
     {
         return $this->hasMany(DocumentShare::class, 'request_id');

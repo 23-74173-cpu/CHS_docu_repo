@@ -59,39 +59,63 @@ class Document extends Model
         return $this->statusEnum()->isTerminal();
     }
 
+    /**
+     * @return HasMany<DocumentStatusHistory, $this>
+     */
     public function statusHistories(): HasMany
     {
         return $this->hasMany(DocumentStatusHistory::class)->orderBy('created_at');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /**
+     * @return BelongsTo<Folder, $this>
+     */
     public function folder(): BelongsTo
     {
         return $this->belongsTo(Folder::class);
     }
 
+    /**
+     * @return HasMany<FolderPlacement, $this>
+     */
     public function folderPlacements(): HasMany
     {
         return $this->hasMany(FolderPlacement::class);
     }
 
-    /** Every binary revision, oldest first. Rows are immutable. */
+    /**
+     * Every binary revision, oldest first. Rows are immutable.
+     *
+     * @return HasMany<DocumentVersion, $this>
+     */
     public function versions(): HasMany
     {
         return $this->hasMany(DocumentVersion::class)->orderBy('version_number');
     }
 
-    /** The binary currently pointed to by the document record. */
+    /**
+     * The binary currently pointed to by the document record.
+     *
+     * @return HasOne<DocumentVersion, $this>
+     */
     public function currentVersion(): HasOne
     {
         return $this->hasOne(DocumentVersion::class)->latestOfMany('version_number');
     }
 
-    /** The newest version that has a recorded approval timestamp. */
+    /**
+     * The newest version that has a recorded approval timestamp.
+     *
+     * @return HasOne<DocumentVersion, $this>
+     */
     public function latestApprovedVersion(): HasOne
     {
         return $this->hasOne(DocumentVersion::class)
@@ -99,6 +123,9 @@ class Document extends Model
             ->latestOfMany('version_number');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function archiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'archived_by');
@@ -109,16 +136,25 @@ class Document extends Model
         return $this->trashed();
     }
 
+    /**
+     * @return HasMany<DocumentShare, $this>
+     */
     public function shares(): HasMany
     {
         return $this->hasMany(DocumentShare::class);
     }
 
+    /**
+     * @return HasMany<GuestDeliveryGrant, $this>
+     */
     public function guestGrants(): HasMany
     {
         return $this->hasMany(GuestDeliveryGrant::class, 'document_id');
     }
 
+    /**
+     * @return HasMany<DocumentActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(DocumentActivity::class)->orderByDesc('created_at');

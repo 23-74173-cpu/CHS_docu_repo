@@ -40,51 +40,81 @@ class Folder extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Folder, $this>
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<Folder, $this>
+     */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('name');
     }
 
+    /**
+     * @return HasMany<Document, $this>
+     */
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
     }
 
+    /**
+     * @return HasMany<Document, $this>
+     */
     public function allDocuments(): HasMany
     {
         return $this->hasMany(Document::class)->withTrashed();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function archiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'archived_by');
     }
 
+    /**
+     * @return HasMany<FolderGrant, $this>
+     */
     public function grants(): HasMany
     {
         return $this->hasMany(FolderGrant::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    /**
+     * @return HasMany<FolderPlacement, $this>
+     */
     public function placements(): HasMany
     {
         return $this->hasMany(FolderPlacement::class);
     }
 
+    /**
+     * @return HasMany<FolderActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(FolderActivity::class)->orderByDesc('created_at');

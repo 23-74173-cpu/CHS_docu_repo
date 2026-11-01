@@ -34,16 +34,25 @@ class DocumentVersion extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Document, $this>
+     */
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
@@ -79,7 +88,7 @@ class DocumentVersion extends Model
 
     public function uploaderName(): string
     {
-        return $this->uploader?->name ?? 'Former member';
+        return $this->uploader->name ?? 'Former member';
     }
 
     public function approverName(): ?string

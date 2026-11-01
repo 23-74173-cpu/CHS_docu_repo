@@ -61,46 +61,73 @@ class GuestRequest extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<CouncilRosterEntry, $this>
+     */
     public function rosterEntry(): BelongsTo
     {
         return $this->belongsTo(CouncilRosterEntry::class, 'roster_entry_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewer_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function approvalAssignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approval_assignee_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'email_confirmed_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function trackingAssignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tracking_assigned_by');
     }
 
+    /**
+     * @return HasMany<GuestRequestActivity, $this>
+     */
     public function activities(): HasMany
     {
         return $this->hasMany(GuestRequestActivity::class);
     }
 
+    /**
+     * @return HasMany<GuestRequestAttachment, $this>
+     */
     public function attachments(): HasMany
     {
         return $this->hasMany(GuestRequestAttachment::class);
     }
 
+    /**
+     * @return HasMany<GuestDeliveryGrant, $this>
+     */
     public function deliveryGrants(): HasMany
     {
         return $this->hasMany(GuestDeliveryGrant::class);
     }
 
+    /**
+     * @return HasMany<GuestDeliveryAttempt, $this>
+     */
     public function deliveryAttempts(): HasMany
     {
         return $this->hasMany(GuestDeliveryAttempt::class);

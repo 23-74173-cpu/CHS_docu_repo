@@ -3,56 +3,8 @@ parameters:
 		-
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: app/Console/Commands/ExpireGuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$committee_key\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Cannot call method gt\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: app/Console/Commands/ExpireShares.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\:\:visibleTo\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/CommitteeRequestController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/DocumentController.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Pagination\\LengthAwarePaginator\<int, App\\Models\\Document\>\:\:load\(\)\.$#'
@@ -79,78 +31,6 @@ parameters:
 			path: app/Http/Controllers/Auth/GoogleController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$committee_key\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$original_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$restricted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stored_path\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:activities\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:deliveryEligible\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isApproved\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Cannot call method isFuture\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/GuestDownloadController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/GuestRequestController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stored_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/GuestRequestController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\:\:visibleTo\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Member/CommitteeRequestController.php
-
-		-
-			message: '#^Match expression does not handle remaining value\: string$#'
-			identifier: match.unhandled
-			count: 1
-			path: app/Http/Controllers/Member/CommitteeRequestController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Pagination\\LengthAwarePaginator\<int, App\\Models\\Document\>\:\:load\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -169,12 +49,6 @@ parameters:
 			path: app/Http/Requests/Request/StoreAccessRequest.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Jobs/SendGuestAcknowledgement.php
-
-		-
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -185,102 +59,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Jobs/SendGuestAcknowledgement.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$creator\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$document\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$revoked_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$creator\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$document\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$download_limit\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$guest_request_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$recipient_email\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$request\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$revoked_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$token_hash\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:activities\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
-
-		-
-			message: '#^Parameter \#2 \$grant of method App\\Services\\GuestDeliveries\:\:prepareAcknowledgement\(\) expects App\\Models\\GuestDeliveryGrant\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/SendGuestDelivery.php
 
 		-
 			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
@@ -355,12 +133,6 @@ parameters:
 			path: app/Models/CommitteeRequest.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Document.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:active\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -385,18 +157,6 @@ parameters:
 			path: app/Models/DocumentActivity.php
 
 		-
-			message: '#^Cannot call method isPast\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/DocumentRequest.php
-
-		-
-			message: '#^Cannot call method isFuture\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/DocumentShare.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -407,12 +167,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Models/DocumentStatusHistory.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/GuestRequest.php
 
 		-
 			message: '#^Call to function is_array\(\) with array\{\} will always evaluate to true\.$#'
@@ -439,70 +193,10 @@ parameters:
 			path: app/Models/GuestRequest.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$position\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: app/Policies/DocumentPolicy.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$committee_key\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Policies/DocumentRequestPolicy.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$restricted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Policies/DocumentRequestPolicy.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isApproved\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Policies/DocumentRequestPolicy.php
-
-		-
 			message: '#^Parameter &\$references by\-ref type of method App\\Services\\CommitteeImports\:\:storeAttachments\(\) expects array\<int, array\{drive_file_id\: string, name\: string, status\: string\}\>, non\-empty\-array\<int, array\{drive_file_id\: mixed, name\: string, status\: string\}\|array\{status\: ''available''\}\> given\.$#'
 			identifier: parameterByRef.type
 			count: 2
 			path: app/Services/CommitteeImports.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activeCommitteeAssignments\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/CommitteeRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/CommitteeRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/CommitteeRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$position\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/CommitteeRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isMember\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/CommitteeRequests.php
 
 		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
@@ -603,7 +297,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:active\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 1
 			path: app/Services/DashboardMetrics.php
 
 		-
@@ -655,60 +349,6 @@ parameters:
 			path: app/Services/DocumentRequests.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$document_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:active\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:belongsToCommittee\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isActive\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DocumentRequests.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
-			identifier: method.notFound
-			count: 6
-			path: app/Services/DocumentRequests.php
-
-		-
 			message: '#^Offset ''request_id'' does not exist on string\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
@@ -727,82 +367,10 @@ parameters:
 			path: app/Services/DocumentRequests.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/DocumentWorkflow.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/DocumentWorkflow.php
-
-		-
-			message: '#^Method App\\Services\\DocumentWorkflow\:\:uploaderRecipients\(\) should return array\<int, App\\Models\\User\> but returns array\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/DocumentWorkflow.php
-
-		-
 			message: '#^Offset ''approved''\|''draft''\|''pending_approval''\|''pending_review''\|''rejected''\|''revision_required'' on array\{draft\: array\{''pending_review''\}, pending_review\: array\{''pending_approval'', ''revision_required''\}, pending_approval\: array\{''approved'', ''pending_review'', ''rejected''\}, revision_required\: array\{''pending_review''\}, approved\: array\{\}, rejected\: array\{\}\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/DocumentWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$document\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$grant\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$recipient_email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$revoked_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Anonymous function should return App\\Models\\GuestDeliveryAttempt but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:attempts\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/GuestDeliveries.php
 
 		-
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
@@ -815,12 +383,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/GuestDeliveries.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/GuestImports.php
 
 		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'

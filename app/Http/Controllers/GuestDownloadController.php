@@ -36,6 +36,7 @@ class GuestDownloadController extends Controller
             return $record;
         });
 
+        abort_unless($record->document !== null, 404);
         $version = DocumentVersions::approvedVersionForGrant($record->document, $record->version);
         abort_unless($version !== null, 404);
 

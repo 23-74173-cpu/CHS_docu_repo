@@ -29,7 +29,7 @@ final class FolderService
             $userId = (int) $user->id;
             $lockKey = 'personal-folder-root-'.$userId;
             $lock = DB::selectOne('SELECT GET_LOCK(?, 5) AS acquired', [$lockKey]);
-            if ((int) ($lock?->acquired ?? 0) !== 1) {
+            if ((int) ($lock->acquired ?? 0) !== 1) {
                 throw new \RuntimeException('Unable to acquire personal-folder provisioning lock.');
             }
 
@@ -290,7 +290,7 @@ final class FolderService
             }
 
             if ($folder->isPersonal() && $placements->isNotEmpty()) {
-                FolderPlacement::query()->whereKey($placements->modelKeys())->delete();
+                FolderPlacement::query()->whereKey($placements->pluck('id'))->delete();
             }
 
             FolderActivity::create([
@@ -708,8 +708,8 @@ final class FolderService
     /** @return array<int, Folder> */
     public static function moveTargetsForDocument(User $user, Document $document): array
     {
-        $scope = $document->folder?->scope ?? Folder::SCOPE_COMMITTEE;
-        $committeeKey = $document->folder?->committee_key ?? $document->committee_key;
+        $scope = $document->folder->scope ?? Folder::SCOPE_COMMITTEE;
+        $committeeKey = $document->folder->committee_key ?? $document->committee_key;
 
         return Folder::query()
             ->where('scope', $scope)
