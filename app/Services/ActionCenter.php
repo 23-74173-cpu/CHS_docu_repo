@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Permission-aware My Tasks / Action Center.
@@ -88,7 +89,7 @@ final class ActionCenter
                     $doc->uploaderName(),
                     $doc->formatted_size,
                 ])),
-                'description' => $doc->description ? \Illuminate\Support\Str::limit($doc->description, 120) : $doc->original_name,
+                'description' => $doc->description ? Str::limit($doc->description, 120) : $doc->original_name,
                 'url' => route('member.documents', ['tab' => 'queue', 'q' => $doc->title]),
                 'status' => $doc->status,
                 'due_at' => null,
@@ -125,7 +126,7 @@ final class ActionCenter
                     CommitteeRegistry::abbr($request->from_committee_key).' → '.CommitteeRegistry::abbr($request->to_committee_key),
                     $request->creator?->name,
                 ])),
-                'description' => $request->purpose ? \Illuminate\Support\Str::limit($request->purpose, 120) : null,
+                'description' => $request->purpose ? Str::limit($request->purpose, 120) : null,
                 'url' => route('member.requests', [
                     'tab' => $request->isOffer() ? 'offers' : 'incoming',
                     'status' => DocumentRequest::STATUS_PENDING,
@@ -264,7 +265,7 @@ final class ActionCenter
     }
 
     /** @param  array<string, array<string, mixed>>  $groups
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private static function result(array $groups): array
     {
@@ -293,7 +294,7 @@ final class ActionCenter
     }
 
     /** @param  Collection<int, array<string, mixed>>  $items
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private static function group(string $label, string $icon, int $count, Collection $items, string $description): array
     {

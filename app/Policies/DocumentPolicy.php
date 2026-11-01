@@ -334,5 +334,4 @@ class DocumentPolicy
         return $share !== null
             && DocumentVersions::approvedVersionForShare($document, $share)?->isApproved() === true;
     }
-
 }

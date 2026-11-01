@@ -73,16 +73,16 @@ class DebugShareTest extends TestCase
     {
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
-        
-        echo "Document ID after upload: " . $doc->id . PHP_EOL;
-        echo "Document status after upload: " . $doc->status . PHP_EOL;
-        
+
+        echo 'Document ID after upload: '.$doc->id.PHP_EOL;
+        echo 'Document status after upload: '.$doc->status.PHP_EOL;
+
         // Only approved documents may be shared (workflow rule).
         $this->actingAs($owner)->post(route('member.documents.transitions', $doc), ['to_status' => 'pending_review'])->assertRedirect();
-        
+
         $doc->refresh();
-        echo "Document status after pending_review: " . $doc->status . PHP_EOL;
-        
+        echo 'Document status after pending_review: '.$doc->status.PHP_EOL;
+
         $reviewer = $this->member('share-reviewer@x.test', 'cfim', 'Project Head');
         $approver = $this->member('share-approver@x.test', 'cfim', 'Facilitating Officer');
         $this->actingAs($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
@@ -90,45 +90,45 @@ class DebugShareTest extends TestCase
             'reviewer_ids' => [$reviewer->id],
             'approver_ids' => [$approver->id],
         ])->assertRedirect();
-        
+
         $this->actingAs($reviewer)->post(route('member.documents.transitions', $doc), [
             'to_status' => 'pending_approval',
         ])->assertRedirect();
-        
+
         $doc->refresh();
-        echo "Document status after pending_approval: " . $doc->status . PHP_EOL;
-        
+        echo 'Document status after pending_approval: '.$doc->status.PHP_EOL;
+
         $this->actingAs($approver)->post(route('member.documents.transitions', $doc), [
             'to_status' => 'approved',
         ])->assertRedirect();
-        
+
         $doc->refresh();
-        echo "Document status after approved: " . $doc->status . PHP_EOL;
-        echo "Document ID after approved: " . $doc->id . PHP_EOL;
-        echo "Document isApproved: " . ($doc->isApproved() ? 'true' : 'false') . PHP_EOL;
-        
+        echo 'Document status after approved: '.$doc->status.PHP_EOL;
+        echo 'Document ID after approved: '.$doc->id.PHP_EOL;
+        echo 'Document isApproved: '.($doc->isApproved() ? 'true' : 'false').PHP_EOL;
+
         $recipient = $this->member('chear');
         $admin = $this->admin();
-        
-        echo "Admin canBypassCommitteeScope: " . ($admin->canBypassCommitteeScope() ? 'true' : 'false') . PHP_EOL;
-        echo "Admin isLegacyAdmin: " . ($admin->isLegacyAdmin() ? 'true' : 'false') . PHP_EOL;
-        
+
+        echo 'Admin canBypassCommitteeScope: '.($admin->canBypassCommitteeScope() ? 'true' : 'false').PHP_EOL;
+        echo 'Admin isLegacyAdmin: '.($admin->isLegacyAdmin() ? 'true' : 'false').PHP_EOL;
+
         // Check if document exists
         $found = Document::find($doc->id);
-        echo "Document found by ID: " . ($found ? 'yes' : 'no') . PHP_EOL;
+        echo 'Document found by ID: '.($found ? 'yes' : 'no').PHP_EOL;
         if ($found) {
-            echo "Found document status: " . $found->status . PHP_EOL;
+            echo 'Found document status: '.$found->status.PHP_EOL;
         }
-        
+
         $response = $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", [
             'committees' => ['chear'],
             'note' => 'For your review',
         ]);
-        
-        echo "Response status: " . $response->getStatusCode() . PHP_EOL;
-        echo "Response content: " . $response->getContent() . PHP_EOL;
+
+        echo 'Response status: '.$response->getStatusCode().PHP_EOL;
+        echo 'Response content: '.$response->getContent().PHP_EOL;
     }
-    
+
     private function uploadAs(User $user, string $committee, ?UploadedFile $file = null): Document
     {
         Storage::fake('documents');
