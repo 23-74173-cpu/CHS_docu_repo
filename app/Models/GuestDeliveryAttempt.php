@@ -28,11 +28,17 @@ class GuestDeliveryAttempt extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<GuestRequest, $this>
+     */
     public function request(): BelongsTo
     {
         return $this->belongsTo(GuestRequest::class, 'guest_request_id');
     }
 
+    /**
+     * @return BelongsTo<GuestDeliveryGrant, $this>
+     */
     public function grant(): BelongsTo
     {
         return $this->belongsTo(GuestDeliveryGrant::class, 'guest_delivery_grant_id');

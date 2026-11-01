@@ -84,26 +84,41 @@ class User extends Authenticatable
         return $this->role === self::ROLE_MEMBER;
     }
 
+    /**
+     * @return HasMany<UserCommitteeAssignment, $this>
+     */
     public function committeeAssignments(): HasMany
     {
         return $this->hasMany(UserCommitteeAssignment::class);
     }
 
+    /**
+     * @return HasMany<CommitteeWorkflowAuthority, $this>
+     */
     public function workflowAuthorities(): HasMany
     {
         return $this->hasMany(CommitteeWorkflowAuthority::class);
     }
 
+    /**
+     * @return HasMany<UserCommitteeAssignment, $this>
+     */
     public function activeCommitteeAssignments(): HasMany
     {
         return $this->committeeAssignments()->active();
     }
 
+    /**
+     * @return HasMany<Folder, $this>
+     */
     public function personalFolders(): HasMany
     {
         return $this->hasMany(Folder::class, 'owner_id')->where('scope', Folder::SCOPE_PERSONAL);
     }
 
+    /**
+     * @return HasMany<FolderPlacement, $this>
+     */
     public function folderPlacements(): HasMany
     {
         return $this->hasMany(FolderPlacement::class);

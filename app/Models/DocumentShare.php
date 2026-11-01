@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property Carbon|null $expires_at
+ */
 class DocumentShare extends Model
 {
     public const SOURCE_ADMIN = 'admin';
@@ -46,21 +50,33 @@ class DocumentShare extends Model
         return $this->expires_at === null || $this->expires_at->isFuture();
     }
 
+    /**
+     * @return BelongsTo<Document, $this>
+     */
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
     }
 
+    /**
+     * @return BelongsTo<DocumentVersion, $this>
+     */
     public function version(): BelongsTo
     {
         return $this->belongsTo(DocumentVersion::class, 'document_version_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function sharer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'shared_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_user_id');

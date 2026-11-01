@@ -209,7 +209,7 @@ final class UnifiedSearch
     }
 
     /**
-     * @param  Collection<int, array<string, mixed>>|null  $items
+     * @param  Collection<int, mixed>|null  $items
      * @param  array<string, int>|null  $breakdown
      * @return array<string, mixed>
      */

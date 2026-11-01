@@ -144,7 +144,7 @@ class DocumentController extends Controller
         } elseif ($tab === 'queue') {
             $this->applyQueueScope($query, $user);
         } else {
-            if ($folderScoped && ! $personalMode) {
+            if ($folderScoped) {
                 $query->where('folder_id', $currentFolder->id);
             }
             if (! $currentFolder?->isShared() && ! $currentFolder?->isPersonal()) {
@@ -236,12 +236,11 @@ class DocumentController extends Controller
             'folderMoveTargets' => $currentFolder && ! $currentFolder->isRoot() && $user->can('manage', $currentFolder)
                 ? FolderService::moveTargetsForFolder($user, $currentFolder)
                 : [],
-            'documentMoveTargets' => $folderScoped && $currentFolder
+            'documentMoveTargets' => $folderScoped
                 ? FolderService::moveTargetsForScope($user, $currentFolder)
                 : [],
             'folderScoped' => $folderScoped,
             'personalMode' => $personalMode,
-            'personalRoot' => $personalRoot,
             'isUnfiled' => $isUnfiled,
             'personalPlacement' => $personalMode
                 ? FolderPlacement::query()->where('user_id', $user->id)->whereIn('folder_id', array_values(array_unique($folderIds)))->get()->keyBy('document_id')

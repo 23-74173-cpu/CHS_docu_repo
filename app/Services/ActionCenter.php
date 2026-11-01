@@ -177,7 +177,7 @@ final class ActionCenter
                     $request->reference(),
                     $request->stageLabel(),
                     CommitteeRegistry::abbr((string) $request->committee_key),
-                    $request->assignee?->name ?? $request->approvalAssignee?->name,
+                    $request->assignee->name ?? $request->approvalAssignee?->name,
                 ])),
                 'description' => $request->requester_name ? 'Requester: '.$request->requester_name : null,
                 'url' => route('member.committee-requests', ['status' => CommitteeRequest::STATUS_PENDING, 'q' => $request->subject]),
@@ -293,7 +293,7 @@ final class ActionCenter
         return self::group($label, $icon, 0, collect(), $description);
     }
 
-    /** @param  Collection<int, array<string, mixed>>  $items
+    /** @param  Collection<int, mixed>  $items
      * @return array<string, mixed>
      */
     private static function group(string $label, string $icon, int $count, Collection $items, string $description): array
