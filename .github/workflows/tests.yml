@@ -34,6 +34,15 @@ jobs:
       DB_USERNAME: chs_test
       DB_PASSWORD: chs_test
       UIM_TEST_DISPOSABLE_DB: test_uim_ci
+      UIM_UNIFIED_QA: '1'
+      UIM_QA_ROLE: phpunit
+      UIM_QA_ALLOW_TESTS: '1'
+      UIM_QA_ALLOW_MIGRATIONS: '1'
+      UIM_QA_ALLOW_DEMO_FIXTURES: '1'
+      UIM_QA_PHPUNIT_DB: test_uim_ci
+      UIM_QA_ALLOW_UAT_FIXTURES: '1'
+      UIM_ALLOW_DEMO_COMMITTEES: 'true'
+      APP_DEBUG: 'false'
 
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +84,19 @@ jobs:
           '
 
       - name: Run test suite
-        run: php artisan test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UIM_QA_UAT_STORAGE_PATH="$(mktemp -d /tmp/uim-qa-uat.XXXXXXXXXX)"
+          trap 'rm -rf -- "$UIM_QA_UAT_STORAGE_PATH"' EXIT
+          chmod 700 "$UIM_QA_UAT_STORAGE_PATH"
+          mkdir -p "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
+          chmod 700 "$UIM_QA_UAT_STORAGE_PATH/app" "$UIM_QA_UAT_STORAGE_PATH/app/private" "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
+
+          export DEMO_PASSWORD="$(openssl rand -hex 24)"
+          export UAT_PASSWORD="$(openssl rand -hex 24)"
+
+          php artisan test
 
   static-analysis:
     runs-on: ubuntu-latest
