@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DocumentStatus;
 use App\Models\Document;
+use App\Models\DocumentActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\DocumentVersions;
@@ -89,6 +90,11 @@ class DocumentsTest extends TestCase
     {
         $member = $this->member('member@x.test', 'cfim');
         $doc = $this->uploadAs($member, 'cfim');
+        $this->assertDatabaseHas('document_activities', [
+            'document_id' => $doc->id,
+            'user_id' => $member->id,
+            'action' => DocumentActivity::UPLOADED,
+        ]);
 
         $this->actingAs($member)->get("/member/documents/{$doc->id}/download")
             ->assertOk()

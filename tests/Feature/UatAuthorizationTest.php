@@ -19,7 +19,7 @@ class UatAuthorizationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        app()->useStoragePath(base_path('storage/uat'));
+        app()->useStoragePath(getenv('UIM_QA_UAT_STORAGE_PATH') ?: base_path('storage/uat'));
         config([
             'uat.password' => Str::random(48),
             'filesystems.disks.documents.driver' => 'local',
@@ -35,7 +35,10 @@ class UatAuthorizationTest extends TestCase
         $this->assertSame(4, User::where('role', User::ROLE_ADMIN)->count());
         $this->assertSame(6, User::where('role', User::ROLE_MEMBER)->count());
         $this->assertSame(7, UserCommitteeAssignment::where('active', true)->count());
-        $this->assertSame('chs_uim_test', config('database.connections.mysql.database'));
+        $this->assertSame(
+            (string) (env('UIM_QA_PHPUNIT_DB') ?: 'chs_uim_test'),
+            config('database.connections.mysql.database')
+        );
         $this->assertSame(1, Document::count());
         $this->assertSame(3, CommitteeRequest::count());
         Storage::disk('documents')->assertExists(Document::firstOrFail()->stored_path);

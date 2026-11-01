@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeRequest;
+use App\Models\CommitteeRequestActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,6 +111,12 @@ class Phase3BWorkflowTest extends TestCase
         $request->refresh();
         $this->assertSame('review', $request->workflow_stage);
         $this->assertSame($reviewer->id, $request->assigned_to);
+        $reviewStarted = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_REVIEW_STARTED)
+            ->firstOrFail();
+        $this->assertSame($reviewer->id, $reviewStarted->user_id);
+        $this->assertSame(CommitteeRequest::STAGE_SUBMITTED, $reviewStarted->meta['from_stage']);
+        $this->assertSame(CommitteeRequest::STAGE_REVIEW, $reviewStarted->meta['to_stage']);
 
         $this->actingAs($reviewer)
             ->post(route('member.committee-requests.review.complete', $request), [
@@ -124,6 +131,13 @@ class Phase3BWorkflowTest extends TestCase
         $this->assertSame($approver->id, $request->approval_assignee_id);
         $this->assertSame('Facilitating Officer', $request->approval_position_snapshot);
         $this->assertNotNull($request->approval_assignment_id);
+        $reviewCompleted = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_REVIEW_COMPLETED)
+            ->firstOrFail();
+        $this->assertSame($reviewer->id, $reviewCompleted->user_id);
+        $this->assertSame(CommitteeRequest::STAGE_REVIEW, $reviewCompleted->meta['from_stage']);
+        $this->assertSame(CommitteeRequest::STAGE_APPROVAL, $reviewCompleted->meta['to_stage']);
+        $this->assertSame($approver->id, $reviewCompleted->meta['approval_assignee_id']);
     }
 
     public function test_only_the_snapshotted_facilitating_officer_can_make_the_final_decision(): void

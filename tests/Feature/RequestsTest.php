@@ -112,7 +112,7 @@ class RequestsTest extends TestCase
         }
         $this->actingAs($outsider)->get('/member/documents?q=Secret')->assertOk()
             ->assertDontSee('Secret Budget', false)
-            ->assertSee('0 documents', false);
+            ->assertSee('0 items', false);
         $this->actingAs($loner)->get('/member/documents')->assertOk()
             ->assertDontSee('Secret Budget', false);
 
@@ -134,6 +134,12 @@ class RequestsTest extends TestCase
         DocumentVersions::markCurrentApproved($doc, $approver);
 
         $req = $this->fileRequest($requester, 'chear');
+        $this->assertSame(1, DocumentActivity::query()
+            ->whereNull('document_id')
+            ->where('user_id', $requester->id)
+            ->where('action', DocumentActivity::REQUESTED)
+            ->where('meta->request_id', $req->id)
+            ->count());
 
         $this->actingAs($approver)->post("/member/requests/{$req->id}/decide", [
             'decision' => 'approve',
@@ -149,6 +155,17 @@ class RequestsTest extends TestCase
             $share->expires_at->format('Y-m-d')
         );
         $this->assertSame($doc->currentVersion()->value('id'), $share->document_version_id);
+        $this->assertDatabaseHas('document_activities', [
+            'document_id' => $doc->id,
+            'user_id' => $approver->id,
+            'action' => DocumentActivity::SHARED,
+        ]);
+        $this->assertSame(1, DocumentActivity::query()
+            ->whereNull('document_id')
+            ->where('user_id', $approver->id)
+            ->where('action', DocumentActivity::APPROVED)
+            ->where('meta->request_id', $req->id)
+            ->count());
 
         // Requester gains access in their selected receiving committee.
         $this->actingAs($requester)->withSession([CommitteeContext::SESSION_KEY => 'cfim'])
@@ -158,6 +175,81 @@ class RequestsTest extends TestCase
         $share->update(['expires_at' => now()->subHour()]);
         $this->actingAs($requester)->withSession([CommitteeContext::SESSION_KEY => 'cfim'])
             ->get("/member/documents/{$doc->id}/download")->assertNotFound();
+    }
+
+    public function test_request_comments_and_grant_management_are_scoped_and_audited(): void
+    {
+        Storage::fake('documents');
+        $requester = $this->member('cfim', 'grant-requester');
+        $approver = $this->member('chear', 'grant-approver');
+        $outsider = $this->member('cads', 'grant-outsider');
+        $doc = $this->uploadAs($approver, 'Request grant document');
+        $doc->update(['status' => 'approved']);
+        DocumentVersions::markCurrentApproved($doc, $approver);
+        $request = $this->fileRequest($requester, 'chear');
+
+        $this->actingAs($approver)->post(route('member.requests.decide', $request), [
+            'decision' => 'approve',
+            'document_ids' => [$doc->id],
+        ])->assertRedirect();
+        $share = $doc->shares()->where('committee_key', 'cfim')->firstOrFail();
+        $requestActivity = fn () => DocumentActivity::query()
+            ->where('meta->request_id', $request->id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DocumentActivity $activity): array => [
+                $activity->user_id,
+                $activity->action,
+                $activity->meta,
+            ])
+            ->all();
+
+        $activityBeforeDeniedWrites = $requestActivity();
+        $expiryBeforeDeniedWrite = $share->fresh()->expires_at->toIso8601String();
+
+        $this->actingAs($outsider)->post(route('member.requests.comments', $request), [
+            'body' => 'Unauthorized comment',
+        ])->assertNotFound();
+        $this->actingAs($requester)->post(route('member.requests.grants', [$request, $share]), [
+            'action' => 'extend',
+            'days' => 14,
+        ])->assertForbidden();
+
+        $this->assertSame($expiryBeforeDeniedWrite, $share->fresh()->expires_at->toIso8601String());
+        $this->assertSame('approved', $request->fresh()->status);
+        $this->assertSame($activityBeforeDeniedWrites, $requestActivity());
+
+        $this->actingAs($approver)->post(route('member.requests.comments', $request), [
+            'body' => 'Please review this grant.',
+        ])->assertRedirect();
+        $comment = DocumentActivity::query()
+            ->whereNull('document_id')
+            ->where('user_id', $approver->id)
+            ->where('action', 'request_comment')
+            ->where('meta->request_id', $request->id)
+            ->firstOrFail();
+        $this->assertSame('Please review this grant.', $comment->meta['body']);
+
+        $this->actingAs($approver)->post(route('member.requests.grants', [$request, $share]), [
+            'action' => 'extend',
+            'days' => 14,
+        ])->assertRedirect();
+        $this->assertSame(now()->addDays(14)->toIso8601String(), $share->fresh()->expires_at->toIso8601String());
+        $this->assertDatabaseHas('document_activities', [
+            'document_id' => $doc->id,
+            'user_id' => $approver->id,
+            'action' => 'share_extended',
+        ]);
+
+        $this->actingAs($approver)->post(route('member.requests.grants', [$request, $share]), [
+            'action' => 'revoke',
+        ])->assertRedirect();
+        $this->assertFalse($share->fresh()->isActive());
+        $this->assertDatabaseHas('document_activities', [
+            'document_id' => $doc->id,
+            'user_id' => $approver->id,
+            'action' => DocumentActivity::UNSHARED,
+        ]);
     }
 
     public function test_approving_without_documents_returns_validation_error_and_keeps_request_pending(): void
@@ -271,6 +363,11 @@ class RequestsTest extends TestCase
 
         $this->assertSame('declined', $req->fresh()->status);
         $this->assertSame(0, Document::firstOrFail()->shares()->count());
+        $this->assertSame(1, DocumentActivity::query()
+            ->where('user_id', $approver->id)
+            ->where('action', DocumentActivity::DECLINED)
+            ->where('meta->request_id', $req->id)
+            ->count());
 
         // Requester sees the neutral outcome and nothing else.
         $response = $this->actingAs($requester)->get('/member/requests?tab=outgoing')->assertOk();
@@ -281,6 +378,11 @@ class RequestsTest extends TestCase
         $req2 = $this->fileRequest($requester, 'chear');
         $this->actingAs($requester)->post("/member/requests/{$req2->id}/cancel")->assertRedirect();
         $this->assertSame('cancelled', $req2->fresh()->status);
+        $this->assertSame(1, DocumentActivity::query()
+            ->where('user_id', $requester->id)
+            ->where('action', DocumentActivity::CANCELLED)
+            ->where('meta->request_id', $req2->id)
+            ->count());
     }
 
     public function test_only_target_committee_or_admin_can_decide(): void
@@ -457,6 +559,12 @@ class RequestsTest extends TestCase
         ])->assertRedirect();
         $offer = DocumentRequest::firstOrFail();
         $this->assertSame('offer', $offer->kind);
+        $this->assertSame(1, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('user_id', $owner->id)
+            ->where('action', DocumentActivity::REQUESTED)
+            ->where('meta->request_id', $offer->id)
+            ->count());
 
         $this->actingAs($target)->post("/member/requests/{$offer->id}/decide", [
             'decision' => 'accept',
@@ -464,6 +572,17 @@ class RequestsTest extends TestCase
 
         $share = $doc->shares()->where('committee_key', 'chear')->firstOrFail();
         $this->assertSame('committee_offer', $share->source);
+        $this->assertDatabaseHas('document_activities', [
+            'document_id' => $doc->id,
+            'user_id' => $target->id,
+            'action' => DocumentActivity::SHARED,
+        ]);
+        $this->assertSame(1, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('user_id', $target->id)
+            ->where('action', DocumentActivity::APPROVED)
+            ->where('meta->request_id', $offer->id)
+            ->count());
         $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
             ->get("/member/documents/{$doc->id}/download")->assertOk();
 
@@ -475,11 +594,23 @@ class RequestsTest extends TestCase
             'to_committee_key' => 'chear',
         ])->assertRedirect();
         $offer2 = DocumentRequest::orderByDesc('id')->firstOrFail();
+        $declinedActivityCount = DocumentActivity::query()
+            ->where('meta->request_id', $offer2->id)
+            ->count();
         $this->actingAs($target)->post("/member/requests/{$offer2->id}/decide", [
             'decision' => 'decline',
             'response_note' => 'Not needed',
         ])->assertRedirect();
         $this->assertSame(0, $doc2->shares()->count());
+        $this->assertSame(1, DocumentActivity::query()
+            ->where('document_id', $doc2->id)
+            ->where('user_id', $target->id)
+            ->where('action', DocumentActivity::DECLINED)
+            ->where('meta->request_id', $offer2->id)
+            ->count());
+        $this->assertGreaterThan($declinedActivityCount, DocumentActivity::query()
+            ->where('meta->request_id', $offer2->id)
+            ->count());
         $this->actingAs($target)->withSession([CommitteeContext::SESSION_KEY => 'chear'])
             ->get("/member/documents/{$doc2->id}/download")->assertNotFound();
     }

@@ -7,6 +7,7 @@ use App\Models\CommitteeRequestActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -240,6 +241,11 @@ class CommitteeRequestsTest extends TestCase
             'action' => CommitteeRequest::ACTION_SUBMITTED,
             'user_id' => $member->id,
         ]);
+        $this->assertSame(1, CommitteeRequestActivity::query()
+            ->where('committee_request_id', CommitteeRequest::sole()->id)
+            ->where('user_id', $member->id)
+            ->where('action', CommitteeRequest::ACTION_SUBMITTED)
+            ->count());
     }
 
     public function test_cads_submission_requires_consent_and_keeps_secretariat_remarks_private(): void
@@ -266,14 +272,20 @@ class CommitteeRequestsTest extends TestCase
             ->assertRedirect();
         $request = CommitteeRequest::firstOrFail();
 
+        $activitiesBeforeDeniedRemarks = $request->activities()->count();
         $this->actingAs($cadsMember)->put(route('member.committee-requests.remarks.update', $request), [
             'secretariat_remarks' => 'Not allowed',
         ])->assertForbidden();
+        $this->assertSame($activitiesBeforeDeniedRemarks, $request->activities()->count());
 
         $this->actingAs($secretariat)->put(route('member.committee-requests.remarks.update', $request), [
             'secretariat_remarks' => 'Verified by Secretariat.',
         ])->assertRedirect();
         $this->assertSame('Verified by Secretariat.', $request->refresh()->secretariat_remarks);
+        $remarksEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_REMARKS_UPDATED)
+            ->firstOrFail();
+        $this->assertSame($secretariat->id, $remarksEvent->user_id);
     }
 
     public function test_only_the_target_committee_can_decide_an_operational_request(): void
@@ -306,6 +318,38 @@ class CommitteeRequestsTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
         $this->assertSame(1, $submitter->notifications()->count());
+        $decisionEvents = $request->activities()->where('action', CommitteeRequestActivity::ACTION_STATUS_CHANGED)->get();
+        $this->assertCount(1, $decisionEvents);
+        $this->assertSame($target->id, $decisionEvents->sole()->user_id);
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $decisionEvents->sole()->meta['status']);
+
+        $beforeReplay = [
+            'request' => $request->fresh()->getAttributes(),
+            'activities' => CommitteeRequestActivity::query()
+                ->where('committee_request_id', $request->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (CommitteeRequestActivity $activity): array => $activity->getAttributes())
+                ->all(),
+            'notifications' => $submitter->notifications()->orderBy('id')->get()->map(
+                fn (DatabaseNotification $notification): array => $notification->getAttributes()
+            )->all(),
+        ];
+        $this->actingAs($target)->post(route('member.committee-requests.decide', $request), [
+            'status' => 'approved',
+        ])->assertForbidden();
+        $this->assertSame($beforeReplay, [
+            'request' => $request->fresh()->getAttributes(),
+            'activities' => CommitteeRequestActivity::query()
+                ->where('committee_request_id', $request->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (CommitteeRequestActivity $activity): array => $activity->getAttributes())
+                ->all(),
+            'notifications' => $submitter->notifications()->orderBy('id')->get()->map(
+                fn (DatabaseNotification $notification): array => $notification->getAttributes()
+            )->all(),
+        ]);
     }
 
     public function test_member_cannot_probe_another_committee_request_by_id(): void
@@ -437,9 +481,11 @@ class CommitteeRequestsTest extends TestCase
         $this->assertSame(1, $submitter->notifications()->count());
         $this->assertSame(1, $reviewer->notifications()->count());
 
+        $activitiesBeforeDeniedComment = $request->activities()->count();
         $this->actingAs($outsider)
             ->post(route('member.committee-requests.comments.store', $request), ['kind' => 'comment', 'body' => 'No access'])
             ->assertNotFound();
+        $this->assertSame($activitiesBeforeDeniedComment, $request->activities()->count());
 
         $this->assertDatabaseHas('committee_request_activities', [
             'committee_request_id' => $request->id,
@@ -450,6 +496,14 @@ class CommitteeRequestsTest extends TestCase
             'action' => CommitteeRequestActivity::ACTION_COMMENT_ADDED,
         ]);
         $this->assertSame(2, $request->activities()->count());
+        $clarificationEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_CLARIFICATION_REQUESTED)
+            ->firstOrFail();
+        $commentEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_COMMENT_ADDED)
+            ->firstOrFail();
+        $this->assertSame($reviewer->id, $clarificationEvent->user_id);
+        $this->assertSame($submitter->id, $commentEvent->user_id);
     }
 
     public function test_approved_request_can_be_completed_by_destination_member_without_changing_decision(): void
@@ -604,5 +658,71 @@ class CommitteeRequestsTest extends TestCase
         $this->actingAs($this->admin())->get(route('admin.committee-requests'))
             ->assertOk()
             ->assertDontSee('committeePickerModal', false);
+    }
+
+    public function test_workflow_assignment_and_approval_reassignment_are_audited_once_with_actor_attribution(): void
+    {
+        $submitter = $this->member('cfim', '-audit-submitter');
+        $reviewer = $this->member('cads', '-audit-reviewer', 'Project Head');
+        $firstApprover = $this->member('cads', '-audit-approver-one', 'Facilitating Officer');
+        $replacementApprover = $this->member('cads', '-audit-approver-two', 'Facilitating Officer');
+        $this->assign($reviewer, 'cads', 'Project Head');
+        $this->assign($firstApprover, 'cads', 'Facilitating Officer');
+        $this->assign($replacementApprover, 'cads', 'Facilitating Officer');
+        $firstAssignment = UserCommitteeAssignment::query()
+            ->where('user_id', $firstApprover->id)
+            ->where('committee_key', 'cads')
+            ->firstOrFail();
+        $replacementAssignment = UserCommitteeAssignment::query()
+            ->where('user_id', $replacementApprover->id)
+            ->where('committee_key', 'cads')
+            ->firstOrFail();
+        $adviser = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+        $this->actingAs($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+            'committee_key' => 'cads',
+            'reviewer_ids' => [$reviewer->id],
+            'approver_ids' => [$firstApprover->id, $replacementApprover->id],
+        ])->assertRedirect();
+        $request = $this->submission($submitter, 'cads', 'Audit assignment request');
+
+        $this->actingAs($adviser)->put(route('admin.committee-requests.assignment.update', $request), [
+            'assigned_to' => $reviewer->id,
+        ])->assertRedirect();
+        $assignmentEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_ASSIGNED)
+            ->firstOrFail();
+        $this->assertSame($adviser->id, $assignmentEvent->user_id);
+        $this->assertSame($reviewer->id, $assignmentEvent->meta['to_user_id']);
+        $this->actingAs($adviser)->put(route('admin.committee-requests.assignment.update', $request), [
+            'assigned_to' => $reviewer->id,
+        ])->assertRedirect();
+        $this->assertSame(1, $request->activities()->where('action', CommitteeRequestActivity::ACTION_ASSIGNED)->count());
+
+        $request->update([
+            'workflow_stage' => CommitteeRequest::STAGE_APPROVAL,
+            'reviewed_by' => $reviewer->id,
+            'approval_assignee_id' => $firstApprover->id,
+            'approval_assignment_id' => $firstAssignment->id,
+            'approval_position_snapshot' => 'Facilitating Officer',
+            'approval_assigned_at' => now(),
+        ]);
+        $this->actingAs($adviser)->put(route('admin.committee-requests.approval-assignee.update', $request), [
+            'approval_assignee_id' => $replacementApprover->id,
+            'reason' => 'The original approver is unavailable.',
+        ])->assertRedirect();
+
+        $reassignmentEvent = $request->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_APPROVAL_REASSIGNED)
+            ->firstOrFail();
+        $this->assertSame($adviser->id, $reassignmentEvent->user_id);
+        $this->assertSame($firstApprover->id, $reassignmentEvent->meta['from_user_id']);
+        $this->assertSame($replacementApprover->id, $reassignmentEvent->meta['to_user_id']);
+        $this->assertSame('The original approver is unavailable.', $reassignmentEvent->meta['reason']);
+        $this->assertSame($replacementApprover->id, $request->fresh()->approval_assignee_id);
+        $this->assertSame($replacementAssignment->id, $request->fresh()->approval_assignment_id);
+        $this->assertSame(0, $request->activities()->where('action', CommitteeRequestActivity::ACTION_STATUS_CHANGED)->count());
     }
 }

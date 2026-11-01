@@ -20,6 +20,10 @@ class UatEnvironmentTest extends TestCase
 
     public function test_check_accepts_only_the_isolated_persistent_uat_configuration(): void
     {
+        if (env('UIM_QA_ROLE') === 'phpunit') {
+            $this->markTestSkipped('Persistent UAT configuration is not the PHPUnit QA target.');
+        }
+
         $this->configureUat();
 
         $this->artisan('uat:check')->expectsOutputToContain('UAT verified')->assertSuccessful();
@@ -146,7 +150,7 @@ class UatEnvironmentTest extends TestCase
             $this->seed(UatTestSeeder::class);
             $this->fail('Seeding must reject a configured database mismatch.');
         } catch (\LogicException $exception) {
-            $this->assertStringContainsString('chs_uim_test', $exception->getMessage());
+            $this->assertStringContainsString('explicitly authorized QA schema', $exception->getMessage());
         }
 
         $this->assertDatabaseCount('users', 0);
@@ -170,7 +174,7 @@ class UatEnvironmentTest extends TestCase
 
     private function configureUat(): void
     {
-        app()->useStoragePath(base_path('storage/uat'));
+        app()->useStoragePath(getenv('UIM_QA_UAT_STORAGE_PATH') ?: base_path('storage/uat'));
         config([
             'session.driver' => 'database',
             'session.connection' => 'mysql',

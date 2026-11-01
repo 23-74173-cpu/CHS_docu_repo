@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\DocumentActivity;
-use App\Models\DocumentVersion;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
+use App\Services\CommitteeContext;
 use App\Services\DocumentRequests;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -119,9 +119,15 @@ class PhaseFourVersioningTest extends TestCase
         $document->refresh();
         $versionTwo = $document->currentVersion()->firstOrFail();
         $versionOne->refresh();
+        $revisionActivity = DocumentActivity::query()
+            ->where('document_id', $document->id)
+            ->where('user_id', $uploader->id)
+            ->where('action', DocumentActivity::REVISION_UPLOADED)
+            ->firstOrFail();
 
         $this->assertSame(DocumentStatus::Draft->value, $document->status);
         $this->assertSame(2, $document->versions()->count());
+        $this->assertSame(2, $revisionActivity->meta['version_number']);
         $this->assertNotSame($versionOne->stored_path, $versionTwo->stored_path);
         $this->assertNotSame($versionOne->hash, $versionTwo->hash);
         $this->assertNull($versionTwo->approved_at);
@@ -168,7 +174,16 @@ class PhaseFourVersioningTest extends TestCase
 
         $this->actingAs($recipient)->get(route('member.documents.download', $document))->assertOk();
         $this->actingAs($recipient)->get(route('member.documents.versions.download', [$document, $versionOne]))->assertOk();
+
+        $versionDownloadEvents = DocumentActivity::query()
+            ->where('document_id', $document->id)
+            ->where('action', DocumentActivity::VERSION_DOWNLOADED);
+        $this->assertSame(1, $versionDownloadEvents->count());
+        $this->assertSame($recipient->id, $versionDownloadEvents->firstOrFail()->user_id);
+        $this->assertSame($versionOne->id, $versionDownloadEvents->firstOrFail()->meta['document_version_id']);
+
         $this->actingAs($recipient)->get(route('member.documents.versions.download', [$document, $versionTwo]))->assertForbidden();
+        $this->assertSame(1, $versionDownloadEvents->count());
         $this->assertSame($versionOne->id, $share->refresh()->document_version_id);
     }
 
@@ -220,12 +235,46 @@ class PhaseFourVersioningTest extends TestCase
         Storage::fake('documents');
         $owner = $this->member('idor-owner@example.test', 'cfim');
         $other = $this->member('idor-other@example.test', 'chear');
+        $staleMember = $this->member('idor-stale@example.test', 'cfim');
         $document = $this->upload($owner, 'Private version');
         $version = $document->currentVersion()->firstOrFail();
+        $state = fn (): array => [
+            'document' => $document->fresh()->getAttributes(),
+            'versions' => $document->versions()->orderBy('id')->get()->map(
+                fn ($record): array => $record->getAttributes()
+            )->all(),
+            'activities' => DocumentActivity::query()->where('document_id', $document->id)->orderBy('id')->get()->map(
+                fn (DocumentActivity $activity): array => $activity->getAttributes()
+            )->all(),
+            'files' => collect(Storage::disk('documents')->allFiles())->sort()->mapWithKeys(
+                fn (string $path): array => [$path => Storage::disk('documents')->get($path)]
+            )->all(),
+        ];
+        $beforeDeniedRevision = $state();
 
         $this->actingAs($other)->get(route('member.documents.versions.download', [$document, $version]))->assertNotFound();
         $this->actingAs($other)->post(route('member.documents.revisions.store', $document), [
             'file' => $this->pdf('forbidden.pdf', 'should-not-upload'),
         ])->assertNotFound();
+        $this->assertSame($beforeDeniedRevision, $state());
+
+        UserCommitteeAssignment::query()
+            ->where('user_id', $staleMember->id)
+            ->where('committee_key', 'cfim')
+            ->update(['active' => false]);
+        $beforeStalePermissionRevision = $state();
+        $this->actingAs($staleMember)
+            ->withSession([CommitteeContext::SESSION_KEY => 'cfim'])
+            ->post(route('member.documents.revisions.store', $document), [
+                'file' => $this->pdf('stale-permission.pdf', 'should-not-upload'),
+            ])
+            ->assertNotFound();
+        $this->assertSame($beforeStalePermissionRevision, $state());
+
+        $beforeInvalidRevision = $state();
+        $this->actingAs($owner)->post(route('member.documents.revisions.store', $document), [
+            'file' => UploadedFile::fake()->create('invalid.php', 10, 'text/plain'),
+        ])->assertSessionHasErrors('file');
+        $this->assertSame($beforeInvalidRevision, $state());
     }
 }

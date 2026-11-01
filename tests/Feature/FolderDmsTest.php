@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\Folder;
 use App\Models\FolderActivity;
+use App\Models\FolderGrant;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\CommitteeContext;
@@ -181,6 +182,42 @@ class FolderDmsTest extends TestCase
             ->assertSee('aria-current="page"', false);
     }
 
+    public function test_folder_rename_and_move_record_actor_and_transition_metadata(): void
+    {
+        $member = $this->member('cfim');
+        $root = $this->root('cfim');
+        $source = $this->createFolder($member, $root, 'Audit source');
+        $destination = $this->createFolder($member, $root, 'Audit destination');
+        $folder = $this->createFolder($member, $source, 'Before rename');
+
+        $this->actingAs($member)->put('/member/folders/'.$folder->id, [
+            'name' => 'After rename',
+            'updated_at' => $folder->updated_at?->toIso8601String(),
+        ])->assertRedirect();
+
+        $renamed = FolderActivity::query()
+            ->where('folder_id', $folder->id)
+            ->where('action', FolderActivity::RENAMED)
+            ->firstOrFail();
+        $this->assertSame($member->id, $renamed->user_id);
+        $this->assertSame('Before rename', $renamed->meta['from']);
+        $this->assertSame('After rename', $renamed->meta['to']);
+
+        $folder = $folder->fresh();
+        $this->actingAs($member)->post('/member/folders/'.$folder->id.'/move', [
+            'parent_id' => $destination->id,
+            'updated_at' => $folder->updated_at?->toIso8601String(),
+        ])->assertRedirect();
+
+        $moved = FolderActivity::query()
+            ->where('folder_id', $folder->id)
+            ->where('action', FolderActivity::MOVED)
+            ->firstOrFail();
+        $this->assertSame($member->id, $moved->user_id);
+        $this->assertSame($source->id, $moved->meta['from_parent_id']);
+        $this->assertSame($destination->id, $moved->meta['to_parent_id']);
+    }
+
     public function test_duplicate_names_are_case_insensitive_and_limited_to_siblings(): void
     {
         $member = $this->member('cfim');
@@ -240,6 +277,11 @@ class FolderDmsTest extends TestCase
         ])->assertRedirect();
 
         $this->assertNotNull($folder->fresh()->archived_at);
+        $this->assertDatabaseHas('folder_activities', [
+            'folder_id' => $folder->id,
+            'user_id' => $member->id,
+            'action' => FolderActivity::ARCHIVED,
+        ]);
         $this->actingAs($member)->get('/member/documents?view=folders&folder='.$folder->id)->assertNotFound();
         $this->actingAs($member)->put('/member/folders/'.$folder->id, [
             'name' => 'Renamed archived',
@@ -258,10 +300,21 @@ class FolderDmsTest extends TestCase
             'tab' => 'draft',
         ])->assertRedirect();
         $this->assertNull($folder->fresh()->archived_at);
+        $this->assertDatabaseHas('folder_activities', [
+            'folder_id' => $folder->id,
+            'user_id' => $member->id,
+            'action' => FolderActivity::RESTORED,
+        ]);
 
         $this->actingAs($member)->delete('/member/folders/'.$folder->id, ['tab' => 'draft'])
             ->assertRedirect();
         $this->assertDatabaseMissing('folders', ['id' => $folder->id]);
+        $this->assertTrue(FolderActivity::query()
+            ->whereNull('folder_id')
+            ->where('user_id', $member->id)
+            ->where('action', FolderActivity::DELETED)
+            ->where('meta->name', 'Old minutes')
+            ->exists());
     }
 
     public function test_non_empty_folders_cannot_be_deleted_and_archived_destinations_reject_writes(): void
@@ -271,9 +324,11 @@ class FolderDmsTest extends TestCase
         $folder = $this->createFolder($member, $root, 'With files');
         $this->uploadAs($member, $folder, 'Inside folder');
 
+        $deleteActivityCount = FolderActivity::query()->where('action', FolderActivity::DELETED)->count();
         $this->actingAs($member)->delete('/member/folders/'.$folder->id)
             ->assertSessionHasErrors('folder');
         $this->assertDatabaseHas('folders', ['id' => $folder->id]);
+        $this->assertSame($deleteActivityCount, FolderActivity::query()->where('action', FolderActivity::DELETED)->count());
 
         $archived = $this->createFolder($member, $root, 'Archived parent');
         FolderService::archive($member, $archived);
@@ -348,11 +403,38 @@ class FolderDmsTest extends TestCase
 
         $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
 
+        $beforeGrants = $shared->grants()->orderBy('id')->get()->map(
+            fn (FolderGrant $grant): array => $grant->getAttributes()
+        )->all();
+        $beforeActivities = FolderActivity::query()->where('folder_id', $shared->id)->orderBy('id')->get()->map(
+            fn (FolderActivity $activity): array => $activity->getAttributes()
+        )->all();
+        $this->actingAs($cfim)->post('/admin/folders/'.$shared->id.'/grants', [
+            'subject_type' => 'committee',
+            'subject' => 'cfim',
+            'can_manage' => 1,
+        ])->assertForbidden();
+        $this->assertSame($beforeGrants, $shared->grants()->orderBy('id')->get()->map(
+            fn (FolderGrant $grant): array => $grant->getAttributes()
+        )->all());
+        $this->assertSame($beforeActivities, FolderActivity::query()->where('folder_id', $shared->id)->orderBy('id')->get()->map(
+            fn (FolderActivity $activity): array => $activity->getAttributes()
+        )->all());
+
         $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
             'subject_type' => 'committee',
             'subject' => 'cfim',
             'can_manage' => 0,
         ])->assertRedirect();
+        $viewGrant = $shared->grants()->where('committee_key', 'cfim')->firstOrFail();
+        $grantActivity = FolderActivity::query()
+            ->where('folder_id', $shared->id)
+            ->where('action', FolderActivity::GRANTED)
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame($admin->id, $grantActivity->user_id);
+        $this->assertSame($viewGrant->id, $grantActivity->meta['grant_id']);
+        $this->assertFalse($grantActivity->meta['can_manage']);
 
         $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertOk();
         $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
@@ -368,6 +450,13 @@ class FolderDmsTest extends TestCase
             'subject' => 'cfim',
             'can_manage' => 1,
         ])->assertRedirect();
+        $manageGrantActivity = FolderActivity::query()
+            ->where('folder_id', $shared->id)
+            ->where('action', FolderActivity::GRANTED)
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame($admin->id, $manageGrantActivity->user_id);
+        $this->assertTrue($manageGrantActivity->meta['can_manage']);
 
         $created = $this->createFolder($cfim, $shared, 'Council minutes');
         $this->assertSame(Folder::SCOPE_SHARED, $created->scope);
@@ -376,6 +465,12 @@ class FolderDmsTest extends TestCase
         $grant = $shared->grants()->where('committee_key', 'cfim')->firstOrFail();
         $this->actingAs($admin)->delete('/admin/folders/'.$shared->id.'/grants/'.$grant->id)
             ->assertRedirect();
+        $revoked = FolderActivity::query()
+            ->where('folder_id', $shared->id)
+            ->where('action', FolderActivity::REVOKED)
+            ->firstOrFail();
+        $this->assertSame($admin->id, $revoked->user_id);
+        $this->assertSame($grant->id, $revoked->meta['grant_id']);
 
         $this->actingAs($cfim)->get('/member/documents?view=folders&folder='.$shared->id)->assertNotFound();
     }

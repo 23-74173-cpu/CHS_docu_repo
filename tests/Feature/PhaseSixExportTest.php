@@ -63,17 +63,22 @@ class PhaseSixExportTest extends TestCase
         $this->assertStringContainsString("'=HYPERLINK", $csv);
         $this->assertStringNotContainsString('Other committee export row', $csv);
         $this->assertStringContainsString($dangerous->original_name, $csv);
-        $this->assertDatabaseHas('document_activities', [
+        $exportActivity = DocumentActivity::query()->where([
             'document_id' => null,
             'user_id' => $admin->id,
             'action' => DocumentActivity::EXPORTED,
-        ]);
+        ])->firstOrFail();
+        $this->assertSame(1, $exportActivity->meta['total']);
+        $this->assertSame(1, $exportActivity->meta['exported']);
     }
 
     public function test_member_cannot_download_admin_export(): void
     {
         $member = $this->member('export-member@example.test', 'cfim');
+        $before = DocumentActivity::query()->where('action', DocumentActivity::EXPORTED)->count();
 
         $this->actingAs($member)->get(route('admin.documents.export'))->assertForbidden();
+
+        $this->assertSame($before, DocumentActivity::query()->where('action', DocumentActivity::EXPORTED)->count());
     }
 }

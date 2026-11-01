@@ -192,7 +192,7 @@ class DocumentFulfillmentTest extends TestCase
         }
         $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
         $this->actingAs($admin)->put(route('admin.committee-workflow-authorities.update'), ['committee_key' => 'chear', 'reviewer_ids' => [$reviewer->id], 'approver_ids' => [$approver->id]])->assertRedirect();
-        $path = tempnam('/tmp/opencode', 'request-pdf');
+        $path = tempnam(sys_get_temp_dir(), 'request-pdf');
         file_put_contents($path, "%PDF-1.4\n%test\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n");
         $this->actingAs($owner)->post(route('member.documents.store'), ['title' => 'Prepared for request', 'file' => new UploadedFile($path, 'prepared.pdf', 'application/pdf', null, true), 'fulfillment_request_id' => $req->id])->assertRedirect();
         $doc = Document::where('title', 'Prepared for request')->firstOrFail();
@@ -258,18 +258,76 @@ class DocumentFulfillmentTest extends TestCase
     public function test_prepared_restricted_or_missing_document_never_delivers_and_stale_owners_cannot_extend(): void
     {
         $owner = $this->member('chear');
-        $req = $this->requestFor($this->member('cfim'));
+        $requester = $this->member('cfim');
+        $req = $this->requestFor($requester);
         $doc = $this->document($owner);
         $doc->update(['restricted' => true]);
         $req->update(['fulfillment_document_id' => $doc->id]);
+        $originalBytes = Storage::disk('documents')->get($doc->stored_path);
+        $documentBeforeBlockedDelivery = $doc->fresh()->getAttributes();
+        $requestBeforeBlockedDelivery = $req->fresh()->getAttributes();
+
         DocumentRequests::deliverPreparedDocument($owner, $doc);
+        $this->assertSame($documentBeforeBlockedDelivery, $doc->fresh()->getAttributes());
+        $this->assertSame($requestBeforeBlockedDelivery, $req->fresh()->getAttributes());
         $this->assertNull($req->fresh()->delivered_at);
         $this->assertSame(0, $doc->shares()->count());
+        $this->assertSame($originalBytes, Storage::disk('documents')->get($doc->stored_path));
+        $restrictedBlock = DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('action', 'delivery_blocked')
+            ->sole();
+        $this->assertSame($owner->id, $restrictedBlock->user_id);
+        $this->assertSame($req->id, $restrictedBlock->meta['request_id']);
+
         $doc->update(['restricted' => false]);
         Storage::disk('documents')->delete($doc->stored_path);
+        $documentBeforeMissingFile = $doc->fresh()->getAttributes();
+        $requestBeforeMissingFile = $req->fresh()->getAttributes();
         DocumentRequests::deliverPreparedDocument($owner, $doc);
+        $this->assertSame($documentBeforeMissingFile, $doc->fresh()->getAttributes());
+        $this->assertSame($requestBeforeMissingFile, $req->fresh()->getAttributes());
         $this->assertNull($req->fresh()->delivered_at);
+        $this->assertFalse(Storage::disk('documents')->exists($doc->stored_path));
+        $this->assertSame(2, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('action', 'delivery_blocked')
+            ->where('meta->request_id', $req->id)
+            ->count());
+        $this->assertSame(0, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->whereIn('action', [DocumentActivity::SHARED, DocumentActivity::APPROVED])
+            ->where('meta->request_id', $req->id)
+            ->count());
+
         Storage::disk('documents')->put($doc->stored_path, '%PDF');
+        $unauthorizedActor = $this->member('cfim');
+        $documentBeforeUnauthorizedDelivery = $doc->fresh()->getAttributes();
+        $requestBeforeUnauthorizedDelivery = $req->fresh()->getAttributes();
+        $fileBeforeUnauthorizedDelivery = Storage::disk('documents')->get($doc->stored_path);
+        DocumentRequests::deliverPreparedDocument($unauthorizedActor, $doc);
+
+        $this->assertSame($documentBeforeUnauthorizedDelivery, $doc->fresh()->getAttributes());
+        $this->assertSame($requestBeforeUnauthorizedDelivery, $req->fresh()->getAttributes());
+        $this->assertSame($fileBeforeUnauthorizedDelivery, Storage::disk('documents')->get($doc->stored_path));
+        $this->assertSame(0, $doc->shares()->count());
+        $this->assertSame(3, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('action', 'delivery_blocked')
+            ->where('meta->request_id', $req->id)
+            ->count());
+        $unauthorizedBlock = DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->where('action', 'delivery_blocked')
+            ->where('user_id', $unauthorizedActor->id)
+            ->sole();
+        $this->assertSame($req->id, $unauthorizedBlock->meta['request_id']);
+        $this->assertSame(0, DocumentActivity::query()
+            ->where('document_id', $doc->id)
+            ->whereIn('action', [DocumentActivity::SHARED, DocumentActivity::APPROVED])
+            ->where('meta->request_id', $req->id)
+            ->count());
+
         $this->actingAs($owner)->post('/member/requests/'.$req->id.'/decide', ['decision' => 'approve', 'document_ids' => [$doc->id]])->assertRedirect();
         $share = $doc->shares()->firstOrFail();
         UserCommitteeAssignment::create(['user_id' => $owner->id, 'committee_key' => 'chear', 'position' => 'Member', 'active' => false]);
