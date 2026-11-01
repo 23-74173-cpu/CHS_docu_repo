@@ -15,6 +15,7 @@ jobs:
           MYSQL_DATABASE: test_uim_ci
           MYSQL_USER: chs_test
           MYSQL_PASSWORD: chs_test
+          MYSQL_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: >-
