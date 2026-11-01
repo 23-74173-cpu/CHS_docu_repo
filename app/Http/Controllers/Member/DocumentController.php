@@ -16,7 +16,6 @@ use App\Models\Folder;
 use App\Models\FolderActivity;
 use App\Models\FolderPlacement;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use App\Models\UserPinnedFolder;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
@@ -26,9 +25,10 @@ use App\Services\DocumentWorkflow;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
 use App\Services\UimContent;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -78,7 +78,7 @@ class DocumentController extends Controller
 
                 return [
                     'actor' => $actor !== null ? $actor->name : 'Former member',
-                    'action' => \Illuminate\Support\Str::headline($activity->action),
+                    'action' => Str::headline($activity->action),
                     'target' => $meta['document_name'] ?? $meta['name'] ?? 'Folder',
                     'time' => $activity->created_at?->diffForHumans() ?? '—',
                 ];
@@ -89,9 +89,16 @@ class DocumentController extends Controller
 
     private function formatBytes(int $bytes): string
     {
-        if ($bytes < 1024) return $bytes.' B';
-        if ($bytes < 1048576) return round($bytes / 1024, 1).' KB';
-        if ($bytes < 1073741824) return round($bytes / 1048576, 1).' MB';
+        if ($bytes < 1024) {
+            return $bytes.' B';
+        }
+        if ($bytes < 1048576) {
+            return round($bytes / 1024, 1).' KB';
+        }
+        if ($bytes < 1073741824) {
+            return round($bytes / 1048576, 1).' MB';
+        }
+
         return round($bytes / 1073741824, 1).' GB';
     }
 

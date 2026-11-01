@@ -220,8 +220,7 @@ final class UnifiedSearch
         ?Collection $items = null,
         ?array $breakdown = null,
         string $description = '',
-    ): array
-    {
+    ): array {
         return [
             'label' => $label,
             'kind' => $kind,
