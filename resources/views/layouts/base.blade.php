@@ -386,7 +386,7 @@ a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
 .metric-bar-track span{display:block;height:100%;background:var(--pine);border-radius:inherit}
 .metric-list-inline{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:0 1rem}
 .metric-list-inline li{border-top:0;border-bottom:1px solid var(--line-soft)}
-.metric-list strong{font-weight:600;color:var(--pine)}
+.metric-list strong{font-weight:600;color:var(--status-pending-text)}
 .metric-summary{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin-top:.9rem;color:var(--ink-soft);font-size:.82rem}
 .doc-list{list-style:none;display:grid;margin-top:.5rem}
 .doc-list li{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.6rem 0;border-top:1px solid var(--line-soft);font-size:.9rem}
@@ -933,11 +933,11 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.65rem;white-space:nowrap;ov
 /* Workflow status badge: icon plus text, never color alone. */
 .status-badge{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:0;max-width:100%;font-size:.72rem;font-weight:700;line-height:1.25;letter-spacing:.02em;border:1px solid var(--line-strong);border-radius:999px;padding:.25rem .65rem;background:var(--surface);color:var(--ink);white-space:normal;overflow-wrap:break-word}
 .status-badge .icon{width:.9rem;height:.9rem;flex:0 0 .9rem}
-.status-badge.is-pending{border-color:var(--pine);color:var(--pine)}
-.status-badge.is-revision{border-color:#B98A00;color:#7A5A00;background:var(--warning-bg)}
-.status-badge.is-approved{border-color:var(--pine);background:#E6F0E9;color:var(--pine)}
-.status-badge.is-rejected{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
-.status-badge.is-draft{border-color:var(--line-strong);color:var(--ink-soft)}
+.status-badge.is-pending,.status-badge.is-revision{border-color:var(--status-pending-text);color:var(--status-pending-text);background:var(--status-pending-bg)}
+.status-badge.is-info{border-color:var(--status-info-text);color:var(--status-info-text);background:var(--status-info-bg)}
+.status-badge.is-approved,.status-badge.is-success{border-color:var(--status-success-text);background:var(--status-success-bg);color:var(--status-success-text)}
+.status-badge.is-rejected,.status-badge.is-danger{border-color:var(--status-danger-text);color:var(--status-danger-text);background:var(--status-danger-bg)}
+.status-badge.is-draft,.status-badge.is-neutral{border-color:var(--status-neutral-text);color:var(--status-neutral-text);background:var(--status-neutral-bg)}
 /* Workflow action stack inside the document detail modal. */
 .document-workflow{margin-top:1.1rem;border-top:1px solid var(--line);padding-top:1rem;display:grid;gap:.8rem}
 .document-workflow h5{font-size:.82rem;font-weight:700}
@@ -1171,7 +1171,7 @@ td{padding:var(--table-cell-y) var(--table-cell-x);border-top:1px solid var(--li
 tr:first-child td{border-top:0}
 .pill{display:inline-block;font-size:.75rem;border-radius:62.5rem;padding:.2rem .7rem;border:1px solid var(--line);color:var(--ink-soft);background:var(--card)}
 .pill-published{border-color:var(--pine);color:var(--pine)}
-.pill-changed{border-color:var(--lime-deep);color:var(--lime-deep)}
+.pill-changed{border-color:var(--status-pending-text);color:var(--status-pending-text);background:var(--status-pending-bg)}
 .pill-danger{border-color:var(--danger);color:var(--danger);background:#FDECEA}
 .inline-form{display:inline}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
