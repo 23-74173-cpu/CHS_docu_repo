@@ -66,11 +66,12 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   card. Both member and admin Documents use this workspace directly; do not
   render legacy Card/Folders view controls. Member workflow status tabs remain,
   and Shared/queue stay cross-folder lists outside the workspace. Folder
-  links are progressively enhanced by `public/js/pages/document-filter.js`,
-  which swaps `[data-folder-content]`, preserves scroll, updates active state
-  and folder-scoped controls, and pushes history; plain links remain the
-  fallback. Folder cards and controls must stay at least 44px and must not
-  overflow at 320px.
+  links are ordinary same-origin navigations owned by
+  `public/js/pages/document-filter.js`; they use stable folder IDs and
+  server-rendered breadcrumbs, and browser Back/Forward returns to the matching
+  folder state. The script handles selection and performs partial refreshes for
+  search/filter results; folder navigation itself is a full page load. Folder
+  cards and controls must stay at least 44px and must not overflow at 320px.
 - Documents routes use the workspace shell flag from `layouts/base.blade.php`:
   only member/admin Documents (and folders) routes omit `#appSidebar` and render
   `#workspaceNavModal`. Its links reuse the role-filtered sections payload from

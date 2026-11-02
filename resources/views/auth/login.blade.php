@@ -10,10 +10,10 @@
 
 @section('body')
 <div class="auth-wrap">
-  <a class="auth-back" href="/">← Back to site</a>
+  <header class="auth-back-header"><a class="auth-back" href="/">← Back to site</a></header>
   <main id="main" class="auth-page">
   <div class="auth-card">
-    <a class="auth-brand-link" href="/" aria-label="Back to the public site"><span class="auth-brand"><x-brand-logo size="xl" :priority="true" /><span class="auth-brand-text">CHS SC · UIM</span></span></a>
+    <a class="auth-brand-link" href="/"><span class="auth-brand"><x-brand-logo size="xl" :priority="true" /><span class="auth-brand-text">CHS SC · UIM</span></span></a>
     <h1>{{ $portalHeading }}</h1>
     <p class="auth-context">For authorized CHS Student Council members only.</p>
     @if($errors->any())

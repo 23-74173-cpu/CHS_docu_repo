@@ -99,7 +99,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .login-btn{display:none;padding-block:.25rem;border-bottom:2px solid transparent;font-size:.92rem}
 @media(min-width:1024px){.login-btn{display:inline-flex}}
 .login-btn:hover{color:var(--pine);border-bottom-color:var(--lime)}
-.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:2.5rem;height:2.5rem;background:none;border:0}
+.burger{display:inline-flex;flex:0 0 44px;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:44px;height:44px;background:none;border:0}
 @media(min-width:1024px){.burger{display:none}}
 .burger span{display:block;width:1.1rem;height:2px;background:var(--ink)}
 /* Landing drawer nav: right-side panel over dimmed page (below 1024px only) */
@@ -177,14 +177,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .logo-seal svg{display:block;width:100%;height:auto}
 .logo-seal text{font-family:var(--font-display);fill:currentColor}
 .logo-name{margin:.75rem 0 0;min-height:1.4em;font-size:.85rem;color:var(--ink-soft);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logo-nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.75rem}
-.logo-arrows{display:flex;gap:.5rem}
-.logo-arrow{width:2.25rem;height:2.25rem;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--ink-soft);cursor:pointer}
-.logo-arrow:hover{border-color:var(--pine);color:var(--pine)}
-.logo-arrow svg{width:1rem;height:1rem}
-.logo-dots{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
-.logo-dot{width:.55rem;height:.55rem;padding:0;border:1px solid var(--pine);border-radius:50%;background:transparent;cursor:pointer}
-.logo-dot[aria-current=true]{background:var(--pine)}
+.logo-nav{display:flex;align-items:center;justify-content:flex-start;margin-top:.75rem}
+.logo-dots{display:flex;align-items:center;gap:0;flex:1 1 0;min-width:0;max-width:100%;flex-wrap:nowrap;justify-content:flex-start;overflow:visible}
+.logo-dot{position:relative;display:inline-grid;place-items:center;flex:none;width:36px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.logo-dot::before{content:"";width:7px;height:7px;border:1px solid var(--pine);border-radius:50%;background:transparent}
+.logo-dot[aria-current=true]::before{background:var(--pine)}
+.logo-dot:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 @media(max-width:899px){.logo-stage{width:100%;max-width:22rem;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.logo-slide,.logo-slide.is-active{transition:none}}
 .hero-figure figcaption{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-soft);display:flex;justify-content:space-between;gap:1rem}
@@ -285,7 +283,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .member-card .member-info{min-width:0}
 .member-card .mn{font-weight:600;font-size:.92rem;line-height:1.35;overflow-wrap:break-word}
 .member-card .mp{font-size:.8rem;line-height:1.35;color:var(--ink-soft);margin-top:.15rem;overflow-wrap:break-word}
-.member-card .btn{justify-self:end;min-width:auto;white-space:nowrap;padding:.3rem .45rem;min-height:2rem;border-color:transparent;color:var(--pine);background:transparent;font-size:.76rem;font-weight:600;letter-spacing:.01em;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.member-card .btn{justify-self:end;min-width:auto;white-space:nowrap;padding:.3rem .45rem;min-height:44px;border-color:transparent;color:var(--pine);background:transparent;font-size:.76rem;font-weight:600;letter-spacing:.01em;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .member-card .btn:hover{border-color:transparent;background:var(--paper-2);color:var(--pine-hover);text-decoration-color:currentColor}
 .member-card a.btn[href^="mailto:"]{overflow-wrap:anywhere;font-size:.75rem}
 .comm-side{display:contents}
@@ -294,9 +292,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .comm-head-card>div:last-child{min-width:0}
 .comm-head-card .nm{font-weight:600;overflow-wrap:break-word}
 .comm-head-card .ps{font-size:.83rem;color:var(--ink-soft);margin-top:.15rem}
-.comm-head-card .btn{margin-top:.45rem;padding:.15rem 0;min-height:0;border:0;background:transparent;color:var(--pine);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
+.comm-head-card .btn{margin-top:.45rem;padding:.35rem .45rem;min-height:44px;border:0;background:transparent;color:var(--pine);font-size:.72rem;font-weight:600;letter-spacing:.02em;line-height:1.2}
 .comm-head-card .btn:hover{border:0;background:transparent;color:var(--pine-hover);text-decoration:underline;text-underline-offset:3px}
-@media(max-width:479px){.member-card{grid-template-columns:5rem minmax(0,1fr);gap:.9rem;padding:.9rem .25rem}.member-card .member-photo{width:5rem}.member-card .btn{grid-column:2;justify-self:start;margin-top:.35rem}.comm-head-card{gap:.8rem;padding:.9rem}.comm-head-card .btn{width:auto;justify-content:center}}
+@media(max-width:479px){.member-card{grid-template-columns:5rem minmax(0,1fr);gap:.9rem;padding:.9rem .25rem}.member-card .member-photo{width:5rem}.member-card .btn{grid-column:2;justify-self:start;margin-top:.35rem;min-height:44px}.comm-head-card{gap:.8rem;padding:.9rem}.comm-head-card .btn{width:auto;min-height:44px;padding:.35rem .45rem;justify-content:center}}
 .request-strip{order:2}
 .comm-roster{order:3}
 @media(min-width:760px){
@@ -435,16 +433,16 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 @endif
 <a class="skip-link" href="#main">Skip to main content</a>
 
-<div class="utility" role="note" aria-label="University note">
+<section class="utility" aria-label="University information">
   <div class="wrap">
     <span class="u-left">College of Health Sciences · Batangas State University, Nasugbu</span>
     <a id="utilityEmail" href="#">email</a>
   </div>
-</div>
+</section>
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="CHS Student Council UIM home">
+    <a class="brand" href="#top">
       <x-brand-logo size="md" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>

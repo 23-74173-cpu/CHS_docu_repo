@@ -1,0 +1,285 @@
+CHS SC · UIM — REDESIGN PROTOTYPE REVIEW
+Date: 2 November 2026
+Repository: /home/joed/docu_repo
+Status: TWO STANDALONE PROTOTYPES BUILT AND VERIFIED; FRESH AUTHENTICATED APP CHECKS BLOCKED
+
+DELIVERABLES
+------------
+Standalone prototype directory:
+  prototypes/uim-redesign/
+
+Required pages:
+  1. prototypes/uim-redesign/dashboard.html
+     Member dashboard, priority record, request queue, activity, committee
+     context and a meaningful no-recent-files state.
+  2. prototypes/uim-redesign/committee-requests.html
+     Committee request queue/filtering, request detail, three-stage workflow,
+     review handoff preview, confirmation dialog and CFIM funds request form.
+
+Shared local assets:
+  * prototypes/uim-redesign/uim-redesign.css
+  * prototypes/uim-redesign/uim-redesign.js
+  * prototypes/uim-redesign/prototype-mark.svg (prototype-only monogram, not an
+    official replacement for the Council logo)
+
+This work changes no Laravel routes, Blade views, production styles, or
+Documents workspace styles. Prototype state is local to the browser page; no
+form or workflow action writes data or contacts a backend.
+
+HOW TO OPEN
+-----------
+Open either HTML file directly in a browser; the styles, script and prototype
+mark are local files:
+
+  xdg-open prototypes/uim-redesign/dashboard.html
+  xdg-open prototypes/uim-redesign/committee-requests.html
+
+Alternatively, serve only this static directory (no Laravel or DB):
+
+  python3 -m http.server 8767 --bind 127.0.0.1 \
+    --directory prototypes/uim-redesign
+
+Then visit http://127.0.0.1:8767/dashboard.html or
+http://127.0.0.1:8767/committee-requests.html.
+
+DESIGN SKILLS FOUND AND USED
+----------------------------
+Repository skills found under .agents/skills and read:
+  * frontend-design — used for the audience-specific concept, signature
+    workflow rail, restrained typography and visual self-critique.
+  * ui-design-system — used for coherent semantic tokens, component rules and
+    a consistent spacing scale. Its token generator was not run; the prototype
+    tokens were authored and tested directly.
+  * ui-ux-pro-max — its local design-system search was run for this dashboard /
+    civic workflow context. The first generic black/pink editorial result was
+    rejected as a poor institutional fit. Its contrast, responsive, touch,
+    forms and motion guidance was applied.
+  * accessibility — used for semantic landmarks, visible labels/focus, keyboard
+    operation, reduced motion, error feedback and touch target checks.
+  * playwright — used for real-browser interaction, viewport and screenshot
+    verification.
+  * web-design-guidelines — used; the current Vercel Web Interface Guidelines
+    were fetched and reviewed against the prototype.
+
+Installed OpenCode skills found and used:
+  * frontend-design, ui-ux-pro-max, ui-design-system, accessibility,
+    accessibility-auditor, design-review, web-design-guidelines,
+    playwright-skill and playwright.
+  * The design-review skill was used for screenshot-based hierarchy, spacing,
+    typography, component and responsive critique. Accessibility-auditor
+    guidance was used with the axe and keyboard checks.
+
+Related skills found but not used:
+  * frontend-dev-guidelines is React-oriented; these are framework-free static
+    HTML prototypes.
+  * mobile-design/mobile-app-ui-design are primarily for native/mobile-app
+    screen design. Responsive web patterns were covered by UI/UX Pro Max and
+    accessibility guidance instead.
+  * premium-web-design was not applied; these are practical member/admin
+    workflows, not a luxury marketing page.
+
+Emil Kowalski / Taste:
+  * No standalone Emil Kowalski, Taste, or equivalent installable skill exists
+    in the inspected repository or configured OpenCode skill directories.
+    UI/UX Pro Max source comments reference Taste-derived design dials and an
+    Emil motion-principles dataset; these are package implementation references,
+    not a separately installed skill. No standalone skill is claimed as used.
+
+DESIGN EXPLORATION AND DIRECTION
+-------------------------------
+Three composition directions were considered:
+  * A conventional stat-tile dashboard — rejected because it repeats the
+    generic dashboard pattern the client explicitly called out.
+  * A dark control-room console — rejected because it exaggerates density and
+    makes an everyday student-council service feel like monitoring software.
+  * A civic “docket desk” — selected. Priority is established by one live
+    request record, a scannable flat queue and the actual workflow sequence.
+    This changes page silhouette and information order, not just surface colors.
+
+Visual system:
+  * Canvas #F2F5F3, white paper, ink #172622, council pine #174B3B, deep pine
+    #10382E, restrained citron #C9D96A, and semantic amber/red/green for
+    workflow states. No beige portal surfaces, gradients, glass effects or
+    ornamental charts.
+  * Georgia is reserved for high-level editorial headings; the UI uses the
+    system sans stack with Inter preferred when already installed. No external
+    fonts, packages or network-loaded assets are needed.
+  * Spacing follows 4/8/12/16/24/32/48px tokens. One dense interaction group
+    uses separators and hierarchy rather than nested card outlines. Visible
+    action controls are at least 44px high.
+  * The signature is a workflow rail that names the three real stages:
+    Request submitted → Project Head review → Facilitating Officer final
+    decision. “Approved” is not presented as “completed”; completion remains a
+    separate recorded event.
+
+BEFORE / AFTER DIFFERENCES
+--------------------------
+Current application (reference: the read-first audit and existing screenshot
+inventory) uses an almost universal green/cream/white rounded-card language,
+stacked cards and similar-weight metadata. Dashboards give stats, queue,
+actions and activity comparable prominence; request cards repeat labels and
+rules; mobile request detail is tall and dense.
+
+Prototype direction instead:
+  * Uses a deep-green navigation rail with one citron active marker, then a
+    cool neutral content field; it avoids the previous cream/tan portal tone.
+  * Replaces equal stat cards with a small inline count ledger and one clearly
+    prioritized request dossier.
+  * Presents the rest of the queue as flat, aligned records with stage, due
+    date and status readable without opening every record.
+  * Uses one coherent display/body type pairing and consistent 44px controls.
+  * Gives committee details a real workflow sequence, compact metadata and a
+    grouped action area rather than another stack of bordered panels.
+
+PROTOTYPE A — DASHBOARD
+-----------------------
+  * Member workspace, concise welcome, three inline request counts, a priority
+    request with stage/due/reviewer context, an assigned-work list, recent
+    activity and a genuine no-recent-files state.
+  * Dashboard actions are review/details/navigation actions only. It does not
+    imply this sample member can approve or complete a request.
+  * No floating action button is used; it would duplicate visible actions and
+    could cover the queue on mobile.
+
+PROTOTYPE B — COMMITTEE REQUESTS
+-------------------------------
+  * Queue filters work locally for search, committee, status and overdue-only;
+    reset restores all five synthetic sample records; an empty state explains
+    how to return to the full queue.
+  * Each row opens a native modal containing requester/due context, status,
+    workflow stages and request history.
+  * The sample Project Head action “Claim and start review” opens a confirmation
+    that explicitly says it does not approve the request. Local confirmation
+    advances only the synthetic record to Project Head review.
+  * “Complete review” requires a selected Facilitating Officer and review note,
+    shows a second confirmation, then locally displays “Awaiting approval”.
+    It does not expose final approval controls to the reviewer preview.
+  * The CFIM funds form uses existing field names/content: requesting officer,
+    organization/department, request type, optional amount, description,
+    optional supporting document and data-privacy consent. Required-field
+    feedback is inline, connected through aria-invalid/aria-describedby and
+    focused into view. A valid form creates only an explicitly local preview.
+  * Static records are synthetic. No additional stage, authorization, policy or
+    workflow capability is proposed by this prototype.
+
+MOBILE AND RESPONSIVE BEHAVIOR
+------------------------------
+  * At 850px and below, the left navigation becomes a drawer from the hamburger
+    control. It exposes dialog semantics while open, traps Tab/Shift+Tab, closes
+    on Escape/backdrop and returns focus to the opener.
+  * The mobile application header has no path/breadcrumb. It retains a compact
+    product label, menu and account identity; page title/content begins below.
+  * Queue rows reflow into request-first summaries; mobile details actions move
+    below the status rather than being clipped in a desktop action column.
+  * Search/filter controls become a clear vertical group. Forms become one
+    column. Dialog bodies scroll internally while the title and close/action
+    controls remain visible.
+  * No floating controls overlap content. The Documents workspace is only
+    mentioned as unchanged; no file-manager UI is represented.
+
+PLAYWRIGHT VERIFICATION
+-----------------------
+Playwright used Chromium against the two static prototypes served from
+127.0.0.1:8767 by Python's built-in static server. No Laravel process, database,
+test account, external asset or backend was involved. Direct `file://` opening
+was separately smoke-checked for both pages; stylesheet and local JavaScript
+loaded with no console errors.
+
+Final run:
+  * **200 checks, 0 failures.**
+  * Both pages at 320, 375, 390, 768, 1024 and 1440px.
+  * All 12 page/viewport records had document/body width <= viewport; one main
+    landmark and one active page heading; no visible action under 44px; no
+    horizontally clipped interactive control; no floating-action element.
+  * Axe WCAG 2.1 A/AA + WCAG 2.1 scans: 12 page/viewport scans, zero violations.
+  * Console errors: 0. Uncaught JavaScript errors: 0.
+  * Mobile navigation: open/close, aria state, reverse-tab containment, Escape
+    and focus restoration checked at 320/375/390/768px on both pages.
+  * Request list: no-result search, updated live count, reset and restored rows.
+  * Details dialog: opens, receives focus, Escape closes and focus returns to
+    the invoking row. Confirmation: opens, receives focus, Cancel restores its
+    trigger; accepted local transitions preserve focus on the updated action.
+  * Workflow preview: submitted → review → approval handoff; no real submit.
+  * Form: empty required field is blocked and given inline accessible error;
+    filled CFIM funds form yields local preview and confirms no submission.
+
+Screenshot evidence (all synthetic and stored outside Git):
+  Directory: `/tmp/opencode/uim-redesign-evidence/`
+  * `dashboard-320.png`, `dashboard-375.png`, `dashboard-390.png`,
+    `dashboard-768.png`, `dashboard-1024.png`, `dashboard-1440.png`
+  * `committee-requests-320.png`, `committee-requests-375.png`,
+    `committee-requests-390.png`, `committee-requests-768.png`,
+    `committee-requests-1024.png`, `committee-requests-1440.png`
+  * `committee-request-detail-375.png`
+  * `workflow-confirmation-375.png`
+  * `committee-review-handoff-375.png`
+  * `committee-form-validation-375.png`
+  * `committee-form-preview-375.png`
+  * `playwright-results.json` — individual verification results.
+
+AUTHENTICATED APPLICATION QA STATUS
+-----------------------------------
+  * Latest Phase 8 execution report read: `UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md`, comprehensive authenticated audit section dated 2 November 2026. It records Phase 8 local automated PASS: 115/115 role-route checks across ten synthetic roles, six browser-write suites/374 checks, 120 responsive records across 15 routes/eight widths, zero final axe violations and focused PHPUnit 92/625.
+  * Current project status is corroborated by `qa-audit/PROJECT_PHASE_STATUS.md`: Phase 8 local automated PASS; Phase 9 staging BLOCKED/NOT STARTED; production NO-GO.
+  * **Fresh authenticated app checks for this prototype task: BLOCKED, not run.** The approved docs require the private `UIM_QA_SECRET_DIR` or exact `UIM_QA_HANDOFF_FILE` to be injected before sourcing credentials and running guarded preflight. Neither documented handoff variable, browser role, UAT password, authenticated state nor QA evidence path was configured in this shell. The handoff is not auto-discovered. I did not search arbitrary private directories, read/source credentials, run database preflight, reset/seed databases, or attempt app login.
+  * Therefore this report does not claim new authenticated dashboard/request/guest/modal/mobile-navigation checks or re-verify the Documents scroll correction against an authenticated route. The prior Phase 8 PASS remains historical/current repository evidence, distinct from this blocked fresh check.
+
+KNOWN LIMITATIONS
+-----------------
+  * These are visual/interaction prototypes, not app pages: no Laravel, RBAC
+    enforcement, server validation, route integration, real document upload,
+    persistence, notification or audit write exists.
+  * The reviewer preview is a synthetic Project Head scenario. Real UIM policy
+    still controls whether claim/review/decision controls render; any eventual
+    integration must use the existing policies and role-gated actions.
+  * Synthetic values and names are demonstrative, not real records or people.
+  * Native HTML dialogs are used for standalone browser behavior. Application
+    integration must keep the existing UIMModal/UIMConfirm runtime as the owner
+    of focus, Escape, nesting, inert background and scroll-lock behavior.
+  * Axe is an automated Chromium check, not WCAG certification. NVDA/JAWS/
+    VoiceOver, physical devices, Firefox/WebKit, true 400% zoom and client review
+    remain unperformed.
+  * System fonts are used; Georgia and the local system sans fallback may vary
+    slightly by device. No font dependency or external asset is bundled.
+
+COMPONENTS PROPOSED FOR EVENTUAL IMPLEMENTATION
+-----------------------------------------------
+  1. Semantic color/type/spacing token layer and app-shell responsive header /
+     navigation patterns.
+  2. Page masthead, inline queue metrics and priority request dossier.
+  3. Reusable request queue row with committee, real lifecycle state, due date
+     and accessible status label.
+  4. Stage rail representing submitted → Project Head review → Facilitating
+     Officer decision, with completion clearly separate from approval.
+  5. Filter/search toolbar and informative empty state.
+  6. Grouped CFIM funds request form with inline validation and consent.
+  7. Detail-modal visual composition and confirmation styling only; preserve
+     the current UIMModal/UIMConfirm JavaScript runtime.
+  8. Dashboard activity/context patterns without duplicate FABs or equal-weight
+     stat-card grids.
+
+Client decisions needed before integration:
+  * Approve/reject the civic docket desk direction, deep pine rail and restrained
+    citron active marker; confirm this does not conflict with official branding.
+  * Approve the Georgia/system-sans type pairing or request a different locally
+    available display face.
+  * Confirm the priority dashboard record and inline count-ledger hierarchy.
+  * Confirm the stage-rail labels/hierarchy make the separation between review,
+    final decision and completion clear to members and officers.
+  * Review mobile navigation and request-row density at 320–390px.
+  * Choose which page should be the first app integration after prototype
+    approval (dashboard or committee requests).
+  * Provide the owner-approved private QA handoff in an authorized environment
+    for a fresh authenticated post-prototype application check; do not send
+    credentials through the report or chat.
+
+SAFETY / PROJECT STATUS
+-----------------------
+  * No application pages, shared stylesheet or Documents workspace files were
+    changed. No package or dependency was added.
+  * No database, QA container/volume, OCI resource, production system or Phase 9
+    resource was touched. No commit, push or deployment occurred.
+  * Historical/current status remains: Phase 8 local automated PASS; Phase 9
+    staging BLOCKED/NOT STARTED; production NO-GO.
+  * Stop point: prototypes and review are ready for client inspection. Await
+    client approval before implementing these patterns in the application.

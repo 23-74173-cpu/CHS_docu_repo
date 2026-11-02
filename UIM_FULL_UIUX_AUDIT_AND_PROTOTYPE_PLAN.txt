@@ -1,0 +1,490 @@
+CHS SC · UIM — FULL UI/UX AUDIT + REDESIGN PROTOTYPE PLAN
+Audit date: 2 November 2026
+Repository: /home/joed/docu_repo
+Status: READ-FIRST AUDIT COMPLETED; AUTHENTICATED RE-CHECK BLOCKED BY MISSING PRIVATE QA HANDOFF
+
+EXECUTIVE SUMMARY
+-----------------
+This is not a full redesign implementation. It is an evidence-backed visual audit and prototype-ready design direction, plus the requested low-risk Documents scrolling correction. The Documents workspace is explicitly excluded from the system-wide visual redesign; its architecture and interaction model remain intact.
+
+The mobile topbar section path was already hidden by the existing max-width:767px rule in resources/views/layouts/base.blade.php. A browser-side computed-style check confirmed that the section/breadcrumb is not displayed at 375px while the current page title remains visible. No duplicate CSS was added. The title can still truncate on narrow screens; that is a separate redesign target.
+
+The Documents content pane now has a viewport-contained desktop layout with independent vertical scrolling; the Locations rail can scroll its own long tree without moving with the file pane. At <=900px, the existing stacked Locations disclosure and ordinary document/page scroll remain unchanged. A browser-side CSS/layout probe passed at 1024px and 1440px, and the 768px stack/disclosure mode passed its separate expectation.
+
+Playwright ran against the guarded local UAT application. Public home and login routes were checked at mobile, tablet, and desktop sizes. Authenticated member/admin pages could not be freshly inspected in this run because the current shell did not receive the private persistent-browser QA environment or UAT password. The protected-route probe redirected to /login as expected. Do not interpret the CSS scaffold test as a substitute for a fresh authenticated browser check.
+
+SCOPE AND BOUNDARIES
+--------------------
+In redesign scope:
+  * Public landing/CMS and login/auth pages
+  * Member and administrator dashboards, navigation, page headers, cards,
+    request queues, committee submissions, guest request pages, document
+    request lists, forms, filters, tables, empty states, status chips,
+    action groups, modals/dialogs, drawers and mobile layouts
+  * Shared interaction styling and responsive hierarchy
+
+Excluded from full redesign:
+  * Documents workspace/file manager visual architecture and interaction model
+  * Documents changes are limited to the confirmed independent-scroll issue
+    and related containment. Do not redesign the toolbar, folder model, file
+    grid/list, Locations disclosure, navigation model, or document workflows.
+
+No production target, deployment, commit, push, database reset, migration, or
+write-heavy workflow was used. Existing worktree changes were preserved. The
+stock browser scripts that call migrate:fresh were not run.
+
+SKILLS AND DESIGN REFERENCES USED
+---------------------------------
+Applied the repository/global frontend-design, design-review, UI/UX Pro Max,
+accessibility, Playwright and web-interface-guidelines references. Inspected
+project skills under .agents/skills, .claude/skills and .pi/skills and the
+installed OpenCode skills directory. No skill explicitly named taste, Emil or
+similar was present. A current Vercel Web Interface Guidelines reference was
+fetched. UI/UX Pro Max produced general enterprise/SaaS direction; the
+recommendations below were adapted to the Council product, not copied as a
+template.
+
+READ-FIRST CODE AUDIT
+---------------------
+Shared shell and typography/styles:
+  * resources/views/layouts/base.blade.php — central token layer, embedded
+    shared layout styles, portal shell, breakpoints, cards, controls, and
+    Documents-specific overrides.
+  * resources/views/components/app-shell.blade.php — sidebar/topbar shell,
+    role-filtered navigation payload, shared main region, workspace nav modal.
+  * resources/views/components/topbar.blade.php — section/page context,
+    contextual controls, notification/profile menus.
+  * resources/views/components/page-header.blade.php — shared title card,
+    optional breadcrumbs/info popover/actions.
+  * public/css/ui.css — shared base components and Documents workspace grid,
+    including the existing <=900px Locations disclosure behavior.
+
+Reusable components inspected:
+  * resources/views/components/ui/card.blade.php
+  * resources/views/components/ui/badge.blade.php and status-badge.blade.php
+  * resources/views/components/ui/filter-card.blade.php and explorer-toolbar.blade.php
+  * resources/views/components/ui/empty-state.blade.php
+  * resources/views/components/modal.blade.php and confirm-modal.blade.php
+  * public/js/uim-confirm.js — shared modal/confirmation runtime contract,
+    including focus, Escape, nesting and scroll lock (per project guide).
+
+Representative page/request/document views inspected:
+  * resources/views/member/dashboard.blade.php
+  * resources/views/member/requests.blade.php
+  * resources/views/member/committee-requests.blade.php
+  * resources/views/member/committee-request-form.blade.php
+  * resources/views/member/documents.blade.php
+  * resources/views/admin/dashboard.blade.php
+  * resources/views/admin/requests.blade.php
+  * resources/views/admin/committee-requests.blade.php
+  * resources/views/admin/documents.blade.php
+  * resources/views/guest-requests/index.blade.php, _results.blade.php,
+    _card.blade.php and _details.blade.php
+  * resources/views/requests/_results.blade.php, _card.blade.php and
+    _detail-modal.blade.php
+  * resources/views/committee-requests/_results.blade.php, _card.blade.php
+    and _details.blade.php
+  * resources/views/documents/_folder-browser.blade.php (layout containment
+    only; no full visual redesign)
+
+Route families identified in routes/web.php:
+  * Public/auth: /, /login, /request/{committee}, guest receipt pages.
+  * Member: /member/dashboard, /member/requests, /member/committee-requests,
+    /member/committee-requests/{committee}/create, /member/guest-requests,
+    /member/documents, /member/profile, /member/tasks, /member/search.
+  * Admin: /admin/dashboard, /admin/analytics, /admin/requests,
+    /admin/committee-requests, /admin/documents, /admin/members,
+    /admin/content, /admin/committees and role-gated administration pages.
+  * Guest request public submit/receipt flows differ from authenticated guest
+    oversight and should be prototyped as separate audiences/states.
+
+PLAYWRIGHT AND EVIDENCE
+----------------------
+Playwright actually ran: YES, against http://127.0.0.1:8001 started with
+php scripts/uat.php serve. The guarded UAT check verified testing mode,
+chs_uim_test and isolated session/cache/storage configuration. No reset or
+seed command was run for this audit.
+
+Fresh routes and viewport evidence:
+  * / at 375x812, 768x1024 and 1440x900 — HTTP 200.
+  * /login at 375x812, 768x1024 and 1440x900 — HTTP 200.
+  * /member/dashboard unauthenticated boundary probe at all three sizes —
+    redirects to /login (final page response 200); this did not inspect the
+    authenticated dashboard.
+  * Console errors: none on the six fresh public/login route captures.
+  * Page runtime errors: none on the six fresh public/login route captures.
+  * Document/body scrollWidth was 10px below innerWidth in Chromium at all
+    three widths due to the stable scrollbar gutter; this is not horizontal
+    overflow (content width did not exceed the viewport).
+
+Fresh screenshot inventory and JSON reports:
+  * artifacts/uim-full-audit-2026-11-02/mobile-375-home.png
+  * artifacts/uim-full-audit-2026-11-02/mobile-375-login.png
+  * artifacts/uim-full-audit-2026-11-02/tablet-768-home.png
+  * artifacts/uim-full-audit-2026-11-02/tablet-768-login.png
+  * artifacts/uim-full-audit-2026-11-02/desktop-1440-home.png
+  * artifacts/uim-full-audit-2026-11-02/desktop-1440-login.png
+  * artifacts/uim-full-audit-2026-11-02/playwright-public-report.json
+  * artifacts/uim-full-audit-2026-11-02/targeted-layout-regression-report.json
+
+The targeted CSS/layout probe used the stylesheet rendered by the actual UAT
+login page and a synthetic shell fixture. It did not render a logged-in
+Documents route. Results:
+  * 375px: section path display:none; page title remains visible. PASS.
+  * 768px: stacked/disclosure behavior remains non-contained/normal-flow.
+    PASS for the intended tablet layout.
+  * 1024px and 1440px: workspace height is viewport-contained, both panes
+    have overflow-y:auto, file-pane scrollTop reaches 80 while Locations
+    scrollTop remains 0 and document page scrollY remains 0. PASS in fixture.
+
+Authenticated account/role limitation:
+  * Fresh authenticated Playwright routes were NOT run in this session.
+  * Existing artifacts/ui-ux-review/screenshot-index.md and its 402 PNG files
+    were present and visually inspected as historical supporting evidence.
+    That prior inventory covers synthetic Adviser, President, VP Internal,
+    VP External, Legacy Admin, CFIM, CHEAR and CADS accounts at 1440px, 768px
+    and 375px, including member/admin dashboards, request lists, committee
+    request list/create screens, profile menus, request dialogs and document
+    upload/detail states. It is not a fresh post-fix run and does not provide
+    current console, keyboard, or post-change scroll results.
+  * The current process environment did not expose UIM_UNIFIED_QA=1,
+    UIM_QA_ROLE=browser, UAT_PASSWORD, UIM_QA_ADMIN_STATE or
+    UIM_QA_MEMBER_STATE. Per the repository safety guide, .env files,
+    credentials and private storage were not read. No guard was bypassed.
+  * Therefore keyboard behavior and modal Escape/focus/restore on authenticated
+    committee/document/guest screens are NOT VERIFIED in this run. Existing
+    browser scripts contain checks for these contracts but were not run against
+    the protected persistent schema without its authorized private handoff.
+
+Historical supporting screenshot examples (do not overwrite; source bundle is
+artifacts/ui-ux-review/ and its screenshot-index.md):
+  * cads-mobile-member-dashboard-page.png
+  * cads-tablet-member-dashboard-page.png
+  * adviser-desktop-admin-committee-requests-page.png
+  * adviser-mobile-admin-committee-requests-page.png
+  * adviser-desktop-admin-requests-page.png
+  * adviser-mobile-admin-requests-page.png
+  * cads-desktop-member-requests-tab-outgoing-new-request-modal.png
+  * cads-mobile-member-committee-requests-cads-create-page.png
+  * adviser-desktop-admin-content-page.png
+  * cads-mobile-member-documents-tab-owned-page.png
+
+VISUAL AUDIT FINDINGS — WHY THE UI STILL FEELS UNCHANGED
+--------------------------------------------------------
+High impact, repeated across the inspected screenshot set:
+  1. The current language is still the same green + cream/tan border + white
+     rounded-card vocabulary almost everywhere. A cleaner target label or
+     slightly larger controls do not change page silhouette or identity enough
+     to read as an overhaul.
+  2. Pages are composed as a stack of similarly weighted bordered cards.
+     Title card, filter card, results card, nested request cards and empty
+     state often repeat the same boundary/padding treatment. This creates
+     “functional but not designed” density and weakens the primary region.
+  3. Typography has little contrast in role: Poppins display + Onest body are
+     both geometric sans faces, while labels, eyebrows, metadata and headings
+     often sit close in weight/size. Long pages feel uniformly administrative
+     rather than intentionally hierarchical.
+  4. Admin committee-request cards repeat metadata headings and rules; status,
+     committee, type and CTA occupy competing visual bands. At mobile, cards
+     become tall and the floating plus button overlays the list area.
+  5. Document-request filters span multiple rows on desktop and remain a large
+     standalone block on mobile. Search, dates, status, kind, committee, reset
+     and submit do not read as one compact task control.
+  6. Member dashboards stack many full-width cards and statistic tiles. The
+     profile/committee summary competes with “Needs attention,” quick actions,
+     recent files, shares, activity and roster. Priority is not expressed by
+     placement strongly enough. The floating action duplicates actions already
+     inside the dashboard.
+  7. Committee request create pages use long, mostly single-column forms with
+     equal-weight input rows. Request purpose and section sequence are not
+     visually grouped enough to help scanning or completion.
+  8. Public landing uses many repeated sections/cards and long scroll depth.
+     The mobile capture shows repeated committee blocks and image/content
+     placeholders with limited editorial contrast between the council story,
+     committees and primary action. It needs a public information hierarchy,
+     not portal-card styling applied to marketing.
+  9. CMS content editing is organized but feels like a large form rather than
+     a publishing workspace. Draft status/actions, review and editable content
+     need stronger grouping and a calm action hierarchy.
+ 10. The narrow header path is already hidden, but the remaining title can be
+     aggressively ellipsized (e.g. “Committee R…” at 375px). This is cleaner
+     than a breadcrumb but remains an information/hierarchy compromise.
+
+Other observations:
+  * Filters/search are often standalone cards with an uppercase “FILTERS”
+    label and eye icon. Collapsed state consumes vertical space and does not
+    make active filters/counts salient.
+  * Status pills and committee labels use small caps/tracking and can wrap into
+    multiple rows on mobile. Preserve workflow meaning, reduce redundant chips,
+    and make the current stage scannable.
+  * Buttons are legible and green primary actions are recognizable, but
+    several cards expose similarly prominent actions. FAB placement is not
+    consistently tied to an obvious primary task and can cover content.
+  * Empty states state absence, but the action/context is sometimes distant or
+    repeated elsewhere on the page.
+  * List/detail pages need a clearer “overview → queue → selected record”
+    rhythm. Modal polish must retain the existing shared focus/keyboard runtime.
+  * Useful foundations to preserve: named actions, green primary affordances,
+    clear form labels, visible document statuses, neutral portal surfaces, and
+    substantial server-rendered content.
+
+CONFIRMED ISSUES AND IMMEDIATE FIXES
+-----------------------------------
+1. Mobile topbar path/breadcrumb:
+   * Existing rule at resources/views/layouts/base.blade.php under
+     @media(max-width:767px) hides .topbar-section and committee label.
+   * Fresh Playwright loaded-CSS probe at 375px returned display:none for the
+     section path and kept the page title visible. Existing mobile screenshots
+     corroborate this behavior.
+   * Already fixed before this run; no duplicate style change was necessary.
+     Header title truncation remains a redesign issue. No authenticated route
+     post-change inspection was possible here.
+
+2. Documents sidebar/file-pane scrolling:
+   * Updated resources/views/layouts/base.blade.php with a desktop (>=901px)
+     viewport-bounded workspace and independent overflow containers for the
+     Locations rail and content pane. Member Documents subtracts its tab strip;
+     admin Documents uses the full area under the sticky topbar.
+   * At <=900px the existing stacked/disclosure model is preserved and content
+     returns to normal document scrolling; this avoids a cramped nested scroller
+     where Locations is not a rail.
+   * CSS/layout probe passed at 1024px and 1440px: content scrolled by 80px,
+     sidebar stayed at 0px, page stayed at 0px. At 768px the existing stacked
+     disclosure remained in normal flow. Actual authenticated route check is
+     still required with the authorized private browser handoff.
+
+PROPOSED SYSTEM DESIGN DIRECTION (NON-DOCUMENTS UI ONLY)
+-------------------------------------------------------
+Working concept: “Council briefing desk” — an editorial, civic workflow system
+that feels like a purposeful service used by real committees, not a generic
+admin template. Distinction comes from typography, page composition and an
+accurate workflow stage rail; not gradients, decorative charts or ornamental
+numbers.
+
+Proposed token starting point (prototype candidates, not implemented):
+  * Cool canvas: #F4F6F5; raised surface: #FFFFFF; soft surface: #EAF0ED.
+  * Ink: #182622; secondary ink: #53615B; line: #D7E0DB.
+  * Council pine: #1E4E3C (retain as trusted primary); restrained leaf/citron
+    accent: #91A320 for active workflow markers, never body text.
+  * Semantic success/warning/danger colors remain distinct, contrast-checked,
+    and never communicate state by color alone.
+  * Explicitly avoid beige/tan portal surfaces, generic blue SaaS wash,
+    ubiquitous gradients, glass panels and large shadows. Public landing can
+    carry richer imagery/brand storytelling while sharing tokens.
+
+Typography:
+  * Trial a restrained editorial display serif (Newsreader or equivalent) for
+    landing/page-level titles only; keep compact record headings sans serif.
+  * Retain a readable sans UI/body face (Onest is already loaded) for labels,
+    forms, cards, tables and controls. Do not mix three prominent fonts.
+  * Establish a named scale (12 utility, 14 metadata, 16 body, 20 section,
+    28 page title, 40–48 public hero), with defined line heights and weights.
+  * Use tabular numerals for counts/dates; reserve uppercase tracking for short
+    eyebrows, not long labels. Test fallback and layout shift.
+
+Spacing/composition:
+  * Adopt a strict 4/8-based rhythm: 4, 8, 12, 16, 24, 32, 48. Use 16px base
+    body; keep 44px minimum touch controls and deliberate 8px separation.
+  * Remove nested-card framing. Use one outer section boundary, internal
+    whitespace/dividers, and a clear foreground surface. Give high-priority
+    queue items one intentional contrast treatment rather than every item
+    receiving a border, shadow, pill and inset panel.
+  * Use asymmetric editorial layout where content supports it: narrow context
+    rail + broad record/queue area on desktop; single-column task sequence on
+    mobile. Reflow instead of shrinking dense desktop controls.
+
+Signature element:
+  * A compact “workflow stage rail” on committee/document/guest request records,
+    mapping real states (submitted → review → decision → fulfillment) with a
+    named current stage, owner/due context and accessible text. Render only
+    stages that exist for the request type/role; this is information, not
+    decorative progress.
+
+COMPONENT-BY-COMPONENT PROTOTYPE TARGETS
+----------------------------------------
+Mobile header and top navigation:
+  * Keep the path hidden below 768px. Give the current page title deliberate
+    width/priority, avoid arbitrary mid-word truncation, and let contextual
+    search/filter move to a clear second row when needed. Maintain menu, account
+    and notification actions at >=44px. Prototype member/admin and Documents
+    workspace headers separately; workspace mode stays functionally intact.
+
+Page headers:
+  * Replace the universal rounded title card with three patterns: public
+    editorial hero, portal page title + compact status/context, and detail
+    dossier heading. Use breadcrumbs only where useful and not on the mobile
+    app bar. Keep static help in the existing info popover.
+
+Top navigation:
+  * Reduce two-level path/title visual noise on desktop; strengthen active
+    navigation and add role/context without competition. Preserve the
+    role-filtered navigation payload and 1024px shell breakpoint.
+
+Committee request cards:
+  * Recompose as a docket row/card: identifier + subject, one current stage,
+    committee/requester/due details in a compact metadata strip, and one
+    dominant “View details” action. On mobile, stage and due date precede
+    secondary metadata; no FAB over card content.
+
+Document request cards:
+  * Group requested item and requesting committee, then access decision and
+    current status. Keep document-level access distinct from committee metadata.
+    Prefer a compact desktop list and readable mobile summary; avoid repeated
+    full labels and divider bands.
+
+Guest request cards:
+  * Separate public-submission identity/receipt status from internal review
+    and delivery. Show safe-to-share fields first and only role-authorized
+    actions/details in existing policy scopes. Keep recipient confirmation and
+    actual fulfillment as distinct states.
+
+Modals/dialogs:
+  * Use clear title + one-line purpose, grouped body sections, predictable
+    scroll region and stable action footer. Destructive confirmation names the
+    impact and uses a distinct destructive action. Keep UIMModal/UIMConfirm as
+    the only owner of focus, Escape, stacking, inert state and scroll lock.
+
+Buttons/action groups/FAB:
+  * Define one primary, one secondary, one quiet/link and one destructive
+    style. Label by outcome (“Approve request”, “Save changes”), not generic
+    “Submit”. Cluster secondary row actions in an overflow menu only when
+    useful. Remove/relocate the global FAB where it duplicates visible CTAs or
+    overlaps content; retain only for a real persistent action need.
+
+Forms:
+  * Group by user intent and workflow step, not implementation field order.
+    Use short section intros, responsive two-column desktop groups, one-column
+    mobile flow, clear optional/required cues and inline errors. Keep consent
+    and privacy explanations adjacent to the relevant decision.
+
+Filters/search:
+  * Put search first; expose only high-value filters inline. Move secondary
+    filters to a named Filters popover/drawer with an applied-filter count and
+    removable chips. Keep reset secondary, action alignment stable, query state
+    in the URL, and controls discoverable by keyboard/screen reader.
+
+Dashboard/list containers:
+  * Replace repeated statistic tiles with one “needs attention” queue, a short
+    context summary and a few explicit next actions. Use density tiers:
+    spacious overview, compact queue. Prioritize action and recency rather than
+    giving every panel equal weight.
+
+Detail panels:
+  * Use a dossier hierarchy: identity/title, state/owner/due, decision history,
+    request contents, authorized actions. Keep record details, activity and
+    private attachments visually and accessibly distinct.
+
+Public landing/auth:
+  * Lead with the council mission and a shorter path to request/contact
+    actions. Reduce repeated committee cards; contrast the council story,
+    committee directory and process explanation. Auth stays focused and
+    familiar, with no decorative background that competes with the form.
+
+Documents workspace exception:
+  * No new look or information architecture in this implementation phase.
+    Keep tree, breadcrumb, icon/list views, filters, toolbar, stable folder
+    URLs, touch targets and policy boundaries intact. Only the desktop scroll
+    containment fix above is in scope now.
+
+ACCESSIBILITY AND RESPONSIVE ACCEPTANCE GATES
+---------------------------------------------
+  * Keyboard-only navigation for every control; visible focus; no keyboard
+    trap; modal focus enters, Escape closes the topmost modal, and focus returns
+    to its opener.
+  * WCAG AA contrast; status is not color-only; labels/errors are connected;
+    icon controls have accessible names.
+  * Reduced-motion preference remains respected. Avoid ornamental motion.
+  * Verify 320/375/390px phones, 768/900/1024px tablet/breakpoint edges and
+    1280/1440px desktop; no horizontal overflow, clipped titles, FAB overlap,
+    or non-operable table controls.
+  * Documents: test actual member/admin workspace at >=901px: scroll files to
+    bottom while Locations remains stable, then scroll a long Locations tree
+    independently. At <=900px verify disclosure and page scrolling.
+
+PRIORITIZED IMPLEMENTATION PLAN
+-------------------------------
+P0 — close evidence gap:
+  1. Use the approved private persistent-browser handoff with
+     UIM_QA_ROLE=browser and validated member/admin session states or guarded
+     UAT_PASSWORD injection. Never copy credentials into repository/report.
+  2. Capture authenticated member/admin routes at 375, 768 and 1440px; inspect
+     committee request list/detail, document request list/detail, guest request
+     list/detail, create forms, dashboards and modal/confirm states. Re-run
+     actual member/admin Documents scroll checks at 1024/1440.
+  3. Record console errors, overflow, keyboard behavior and modal Escape/focus
+     restoration. Refresh evidence/findings rather than rely on historical
+     screenshots.
+
+P1 — prototype identity/shell:
+  4. Produce two static comparison prototypes for “Council briefing desk”:
+     (a) dashboard + queue; (b) committee-request detail/form. Use the proposed
+     cool neutral/pine palette, restrained display typography, stage rail and
+     one-boundary card composition. Do not touch Documents visuals.
+  5. Get client feedback on page silhouette, mobile title treatment and
+     workflow-stage comprehension before converting the direction into shared
+     tokens/components.
+
+P2 — shared visual primitives:
+  6. Implement token/type scale, page-header patterns, navigation rhythm, card
+     tiers, buttons, status chips, filter/search shell and empty states. Keep
+     semantic policies, named routes and URL filter contracts unchanged.
+  7. Update visual regression screenshots at phone/tablet/desktop; check color
+     contrast, touch targets, reduced motion and typography fallback.
+
+P3 — workflows by audience:
+  8. Redesign committee request list/detail/create first, then document
+     requests and guest requests. Preserve distinct approval/access/fulfillment
+     states and private data boundaries.
+  9. Redesign dashboards, CMS editing, member profile, public landing and auth.
+     Remove duplicate FAB actions only after the task model is approved.
+ 10. Refine modal/confirmation visuals and dense tables after shared patterns
+     stabilize; retain the existing modal runtime.
+
+P4 — regression/acceptance:
+ 11. Run targeted Playwright checks for each changed flow at phone, tablet/
+     breakpoint and desktop sizes using the authorized persistent QA target.
+     Avoid destructive stock scripts without exact disposable target and reset
+     authorization.
+ 12. Run only relevant focused tests after implementation; request full suites
+     only when destructive schema target and authorization are clear.
+
+FILES CHANGED BY THIS RUN
+-------------------------
+  * resources/views/layouts/base.blade.php — added >=901px viewport-contained
+    Documents workspace sizing and separate scroll containers; retained the
+    existing <=900px stacked layout. This file already had unrelated user
+    changes before this task; those were preserved.
+  * Mobile breadcrumb rule was already present; no new change was made for it.
+
+FILES CREATED BY THIS RUN
+-------------------------
+  * UIM_FULL_UIUX_AUDIT_AND_PROTOTYPE_PLAN.txt (this report)
+  * artifacts/uim-full-audit-2026-11-02/ (six fresh PNGs and two Playwright
+    JSON reports; inventory listed above)
+  * Temporary Playwright scripts and task notes were kept under /tmp/opencode,
+    not added to the repository.
+
+BLOCKERS / HONEST LIMITS
+------------------------
+  * The shell did not receive the private persistent browser QA handoff or
+    UAT_PASSWORD. Authenticated route checks remain outstanding. Private
+    .env/.env.uat credentials were not read, and no test guard was bypassed.
+  * There is no fresh authenticated post-fix screenshot of the mobile topbar
+    or Documents workspace. CSS was tested in Chromium using a scaffold
+    fixture; historical authenticated screenshots are supporting visual
+    evidence only.
+  * Screen-reader, real-device, 400% zoom and human usability testing were not
+    performed.
+  * No system-wide visual redesign or prototype HTML was implemented. This is
+    the audit/prototype preparation deliverable, plus the scoped Documents
+    scroll fix.
+
+NEXT RECOMMENDED PROMPT
+-----------------------
+“Using the authorized persistent-browser QA handoff (without exposing its
+secrets), complete the authenticated post-fix Playwright pass for the routes
+and viewports listed in UIM_FULL_UIUX_AUDIT_AND_PROTOTYPE_PLAN.txt, refresh the
+evidence/findings, then create two static non-Documents redesign prototypes:
+a member dashboard/queue and a committee-request detail/form. Keep the
+Documents workspace visually unchanged except its verified independent-scroll
+fix, and stop for review before applying the redesign system-wide.”

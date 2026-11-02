@@ -1,0 +1,104 @@
+[
+  {
+    "viewport": "mobile-375",
+    "route": "/",
+    "http": 200,
+    "screenshot": "mobile-375-home.png",
+    "viewportWidth": 375,
+    "documentWidth": 365,
+    "bodyWidth": 365,
+    "title": "CHS Student Council — Unified Internal Mechanism",
+    "mainCount": 1,
+    "heading": "Unified Internal Mechanism",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "mobile-375",
+    "route": "/login",
+    "http": 200,
+    "screenshot": "mobile-375-login.png",
+    "viewportWidth": 375,
+    "documentWidth": 365,
+    "bodyWidth": 365,
+    "title": "Log in — CHS SC · UIM",
+    "mainCount": 1,
+    "heading": "Log in",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "mobile-375",
+    "route": "/member/dashboard (unauthenticated boundary probe)",
+    "http": 200,
+    "resultingPath": "/login"
+  },
+  {
+    "viewport": "tablet-768",
+    "route": "/",
+    "http": 200,
+    "screenshot": "tablet-768-home.png",
+    "viewportWidth": 768,
+    "documentWidth": 758,
+    "bodyWidth": 758,
+    "title": "CHS Student Council — Unified Internal Mechanism",
+    "mainCount": 1,
+    "heading": "Unified Internal Mechanism",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "tablet-768",
+    "route": "/login",
+    "http": 200,
+    "screenshot": "tablet-768-login.png",
+    "viewportWidth": 768,
+    "documentWidth": 758,
+    "bodyWidth": 758,
+    "title": "Log in — CHS SC · UIM",
+    "mainCount": 1,
+    "heading": "Log in",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "tablet-768",
+    "route": "/member/dashboard (unauthenticated boundary probe)",
+    "http": 200,
+    "resultingPath": "/login"
+  },
+  {
+    "viewport": "desktop-1440",
+    "route": "/",
+    "http": 200,
+    "screenshot": "desktop-1440-home.png",
+    "viewportWidth": 1440,
+    "documentWidth": 1430,
+    "bodyWidth": 1430,
+    "title": "CHS Student Council — Unified Internal Mechanism",
+    "mainCount": 1,
+    "heading": "Unified Internal Mechanism",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "desktop-1440",
+    "route": "/login",
+    "http": 200,
+    "screenshot": "desktop-1440-login.png",
+    "viewportWidth": 1440,
+    "documentWidth": 1430,
+    "bodyWidth": 1430,
+    "title": "Log in — CHS SC · UIM",
+    "mainCount": 1,
+    "heading": "Log in",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "viewport": "desktop-1440",
+    "route": "/member/dashboard (unauthenticated boundary probe)",
+    "http": 200,
+    "resultingPath": "/login"
+  }
+]

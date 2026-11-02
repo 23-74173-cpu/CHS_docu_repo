@@ -47,8 +47,17 @@ after its exact schema/account/UUID preflight succeeds.
 
 - [`scripts/qa/provision.sh`](../scripts/qa/provision.sh) requires explicit
   provisioning approval, rejects existing names/ports and repository-local
-  secret paths, creates only the named new container/volume/schemas/accounts,
-  and writes credentials only to the private handoff directory.
+  secret paths, creates only the named new container/volume and three distinct
+  PHPUnit, persistent-browser, and disposable browser-write schemas/accounts,
+  and writes credentials only to the private handoff directory. New MySQL
+  containers are resource-capped at 768 MiB, one CPU, and 256 PIDs; swap is
+  disabled for the container to avoid unbounded host memory pressure.
+  The separate `--resume` mode is for an explicitly authorized partial
+  provision only: it requires the exact expected container ID, verifies the
+  container/volume/secret mount/loopback port/resource limits and completed
+  MySQL initialization, authenticates once through the mounted root secret,
+  and refuses unexpected existing schemas/accounts or pending handoff files.
+  It never resets, recreates, or deletes the container or volume.
 - [`scripts/qa/preflight.sh`](../scripts/qa/preflight.sh) verifies testing
   mode, loopback endpoint, allowlisted schema, account identity, MySQL version,
   exact server UUID, schema inventory, and absence of cached Laravel config.

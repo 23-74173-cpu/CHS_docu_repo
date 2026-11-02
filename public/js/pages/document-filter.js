@@ -73,6 +73,7 @@
     var propertiesTitle = propertiesPanel && propertiesPanel.querySelector('[data-properties-title]');
     var propertiesClose = propertiesPanel && propertiesPanel.querySelector('[data-close-properties]');
     var selectionBar = workspace.querySelector('[data-explorer-selection]');
+    var selectionAnnouncement = workspace.querySelector('[data-selection-announcement]');
     var selectedItems = new Set();
     var lastSelection = null;
     var historyBack = workspace.querySelector('[data-history-back]');
@@ -90,7 +91,6 @@
     if (!historyState.uimDocuments || typeof historyState.uimDocumentsIndex !== 'number') {
       historyState = Object.assign({}, historyState, { uimDocuments: true, uimDocumentsIndex: 0 });
       window.history.replaceState(historyState, '', window.location.href);
-      window.history.pushState(historyState, '', window.location.href);
     }
     if (documentHistoryIndex === null) {
       documentHistoryIndex = historyState.uimDocumentsIndex;
@@ -272,6 +272,18 @@
         });
     }
 
+    function setSelectedState(item, selected) {
+      item.classList.toggle('is-selected', selected);
+      item.dataset.selected = selected ? 'true' : 'false';
+    }
+
+    function selectionName(item) {
+      return item.dataset.folderName
+        || item.dataset.documentTitle
+        || item.querySelector('.docList__name')?.textContent.trim()
+        || '';
+    }
+
     function syncSelection() {
       var count = selectedItems.size;
       if (!selectionBar) return;
@@ -284,22 +296,30 @@
       if (label) label.textContent = count + (count === 1 ? ' item selected' : ' items selected');
       workspace.querySelectorAll('[data-explorer-item], [data-explorer-folder]').forEach(function (item) {
         var selected = selectedItems.has(item);
-        item.classList.toggle('is-selected', selected);
-        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+        setSelectedState(item, selected);
       });
+      if (selectionAnnouncement && count > 0) {
+        var names = Array.from(selectedItems).map(selectionName).filter(Boolean);
+        var preview = names.slice(0, 3).join(', ');
+        var more = Math.max(0, count - names.slice(0, 3).length);
+        selectionAnnouncement.textContent = count+' '+(count === 1 ? 'item' : 'items')+' selected'
+          +(preview ? ': '+preview : '')+(more ? ', and '+more+' more' : '')+'.';
+        selectionAnnouncement.dataset.hasSelection = 'true';
+      } else if (selectionAnnouncement && selectionAnnouncement.dataset.hasSelection === 'true') {
+        selectionAnnouncement.textContent = 'Selection cleared.';
+        delete selectionAnnouncement.dataset.hasSelection;
+      }
     }
 
     function selectItem(item, additive) {
       if (!item) return;
       if (!additive) {
         selectedItems.forEach(function (selected) {
-          selected.classList.remove('is-selected');
-          selected.setAttribute('aria-selected', 'false');
+          setSelectedState(selected, false);
         });
         selectedItems.clear();
       }
-      item.classList.add('is-selected');
-      item.setAttribute('aria-selected', 'true');
+      setSelectedState(item, true);
       selectedItems.add(item);
       lastSelection = item;
       syncSelection();
@@ -319,8 +339,7 @@
           event.preventDefault();
           if (selectedItems.has(item)) {
             selectedItems.delete(item);
-            item.classList.remove('is-selected');
-            item.setAttribute('aria-selected', 'false');
+            setSelectedState(item, false);
             if (lastSelection === item) lastSelection = selectedItems.size ? Array.from(selectedItems).pop() : null;
           } else {
             selectItem(item, true);
@@ -613,8 +632,7 @@
 
         if (target.closest('[data-select-all]')) {
           workspace.querySelectorAll('[data-explorer-items] [data-explorer-item], [data-explorer-items] [data-explorer-folder]').forEach(function (item) {
-            item.classList.add('is-selected');
-            item.setAttribute('aria-selected', 'true');
+            setSelectedState(item, true);
             selectedItems.add(item);
             lastSelection = item;
           });
@@ -754,14 +772,15 @@
           if (selectedItems.size !== 1 && window.notify) window.notify.info('Select one item to view its properties');
           closeMenu(workspace.querySelector('.explorer-actions-menu'));
         } else if (target.closest('[data-selection-clear]')) {
+          var returnFocus = lastSelection;
           selectedItems.forEach(function (item) {
-            item.classList.remove('is-selected');
-            item.setAttribute('aria-selected', 'false');
+            setSelectedState(item, false);
           });
           selectedItems.clear();
           lastSelection = null;
           syncSelection();
           syncSelectAll();
+          if (returnFocus && returnFocus.isConnected) returnFocus.focus();
         }
       });
 
@@ -786,8 +805,7 @@
         if (event.key.toLowerCase() !== 'a' || (event.target instanceof Element && event.target.matches('input,textarea,select,[contenteditable=true],button,[role=button]'))) return;
         event.preventDefault();
         workspace.querySelectorAll('[data-explorer-items] [data-explorer-item], [data-explorer-items] [data-explorer-folder]').forEach(function (item) {
-          item.classList.add('is-selected');
-          item.setAttribute('aria-selected', 'true');
+          setSelectedState(item, true);
           selectedItems.add(item);
           lastSelection = item;
         });

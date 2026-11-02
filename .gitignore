@@ -41,3 +41,33 @@ Thumbs.db
 
 # Generated PHPStan / Larastan cache
 /storage/framework/phpstan/
+/storage/framework/backup-write-gate.lock
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Terraform local state, variable files, and working directory
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+
+# Credentials and private-key material
+credentials.env*
+*.secret
+*.secret.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local Playwright state and generated reports (keep evidence outside the repo)
+/.auth/
+/playwright/.auth/
+/playwright-report/
+/test-results/
+**/auth-state*.json
+**/storage-state*.json
+**/auth/*.json

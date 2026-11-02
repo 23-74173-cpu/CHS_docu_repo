@@ -1,7 +1,7 @@
 # CHS SC · UIM — Current Project Phase Status
 
-**Assessment date:** 1 November 2026
-**Repository revision:** `34edc82b2fb2e9d6569c72bc5a67161670c07bd3` (`main`, existing uncommitted UI/UX work preserved)
+**Assessment date:** 2 November 2026 (Phase 8/9 closeout update)
+**Repository baseline:** `34edc82b2fb2e9d6569c72bc5a67161670c07bd3` (`main`; worktree has preserved, uncommitted QA, backup-readiness, and Phase 8 work)
 **Method:** Earlier acceptance evidence used the guarded unified-QA schemas.
 The closure follow-up used the guarded PHPUnit runner and disposable schema.
 The separately reported direct Artisan run has no recorded database identity;
@@ -114,6 +114,34 @@ Documents Workspace Subphases 1 and 2 are completed work under the broader UI/UX
 - **BLOCKED:** Work cannot safely proceed until a named prerequisite, environment, or decision is resolved.
 - **NOT STARTED:** No current execution or acceptance evidence exists for the phase gate.
 
+### Superseding Phase 8/9 status update — 2 November 2026
+
+This update supersedes the Phase 8 and Phase 9 rows below where they conflict.
+The earlier Phase 8 “NOT STARTED” entry is retained as the status at the time
+of the 1 November assessment, not the current disposition.
+
+- **Phase 8 — PASS for authorized local automated UI/UX acceptance.** The
+  authenticated route matrix passed 115/115 checks across 10 synthetic roles;
+  six guarded browser-write suites passed 374 checks; the responsive matrix
+  passed 120 page/viewport records across 15 routes and 8 widths; final axe
+  scans reported zero violations; and focused PHPUnit passed 92 tests / 625
+  assertions. Evidence and limitations are recorded in
+  [`UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md`](../UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md).
+  This is not a WCAG conformance claim. Screen-reader/AT, physical-device,
+  true 400% zoom, forced-colors/high-contrast review, and human screenshot
+  review remain **MANUAL**; Firefox, WebKit, and external Google OAuth were
+  **NOT RUN**.
+- **Phase 9 — BLOCKED / NOT STARTED.** No staging VM has been created. The
+  `VM.Standard.A1.Flex` provisioning attempt in Singapore failed because of
+  insufficient host capacity; a Terraform Resource Manager stack exists, but
+  no VM exists. No additional provisioning, region change, paid capacity, or
+  deployment is authorized by this status update. The Oracle-specific
+  readiness gate and checklist are in the consolidated master handoff.
+- Production remains **NO-GO** pending the Phase 9 operational evidence and
+  named human approvals. Local synthetic acceptance does not establish real
+  council acceptance, cloud runtime behavior, recoverability, or production
+  readiness.
+
 ## Master Phase 0–9 status
 
 | Master phase | Status | Verified position and evidence | Outstanding acceptance / dependency | Next authorized action |
@@ -125,9 +153,9 @@ Documents Workspace Subphases 1 and 2 are completed work under the broader UI/UX
 | **4 — Retention and immutable document versions** | **PASS for technical acceptance** | Focused `PhaseFourVersioningTest` passed; isolated browser workflow and safe version-download checks passed. | Retention/permanent-purge policy and additional binary/hash reconciliation remain unapproved or deferred. | Obtain council retention/purge decisions; do not invent policy. |
 | **5 — Permission-aware unified search and My Tasks** | **PASS for technical acceptance** | Focused `PhaseFiveSearchTasksTest`, 261 UAT role checks, focused search/My Tasks checks, and navigation checks passed. | Persistent workflow fixtures remain intentionally non-resettable; broader revocation/expiry direct-link browser scenarios remain deferred. | Preserve the isolated browser-write target for future focused scenarios. |
 | **6 — Governance, reporting, and optional enhancements** | **PASS for technical acceptance** | Focused `PhaseSixExportTest` and focused browser CSV authorization/content/formula checks passed. | Full audit-row browser inspection and optional enhancements remain deferred. | Keep export authorization and formula protection unchanged; defer optional scope. |
-| **7 — Full system integration, security, and regression audit** | **TECHNICAL PASS** | Latest guarded PHPUnit: 636 tests, 635 passed, 1 intentional skip, zero failures/errors, 6,293 assertions. Six affected focused suites: 81 tests/673 assertions. The four finite closure categories (committee-request events, blocked delivery, denied revision preservation, cross-account isolation) passed; prior 100-check responsive browser acceptance, MySQL worker races/lock evidence, and bounded performance evidence remain applicable because no application code changed. | Historical direct 3-test invocation remains unverified. Retention/purge policy, severity/performance thresholds, council/client sign-off, and production authorization remain pending organizational decisions. | Phase 7 technical work is closed. Do not start Phase 8/9 or deployment without separate authorization. |
-| **8 — Comprehensive UI/UX redesign** | **NOT STARTED** as the master acceptance phase | Existing UI audits and Documents Workspace Subphases 1–2 are modernization work, not evidence that the planned comprehensive master redesign was executed or accepted. | A Phase 7 baseline, approved redesign brief, accessibility evidence, responsive/device evidence, and Phase 8 acceptance report are absent. Manual screen reader, 400% zoom, forced-colors, and real-device checks remain unverified. | Defer until Phase 7 findings justify scope. Obtain an explicit redesign brief and acceptance criteria before implementation. |
-| **9 — Staging verification, council UAT, and production readiness** | **NOT STARTED** | `docs/STAGING_VERIFICATION_RUNBOOK.md` remains NOT VERIFIED. Historical readiness material is conditional and not a current sign-off. | Current staging topology, migrations, workers/retries, sandbox mail/OAuth, signed URLs, proxy identity, race/load behavior, real council UAT, and named production-readiness approval are absent. | Run only after Phase 7 and any remediation; complete the staging checklist and obtain named council/operations sign-off. |
+| **7 — Full system integration, security, and regression audit** | **TECHNICAL PASS** | Latest guarded PHPUnit: 636 tests, 635 passed, 1 intentional skip, zero failures/errors, 6,293 assertions. Six affected focused suites: 81 tests/673 assertions. The four finite closure categories (committee-request events, blocked delivery, denied revision preservation, cross-account isolation) passed; prior 100-check responsive browser acceptance, MySQL worker races/lock evidence, and bounded performance evidence remain applicable because no application code changed. | Historical direct 3-test invocation remains unverified. Retention/purge policy, severity/performance thresholds, council/client sign-off, and production authorization remain pending organizational decisions. | Phase 7 technical work is closed. Phase 8 local automated acceptance is separately PASS; Phase 9 and any deployment remain gated on authorization and operational evidence. |
+| **8 — Comprehensive UI/UX acceptance** | **PASS** for authorized local automated scope | 115/115 authenticated route checks across 10 roles; 374 browser-write checks; 120 responsive records across 15 routes and 8 widths; final axe scans 0 violations; focused PHPUnit 92/625. See the dated Phase 8 evidence in the master handoff. | Manual screen-reader/AT, physical devices, true 400% zoom, forced-colors/high-contrast review, and human screenshot review remain outstanding; Firefox/WebKit and external Google OAuth were not run. No full WCAG claim. | Keep manual limitations visible; do not repeat completed suites absent a new need. Obtain human acceptance separately. |
+| **9 — Staging verification, council UAT, and production readiness** | **BLOCKED / NOT STARTED** | No VM exists. Oracle `VM.Standard.A1.Flex` in Singapore failed provisioning for insufficient host capacity; a Terraform Resource Manager stack exists. `docs/STAGING_VERIFICATION_RUNBOOK.md` remains NOT VERIFIED. | Staging identity/host, ARM64 runtime, deployment, Nginx/TLS, MySQL, queues/scheduler, migration rehearsal, mail/OAuth sandbox, monitoring, independent backup/restore, real council UAT, RPO/RTO/retention decisions, and approvals are unverified. | Resolve hosting capacity with the authorized owner; do not provision elsewhere, incur cost, change DNS, deploy, or perform live backups without separate approval. Follow the Oracle-specific checklist in the master handoff. |
 
 ## Documents Workspace modernization track
 
@@ -142,14 +170,14 @@ Subphase 2 limitations remain explicit: drag/drop movement and pin persistence w
 
 ## Evidence reconciliation
 
-- The latest committed baseline remains [`34edc82`](https://github.com/23-74173-cpu/CHS_docu_repo/commit/34edc82b2fb2e9d6569c72bc5a67161670c07bd3); the current worktree also contains uncommitted UI/UX redesign changes that were preserved.
-- The Documents Workspace PHPUnit and Playwright results are valid for their isolated Subphase 2 scope. They do not establish acceptance for master Phase 4 versioning, Phase 5 search/tasks, Phase 6 governance/export, Phase 7 security/regression, Phase 8 comprehensive redesign, or Phase 9 production readiness.
+- The latest committed baseline remains [`34edc82`](https://github.com/23-74173-cpu/CHS_docu_repo/commit/34edc82b2fb2e9d6569c72bc5a67161670c07bd3); the current worktree also contains uncommitted work that was preserved.
+- The Documents Workspace PHPUnit and Playwright results are valid for their isolated Subphase 2 scope. Those results alone do not establish acceptance for master Phase 4–7 or Phase 9. Phase 8 has its separate current acceptance evidence above and in the master handoff; it does not establish Phase 9 production readiness.
 - The current Phase 4–6 assessment is technically **PASS** in the isolated
   unified QA environment. The evidence package records 10 PHPUnit tests/109
   assertions, 261 UAT-role checks, 40 document-workflow checks, 7 portal-nav
   checks, and 10 focused Phase 4–6 browser checks. Formal council/client
   sign-off remains separate.
-- Historical Phase 0–3 reports remain bounded by synthetic/guarded-UAT limitations. They do not prove real council identities, production infrastructure, live integrations, or final accessibility certification.
+- Historical Phase 0–3 reports remain bounded by synthetic/guarded-UAT limitations. They do not prove real council identities, production infrastructure, live integrations, or final accessibility certification. Phase 8's new automated evidence is similarly bounded and does not replace the manual items listed above.
 - No credentials, database dumps, private QA artifacts, protected databases, retained fixtures, or backups are part of this roadmap update.
 
 ## Actionable development sequence
@@ -168,30 +196,41 @@ data.
 6. Keep retention/purge and other council decisions explicitly unapproved
    until signed off.
 
-### 2. Start master Phase 7 only after Phase 4–6 acceptance
+### 2. Preserve master Phase 7's closed technical gate
 
-Create a current `qa-audit/prelaunch/` package covering integrated PHPUnit/browser regression, authorization/IDOR/security checks, migration/storage integrity, queue/notification behavior, accessibility limitations, performance risks, findings ownership, remediation, and sign-off. Do not use Subphase 1–2 results as substitutes for this audit.
+Master Phase 7 is technically PASS for its frozen scope. Preserve its guarded
+evidence and unresolved organizational decisions; do not recreate the obsolete
+prelaunch package task or infer formal council/security sign-off.
 
-### 3. Decide and scope master Phase 8
+### 3. Close master Phase 8 acceptance
 
-Use Phase 7 findings to identify justified UI/UX work. Obtain explicit approval for redesign goals, responsive/accessibility criteria, supported devices, and acceptance evidence. The completed Documents Workspace subphases may be reused as a baseline, but are not a blanket Phase 8 acceptance.
+The authorized local automated Phase 8 scope is now PASS as recorded above and
+in the master handoff. Complete only the outstanding manual/human acceptance
+items when a qualified reviewer and target devices are available; do not
+reinterpret the automated pass as full WCAG or cross-browser certification.
 
-### 4. Execute master Phase 9 after Phase 7 and approved remediation
+### 4. Start master Phase 9 only after the staging blocker and approvals are resolved
 
-Run the staging verification checklist against the current release candidate, including migration rehearsal/rollback, private storage and signed delivery, workers/retries, sandbox email/OAuth, proxy/session identity, race/load checks, real council UAT, and named production-readiness approval.
+The current OCI Singapore A1.Flex attempt failed for lack of host capacity; the
+Resource Manager stack exists but no VM was created. Do not recreate or modify
+that stack, change region/shape, incur costs, or deploy without explicit
+authorization. After an authorized isolated ARM64 staging VM exists, run the
+Oracle-specific checklist in the master handoff and the staging verification
+runbook, including migrations, private storage, Nginx/TLS, queues/scheduler,
+sandbox integrations, recovery, real council UAT, and named sign-off.
 
 ## Explicit approvals required before future implementation
 
 Before any work beyond the next acceptance task, obtain explicit decisions for:
 
 - Retention duration, purge authorization, and immutable-version/reapproval semantics.
-- Formal Phase 4–6 client/council acceptance and Phase 7 entry authority.
+- Formal Phase 4–7 client/council acceptance and any remaining Phase 7 performance/security thresholds.
 - Whether Phase 6 needs templates, saved filters, ownership transfer, bulk organization, or other optional governance features.
 - Council Shared policy and real committee/authority onboarding.
 - Agent-tool identity, scope, read/write approval, and audit requirements.
 - Phase 7 performance data volumes, latency thresholds, and remediation SLAs.
 - Phase 7 security, accessibility, performance, and sign-off scope.
-- Phase 8 redesign brief and accessibility/device acceptance criteria.
+- Phase 8 manual screen-reader/device/zoom/forced-colors acceptance and human review (automated local Phase 8 scope is already PASS).
 - Phase 9 staging topology, real identities/authorities, external integrations, and production release authority.
 
 **No new feature phase is authorized by this roadmap update. Master Phase 7 is technically closed; any subsequent phase, deployment, or operational work requires separate authorization.**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BackupWriteGuard;
 use App\Http\Middleware\EnsureActiveSession;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -28,6 +29,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->trimStrings(except: ['google_form_url']);
         // Baseline security headers on every response (see the middleware for
         // the header set and report-only CSP).
+        // Run before route/session processing; default is inactive.
+        $middleware->prepend(BackupWriteGuard::class);
         $middleware->append(SecurityHeaders::class);
 
         // Trusted reverse proxies. Laravel's default (`*`) is kept when

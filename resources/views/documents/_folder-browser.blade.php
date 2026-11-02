@@ -54,6 +54,8 @@
   </details>
 
   <div class="folder-main" data-folder-content>
+    <h1 class="visually-hidden">{{ !empty($archived) ? 'Archived documents' : 'Documents' }}</h1>
+    <span class="visually-hidden" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
     <div data-explorer-folder-chrome>
     <nav class="explorer-address" aria-label="Documents toolbar">
       <div class="explorer-history" aria-label="Folder navigation">

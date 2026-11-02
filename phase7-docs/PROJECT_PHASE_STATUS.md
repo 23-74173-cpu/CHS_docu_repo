@@ -1,5 +1,10 @@
 # CHS SC · UIM — Current Project Phase Status
 
+> **Historical snapshot (1 November 2026).** This copied Phase 7 package is
+> retained as dated evidence and is not the current Phase 8/9 status. See
+> [`qa-audit/PROJECT_PHASE_STATUS.md`](../qa-audit/PROJECT_PHASE_STATUS.md) and
+> the consolidated Phase 8/9 handoff at the repository root.
+
 **Assessment date:** 1 November 2026
 **Repository revision:** `34edc82b2fb2e9d6569c72bc5a67161670c07bd3` (`main`, existing uncommitted UI/UX work preserved)
 **Method:** Earlier acceptance evidence used the guarded unified-QA schemas.

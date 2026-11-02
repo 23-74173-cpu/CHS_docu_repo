@@ -1,0 +1,149 @@
+# UIM production deployment template
+# NOT APPROVED FOR LIVE DEPLOYMENT.
+# Requires persistent volumes, secrets, TLS and backup validation.
+
+services:
+  storage-init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command: >
+      install -d -m 0770 -o www-data -g www-data
+      /app/storage/app/private/documents
+      /app/storage/app/public
+      /app/storage/framework/cache/data
+      /app/storage/framework/cache/locks
+      /app/storage/framework/sessions
+      /app/storage/framework/views
+      /app/storage/logs
+    restart: "no"
+    volumes:
+      - uim_storage:/app/storage
+
+  web:
+    stop_grace_period: 60s
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      PORT: "8080"
+      LARAVEL_STORAGE_PATH: /app/storage
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      DOCUMENTS_DISK: local
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - uim_storage:/app/storage
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - >-
+          $context=stream_context_create(['http'=>['timeout'=>3,'ignore_errors'=>true]]);
+          $body=@file_get_contents('http://127.0.0.1:8080/up',false,$context);
+          $status=$http_response_header[0]??'';
+          exit($body!==false && preg_match('/\s200\s/',$status)?0:1);
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+
+  worker:
+    stop_grace_period: 150s
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/usr/local/bin/start-worker.sh"]
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      LARAVEL_STORAGE_PATH: /app/storage
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      DOCUMENTS_DISK: local
+    volumes:
+      - uim_storage:/app/storage
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+
+  scheduler:
+    stop_grace_period: 150s
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/usr/local/bin/start-scheduler.sh"]
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      LARAVEL_STORAGE_PATH: /app/storage
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      DOCUMENTS_DISK: local
+    volumes:
+      - uim_storage:/app/storage
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    stop_grace_period: 120s
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - uim_mysql:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql -h 127.0.0.1 -u "$${MYSQL_USER}" "$${MYSQL_DATABASE}" -Nse "SELECT 1" >/dev/null'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  uim_storage:
+  uim_mysql:

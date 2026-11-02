@@ -24,7 +24,7 @@
 @php($bellCount = $bellUnreadCount ?? $bellItems->count())
 @php($chipUser = auth()->user())
 @php($chipRole = $chipUser->role ?? '')
-@php($showChipRole = strtolower(trim($chipUser->name ?? '')) !== strtolower(trim($chipRole)))
+@php($showChipRole = !str_ends_with(strtolower(trim($chipUser->name ?? '')), strtolower(trim($chipRole))))
 <header class="topbar-main" aria-label="Application toolbar">
   <div class="topbar-left">
     @if($workspace)
@@ -40,13 +40,13 @@
       <x-icon name="menu" />
     </button>
     @endif
-    <div class="topbar-context" aria-label="Current location">
+    <div class="topbar-context" role="group" aria-label="Current location">
       @if($sectionLabel)<span class="topbar-section">{{ $sectionLabel }}</span>@endif
       <strong class="topbar-title">{{ $pageLabel }}</strong>
     </div>
   </div>
   <div class="topbar-right">
-  <div class="topbar-contextual" data-topbar-contextual aria-label="Page controls"></div>
+  <div class="topbar-contextual" role="group" data-topbar-contextual aria-label="Page controls"></div>
   @if(trim((string) $slot) !== '')
     <div class="topbar-workspace">{{ $slot }}</div>
   @endif
@@ -86,9 +86,9 @@
   </div>
   @endif
   <div class="notif-wrap">
-    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu" aria-label="Account menu for {{ $chipUser->name }}">
+    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
       <x-avatar :user="$chipUser" size="sm" />
-      <span class="who"><strong>{{ $chipUser->name }}</strong>@if($showChipRole)<span>{{ $chipRole }}</span>@endif</span>
+      <span class="who"><strong>{{ $chipUser->name }}</strong>@if($showChipRole)<span>{{ ucfirst($chipRole) }}</span>@endif</span>
     </button>
     <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
       @if($profileUrl)

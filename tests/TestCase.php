@@ -25,7 +25,7 @@ abstract class TestCase extends BaseTestCase
         'test_uim_workspace_phase2_20261031',
     ];
 
-    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313'];
+    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314'];
 
     /**
      * Allowlisted disposable schema names. Only schemas matching this
@@ -140,9 +140,14 @@ abstract class TestCase extends BaseTestCase
             return null;
         }
 
+        $browserDatabases = array_values(array_filter([
+            getenv('UIM_QA_BROWSER_DB'),
+            getenv('UIM_QA_BROWSER_WRITE_DB'),
+        ], static fn (mixed $database): bool => is_string($database) && $database !== ''));
+
         if (! preg_match(self::DISPOSABLE_DATABASE_PATTERN, $value)
             || in_array($value, self::PROTECTED_DATABASES, true)
-            || in_array($value, self::NON_PHPUNIT_DATABASES, true)) {
+            || in_array($value, [...self::NON_PHPUNIT_DATABASES, ...$browserDatabases], true)) {
             throw new RuntimeException(
                 'UIM_TEST_DISPOSABLE_DB must match '.self::DISPOSABLE_DATABASE_PATTERN
                 .' and must not be protected, retained, or reserved for browser-write; got '.$value.'.'

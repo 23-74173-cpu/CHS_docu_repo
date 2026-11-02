@@ -1,5 +1,5 @@
 {{--
-  Hero logo carousel: one seal per slide, crossfade, dots + prev/next.
+  Hero logo carousel: one seal per slide, crossfade, and slide markers.
   Controlled by public/js/pages/logo-carousel.js, loaded via ui.js only
   when [data-logo-carousel] is present. First slide is active server-side
   so there is no flash of stacked slides; without JS the first slide shows
@@ -13,7 +13,7 @@
 <section class="logo-carousel" data-logo-carousel aria-roledescription="carousel" aria-label="Student council and department logos">
   <div class="logo-track" data-logo-track>
     @foreach($slides as $i => $slide)
-      <article class="logo-slide{{ $i === 0 ? ' is-active' : '' }}" data-logo-slide id="logo-slide-{{ $slide['id'] }}"
+      <div class="logo-slide{{ $i === 0 ? ' is-active' : '' }}" data-logo-slide id="logo-slide-{{ $slide['id'] }}"
         role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} of {{ count($slides) }}"
         @if($i !== 0) aria-hidden="true" inert @endif>
         <div class="logo-stage">
@@ -28,19 +28,11 @@
           @endif
         </div>
         <p class="logo-name">{{ $slide['name'] }}</p>
-      </article>
+      </div>
     @endforeach
   </div>
   @if(count($slides) > 1)
     <div class="logo-nav">
-      <div class="logo-arrows">
-        <button type="button" class="logo-arrow" data-logo-prev aria-label="Previous logo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button type="button" class="logo-arrow" data-logo-next aria-label="Next logo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
       <div class="logo-dots" role="group" aria-label="Choose slide">
         @foreach($slides as $i => $slide)
           <button type="button" class="logo-dot" data-logo-dot="{{ $i }}"
