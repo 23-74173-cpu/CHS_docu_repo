@@ -1483,6 +1483,7 @@ body:has(.layout) .wrap{max-width:none}
 .admin-analytics .analytics-kpis .stat-tile{border:1px solid var(--line);border-radius:var(--card-radius);background:var(--surface-raised);box-shadow:var(--shadow-sm)}
 .admin-content .cms-publish-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--form-gap);padding:var(--card-padding);border:1px solid var(--card-border-color);border-radius:var(--card-radius);background:var(--card-bg);box-shadow:var(--shadow-sm);margin:0}
 @media(max-width:767px){.admin-content .cms-publish-toolbar{padding:var(--card-padding-mobile)}}
+.admin-content .cms-content-panels{padding-top:.75rem}
 .cms-publish-status{display:flex;align-items:baseline;gap:.65rem;min-width:0;color:var(--ink-soft);font-size:.78rem}
 .cms-publish-status strong{color:var(--ink);font-size:.8rem}
 .cms-publish-status span{overflow-wrap:break-word}
@@ -1512,6 +1513,11 @@ body:has(.layout) .wrap{max-width:none}
 .admin-content #cms-branding-panel h3{font-family:var(--font-display);font-size:1rem;font-weight:600;line-height:1.5;margin:0}
 .cms-branding-section{display:grid;gap:.65rem;min-width:0}
 .cms-branding-section--committees{margin-top:.25rem;padding-top:1.1rem;border-top:1px solid var(--line-soft)}
+.admin-content #cms-branding-panel .cms-council-logo-grid{grid-template-columns:minmax(0,1fr);max-width:31rem}
+.admin-content #cms-branding-panel .cms-committee-logo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
+.admin-content #cms-branding-panel .image-tile.logo-compact .tile-actions{grid-template-columns:minmax(8rem,10rem) auto;justify-content:start}
+.admin-content #cms-branding-panel .image-tile.logo-compact .tile-actions .picker-browse{width:100%}
+.admin-content #cms-branding-panel .image-tile.logo-compact .tile-actions [form$="-remove"]{justify-self:start;width:auto}
 /* Connected tabs: ONE subtle spec for CMS, committee editors, listing pages,
    and document modals. The .ui-connected card holds BOTH the tab strip and
    its panels. The strip shares the card background (no beige band); inactive
