@@ -1504,10 +1504,11 @@ body:has(.layout) .wrap{max-width:none}
 .cms-review-tab .tab-badge{border:1px solid var(--status-pending-text);border-radius:4px;background:var(--status-pending-bg);color:var(--status-pending-text)}
 @media(max-width:767px){.cms-review-heading{align-items:stretch;flex-direction:column;gap:.75rem}.cms-review-meta{border-left:0;border-top:1px solid var(--line-soft);padding:.65rem 0 0}}
 .admin-content .cms-nav{margin:0}
-.admin-content #cms-branding-panel{padding:var(--card-padding)}
-@media(max-width:767px){.admin-content #cms-branding-panel{padding:var(--card-padding-mobile)}}
+.admin-content #cms-branding-panel{padding:0 var(--card-padding) var(--card-padding)}
+@media(max-width:767px){.admin-content #cms-branding-panel{padding:0 var(--card-padding-mobile) var(--card-padding-mobile)}}
 .admin-content #cms-branding-panel .card-header{border-bottom:1px solid var(--line-soft);padding-bottom:.75rem}
 .admin-content #cms-branding-panel .cms-branding-heading{align-items:center;gap:1rem}
+.admin-content #cms-branding-panel .cms-branding-heading h2{font-size:1.5rem;line-height:1.25;font-weight:600;margin:0}
 .admin-content #cms-branding-panel h3{font-family:var(--font-display);font-size:1rem;font-weight:600;line-height:1.5;margin:0}
 .cms-branding-section{display:grid;gap:.65rem;min-width:0}
 .cms-branding-section--committees{margin-top:.25rem;padding-top:1.1rem;border-top:1px solid var(--line-soft)}

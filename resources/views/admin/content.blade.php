@@ -183,7 +183,7 @@
     @endphp
     <div class="panel-block">
       <div class="card-header cms-branding-heading">
-        <div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div>
+        <h2>Logos &amp; branding</h2>
       </div>
 
       <div class="cms-branding-section">
