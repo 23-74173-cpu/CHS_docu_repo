@@ -35,7 +35,7 @@
     <x-ui.tab id="cms-review-tab" class="cms-review-tab" role="tab" data-editor-tab="review" aria-controls="cms-review-panel" :badge="($changedSections ?? collect())->count() ?: null">Review changes</x-ui.tab>
   </x-ui.tabs>
 
-  <x-ui.tab-panels id="cms-panels">
+  <x-ui.tab-panels id="cms-panels" class="cms-content-panels">
   <form id="cms-form" method="POST" action="{{ route('admin.content.update') }}" data-track-dirty
     data-confirm
     data-confirm-title="Save site content?"
@@ -184,11 +184,14 @@
     <div class="panel-block">
       <div class="card-header cms-branding-heading">
         <h2>Logos &amp; branding</h2>
+        <x-ui.info-popover label="Logo update timing">
+          <p>Logo changes save to the draft immediately. Publish makes them live.</p>
+        </x-ui.info-popover>
       </div>
 
       <div class="cms-branding-section">
         <h3>Council logo</h3>
-        <div class="logo-grid">
+        <div class="logo-grid cms-council-logo-grid">
           <x-image-picker
             variant="tile"
             :simple="true"
@@ -213,7 +216,7 @@
 
       <div class="cms-branding-section cms-branding-section--committees">
         <h3>Committee logos</h3>
-        <div class="logo-grid">
+        <div class="logo-grid cms-committee-logo-grid">
           @foreach(($committees ?? []) as $committee)
             <x-image-picker
               variant="tile"
