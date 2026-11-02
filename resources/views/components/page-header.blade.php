@@ -1,14 +1,12 @@
 @props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false, 'cardClass' => null])
 {{--
-  Shared page-header card for every admin/member page.
-  Titles render inside the card; subtitles are available through the
-  Information popover.
-  The legacy `plain` prop is accepted for compatibility but no longer
-  removes the card wrapper, keeping one header spec across modules.
+  Shared page header for admin/member pages. The `plain` prop opts into the
+  unboxed layout; card remains the default for callers outside the redesign.
+  Subtitles are available through the accessible information popover.
   Optional "actions" slot for header search and buttons.
 --}}
-<div class="{{ $cardClass ?? 'card page-head-card' }}">
-<div class="page-head">
+<div class="{{ $plain ? 'page-head page-head-plain' : ($cardClass ?? 'card page-head-card') }}">
+@unless($plain)<div class="page-head">@endunless
   <div>
     @if(count($crumbs) > 1)
       <nav class="crumbs" aria-label="Breadcrumb">
@@ -35,5 +33,5 @@
   @isset($actions)
     <div class="page-head-actions">{{ $actions }}</div>
   @endisset
-</div>
+@unless($plain)</div>@endunless
 </div>

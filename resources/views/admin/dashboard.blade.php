@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="admin-dashboard admin-redesign ui-stack">
-<x-page-header title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
+<x-page-header plain title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
 
 <x-ui.stat-grid label="Workspace totals">
   @unless(auth()->user()->isExecutiveAdmin())

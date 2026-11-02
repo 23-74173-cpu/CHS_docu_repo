@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="admin-analytics admin-redesign ui-stack">
-<x-page-header title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
+<x-page-header plain title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
 
 <x-ui.filter-card label="Filters" label-id="analyticsFiltersLabel" data-topbar-control>
   <form method="GET" class="filter-grid" role="search" aria-labelledby="analyticsFiltersLabel">
