@@ -1389,9 +1389,9 @@ img{max-width:100%}
 .admin-dashboard table th,.admin-dashboard table td{padding:.6rem .55rem}
 .analytics-period{margin:-.25rem 0 .2rem;color:var(--ink-soft);font-size:.82rem}
 .analytics-period strong{color:var(--ink);font-weight:600}
-.analytics-filter-panel{padding:1rem 1.1rem;border:1px solid var(--card-border-color);border-radius:var(--card-radius);background:var(--card-bg);box-shadow:var(--shadow-sm)}
-.analytics-filter-panel h2{margin:0 0 .75rem;font-size:1rem;font-weight:600}
 .analytics-filter-form{margin:0}
+.topbar-contextual>.analytics-topbar-filter .filter-collapsible{position:fixed;top:calc(var(--topbar-height) + .35rem);right:.5rem;left:auto;width:min(36rem,calc(100vw - 1rem));max-height:calc(100dvh - var(--topbar-height) - .75rem);overflow-y:auto}
+.topbar-contextual>.analytics-topbar-filter .filter-actions{display:flex;grid-column:1/-1}
 .analytics-period-presets{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;margin-top:.75rem;color:var(--ink-soft);font-size:.76rem}
 .analytics-period-presets span{font-weight:600}
 .analytics-period-presets a{display:inline-flex;align-items:center;min-height:44px;padding:0 .2rem;color:var(--pine);text-underline-offset:3px}
@@ -1574,7 +1574,6 @@ img{max-width:100%}
 .request-detail-modal .request-workflow-form,.request-detail-modal .request-remarks-form{padding:1rem;border:1px solid var(--line-soft);border-radius:var(--card-radius);background:var(--card)}
 @media(max-width:767px){
   .analytics-chart-grid{grid-template-columns:minmax(0,1fr)}
-  .analytics-filter-panel{padding:var(--card-padding-mobile)}
   .request-card{grid-template-columns:minmax(0,1fr);gap:.4rem;padding:.75rem}
  .request-row-state{justify-content:flex-start}
  .request-row-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem}

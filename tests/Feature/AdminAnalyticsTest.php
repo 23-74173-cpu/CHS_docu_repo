@@ -326,6 +326,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertOk()
             ->assertSee('role="search"', false)
             ->assertSee('analytics-filter-form', false)
+            ->assertSee('data-topbar-control', false)
             ->assertSee('id="analytics-from"', false)
             ->assertSee('id="analytics-committee"', false)
             ->assertSee('>Reset<', false)
@@ -334,7 +335,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Last 30 days', false)
             ->assertSee('Last 90 days', false)
             ->assertSee('Selected period:', false)
-            ->assertDontSee('data-filter-toggle', false)
+            ->assertSee('data-filter-toggle', false)
             ->assertDontSee('filter-bar', false);
     }
 
