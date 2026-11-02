@@ -1489,9 +1489,10 @@ body:has(.layout) .wrap{max-width:none}
 .cms-publish-status span{overflow-wrap:break-word}
 .cms-publish-actions{display:flex;align-items:center;gap:.45rem;flex:none}
 .cms-publish-actions form{margin:0}
-.cms-tab-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line-soft)}
-.cms-tab-heading h2{font-size:1.5rem;line-height:1.25;font-weight:600;margin:0}
-.cms-tab-heading .ui-info-popover{flex:none;margin-left:auto}
+.editor-tab-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line-soft)}
+.editor-tab-heading h2{font-size:1.5rem;line-height:1.25;font-weight:600;margin:0}
+.editor-tab-heading .ui-info-popover{flex:none;margin-left:auto}
+.editor-tab-heading-actions{display:flex;align-items:center;gap:.5rem}
 .cms-tab-subsection{display:grid;gap:.9rem;min-width:0}
 .cms-tab-subsection+.cms-tab-subsection{border-top:1px solid var(--line-soft);padding-top:1rem}
 .cms-tab-subsection h3{font-family:var(--font-display);font-size:var(--fs-section-title);font-weight:600;line-height:var(--leading-section-title);margin:0}

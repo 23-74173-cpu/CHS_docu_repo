@@ -20,7 +20,13 @@
 
   <x-ui.tab-panels id="profile-panels">
   <x-ui.tab-panel id="profile-panel-profile" data-editor-panel="profile" aria-labelledby="profile-tab-profile" :hidden="$profileTab !== 'profile'">
-    <x-ui.card kicker="Account" title="Personal information" subtitle="Your name and sign-in email. Your committee assignments and positions are managed by an administrator.">
+    <x-ui.card>
+      <div class="editor-tab-heading">
+        <h2>Personal information</h2>
+        <x-ui.info-popover label="About personal information">
+          <p>Your name and sign-in email update immediately. Committee assignments and positions are managed by an administrator.</p>
+        </x-ui.info-popover>
+      </div>
       @if($assignments->isNotEmpty())
         <div class="chips" aria-label="Active committee assignments" style="margin-bottom:1rem">
           @foreach($assignments as $assignment)<span class="chip">{{ strtoupper($assignment->committee_key) }} · {{ $assignment->position }}</span>@endforeach
@@ -54,7 +60,13 @@
   </x-ui.tab-panel>
 
   <x-ui.tab-panel id="profile-panel-photo" data-editor-panel="photo" aria-labelledby="profile-tab-photo" :hidden="$profileTab !== 'photo'">
-    <x-ui.card kicker="Account" title="Profile photo" subtitle="Shown beside your name in rosters and document lists. JPG, PNG, or WebP up to 4 MB.">
+    <x-ui.card>
+      <div class="editor-tab-heading">
+        <h2>Profile photo</h2>
+        <x-ui.info-popover label="About your profile photo">
+          <p>Your photo appears beside your name in rosters and document lists. JPG, PNG, or WebP up to 4 MB; portrait crops (3:4) work best. Updates take effect immediately.</p>
+        </x-ui.info-popover>
+      </div>
       <div class="photo-editor photo-editor--single">
         <x-image-picker
           picker-id="profile-photo"
@@ -63,7 +75,6 @@
           :current="$member->photo_path ?? ''"
           :current-alt="'Photo of '.$member->name"
           label="New photo"
-          hint="Portrait photos (3:4) work best. Your new photo appears across the member area immediately."
           browse-label="Choose image"
           submit-label="Upload photo"
           aspect="portrait"
@@ -81,7 +92,17 @@
   </x-ui.tab-panel>
 
   <x-ui.tab-panel id="profile-panel-security" data-editor-panel="security" aria-labelledby="profile-tab-security" :hidden="$profileTab !== 'security'">
-    <x-ui.card kicker="Security" title="Password" subtitle="{{ $member->password === null ? 'This account signs in with Google and has no password. Use “Continue with Google” on the login page.' : 'Leave nothing blank: all three fields are required to change your password.' }}">
+    <x-ui.card>
+      <div class="editor-tab-heading">
+        <h2>Password</h2>
+        <x-ui.info-popover :label="$member->password === null ? 'About Google sign-in' : 'About password changes'">
+          @if($member->password === null)
+            <p>This account uses Google sign-in and does not have a local password.</p>
+          @else
+            <p>Enter your current password, then choose a new one. All three fields are required; the existing password policy still applies.</p>
+          @endif
+        </x-ui.info-popover>
+      </div>
       @if($member->password === null)
         <x-ui.empty-state icon="lock" title="No password to change." description="Google-only accounts are managed through Google sign-in." />
       @else
