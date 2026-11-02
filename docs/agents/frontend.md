@@ -40,6 +40,9 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   non-critical explanatory prose into the popover. The component owns Escape,
   outside-click, and focus restoration behavior through
   `public/js/pages/info-popover.js`.
+- `x-page-header` defaults to the plain, unboxed format across portal pages.
+  Keep breadcrumbs, info popovers, and action slots within the shared header;
+  opt into a card wrapper only for an explicitly approved exception.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.

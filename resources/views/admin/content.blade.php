@@ -7,7 +7,7 @@
   $standardRoles = ['Adviser', 'President', 'VP Internal Affairs', 'VP External Affairs'];
 @endphp
 <div class="admin-content admin-redesign ui-stack">
-<x-page-header plain title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." card-class="card-solid page-head-card" />
+<x-page-header title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." />
 
 <div class="cms-publish-toolbar" role="region" aria-label="Draft publishing controls">
   <span class="cms-publish-status"><strong>Draft workspace</strong><span>{{ session('status', \App\Services\UimContent::hasUnpublishedChanges() ? 'Unpublished changes · review before publishing.' : 'Published version is current.') }}</span></span>
@@ -26,28 +26,13 @@
   </div>
 </div>
 
-<x-ui.card title="Draft changes to review">
-  @if(($changedSections ?? collect())->isNotEmpty())
-    <p class="muted">These sections differ from the published site. Review them in Preview before publishing.</p>
-    <ul class="metric-list metric-list-inline" aria-label="Changed content sections">
-      @foreach($changedSections as $section)<li><span>{{ $section }}</span><strong>Changed</strong></li>@endforeach
-    </ul>
-  @else
-    <x-ui.empty-state variant="section" size="sm" icon="content" title="No draft section changes are waiting to publish." />
-  @endif
-  @if($lastPublished)
-    <p class="muted" style="margin-bottom:0">Last published {{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }} by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}.</p>
-  @else
-    <x-ui.empty-state icon="content" title="No published version is recorded yet." variant="section" size="sm" />
-  @endif
-</x-ui.card>
-
 <x-ui.connected label="Content sections">
   <x-ui.tabs label="Content sections" role="tablist" data-editor-tabs data-warn-dirty aria-controls="cms-panels">
     <x-ui.tab :active="true" id="cms-hero-tab" role="tab" data-editor-tab="hero" aria-controls="cms-hero-panel">Hero &amp; footer<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-nav-tab" role="tab" data-editor-tab="nav" aria-controls="cms-nav-panel">Navigation links<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-leadership-tab" role="tab" data-editor-tab="leadership" aria-controls="cms-leadership-panel">Leadership<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-branding-tab" role="tab" data-editor-tab="branding" aria-controls="cms-branding-panel">Logos &amp; branding<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
+    <x-ui.tab id="cms-review-tab" role="tab" data-editor-tab="review" aria-controls="cms-review-panel" :badge="($changedSections ?? collect())->count() ?: null">Review changes</x-ui.tab>
   </x-ui.tabs>
 
   <x-ui.tab-panels id="cms-panels">
@@ -138,6 +123,7 @@
           @php
             $currentRole = old("leaders.$i.role", $leader['role'] ?? '');
             $currentName = old("leaders.$i.name", $leader['name'] ?? '');
+            $nameFormatNeedsReview = $currentName !== '' && ! str_contains($currentName, ',');
             $roleOptions = array_unique(array_merge($standardRoles, $currentRole !== '' ? [$currentRole] : []));
           @endphp
           <div class="leader-card profile-card">
@@ -161,12 +147,16 @@
               remove-confirm-action="Remove portrait" />
             <div class="leader-card-fields profile-card-fields">
               <div class="field">
-                <label for="l-name-{{ $i }}">Name</label>
+                <div class="field-label-with-info">
+                  <label for="l-name-{{ $i }}">Name</label>
+                  <x-ui.info-popover :label="$nameFormatNeedsReview ? 'Name format needs review' : 'Name format guidance'">
+                    <p>Expected format: Surname, First, Middle (e.g., Dela Cruz, Juan, Santos).</p>
+                    @if($nameFormatNeedsReview)
+                      <p class="field-hint field-hint--warning">This name is not in Surname, First, Middle format. It will still be saved.</p>
+                    @endif
+                  </x-ui.info-popover>
+                </div>
                 <input id="l-name-{{ $i }}" type="text" name="leaders[{{ $i }}][name]" value="{{ $currentName }}" required maxlength="120" data-leader-name />
-                <p class="field-hint">Expected format: Surname, First, Middle (e.g., Dela Cruz, Juan, Santos).</p>
-                @if($currentName !== '' && ! str_contains($currentName, ','))
-                  <p class="field-hint field-hint--warning">This name doesn’t match “Surname, First, Middle”. Data is unchanged — update it only if needed.</p>
-                @endif
               </div>
               <div class="field">
                 <label for="l-role-{{ $i }}">Role</label>
@@ -271,6 +261,24 @@
         </div>
         <p class="muted">Not used by the current landing page. Leave empty unless a hero treatment is approved.</p>
       </details>
+    </div>
+  </x-ui.tab-panel>
+  <x-ui.tab-panel id="cms-review-panel" data-editor-panel="review" aria-labelledby="cms-review-tab" :hidden="true">
+    <div class="panel-block">
+      <h2>Review draft</h2>
+      @if(($changedSections ?? collect())->isNotEmpty())
+        <p class="muted">These sections differ from the published site. Review them in Preview before publishing. All changed sections publish together.</p>
+        <ul class="metric-list metric-list-inline" aria-label="Changed content sections">
+          @foreach($changedSections as $section)<li><span>{{ $section }}</span><strong>Changed</strong></li>@endforeach
+        </ul>
+      @else
+        <x-ui.empty-state variant="section" size="sm" icon="content" title="No draft changes to review." />
+      @endif
+      @if($lastPublished)
+        <p class="muted" style="margin-bottom:0">Last published {{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }} by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}.</p>
+      @else
+        <x-ui.empty-state icon="content" title="No published version is recorded yet." variant="section" size="sm" />
+      @endif
     </div>
   </x-ui.tab-panel>
   </form>
