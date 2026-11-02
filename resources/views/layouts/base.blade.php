@@ -1442,6 +1442,28 @@ img{max-width:100%}
 .metric-chart-row{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.35rem .65rem;align-items:center;min-width:0}
 .metric-chart-row>.metric-chart-row-label{font-weight:600;color:var(--ink)}
 .metric-chart-row-values{grid-column:2;display:flex;flex-wrap:wrap;gap:.15rem .6rem;color:var(--ink-soft);font-size:.65rem}
+.metric-chart-stacked-rows--compact{gap:.35rem}
+.analytics-workload-toggle{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;width:max-content;padding:0 .65rem;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--pine);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.analytics-workload-toggle[aria-pressed="true"]{background:var(--paper-2)}
+.analytics-workload-toggle:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.analytics-workload-toggle .icon{width:1rem;height:1rem}
+.metric-chart-workload-empty{margin:.35rem 0;color:var(--ink-soft);font-size:.8rem}
+.metric-chart-workload-list{display:grid;gap:.2rem;min-width:0}
+.metric-chart-workload-row{display:grid;grid-template-columns:minmax(8rem,12rem) minmax(4rem,1fr) auto;gap:.5rem;align-items:center;min-width:0;min-height:40px}
+.metric-chart-workload-row[hidden]{display:none!important}
+.metric-chart-workload-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:.78rem}
+.metric-chart-workload-stack{display:flex;width:100%;height:.5rem;overflow:hidden;border-radius:999px;background:var(--paper-2)}
+.metric-chart-workload-stack>span{display:block;min-width:2px;height:100%;background:var(--status-neutral-text)}
+.metric-chart-workload-stack .is-pending,.metric-chart-workload-counts li.is-pending::before{background:var(--status-pending-text)}
+.metric-chart-workload-stack .is-info,.metric-chart-workload-counts li.is-info::before{background:var(--status-info-text)}
+.metric-chart-workload-stack .is-success,.metric-chart-workload-counts li.is-success::before{background:var(--status-success-text)}
+.metric-chart-workload-stack .is-danger,.metric-chart-workload-counts li.is-danger::before{background:var(--status-danger-text)}
+.metric-chart-workload-stack .is-neutral,.metric-chart-workload-counts li.is-neutral::before{background:var(--status-neutral-text)}
+.metric-chart-workload-counts{display:flex;align-items:center;justify-content:flex-end;gap:.22rem;margin:0;padding:0;list-style:none}
+.metric-chart-workload-counts li:not(.visually-hidden){display:inline-flex;align-items:center;gap:.2rem;padding:.15rem .3rem;border:1px solid var(--line-soft);border-radius:999px;background:var(--surface-raised);font-size:.65rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.metric-chart-workload-counts li::before{width:.38rem;height:.38rem;flex:none;border-radius:50%;content:""}
+.metric-chart-workload-row--inactive{grid-template-columns:minmax(8rem,12rem) 1fr;color:var(--ink-soft);font-size:.78rem}
+@media(max-width:700px){.metric-chart-workload-row{grid-template-columns:minmax(5.5rem,7rem) minmax(2rem,.45fr) minmax(7rem,1fr);gap:.35rem}.metric-chart-workload-counts{gap:.12rem}.metric-chart-workload-counts li:not(.visually-hidden){gap:.12rem;padding:.13rem .2rem;font-size:.6rem}}
 .metric-chart-table{margin-top:.75rem;border-top:1px solid var(--line-soft);padding-top:.5rem}
 .metric-chart-table>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--pine);font-size:.78rem;font-weight:600;cursor:pointer}
 .metric-chart-table>summary:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
