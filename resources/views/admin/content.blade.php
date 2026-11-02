@@ -265,19 +265,33 @@
   </x-ui.tab-panel>
   <x-ui.tab-panel id="cms-review-panel" data-editor-panel="review" aria-labelledby="cms-review-tab" :hidden="true">
     <div class="panel-block">
-      <h2>Review draft</h2>
+      <div class="cms-review-heading">
+        <div class="cms-review-copy">
+          <h2>Draft review</h2>
+          <p class="muted">Review the sections that differ from the live site. Preview the draft, then publish all listed changes together.</p>
+        </div>
+        <aside class="cms-review-meta" aria-label="Publication history">
+          <span class="cms-review-meta-label">Last published</span>
+          @if($lastPublished)
+            <time datetime="{{ $lastPublished->published_at->toIso8601String() }}">{{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }}</time>
+            <span>by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}</span>
+          @else
+            <span>No publication recorded yet</span>
+          @endif
+        </aside>
+      </div>
       @if(($changedSections ?? collect())->isNotEmpty())
-        <p class="muted">These sections differ from the published site. Review them in Preview before publishing. All changed sections publish together.</p>
-        <ul class="metric-list metric-list-inline" aria-label="Changed content sections">
-          @foreach($changedSections as $section)<li><span>{{ $section }}</span><strong>Changed</strong></li>@endforeach
+        <ul class="cms-review-list" aria-label="Sections with unpublished changes">
+          @foreach($changedSections as $section)
+            <li>
+              <span class="cms-review-section-icon" aria-hidden="true"><x-icon name="content" /></span>
+              <span class="cms-review-section-name">{{ $section }}</span>
+              <x-ui.status-badge status="pending" label="Changed" />
+            </li>
+          @endforeach
         </ul>
       @else
-        <x-ui.empty-state variant="section" size="sm" icon="content" title="No draft changes to review." />
-      @endif
-      @if($lastPublished)
-        <p class="muted" style="margin-bottom:0">Last published {{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }} by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}.</p>
-      @else
-        <x-ui.empty-state icon="content" title="No published version is recorded yet." variant="section" size="sm" />
+        <x-ui.empty-state variant="section" size="sm" icon="check-circle" title="No draft changes to review." description="The draft matches the published site." />
       @endif
     </div>
   </x-ui.tab-panel>
