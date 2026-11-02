@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="stack admin-members admin-redesign ui-stack">
-<x-page-header title="Member accounts" subtitle="Committee logins. There is no public self-registration." />
+<x-page-header plain title="Member accounts" subtitle="Committee logins. There is no public self-registration." />
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-page-search data-header-search data-sync-target="[data-member-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif

@@ -18,7 +18,7 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
-<x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
+<x-page-header plain title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
   <x-slot:info><x-request-workflow-help /></x-slot:info>
 </x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>

@@ -7,7 +7,7 @@
   $standardRoles = ['Adviser', 'President', 'VP Internal Affairs', 'VP External Affairs'];
 @endphp
 <div class="admin-content admin-redesign ui-stack">
-<x-page-header title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." card-class="card-solid page-head-card" />
+<x-page-header plain title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." card-class="card-solid page-head-card" />
 
 <div class="cms-publish-toolbar" role="region" aria-label="Draft publishing controls">
   <span class="cms-publish-status"><strong>Draft workspace</strong><span>{{ session('status', \App\Services\UimContent::hasUnpublishedChanges() ? 'Unpublished changes · review before publishing.' : 'Published version is current.') }}</span></span>

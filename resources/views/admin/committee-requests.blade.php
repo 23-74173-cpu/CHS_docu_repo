@@ -17,7 +17,7 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
-  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
+  <x-page-header plain title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
     <x-slot:info><x-request-workflow-help /></x-slot:info>
   </x-page-header>
       <div class="page-search-source" data-page-search-source data-topbar-control>

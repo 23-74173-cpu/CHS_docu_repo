@@ -144,7 +144,7 @@ class MemberAccountsTest extends TestCase
             ->assertSessionHasErrors(['name', 'email']);
     }
 
-    public function test_shell_has_bottom_logout_topbar_and_card_header(): void
+    public function test_shell_has_bottom_logout_topbar_and_plain_page_header(): void
     {
         $this->actingAs($this->admin());
 
@@ -156,8 +156,8 @@ class MemberAccountsTest extends TestCase
             ->assertSee('profile-chip', false);
         // No duplicate user block at the bottom of the sidebar.
         $response->assertDontSee('<div class="sidebar-foot"', false);
-        // Section header rendered inside a card.
-        $response->assertSee('page-head-card', false);
+        // The reviewed Members page opts into the plain page header.
+        $response->assertSee('page-head-plain', false);
         // Logout form sits after the nav (bottom of the sidebar).
         $content = $response->getContent();
         $this->assertGreaterThan(

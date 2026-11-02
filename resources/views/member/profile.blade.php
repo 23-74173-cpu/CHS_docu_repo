@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="ui-stack">
-<x-page-header title="Profile" subtitle="{{ $committeeName ?? 'No committee assigned yet' }}" />
+<x-page-header plain title="Profile" subtitle="{{ $committeeName ?? 'No committee assigned yet' }}" />
 
 @php
   $profileTab = 'profile';
