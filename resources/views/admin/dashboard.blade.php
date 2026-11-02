@@ -126,46 +126,58 @@
   });
 @endphp
 
-<x-ui.card title="Committee workload" subtitle="Open workload now. Assigned and overdue counts can also be included in pending.">
-  <x-slot:actions><a class="btn btn-outline" href="{{ route('admin.analytics') }}">Open analytics</a></x-slot:actions>
+<x-ui.card title="Committee workload" subtitle="Open workload now. Assigned and overdue counts can also be included in pending." data-dashboard-workload data-workload-view="bars">
+  <x-slot:actions>
+    <div class="dashboard-workload-controls" aria-label="Workload controls">
+      <div class="dashboard-workload-view-toggle" role="group" aria-label="Workload view">
+        <button type="button" data-workload-view-button="bars" aria-label="Show bars view" title="Bars" aria-pressed="true"><x-icon name="chart" /></button>
+        <button type="button" data-workload-view-button="table" aria-label="Show table view" title="Table" aria-pressed="false"><x-icon name="list" /></button>
+      </div>
+      <button type="button" class="dashboard-workload-icon-button" data-workload-all-toggle aria-label="Show all committees" title="Show all committees" aria-pressed="false"><x-icon name="committees" /></button>
+      <div class="dashboard-workload-menu-wrap">
+        <button type="button" class="dashboard-workload-icon-button" data-workload-menu-toggle aria-label="Choose committees" title="Choose committees" aria-expanded="false" aria-controls="workload-committee-menu">
+          <x-icon name="sliders" /><span class="dashboard-workload-hidden-count" data-workload-hidden-count aria-label="0 committees hidden">0</span>
+        </button>
+        <div class="dashboard-workload-popover" id="workload-committee-menu" data-workload-menu role="dialog" aria-label="Choose committees" hidden>
+          <fieldset>
+            <legend>Visible committees</legend>
+            @foreach($allWorkloadRows as $committeeKey => $row)
+              <label><input type="checkbox" value="{{ $committeeKey }}" data-workload-filter checked />{{ $row['label'] }}</label>
+            @endforeach
+          </fieldset>
+          <button type="button" class="btn btn-quiet btn-small" data-workload-reset>Reset</button>
+        </div>
+      </div>
+    </div>
+  </x-slot:actions>
   <p class="muted">Live counts, not limited by date.</p>
+  <p class="muted dashboard-workload-hidden-note" data-workload-hidden-note aria-live="polite" hidden></p>
   <div class="dashboard-workload-legend" aria-label="Workload states">
     @foreach($workloadStates as [$label, $key])<span><i class="is-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>@endforeach
   </div>
-  @if($activeWorkloadRows->isNotEmpty())
-    <div class="dashboard-workload-bars" aria-label="Open workload by committee">
-      @include('admin._workload-bars', ['rows' => $activeWorkloadRows, 'states' => $workloadStates])
-    </div>
-  @else
-    <x-ui.empty-state icon="committees" title="No open committee work." description="Active work appears here when a request is pending or awaiting completion." />
-  @endif
-  @if($inactiveWorkloadRows->isNotEmpty())
-    <details class="dashboard-workload-disclosure">
-      <summary>Show all committees</summary>
-      <div class="dashboard-workload-bars">
-        @include('admin._workload-bars', ['rows' => $inactiveWorkloadRows, 'states' => $workloadStates])
-      </div>
-    </details>
-  @endif
-  <details class="dashboard-workload-disclosure dashboard-workload-table">
-    <summary>View as table</summary>
+  <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in any committee</p>
+  <div class="dashboard-workload-view-panel" data-workload-view-panel="bars" aria-label="Open workload by committee">
+    @include('admin._workload-bars', ['rows' => $activeWorkloadRows, 'states' => $workloadStates])
+  </div>
+  <div class="dashboard-workload-view-panel" data-workload-view-panel="table" hidden>
     <div class="table-scroll">
       <table>
         <thead><tr><th scope="col">Committee</th><th scope="col">Pending</th><th scope="col">Overdue</th><th scope="col">Assigned</th><th scope="col">Awaiting completion</th></tr></thead>
         <tbody>
-          @foreach($allWorkloadRows as $row)
-            <tr>
-              <td data-label="Committee">{{ $row['label'] }}</td>
-              <td data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td>
-              <td data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td>
-              <td data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td>
-              <td data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td>
+          @foreach($allWorkloadRows as $committeeKey => $row)
+            @php($hasOpenWork = (int) $row['pending'] + (int) $row['overdue'] + (int) $row['assigned'] + (int) $row['awaiting_completion'] > 0)
+            <tr data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="{{ $hasOpenWork ? 'true' : 'false' }}" @unless($hasOpenWork) hidden @endunless>
+              <th scope="row" data-label="Committee">{{ $row['label'] }}</th>
+              <td data-workload-state="pending" data-workload-value="{{ $row['pending'] }}" data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td>
+              <td data-workload-state="overdue" data-workload-value="{{ $row['overdue'] }}" data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td>
+              <td data-workload-state="assigned" data-workload-value="{{ $row['assigned'] }}" data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td>
+              <td data-workload-state="awaiting_completion" data-workload-value="{{ $row['awaiting_completion'] }}" data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td>
             </tr>
           @endforeach
         </tbody>
       </table>
     </div>
-  </details>
+  </div>
 </x-ui.card>
 
 <div class="dashboard-two-column">
@@ -223,4 +235,5 @@
   @endif
 @endpush
   </div>
+<script src="{{ asset('js/pages/dashboard-workload.js') }}" defer></script>
 @endsection
