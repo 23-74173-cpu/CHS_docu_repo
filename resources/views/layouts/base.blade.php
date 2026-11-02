@@ -2271,6 +2271,14 @@ body:has(.layout) .wrap{max-width:none}
   .folder-info-modal-head{padding:16px}
   .folder-info-modal-content{padding:16px}
 }
+.admin-dashboard .admin-pending-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr));gap:.6rem}
+.admin-dashboard .admin-pending-grid .stat-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-content:initial;gap:.2rem .55rem;min-height:5.25rem;padding:.65rem .75rem}
+.admin-dashboard .admin-pending-grid .stat-card-icon{grid-column:1;grid-row:1;width:1.9rem;height:1.9rem;border-radius:7px}
+.admin-dashboard .admin-pending-grid .stat-card-icon .icon{width:17px;height:17px}
+.admin-dashboard .admin-pending-grid .stat-card-number{grid-column:2;grid-row:1;font-size:1.35rem}
+.admin-dashboard .admin-pending-grid .stat-card-label{grid-column:1/-1;grid-row:2;display:block;min-width:0;font-size:.75rem;line-height:1.25;overflow:visible;overflow-wrap:break-word;-webkit-line-clamp:unset}
+@media(max-width:1099px){.admin-dashboard .admin-pending-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-dashboard .admin-pending-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
