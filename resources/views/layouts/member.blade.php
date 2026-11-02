@@ -9,12 +9,12 @@
   :sections="[
     ['label' => 'Workspace', 'items' => [
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('member.dashboard'), 'active' => request()->routeIs('member.dashboard')],
-      ['label' => 'My Tasks', 'icon' => 'check-circle', 'url' => route('member.tasks'), 'active' => request()->routeIs('member.tasks')],
+      ['label' => 'My tasks', 'icon' => 'check-circle', 'url' => route('member.tasks'), 'active' => request()->routeIs('member.tasks')],
       ['label' => 'Search', 'icon' => 'search', 'url' => route('member.search'), 'active' => request()->routeIs('member.search')],
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('member.documents'), 'active' => request()->routeIs('member.documents*')],
-      ...(auth()->user()->can('viewAny', \App\Models\GuestRequest::class) ? [['label' => 'Guest Requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*')]] : []),
-      ['label' => 'Requests', 'icon' => 'inbox', 'url' => route('member.requests'), 'active' => request()->routeIs('member.requests*'), 'badge' => $pendingRequests ?? 0],
-       ['label' => 'Committee Requests', 'icon' => 'content', 'url' => route('member.committee-requests'), 'active' => request()->routeIs('member.committee-requests*')],
+      ...(auth()->user()->can('viewAny', \App\Models\GuestRequest::class) ? [['label' => 'Guest requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*')]] : []),
+      ['label' => 'Document requests', 'icon' => 'inbox', 'url' => route('member.requests'), 'active' => request()->routeIs('member.requests*'), 'badge' => $pendingRequests ?? 0],
+      ['label' => 'Committee requests', 'icon' => 'content', 'url' => route('member.committee-requests'), 'active' => request()->routeIs('member.committee-requests*')],
     ]],
     ['label' => 'Account', 'items' => [
       ['label' => 'Profile', 'icon' => 'profile', 'url' => route('member.profile'), 'active' => request()->routeIs('member.profile*')],

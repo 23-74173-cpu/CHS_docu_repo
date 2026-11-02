@@ -33,7 +33,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('id="sidebarBackdrop"', false)
             ->assertSee('aria-label="Dashboard"', false)
             ->assertSee('title="Documents"', false)
-            ->assertSee('>Committee Requests<', false)
+            ->assertSee('aria-label="Committee requests"', false)
             ->assertDontSee('>Submissions<', false)
             ->assertSee('id="adminLogoutForm"', false);
     }
@@ -57,7 +57,8 @@ class SidebarShellTest extends TestCase
             ->assertSee('aria-controls="appSidebar"', false)
             ->assertSee('id="appSidebar"', false)
             ->assertSee('aria-label="Profile"', false)
-            ->assertSee('>Committee Requests<', false)
+            ->assertSee('aria-label="Committee requests"', false)
+            ->assertSee('aria-label="Document requests"', false)
             ->assertDontSee('>Submissions<', false)
             ->assertSee('id="logoutForm"', false)
             ->assertSee('id="notifBtn"', false);
