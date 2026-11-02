@@ -103,6 +103,8 @@
         var card = remove.closest('[data-member-card]');
         if (card) card.remove();
         reindex();
+        var emptyState = grid.querySelector('[data-member-empty-state]');
+        if (emptyState) emptyState.hidden = grid.querySelector('[data-member-card="member"]') !== null;
         if (window.notify) window.notify.info('Member removed', { message: 'Save the draft to keep this change.' });
         return;
       }
@@ -147,6 +149,8 @@
         var rankInput = card.querySelector('input[name$="[rank]"]');
         if (rankInput) rankInput.value = String(nextRank);
         grid.appendChild(card);
+        var emptyState = grid.querySelector('[data-member-empty-state]');
+        if (emptyState) emptyState.hidden = true;
         reindex();
         if (window.notify) window.notify.success('Member added', { message: 'Save the draft to keep the new member.' });
         if (window.UIMImagePicker) window.UIMImagePicker.init(card);

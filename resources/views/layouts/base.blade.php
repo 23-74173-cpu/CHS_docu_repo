@@ -1097,6 +1097,7 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 @media(max-width:480px){.profile-card,.leader-card{grid-template-columns:7rem minmax(0,1fr);gap:.75rem;padding:.75rem;box-sizing:border-box}}
 /* Committee member cards: head is distinguished by badge, not a section. */
 .member-grid{display:grid;gap:var(--card-gap);grid-template-columns:minmax(0,1fr);align-items:start;padding-bottom:1.5rem;box-sizing:border-box}
+.member-grid [data-member-empty-state]{grid-column:1/-1}
 @media(min-width:900px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:899px){.member-grid{grid-template-columns:minmax(0,1fr)}}
 .member-card-remove{display:flex;margin-top:.1rem}

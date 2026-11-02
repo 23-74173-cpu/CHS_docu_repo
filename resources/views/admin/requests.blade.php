@@ -87,9 +87,11 @@
 <x-ui.card>
   <h2>Active cross-committee shares</h2>
   <p class="muted">Grant metadata only. File access requires independent authorization.</p>
-  @foreach($activeShares as $share)
+  @forelse($activeShares as $share)
     <div class="document-share-row"><span>{{ strtoupper($share->committee_key) }} · {{ $share->source }}</span><span>{{ $share->expires_at?->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' ?: 'No expiry' }}</span></div>
-  @endforeach
+  @empty
+    <x-ui.empty-state icon="share" title="No active cross-committee shares." description="Active grant metadata appears here when available." />
+  @endforelse
   {{ $activeShares->links() }}
 </x-ui.card>
 @push('quick-actions')
