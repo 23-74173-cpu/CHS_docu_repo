@@ -118,7 +118,7 @@
     <x-ui.tab id="analytics-tab-access" role="tab" data-editor-tab="access" aria-controls="analytics-panel-access">Access</x-ui.tab>
   </x-ui.tabs>
   <x-ui.tab-panels id="analytics-panels">
-    <section id="analytics-panel-overview" data-editor-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
+    <x-ui.tab-panel id="analytics-panel-overview" data-editor-panel="overview" aria-labelledby="analytics-tab-overview" aria-hidden="false">
       <x-ui.card kicker="Selected period" title="Performance at a glance">
         <p class="muted">Counts cover requests created in the selected period, using their current status.</p>
         <x-ui.stat-grid label="Selected-period totals">
@@ -137,9 +137,9 @@
           <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
         </x-ui.card>
       </div>
-    </section>
+    </x-ui.tab-panel>
 
-    <section id="analytics-panel-requests" data-editor-panel="requests" role="tabpanel" aria-labelledby="analytics-tab-requests" hidden>
+    <x-ui.tab-panel id="analytics-panel-requests" data-editor-panel="requests" aria-labelledby="analytics-tab-requests" aria-hidden="true" hidden>
       <div class="analytics-chart-grid">
         <x-ui.card title="Request status distribution">
           <x-ui.metric-chart type="stacked" label="Request status distribution" :items="$requestStatusItems" empty-title="No request status data for this period." />
@@ -149,9 +149,9 @@
       <x-ui.card title="Workload by committee" subtitle="Submitted and completed are period totals; status signals can overlap and should not be summed.">
         <x-ui.metric-chart type="stacked-rows" label="Workload by committee for the selected period" :rows="$requestWorkloadRows" empty-title="No operational committee activity matches these filters." />
       </x-ui.card>
-    </section>
+    </x-ui.tab-panel>
 
-    <section id="analytics-panel-documents" data-editor-panel="documents" role="tabpanel" aria-labelledby="analytics-tab-documents" hidden>
+    <x-ui.tab-panel id="analytics-panel-documents" data-editor-panel="documents" aria-labelledby="analytics-tab-documents" aria-hidden="true" hidden>
       <div class="analytics-chart-grid">
         <x-ui.card title="Documents by committee">
           <x-ui.metric-chart type="bars" label="Documents by committee" :items="$documentCommitteeItems" empty-title="No documents match these filters." />
@@ -160,9 +160,9 @@
           <x-ui.metric-chart type="bars" label="Document types and share of period uploads" :items="$documentTypeItems" empty-title="No document type data for this period." />
         </x-ui.card>
       </div>
-    </section>
+    </x-ui.tab-panel>
 
-    <section id="analytics-panel-guest" data-editor-panel="guest" role="tabpanel" aria-labelledby="analytics-tab-guest" hidden>
+    <x-ui.tab-panel id="analytics-panel-guest" data-editor-panel="guest" aria-labelledby="analytics-tab-guest" aria-hidden="true" hidden>
       <x-ui.card title="Guest and CADS requests" subtitle="Counts only for the selected period; no requester identity is shown.">
         <x-ui.stat-grid label="Guest and CADS queue totals for the selected period">
           <x-ui.stat-card :value="$guest['total']" label="Guest requests in period" icon="inbox" />
@@ -176,9 +176,9 @@
       <x-ui.card title="Guest queue by status" subtitle="Ordered by the existing review workflow states.">
         <x-ui.metric-chart type="steps" label="Guest queue by status for the selected period" :items="$guestStatusItems" empty-title="No guest requests match these filters." />
       </x-ui.card>
-    </section>
+    </x-ui.tab-panel>
 
-    <section id="analytics-panel-access" data-editor-panel="access" role="tabpanel" aria-labelledby="analytics-tab-access" hidden>
+    <x-ui.tab-panel id="analytics-panel-access" data-editor-panel="access" aria-labelledby="analytics-tab-access" aria-hidden="true" hidden>
       <x-ui.card title="Document access outcomes" subtitle="Requests and decisions recorded in the selected period.">
         <div class="metric-summary"><span>{{ $documentRequestTotal }} requests in period</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
         <x-ui.metric-chart type="stacked" label="Document access request outcomes" :items="$documentRequestStatusItems" empty-title="No document access requests match these filters." />
@@ -186,7 +186,7 @@
       <x-ui.card title="Document access requests by month">
         <x-ui.metric-chart type="columns" label="Document access requests by month" :items="$documentRequestMonthItems" empty-title="No document access requests were submitted in this period." />
       </x-ui.card>
-    </section>
+    </x-ui.tab-panel>
   </x-ui.tab-panels>
 </x-ui.connected>
 
