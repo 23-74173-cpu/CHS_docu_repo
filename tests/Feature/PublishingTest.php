@@ -204,7 +204,7 @@ class PublishingTest extends TestCase
             ->assertDontSee('Hero carousel', false)
             ->assertSee('leader-grid-4', false)
             ->assertDontSee('data-member-tab="leader-0"', false)
-            ->assertSee('value="hero"', false)
+            ->assertDontSee('branding-hero', false)
             ->assertSee('value="logo:cfim"', false);
     }
 
