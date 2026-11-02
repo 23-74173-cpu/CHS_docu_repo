@@ -92,6 +92,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Needs your action', false)
             ->assertSee('Pending committee requests', false)
             ->assertSee('Committee workload', false)
+            ->assertSee('Live counts, not limited by date.', false)
             ->assertSee('View as table', false)
             ->assertDontSee('kicker="Shortcuts"', false)
             ->assertDontSee('Site content</a>', false)
@@ -135,6 +136,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('data-workload-state="overdue"', false)
             ->assertSee('data-workload-state="assigned"', false)
             ->assertSee('data-workload-state="awaiting_completion"', false)
+            ->assertSee('Live counts, not limited by date.', false)
             ->assertSee('data-workload-value="2"', false)
             ->assertDontSee('Completed</th>', false);
     }
