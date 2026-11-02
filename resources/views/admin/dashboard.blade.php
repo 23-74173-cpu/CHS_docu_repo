@@ -161,7 +161,8 @@
   </div>
   <div class="dashboard-workload-view-panel" data-workload-view-panel="table" hidden>
     <div class="table-scroll">
-      <table>
+      <table aria-label="Committee workload by status">
+        <caption class="visually-hidden">Live committee workload counts. Use the workload controls to choose visible committees.</caption>
         <thead><tr><th scope="col">Committee</th><th scope="col">Pending</th><th scope="col">Overdue</th><th scope="col">Assigned</th><th scope="col">Awaiting completion</th></tr></thead>
         <tbody>
           @foreach($allWorkloadRows as $committeeKey => $row)
