@@ -48,7 +48,7 @@
   </tbody></table></div>
 </x-ui.table-card>
 
-<x-ui.table-card kicker="Documents" title="Documents by committee">
+<x-ui.table-card title="Documents by committee">
   <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Documents</th></tr></thead><tbody>
     @forelse($documentsByCommittee as $key => $total)
       <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td>{{ $total }}</td></tr>
@@ -93,7 +93,7 @@
   </table></div>
 </x-ui.table-card>
 
-<x-ui.table-card kicker="Guest queue" title="Guest and CADS requests" subtitle="Google Forms / Guest and CADS tracking requests submitted in the selected period. Counts only — no requester identity.">
+<x-ui.table-card title="Guest and CADS requests" subtitle="Google Forms / Guest and CADS tracking requests submitted in the selected period. Counts only — no requester identity.">
   <x-ui.stat-grid label="Guest and CADS queue totals">
     <x-ui.stat-card :value="$guest['total']" label="Guest requests" icon="inbox" />
     <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent" icon="timer" />
@@ -129,7 +129,7 @@
 </x-ui.table-card>
 
 <div class="dashboard-two-column analytics-panels">
-  <x-ui.card kicker="Document trend" title="Monthly uploads">
+  <x-ui.card title="Monthly uploads">
     @php($uploadTrendMax = max(1, (int) $uploadsByMonth->max('total')))
     @if($uploadsByMonth->count())
       <div class="metric-bars" role="img" aria-label="Documents uploaded by month">
@@ -139,7 +139,7 @@
       <x-ui.empty-state icon="upload" title="No documents were uploaded in this period." description="Adjust the date range to see upload volume." />
     @endif
   </x-ui.card>
-  <x-ui.card kicker="Document types" title="File distribution">
+  <x-ui.card title="File distribution">
     @if($documentsByType->count())
       <ul class="metric-list">@foreach($documentsByType as $type)<li><span>{{ strtoupper($type->extension ?: 'Unknown') }}</span><strong>{{ $type->total }}</strong></li>@endforeach</ul>
     @else
@@ -148,7 +148,7 @@
   </x-ui.card>
 </div>
 
-<x-ui.card kicker="Document requests" title="Access-request outcomes" subtitle="Requests and decisions recorded in the selected period.">
+<x-ui.card title="Access-request outcomes" subtitle="Requests and decisions recorded in the selected period.">
   <div class="metric-summary"><span>{{ $documentRequestTotal }} total requests</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
   @if($documentRequestStatusDistribution->count())
     <ul class="metric-list metric-list-inline">@foreach($documentRequestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>

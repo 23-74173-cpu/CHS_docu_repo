@@ -6,7 +6,7 @@
 <div class="admin-committees admin-redesign ui-stack">
 <x-page-header plain title="Committee management" subtitle="Manage all 10 public committees. Operational access remains limited to CFIM, CHEAR, CADS; directory membership never creates an account." />
 
-<x-ui.card kicker="Directory" title="Committees">
+<x-ui.card>
   <div class="document-list-head">
     <p class="list-count" role="status">{{ count($committees) }} committees</p>
   </div>

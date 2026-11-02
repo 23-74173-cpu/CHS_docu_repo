@@ -33,7 +33,7 @@
   </form>
 </x-ui.filter-card>
 
-<x-ui.card kicker="Members" title="Member accounts">
+<x-ui.card>
   <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
   @if($members->count())
     <div class="table-scroll" style="margin-top:.75rem">
