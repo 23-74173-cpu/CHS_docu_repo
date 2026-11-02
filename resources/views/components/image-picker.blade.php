@@ -99,7 +99,7 @@
     <button type="button" class="btn btn-quiet btn-small picker-clear" data-picker-clear hidden>Clear</button>
     <button class="btn btn-primary btn-small picker-submit" type="submit" form="{{ $pickerId }}-upload" data-picker-submit hidden>Upload</button>
     @if($removeAction !== null && !empty($current))
-      <button type="submit" class="btn btn-quiet btn-small" form="{{ $pickerId }}-remove">{{ $removeLabel }}</button>
+      <button type="submit" class="btn btn-danger-text btn-small" form="{{ $pickerId }}-remove">{{ $removeLabel }}</button>
     @endif
   </div>
   @push('picker-forms')
@@ -193,7 +193,7 @@
         @if($imageSlot !== null)
           <input type="hidden" name="slot" value="{{ $imageSlot }}" />
         @endif
-        <button class="btn btn-quiet btn-small" type="submit">{{ $removeLabel }}</button>
+        <button class="btn btn-danger-text btn-small" type="submit">{{ $removeLabel }}</button>
       </form>
     @endif
     @endif

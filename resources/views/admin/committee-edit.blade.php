@@ -100,7 +100,7 @@
           aspect="portrait"
           icon="members"
           :remove-action="route('admin.images.destroy')"
-          remove-label="Remove"
+          remove-label="Remove photo"
           confirm-title="Replace portrait?"
           confirm-action="Upload portrait"
           remove-confirm-title="Remove portrait?"
@@ -150,7 +150,7 @@
               aspect="portrait"
               icon="members"
               :remove-action="route('admin.images.destroy')"
-              remove-label="Remove"
+              remove-label="Remove photo"
               confirm-title="Replace portrait?"
               confirm-action="Upload portrait"
               remove-confirm-title="Remove portrait?"
@@ -176,7 +176,7 @@
                 <p class="field-hint">Lower numbers appear earlier in the member directory. Order never grants permissions.</p>
               </div>
               <div class="member-card-remove">
-                <button class="btn btn-quiet btn-small" type="button" data-remove-row>Remove</button>
+                <button class="btn btn-ghost btn-danger-text btn-small" type="button" data-remove-row>Remove member</button>
               </div>
             </div>
           </div>
@@ -268,7 +268,7 @@
         <p class="field-hint">Lower numbers appear earlier in the member directory. Order never grants permissions.</p>
       </div>
       <div class="member-card-remove">
-        <button class="btn btn-quiet btn-small" type="button" data-remove-row>Remove</button>
+        <button class="btn btn-ghost btn-danger-text btn-small" type="button" data-remove-row>Remove member</button>
       </div>
     </div>
   </div>

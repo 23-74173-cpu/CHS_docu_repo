@@ -113,6 +113,8 @@ input[type=file]{font-size:.85rem;max-width:100%}
 .btn-ghost:hover{border-color:var(--line);color:var(--ink);background:var(--card)}
 .btn-danger{border-color:var(--danger);color:var(--danger);background:none}
 .btn-danger:hover{background:var(--danger);color:#fff}
+.btn-danger-text{border-color:transparent;color:var(--status-danger-text);background:transparent}
+.btn-danger-text:hover{border-color:transparent;color:var(--status-danger-text);background:var(--status-danger-bg)}
 .btn-danger-solid{background:var(--danger);color:#fff;border-color:var(--danger)}
 .btn-danger-solid:hover{background:#8F1D17;color:#fff}
 .btn[disabled]{opacity:.6;cursor:not-allowed}
