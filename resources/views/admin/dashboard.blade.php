@@ -46,6 +46,7 @@
       @endcan
     @endif
   </div>
+  <p class="muted">Live counts, not limited by date.</p>
   @if(auth()->user()->isExecutiveAdmin())
     @if($assignedRequests->count())
       <ul class="dashboard-queue admin-queue">@foreach($assignedRequests as $request)<li><div><strong>{{ $request->subject }}</strong><span class="muted">Assigned to you · {{ $request->updated_at->diffForHumans() }}</span></div><a class="muted" href="{{ route('admin.committee-requests') }}">Open</a></li>@endforeach</ul>
@@ -129,6 +130,7 @@
 
 <x-ui.card title="Committee workload" subtitle="Open workload now. Assigned and overdue counts can also be included in pending.">
   <x-slot:actions><a class="btn btn-outline" href="{{ route('admin.analytics') }}">Open analytics</a></x-slot:actions>
+  <p class="muted">Live counts, not limited by date.</p>
   <div class="dashboard-workload-legend" aria-label="Workload states">
     @foreach($workloadStates as [$label, $key])<span><i class="is-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>@endforeach
   </div>
