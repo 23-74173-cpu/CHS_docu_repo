@@ -337,7 +337,7 @@ try {
       }
       if (route === '/admin/council-roster') {
         const hasRows = await page.locator('.roster-table tbody tr').count() > 0;
-        const emptyState = await page.getByText('No council roster entries yet.', { exact: true }).count() > 0;
+        const emptyState = await page.getByText('No council roster entries match these filters.', { exact: true }).count() > 0;
         check(hasRows || emptyState, `[admin ${width}px] roster renders rows or its authorized empty state`);
       }
       if (route === '/member/guest-requests') {
