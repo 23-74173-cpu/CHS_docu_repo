@@ -1,23 +1,32 @@
-@foreach($rows as $row)
+@foreach($rows as $committeeKey => $row)
   @php
     $signalTotal = collect(array_keys($states))->sum(fn (string $key): int => (int) ($row[$key] ?? 0));
     $ariaSummary = collect($states)->map(fn (array $state, string $key): string => $state[0].': '.(int) ($row[$key] ?? 0))->implode('; ');
+    $hasOpenWork = $signalTotal > 0;
   @endphp
-  <div class="dashboard-workload-row" data-workload-row="{{ $row['label'] }}">
-    <strong class="dashboard-workload-name">{{ $row['label'] }}</strong>
-    <div class="dashboard-workload-stack" role="img" aria-label="{{ $row['label'] }} workload signals: {{ $ariaSummary }}. Signals may overlap.">
-      @foreach($states as $key => [$label, $state])
-        @php($value = (int) ($row[$key] ?? 0))
-        @if($value > 0)
-          <span class="dashboard-workload-segment is-{{ $state }}" style="width: {{ ($value / $signalTotal) * 100 }}%" title="{{ $label }}: {{ number_format($value) }}" aria-hidden="true"></span>
-        @endif
-      @endforeach
+  @if($hasOpenWork)
+    <div class="dashboard-workload-row" role="group" aria-label="{{ $row['label'] }} workload: {{ $ariaSummary }}. Signals may overlap." data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="true">
+      <strong class="dashboard-workload-name" title="{{ $row['label'] }}">{{ $row['label'] }}</strong>
+      <div class="dashboard-workload-stack" aria-hidden="true">
+        @foreach($states as $key => [$label, $state])
+          @php($value = (int) ($row[$key] ?? 0))
+          @if($value > 0)
+            <span class="dashboard-workload-segment is-{{ $state }}" style="width: {{ ($value / $signalTotal) * 100 }}%" title="{{ $label }}: {{ number_format($value) }}"></span>
+          @endif
+        @endforeach
+      </div>
+      <ul class="dashboard-workload-values">
+        @foreach($states as $key => [$label, $state])
+          @php($value = (int) ($row[$key] ?? 0))
+          <li class="is-{{ $state }}@if($value === 0) visually-hidden @endif" data-workload-state="{{ $key }}" data-workload-value="{{ $value }}" @if($value > 0) aria-label="{{ $label }} {{ number_format($value) }}" title="{{ $label }}: {{ number_format($value) }}" @endif>
+            @if($value > 0)<span aria-hidden="true">{{ number_format($value) }}</span>@else{{ $label }} 0@endif
+          </li>
+        @endforeach
+      </ul>
     </div>
-    <ul class="dashboard-workload-values">
-      @foreach($states as $key => [$label, $state])
-        @php($value = (int) ($row[$key] ?? 0))
-        <li data-workload-state="{{ $key }}" data-workload-value="{{ $value }}"><span>{{ $label }}</span><strong>{{ number_format($value) }}</strong></li>
-      @endforeach
-    </ul>
-  </div>
+  @else
+    <div class="dashboard-workload-inactive dashboard-workload-row" data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="false" hidden>
+      <strong class="dashboard-workload-name" title="{{ $row['label'] }}">{{ $row['label'] }}</strong><span>No open work</span>
+    </div>
+  @endif
 @endforeach

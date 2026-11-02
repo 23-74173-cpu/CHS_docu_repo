@@ -2295,6 +2295,22 @@ body:has(.layout) .wrap{max-width:none}
 .dashboard-workload-popover label{display:flex;align-items:center;gap:.55rem;min-height:2rem;color:var(--ink);font-size:.82rem;cursor:pointer}
 .dashboard-workload-popover input{width:1rem;height:1rem;flex:none}
 .dashboard-workload-hidden-note,.dashboard-workload-empty{margin:.55rem 0;font-size:.8rem}
+.dashboard-workload-view-panel{min-width:0}
+.dashboard-workload-bars{display:grid;gap:.25rem;min-width:0}
+.dashboard-workload-row{display:grid;grid-template-columns:minmax(8rem,12rem) minmax(4rem,1fr) auto;gap:.5rem;align-items:center;min-width:0;min-height:40px}
+.dashboard-workload-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem}
+.dashboard-workload-stack{display:flex;width:100%;height:.5rem;overflow:hidden;border-radius:999px;background:var(--paper-2)}
+.dashboard-workload-segment{display:block;min-width:2px;height:100%;background:var(--status-pending-text)}
+.dashboard-workload-segment.is-pending,.dashboard-workload-values li.is-pending::before{background:var(--status-pending-text)}
+.dashboard-workload-segment.is-overdue,.dashboard-workload-values li.is-overdue::before{background:var(--status-danger-text)}
+.dashboard-workload-segment.is-assigned,.dashboard-workload-values li.is-assigned::before{background:var(--status-info-text)}
+.dashboard-workload-segment.is-awaiting_completion,.dashboard-workload-values li.is-awaiting_completion::before{background:var(--status-success-text)}
+.dashboard-workload-values{display:flex;align-items:center;justify-content:flex-end;gap:.25rem;margin:0;padding:0;list-style:none}
+.dashboard-workload-values li:not(.visually-hidden){display:inline-flex;align-items:center;gap:.22rem;padding:.16rem .32rem;border:1px solid var(--line-soft);border-radius:999px;background:var(--surface-raised);color:var(--ink);font-size:.65rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dashboard-workload-values li::before{width:.38rem;height:.38rem;flex:none;border-radius:50%;content:""}
+.dashboard-workload-inactive{grid-template-columns:minmax(8rem,12rem) 1fr;color:var(--ink-soft);font-size:.78rem}
+.dashboard-workload-inactive[hidden]{display:none!important}
+@media(max-width:700px){.dashboard-workload-row{grid-template-columns:minmax(5.5rem,7rem) minmax(2rem,.45fr) minmax(7rem,1fr);gap:.35rem}.dashboard-workload-values{gap:.15rem}.dashboard-workload-values li:not(.visually-hidden){gap:.15rem;padding:.14rem .22rem;font-size:.6rem}}
 </style>
 </head>
 <body>
