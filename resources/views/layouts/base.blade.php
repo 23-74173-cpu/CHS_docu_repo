@@ -1404,7 +1404,7 @@ img{max-width:100%}
 .analytics-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap);min-width:0}
 .analytics-chart-grid>.card{min-width:0;margin:0}
 .ui-connected__panels #analytics-panels{min-width:0}
-.ui-connected__panels [data-editor-panel="requests"],.ui-connected__panels [data-editor-panel="documents"],.ui-connected__panels [data-editor-panel="guest"],.ui-connected__panels [data-editor-panel="access"]{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
+.ui-connected__panels [data-editor-panel="requests"],.ui-connected__panels [data-editor-panel="documents"],.ui-connected__panels [data-editor-panel="guest-cads"],.ui-connected__panels [data-editor-panel="access"]{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
 .admin-analytics .ui-connected__panels [data-editor-panel][hidden]{display:none!important}
 .metric-chart{display:block;min-width:0;margin:.25rem 0 0}
 .metric-chart-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.9rem,1fr));align-items:end;gap:.75rem .4rem;min-width:0;min-height:11rem;padding:.5rem .1rem .25rem}

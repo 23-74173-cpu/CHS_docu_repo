@@ -4,11 +4,17 @@
 
 @section('content')
 @php
+  $analyticsTabs = ['overview', 'requests', 'documents', 'guest-cads', 'access'];
+  $requestedAnalyticsTab = request()->query('tab');
+  $analyticsTab = is_string($requestedAnalyticsTab) && in_array($requestedAnalyticsTab, $analyticsTabs, true)
+      ? $requestedAnalyticsTab
+      : 'overview';
   $today = now()->startOfDay();
   $periodPresetUrl = fn (int $days): string => route('admin.analytics', array_filter([
       'from' => $today->copy()->subDays($days - 1)->toDateString(),
       'to' => $today->toDateString(),
       'committee' => $committeeKey,
+      'tab' => $analyticsTab,
   ], fn ($value): bool => $value !== null));
   $selectedCommittee = $committeeKey ? ($committeeOptions[$committeeKey] ?? strtoupper($committeeKey)) : 'All committees';
   $requestTrendItems = collect($requestsByMonth)->map(fn ($point): array => ['label' => $point->period, 'value' => (int) $point->total])->all();
@@ -90,7 +96,8 @@
       <select id="analytics-committee" name="committee"><option value="">All committees</option>@foreach($committeeOptions as $key => $label)<option value="{{ $key }}" @selected($committeeKey === $key)>{{ $label }}</option>@endforeach</select>
     </div>
     <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('admin.analytics') }}">Reset</a>
+      <input type="hidden" name="tab" value="{{ $analyticsTab }}" />
+      <a class="btn btn-quiet" href="{{ route('admin.analytics', ['tab' => $analyticsTab]) }}">Reset</a>
       <button class="btn btn-primary" type="submit">Apply filters</button>
     </div>
   </form>
@@ -111,14 +118,14 @@
 
 <x-ui.connected label="Analytics sections">
   <x-ui.tabs label="Analytics sections" role="tablist" data-editor-tabs aria-controls="analytics-panels">
-    <x-ui.tab :active="true" id="analytics-tab-overview" role="tab" data-editor-tab="overview" aria-controls="analytics-panel-overview">Overview</x-ui.tab>
-    <x-ui.tab id="analytics-tab-requests" role="tab" data-editor-tab="requests" aria-controls="analytics-panel-requests">Requests</x-ui.tab>
-    <x-ui.tab id="analytics-tab-documents" role="tab" data-editor-tab="documents" aria-controls="analytics-panel-documents">Documents</x-ui.tab>
-    <x-ui.tab id="analytics-tab-guest" role="tab" data-editor-tab="guest" aria-controls="analytics-panel-guest">Guest &amp; CADS</x-ui.tab>
-    <x-ui.tab id="analytics-tab-access" role="tab" data-editor-tab="access" aria-controls="analytics-panel-access">Access</x-ui.tab>
+    <x-ui.tab :active="$analyticsTab === 'overview'" id="analytics-tab-overview" role="tab" data-editor-tab="overview" aria-controls="analytics-panel-overview">Overview</x-ui.tab>
+    <x-ui.tab :active="$analyticsTab === 'requests'" id="analytics-tab-requests" role="tab" data-editor-tab="requests" aria-controls="analytics-panel-requests">Requests</x-ui.tab>
+    <x-ui.tab :active="$analyticsTab === 'documents'" id="analytics-tab-documents" role="tab" data-editor-tab="documents" aria-controls="analytics-panel-documents">Documents</x-ui.tab>
+    <x-ui.tab :active="$analyticsTab === 'guest-cads'" id="analytics-tab-guest-cads" role="tab" data-editor-tab="guest-cads" aria-controls="analytics-panel-guest-cads">Guest &amp; CADS</x-ui.tab>
+    <x-ui.tab :active="$analyticsTab === 'access'" id="analytics-tab-access" role="tab" data-editor-tab="access" aria-controls="analytics-panel-access">Access</x-ui.tab>
   </x-ui.tabs>
   <x-ui.tab-panels id="analytics-panels">
-    <x-ui.tab-panel id="analytics-panel-overview" data-editor-panel="overview" aria-labelledby="analytics-tab-overview" aria-hidden="false">
+    <x-ui.tab-panel id="analytics-panel-overview" data-editor-panel="overview" aria-labelledby="analytics-tab-overview" :aria-hidden="$analyticsTab === 'overview' ? 'false' : 'true'" :hidden="$analyticsTab !== 'overview'">
       <x-ui.card kicker="Selected period" title="Performance at a glance">
         <p class="muted">Counts cover requests created in the selected period, using their current status.</p>
         <x-ui.stat-grid label="Selected-period totals">
@@ -139,7 +146,7 @@
       </div>
     </x-ui.tab-panel>
 
-    <x-ui.tab-panel id="analytics-panel-requests" data-editor-panel="requests" aria-labelledby="analytics-tab-requests" aria-hidden="true" hidden>
+    <x-ui.tab-panel id="analytics-panel-requests" data-editor-panel="requests" aria-labelledby="analytics-tab-requests" :aria-hidden="$analyticsTab === 'requests' ? 'false' : 'true'" :hidden="$analyticsTab !== 'requests'">
       <div class="analytics-chart-grid">
         <x-ui.card title="Request status distribution">
           <x-ui.metric-chart type="stacked" label="Request status distribution" :items="$requestStatusItems" empty-title="No request status data for this period." />
@@ -151,7 +158,7 @@
       </x-ui.card>
     </x-ui.tab-panel>
 
-    <x-ui.tab-panel id="analytics-panel-documents" data-editor-panel="documents" aria-labelledby="analytics-tab-documents" aria-hidden="true" hidden>
+    <x-ui.tab-panel id="analytics-panel-documents" data-editor-panel="documents" aria-labelledby="analytics-tab-documents" :aria-hidden="$analyticsTab === 'documents' ? 'false' : 'true'" :hidden="$analyticsTab !== 'documents'">
       <div class="analytics-chart-grid">
         <x-ui.card title="Documents by committee">
           <x-ui.metric-chart type="bars" label="Documents by committee" :items="$documentCommitteeItems" empty-title="No documents match these filters." />
@@ -162,7 +169,7 @@
       </div>
     </x-ui.tab-panel>
 
-    <x-ui.tab-panel id="analytics-panel-guest" data-editor-panel="guest" aria-labelledby="analytics-tab-guest" aria-hidden="true" hidden>
+    <x-ui.tab-panel id="analytics-panel-guest-cads" data-editor-panel="guest-cads" aria-labelledby="analytics-tab-guest-cads" :aria-hidden="$analyticsTab === 'guest-cads' ? 'false' : 'true'" :hidden="$analyticsTab !== 'guest-cads'">
       <x-ui.card title="Guest and CADS requests" subtitle="Counts only for the selected period; no requester identity is shown.">
         <x-ui.stat-grid label="Guest and CADS queue totals for the selected period">
           <x-ui.stat-card :value="$guest['total']" label="Guest requests in period" icon="inbox" />
@@ -178,7 +185,7 @@
       </x-ui.card>
     </x-ui.tab-panel>
 
-    <x-ui.tab-panel id="analytics-panel-access" data-editor-panel="access" aria-labelledby="analytics-tab-access" aria-hidden="true" hidden>
+    <x-ui.tab-panel id="analytics-panel-access" data-editor-panel="access" aria-labelledby="analytics-tab-access" :aria-hidden="$analyticsTab === 'access' ? 'false' : 'true'" :hidden="$analyticsTab !== 'access'">
       <x-ui.card title="Document access outcomes" subtitle="Requests and decisions recorded in the selected period.">
         <div class="metric-summary"><span>{{ $documentRequestTotal }} requests in period</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
         <x-ui.metric-chart type="stacked" label="Document access request outcomes" :items="$documentRequestStatusItems" empty-title="No document access requests match these filters." />
