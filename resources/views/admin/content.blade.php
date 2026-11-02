@@ -12,7 +12,7 @@
 <div class="cms-publish-toolbar" role="region" aria-label="Draft publishing controls">
   <span class="cms-publish-status"><strong>Draft workspace</strong><span>{{ session('status', \App\Services\UimContent::hasUnpublishedChanges() ? 'Unpublished changes · review before publishing.' : 'Published version is current.') }}</span></span>
   <div class="cms-publish-actions">
-    <button class="btn btn-small btn-primary" type="submit" form="cms-form">Save draft</button>
+    <button class="btn btn-small btn-outline" type="submit" form="cms-form">Save draft</button>
     <a class="btn btn-small btn-quiet" href="{{ route('admin.preview') }}"><x-icon name="preview" />Preview</a>
     <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
       data-confirm
@@ -21,7 +21,7 @@
       data-confirm-action="Publish"
       data-confirm-variant="default">
       @csrf
-      <button class="btn btn-small btn-outline" type="submit">Publish</button>
+      <button class="btn btn-small btn-primary" type="submit">Publish</button>
     </form>
   </div>
 </div>

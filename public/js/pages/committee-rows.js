@@ -82,9 +82,9 @@
         : grid.querySelectorAll('[data-remove-row][data-armed]');
       Array.prototype.forEach.call(armed, function (btn) {
         btn.removeAttribute('data-armed');
-        btn.classList.add('btn-quiet');
+        btn.classList.add('btn-ghost', 'btn-danger-text');
         btn.classList.remove('btn-danger');
-        btn.textContent = 'Remove';
+        btn.textContent = 'Remove member';
       });
     }
 
@@ -95,7 +95,7 @@
         if (!remove.hasAttribute('data-armed')) {
           disarm();
           remove.setAttribute('data-armed', '1');
-          remove.classList.remove('btn-quiet');
+          remove.classList.remove('btn-ghost', 'btn-danger-text');
           remove.classList.add('btn-danger');
           remove.textContent = 'Confirm remove?';
           return;
