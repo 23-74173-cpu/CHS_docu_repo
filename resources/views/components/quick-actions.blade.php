@@ -16,10 +16,10 @@
   limits an item to one editor tab. Never declare destructive actions.
   "Scroll to top" is appended automatically. See public/js/pages/quick-actions.js.
 --}}
-<div class="qa-root" data-qa-root hidden>
+<aside class="qa-root" aria-label="Quick actions" data-qa-root hidden>
   <div class="qa-dial" id="qa-dial" data-qa-dial></div>
   <button type="button" class="qa-main" data-qa-main aria-label="Quick actions" aria-expanded="false" aria-controls="qa-dial">
     <span class="qa-main-icon" aria-hidden="true"><x-icon name="plus" /></span>
   </button>
-</div>
+</aside>
 <div data-qa-source hidden>@stack('quick-actions')</div>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5f3">
+  <title>Member dashboard · CHS SC UIM prototype</title>
+  <link rel="icon" href="prototype-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="uim-redesign.css">
+</head>
+<body data-prototype="dashboard">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="member-navigation" role="dialog" aria-modal="false" aria-label="Member navigation" tabindex="-1">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span class="brand-copy"><strong>CHS SC · UIM</strong><span>Member workspace</span></span>
+      </a>
+      <p class="nav-label">Workspace</p>
+      <nav aria-label="Workspace">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="dashboard.html" aria-current="page"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h6v5H4zM14 5.5h6v5h-6zM4 14h6v5H4zM14 14h6v5h-6z"/></svg></span>Dashboard</a></li>
+          <li><a class="nav-link" href="committee-requests.html#queue"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14M5 12h14M5 18.5h9"/><circle cx="3" cy="5.5" r=".6"/><circle cx="3" cy="12" r=".6"/><circle cx="3" cy="18.5" r=".6"/></svg></span>Committee requests</a></li>
+        </ul>
+      </nav>
+      <p class="nav-label">Account</p>
+      <nav aria-label="Account">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#profile-note"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c.8-3 3-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/></svg></span>Profile</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note"><span class="prototype-stamp">Visual prototype</span><br>Documents remains in its existing workspace; no file-manager redesign is shown here.</div>
+    </aside>
+    <button class="drawer-backdrop" data-nav-backdrop aria-label="Close navigation" hidden></button>
+
+    <div class="main-shell">
+      <header class="mobile-bar" aria-label="Mobile application header">
+        <button class="mobile-menu-button" type="button" data-nav-toggle aria-expanded="false" aria-controls="member-navigation" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+        </button>
+        <a class="mobile-brand" href="dashboard.html"><span class="brand-mark" aria-hidden="true">U</span><span>CHS SC · UIM</span></a>
+        <div class="mobile-actions"><button class="account-button" type="button"><span class="avatar" aria-hidden="true">AR</span><span class="account-label">Amara</span></button></div>
+      </header>
+      <main class="page" id="main-content" tabindex="-1">
+        <div class="page-topline"><span>MONDAY · 2 NOVEMBER 2026</span><span class="prototype-stamp">Sample member view</span></div>
+        <header class="page-heading">
+          <div><p class="eyebrow">Member workspace · CFIM</p><h1>Dashboard</h1></div>
+          <div class="heading-actions"><a class="button button-secondary" href="committee-requests.html#queue">Open request desk</a></div>
+        </header>
+
+        <section class="welcome-band" aria-labelledby="welcome-title">
+          <div class="welcome-copy">
+            <p class="eyebrow">Your council work, at a glance</p>
+            <h2 id="welcome-title">Good morning, Amara.</h2>
+            <p>See what is waiting on review, what needs a final decision, and what has been recorded for your committee.</p>
+          </div>
+          <div class="signal-counts" aria-label="Request overview, synthetic sample values">
+            <div class="signal-count"><strong class="tabular">02</strong><span>In review</span></div>
+            <div class="signal-count"><strong class="tabular">01</strong><span>Awaiting approval</span></div>
+            <div class="signal-count"><strong class="tabular">04</strong><span>Recorded this month</span></div>
+          </div>
+        </section>
+
+        <div class="dashboard-layout">
+          <div class="dashboard-main">
+            <section aria-labelledby="focus-heading">
+              <div class="section-heading">
+                <div><p class="eyebrow">Current queue</p><h2 id="focus-heading">A request to watch</h2></div>
+                <a class="text-link" href="committee-requests.html#queue">View queue</a>
+              </div>
+              <article class="focus-record">
+                <div class="focus-top">
+                  <span class="reference">CR-184 · CFIM · FUNDS</span>
+                  <span class="status-label status-submitted">Submitted</span>
+                </div>
+                <h3>Second-semester event budget</h3>
+                <p class="record-subtitle">Submitted by the Student Wellness Committee. It is awaiting Project Head review; no approval has been recorded.</p>
+                <ol class="stage-rail" aria-label="Request workflow: submitted, Project Head review, Facilitating Officer decision">
+                  <li class="stage-step" data-state="current" aria-current="step"><strong>Submitted</strong><span>Awaiting review</span></li>
+                  <li class="stage-step" data-state="pending"><strong>Project Head review</strong><span>Not started</span></li>
+                  <li class="stage-step" data-state="pending"><strong>Final decision</strong><span>Facilitating Officer</span></li>
+                </ol>
+                <div class="record-meta-line"><span><strong>Due</strong> <time datetime="2026-11-04">4 November</time></span><span><strong>Reviewer</strong> CFIM Project Head</span><span><strong>Requester</strong> L. Santos</span></div>
+                <div class="focus-actions"><a class="button button-primary" href="committee-requests.html#request-cr-184">View request details</a><a class="button button-quiet" href="committee-requests.html#queue">See all committee requests</a></div>
+              </article>
+            </section>
+
+            <section class="queue-section" aria-labelledby="queue-heading">
+              <div class="section-heading">
+                <div><p class="eyebrow">Committee queue</p><h2 id="queue-heading">Requests to follow</h2><p>Current stage and deadline at a glance.</p></div>
+                <a class="text-link" href="committee-requests.html#queue">All requests</a>
+              </div>
+              <ul class="queue-list">
+                <li class="queue-row">
+                  <div class="queue-row-main"><span class="queue-index">CR-184</span><div class="queue-copy"><h3>Second-semester event budget</h3><p>CFIM · Submitted by L. Santos · Project Head review</p></div></div>
+                  <div class="queue-row-side"><span class="status-label status-submitted">Submitted</span><span class="due-label">Due 4 Nov</span></div>
+                </li>
+                <li class="queue-row">
+                  <div class="queue-row-main"><span class="queue-index">CR-179</span><div class="queue-copy"><h3>Student recital venue support</h3><p>CHEAR · Review completed · Facilitating Officer decision</p></div></div>
+                  <div class="queue-row-side"><span class="status-label status-pending">Awaiting approval</span><span class="due-label">Due 6 Nov</span></div>
+                </li>
+                <li class="queue-row">
+                  <div class="queue-row-main"><span class="queue-index">CR-172</span><div class="queue-copy"><h3>Certificate request tracking</h3><p>CADS · Approved · Completion is recorded separately</p></div></div>
+                  <div class="queue-row-side"><span class="status-label status-approved">Approved</span><span class="due-label">Updated today</span></div>
+                </li>
+              </ul>
+            </section>
+
+            <section class="queue-section" id="documents-note" aria-labelledby="documents-heading">
+              <div class="section-heading"><div><p class="eyebrow">Documents</p><h2 id="documents-heading">Recent committee files</h2></div><span class="micro-label">Existing workspace</span></div>
+              <div class="empty-state"><div><h3>No recent files in this sample</h3><p>Recent committee documents appear here when available. The Documents workspace and its file-management design are outside this prototype.</p></div></div>
+            </section>
+          </div>
+
+          <aside class="dashboard-side" aria-label="Committee context and recent updates">
+            <section class="side-section" aria-labelledby="committee-heading">
+              <p class="eyebrow">Committee context</p><h2 id="committee-heading">Your committee</h2>
+              <div class="committee-identity"><span class="committee-monogram" aria-hidden="true">CFIM</span><div><strong>Financial Integrity and Management</strong><span>Member · CFIM</span></div></div>
+              <p class="muted committee-process-copy">Requests move from Project Head review to a Facilitating Officer’s final decision.</p>
+            </section>
+            <section class="side-section" aria-labelledby="activity-heading">
+              <p class="eyebrow">Latest changes</p><h2 id="activity-heading">Recent activity</h2>
+              <ol class="activity-list">
+                <li class="activity-item"><span class="activity-mark" aria-hidden="true"></span><div><p><strong>Review completed</strong> on CR-179</p><time datetime="2026-11-02T08:42:00+08:00">Today · 8:42 AM PHT</time></div></li>
+                <li class="activity-item"><span class="activity-mark" aria-hidden="true"></span><div><p><strong>Request submitted</strong> · CR-184</p><time datetime="2026-11-02T09:15:00+08:00">Today · 9:15 AM PHT</time></div></li>
+                <li class="activity-item"><span class="activity-mark" aria-hidden="true"></span><div><p><strong>Final decision recorded</strong> · CR-172</p><time datetime="2026-11-01T15:30:00+08:00">Yesterday · 3:30 PM PHT</time></div></li>
+              </ol>
+            </section>
+            <section class="side-section" id="profile-note" aria-labelledby="profile-heading">
+              <p class="eyebrow">Account</p><h2 id="profile-heading">Amara Reyes</h2>
+              <p class="muted account-note">Prototype identity · CFIM member</p>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="uim-redesign.js" defer></script>
+</body>
+</html>

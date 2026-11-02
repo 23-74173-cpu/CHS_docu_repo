@@ -255,7 +255,8 @@
   });
 
   window.addEventListener('popstate', function () {
-    if (window.history.state && window.history.state.uimFolder) return;
+    var state = window.history.state || {};
+    if (state.uimFolder || state.uimDocuments) return;
     swapContent(window.location.href, { history: 'none', force: true });
   });
 })();

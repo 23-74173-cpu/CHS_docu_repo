@@ -5,7 +5,13 @@ const chromium = await importPlaywright();
 const { base, stop } = await bootApp({
   seeds: [
     { name: 'CFIM Browser Member', email: 'browser.cfim@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Auditor' }, { committee_key: 'chear', position: 'Member' }] },
+    { name: 'CADS Browser Officer', email: 'browser.cads@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Facilitating Officer', assignments: [{ committee_key: 'cads', position: 'Facilitating Officer' }] },
+    { name: 'CADS Browser Reviewer', email: 'browser.cads.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Project Head', assignments: [{ committee_key: 'cads', position: 'Project Head' }] },
     { name: 'Admin Browser User', email: 'browser.admin@g.batstate-u.edu.ph', password: 'pw123456', role: 'admin' },
+  ],
+  workflowAuthorities: [
+    { committee_key: 'cads', stage: 'review', email: 'browser.cads.reviewer@g.batstate-u.edu.ph' },
+    { committee_key: 'cads', stage: 'approval', email: 'browser.cads@g.batstate-u.edu.ph' },
   ],
 });
 const browser = await launchBrowser(chromium);
@@ -18,6 +24,22 @@ async function login(page, email, portal = 'member') {
   await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
 }
 
+async function confirm(page, label) {
+  const modal = page.locator('#uimConfirmModal.is-open');
+  await modal.waitFor();
+  ok((await modal.innerText()).includes(label), `confirmation explains "${label}"`);
+  await page.locator('#uimConfirmGo').click();
+}
+
+async function openCard(page, subject) {
+  await page.goto(`${base}/member/committee-requests`);
+  const card = page.locator('.cr-card', { hasText: subject }).first();
+  await card.getByRole('button', { name: /View details for/ }).click();
+  const modal = page.locator('[data-request-details-modal].is-open');
+  await modal.waitFor();
+  return { card, modal };
+}
+
 try {
   const guest = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await guest.goto(`${base}/member/committee-requests/cads/create`);
@@ -28,6 +50,11 @@ try {
     const submitter = await browser.newPage({ viewport: { width, height: 900 } });
     await login(submitter, 'browser.cfim@g.batstate-u.edu.ph');
     await submitter.goto(`${base}/member/committee-requests/cads/create`);
+    if (width === 320) {
+      await submitter.getByRole('button', { name: 'Submit request', exact: true }).click();
+      ok(await submitter.locator('form[action*="/member/committee-requests/cads"]').evaluate((form) => !form.checkValidity()), '[320px] empty request submission is blocked by required-field validation');
+      ok(new URL(submitter.url()).pathname === '/member/committee-requests/cads/create', '[320px] invalid request remains on the form');
+    }
     if (width === 1280) {
       ok(await submitter.locator('#active-committee').count() === 1, '[1280px] multi-committee selector is visible');
       ok(await submitter.locator('#active-committee option').count() === 2, '[1280px] selector contains only assigned committees');
@@ -41,18 +68,40 @@ try {
     await submitter.fill('#specified-position', 'Project officer');
     await submitter.fill('#finalization-status', 'Final');
     await submitter.check('#consent');
-    await submitter.locator('form[action*="/member/committee-requests/cads"]').evaluate((form) => { form.removeAttribute('data-confirm'); form.submit(); });
-    await submitter.waitForURL((url) => url.pathname === '/member/committee-requests');
+    await submitter.getByRole('button', { name: 'Submit request', exact: true }).click();
+    await confirm(submitter, 'Submit request');
+    await submitter.waitForURL((url) => url.pathname === '/member/committee-requests', { waitUntil: 'commit' });
+    await submitter.waitForLoadState('networkidle');
     ok((await submitter.locator('body').textContent()).includes('CADS'), `[${width}px] submitted request appears in member workspace`);
     await submitter.close();
   }
 
+  const reviewer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await login(reviewer, 'browser.cads.reviewer@g.batstate-u.edu.ph');
+  const claim = await openCard(reviewer, 'Browser request 1280');
+  await claim.modal.getByRole('button', { name: 'Claim and start review' }).click();
+  await confirm(reviewer, 'Start review');
+  const claimed = await openCard(reviewer, 'Browser request 1280');
+  ok((await claimed.card.innerText()).toLowerCase().includes('in review'), 'target committee reviewer can claim the submission');
+  const approverSelect = claimed.modal.locator('select[name="approval_assignee_id"]');
+  await approverSelect.selectOption(await approverSelect.locator('option').nth(1).getAttribute('value'));
+  await claimed.modal.locator('textarea[name="review_note"]').fill('Browser Project Head review completed.');
+  await claimed.modal.getByRole('button', { name: 'Complete review' }).click();
+  await confirm(reviewer, 'Complete review');
+  const reviewed = await openCard(reviewer, 'Browser request 1280');
+  ok((await reviewed.card.innerText()).toLowerCase().includes('awaiting approval'), 'review handoff moves the request to final approval');
+  await reviewer.close();
+
   const target = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await login(target, 'browser.cads@g.batstate-u.edu.ph');
-  await target.goto(`${base}/member/committee-requests`);
-  await target.getByRole('button', { name: 'Approve' }).first().click();
-  await target.waitForLoadState('networkidle');
-  ok((await target.locator('body').textContent()).includes('Approved'), 'target committee can approve the request');
+  const decision = await openCard(target, 'Browser request 1280');
+  ok(await decision.modal.getByRole('button', { name: 'Record final decision' }).count() === 1, 'target committee approver can record a decision');
+  await decision.modal.locator('select[name="status"]').selectOption('approved');
+  await decision.modal.locator('textarea[name="response_note"]').fill('Browser Facilitating Officer approval.');
+  await decision.modal.getByRole('button', { name: 'Record final decision' }).click();
+  await confirm(target, 'Record decision');
+  const approved = await openCard(target, 'Browser request 1280');
+  ok((await approved.card.innerText()).toLowerCase().includes('approved'), 'target committee can approve the request');
   await target.close();
 
   const admin = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -60,15 +109,18 @@ try {
   await admin.goto(`${base}/admin/members?modal=memberModal`);
   await admin.fill('#mm-name', 'Managed Multi Assignment');
   await admin.fill('#mm-email', 'managed.multi@g.batstate-u.edu.ph');
-  await admin.fill('#mm-password', 'pw123456');
-  await admin.fill('#mm-password-confirmation', 'pw123456');
+  await admin.fill('#mm-password', 'Qa!Browser-2026-Zx9');
+  await admin.fill('#mm-password-confirmation', 'Qa!Browser-2026-Zx9');
   await admin.selectOption('#assignment-0-committee', 'cfim');
-  await admin.fill('#assignment-0-position', 'Auditor');
+  await admin.selectOption('#assignment-0-position-preset', 'Auditor');
   await admin.click('#addMemberAssignment');
+  await admin.waitForSelector('#assignment-1-committee');
   await admin.selectOption('#assignment-1-committee', 'chear');
-  await admin.fill('#assignment-1-position', 'Member');
-  await admin.locator('#memberModalForm').evaluate((form) => { form.removeAttribute('data-confirm'); form.submit(); });
-  await admin.waitForURL((url) => url.pathname === '/admin/members');
+  await admin.selectOption('#assignment-1-position-preset', 'Member');
+  await admin.locator('#memberModalForm button[type="submit"]').click();
+  await confirm(admin, 'Create member');
+  await admin.waitForURL((url) => url.pathname === '/admin/members' && !url.searchParams.has('modal'), { waitUntil: 'commit' });
+  await admin.waitForLoadState('networkidle');
   ok((await admin.locator('body').textContent()).includes('Managed Multi Assignment'), '[1280px] admin can create one account with multiple assignments');
   await admin.close();
 } finally {

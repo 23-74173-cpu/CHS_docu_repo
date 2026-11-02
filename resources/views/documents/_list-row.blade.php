@@ -44,7 +44,7 @@
     data-document-created="{{ $item->created_at?->toIso8601String() }}"
     data-document-modified="{{ $item->updated_at?->diffForHumans() }}"
   @endif
-  aria-selected="false"
+  data-selected="false"
   tabindex="0"
 >
   <span class="docList__nameCell">

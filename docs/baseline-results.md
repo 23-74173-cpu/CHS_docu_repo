@@ -1,0 +1,677 @@
+# Phase 0 baseline results
+
+Date: 2026-11-02
+
+## Environment
+
+- PHP 8.5.11; Node 25.2.1; npm 11.6.2; Docker 29.9.1.
+- PHP extensions observed: `pdo_mysql`; `pdo_sqlite` is unavailable.
+- `php scripts/uat.php check`: passed; testing environment on `chs_uim_test` with isolated UAT storage/session/cache.
+- PHPUnit ran via the repository disposable-schema wrapper; the test bootstrap rejected the active MySQL account because its grants extend outside the disposable schema.
+- Browser harness: not run. The stock full-browser command invokes browser setup against `chs_uim_test`, which is the persistent UAT schema and must not be reset. No authorized unified-QA browser handoff variables are present in this execution environment. No UAT credentials were read or exposed.
+
+## PHPUnit
+
+Exact command: `scripts/test-disposable.sh test_uim_phase0_phpunit_20261102`
+
+- Result: 31 passed; 639 failed/errors out of 670; 96 assertions; runner duration 5.737s; exit code 2.
+- Classification: pre-existing environment/QA isolation failure, not a product assertion failure. All failed cases report `MySQL test account has grants outside the disposable schema.` from `tests/TestCase.php:100,116`. No failures were fixed.
+- Failed test names are listed below as reported by the runner (including data-set cases).
+
+### Failed tests (pre-existing)
+
+- `Tests\Feature\AdminAnalyticsTest::test_admin_dashboard_and_analytics_use_real_operational_metrics`
+- `Tests\Feature\AdminAnalyticsTest::test_admin_analytics_rejects_directory_only_committee_filters`
+- `Tests\Feature\AdminAnalyticsTest::test_member_cannot_access_admin_analytics`
+- `Tests\Feature\AdminAnalyticsTest::test_executive_dashboard_only_surfaces_assigned_request_details`
+- `Tests\Feature\AdminAnalyticsTest::test_executive_cannot_view_unassigned_request_details`
+- `Tests\Feature\AdminAnalyticsTest::test_assigned_executive_cannot_read_secretariat_remarks_in_page_or_fragment`
+- `Tests\Feature\AdminAnalyticsTest::test_request_metrics_keep_approval_and_completion_separate_and_respect_date_filters`
+- `Tests\Feature\AdminAnalyticsTest::test_request_source_split_separates_internal_and_imported_submissions`
+- `Tests\Feature\AdminAnalyticsTest::test_empty_analytics_return_zero_counts_and_meaningful_duration_labels`
+- `Tests\Feature\AdminAnalyticsTest::test_soft_deleted_documents_are_excluded_from_totals_but_recorded_activity_remains_auditable`
+- `Tests\Feature\AdminAnalyticsTest::test_analytics_rejects_reversed_and_excessively_wide_date_ranges`
+- `Tests\Feature\AdminAnalyticsTest::test_analytics_filter_bar_uses_the_shared_pattern_with_reset`
+- `Tests\Feature\AdminAnalyticsTest::test_expiring_shares_counts_only_shares_expiring_in_the_next_thirty_days`
+- `Tests\Feature\AdminAnalyticsTest::test_guest_analytics_counts_each_state_and_respects_committee_scope`
+- `Tests\Feature\AdminAnalyticsTest::test_analytics_guest_section_renders_counts_without_requester_identity`
+- `Tests\Feature\AdminAnalyticsTest::test_executive_analytics_shows_guest_aggregates_without_identity`
+- `Tests\Feature\AdminAnalyticsTest::test_portal_uses_neutral_surfaces_but_sidebar_keeps_tan`
+- `Tests\Feature\AdministratorSafeguardsTest::test_bootstrap_command_creates_the_explicit_adviser_super_admin`
+- `Tests\Feature\AdministratorSafeguardsTest::test_bootstrap_command_refuses_a_second_adviser_super_admin`
+- `Tests\Feature\AdministratorSafeguardsTest::test_bootstrap_command_refuses_invalid_role_combinations`
+- `Tests\Feature\AdministratorSafeguardsTest::test_bootstrap_command_refuses_a_duplicate_executive_position`
+- `Tests\Feature\AdministratorSafeguardsTest::test_super_admin_assigns_and_removes_an_executive_scope`
+- `Tests\Feature\AdministratorSafeguardsTest::test_scope_assignment_rejects_a_duplicate_executive_position`
+- `Tests\Feature\AdministratorSafeguardsTest::test_scope_assignment_rejects_a_second_adviser`
+- `Tests\Feature\AdministratorSafeguardsTest::test_last_adviser_super_admin_cannot_be_demoted`
+- `Tests\Feature\AdministratorSafeguardsTest::test_administrator_accounts_cannot_be_deleted_through_member_management`
+- `Tests\Feature\AdministratorSafeguardsTest::test_scope_update_targets_only_administrator_accounts`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_cannot_escalate_its_own_privileges`
+- `Tests\Feature\AdministratorSafeguardsTest::test_member_cannot_reach_administrator_scope_management`
+- `Tests\Feature\AdministratorSafeguardsTest::test_guest_is_redirected_from_administrator_scope_management`
+- `Tests\Feature\AdministratorSafeguardsTest::test_privilege_change_revokes_the_target_session`
+- `Tests\Feature\AdministratorSafeguardsTest::test_stale_session_after_revocation_is_signed_out`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "administrators index"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "member accounts"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "cms content"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "cms preview"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "committee directory"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "documents"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_sensitive_routes_follow_the_permission_matrix with data set "document request metadata oversight"`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_is_denied_super_admin_write_routes`
+- `Tests\Feature\AdministratorSafeguardsTest::test_executive_keeps_its_scoped_dashboard_and_assignment_queue`
+- `Tests\Feature\AdministratorSafeguardsTest::test_legacy_admin_retains_sensitive_administration_during_transition`
+- `Tests\Feature\AdministratorSafeguardsTest::test_scope_routes_keep_framework_csrf_protection_enabled`
+- `Tests\Feature\AllCommitteeActivationTest::test_registry_defines_all_ten_committees_with_fail_closed_entries`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #0`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #1`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #2`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #3`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #4`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #5`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #6`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #7`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #8`
+- `Tests\Feature\AllCommitteeActivationTest::test_each_operational_committee_completes_the_full_workflow with data set #9`
+- `Tests\Feature\AllCommitteeActivationTest::test_unknown_disabled_and_unconfigured_committees_fail_closed`
+- `Tests\Feature\AllCommitteeActivationTest::test_authority_configuration_accepts_demo_keys_and_rejects_unknown_or_ineligible_selections`
+- `Tests\Feature\AllCommitteeActivationTest::test_submitter_reviewer_and_approver_are_separated`
+- `Tests\Feature\AllCommitteeActivationTest::test_authority_revocation_and_reassignment_mid_flow_are_denied_audited_and_recoverable`
+- `Tests\Feature\AllCommitteeActivationTest::test_expired_assignments_and_revoked_authorities_fail_closed`
+- `Tests\Feature\AllCommitteeActivationTest::test_attachment_object_ids_are_not_visible_to_other_committees`
+- `Tests\Feature\AllCommitteeActivationTest::test_multi_committee_member_can_switch_context_and_submit_to_each_assignment`
+- `Tests\Feature\AllCommitteeActivationTest::test_admin_readiness_indicator_covers_all_ten_committees`
+- `Tests\Feature\AllCommitteeActivationTest::test_workflow_routes_keep_csrf_protection`
+- `Tests\Feature\AllCommitteeActivationTest::test_demo_seeder_is_guarded_deterministic_and_idempotent`
+- `Tests\Feature\AllCommitteeActivationTest::test_demo_seeder_refuses_to_run_when_demo_committees_are_disabled`
+- `Tests\Feature\AuthPortalsTest::test_guests_redirect_to_the_single_login`
+- `Tests\Feature\AuthPortalsTest::test_login_page_has_an_accessible_password_visibility_toggle`
+- `Tests\Feature\AuthPortalsTest::test_retired_portal_logins_redirect_to_the_single_login`
+- `Tests\Feature\AuthPortalsTest::test_member_login_reaches_member_dashboard`
+- `Tests\Feature\AuthPortalsTest::test_admin_login_reaches_admin_dashboard`
+- `Tests\Feature\AuthPortalsTest::test_invalid_credentials_stay_guest_with_errors`
+- `Tests\Feature\AuthPortalsTest::test_logout_from_either_portal_lands_on_the_public_site`
+- `Tests\Feature\AuthPortalsTest::test_cross_role_dashboard_access_is_forbidden`
+- `Tests\Feature\AuthPortalsTest::test_admin_command_provisions_admin_without_defaults`
+- `Tests\Feature\BackupWriteGuardIntegrationTest::test_inactive_guard_allows_web_and_api`
+- `Tests\Feature\BackupWriteGuardIntegrationTest::test_active_guard_blocks_web_and_api_writes`
+- `Tests\Feature\BackupWriteGuardIntegrationTest::test_active_guard_blocks_reads`
+- `Tests\Feature\CommitteeImportTest::test_final_decision_emails_the_imported_requester`
+- `Tests\Feature\CommitteeImportTest::test_emergency_override_emails_the_imported_requester`
+- `Tests\Feature\CommitteeImportTest::test_internal_requests_do_not_send_a_decision_email`
+- `Tests\Feature\CommitteeImportTest::test_signed_cfim_import_creates_imported_request_and_is_idempotent`
+- `Tests\Feature\CommitteeImportTest::test_persistent_receipt_rejects_replay_without_matching_request`
+- `Tests\Feature\CommitteeImportTest::test_forms_without_committee_pipeline_still_create_guest_requests`
+- `Tests\Feature\CommitteeImportTest::test_cads_keeps_the_guest_pipeline`
+- `Tests\Feature\CommitteeImportTest::test_historical_import_completes_workflow_without_reimport_reset_or_extra_mail`
+- `Tests\Feature\CommitteeImportTest::test_import_is_visible_to_authorized_admin_and_counted_separately_in_analytics`
+- `Tests\Feature\CommitteeImportTest::test_outside_committee_cannot_see_import_or_download_its_private_attachment`
+- `Tests\Feature\CommitteeImportTest::test_imported_request_card_shows_requester_identity_and_details`
+- `Tests\Feature\CommitteeImportTest::test_attachments_store_privately_and_blocked_files_are_skipped`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_compact_cards_render_complete_accessible_details_and_all_file_tabs`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_each_file_is_independently_authorized_and_downloadable`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_admin_file_access_uses_existing_policy_and_unsupported_types_are_download_only`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_legacy_single_files_and_missing_storage_are_handled_without_public_paths`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_legacy_download_skips_an_unavailable_first_reference`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_terminal_override_does_not_invent_completed_project_head_review`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_preview_does_not_trust_a_pdf_filename_or_declared_mime`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_guests_cannot_fetch_preview_files_and_empty_requests_have_a_clear_state`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_image_preview_and_download_serve_the_same_private_file`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_cancelled_request_does_not_claim_a_final_approval_decision`
+- `Tests\Feature\CommitteeRequestDetailsTest::test_browser_fixture_pages_keep_real_blade_and_permission_gates`
+- `Tests\Feature\CommitteeRequestsTest::test_guests_are_redirected_to_login_with_the_request_destination`
+- `Tests\Feature\CommitteeRequestsTest::test_committee_request_empty_state_distinguishes_empty_queue_from_filtered_no_matches`
+- `Tests\Feature\CommitteeRequestsTest::test_committee_request_detail_exposes_reference_stage_assignees_and_next_step`
+- `Tests\Feature\CommitteeRequestsTest::test_login_returns_a_member_to_the_intended_request_form`
+- `Tests\Feature\CommitteeRequestsTest::test_public_landing_links_to_guest_forms_without_request_login_gates`
+- `Tests\Feature\CommitteeRequestsTest::test_login_redirect_parameter_returns_a_member_to_the_selected_request_form`
+- `Tests\Feature\CommitteeRequestsTest::test_login_redirect_parameter_rejects_external_destinations`
+- `Tests\Feature\CommitteeRequestsTest::test_members_can_submit_to_another_committee`
+- `Tests\Feature\CommitteeRequestsTest::test_unassigned_members_are_denied_request_creation`
+- `Tests\Feature\CommitteeRequestsTest::test_administrators_can_open_request_creation_with_full_access`
+- `Tests\Feature\CommitteeRequestsTest::test_administrators_can_submit_request_creation_through_the_existing_policy`
+- `Tests\Feature\CommitteeRequestsTest::test_authenticated_member_submission_is_persisted_and_idempotent`
+- `Tests\Feature\CommitteeRequestsTest::test_cads_submission_requires_consent_and_keeps_secretariat_remarks_private`
+- `Tests\Feature\CommitteeRequestsTest::test_only_the_target_committee_can_decide_an_operational_request`
+- `Tests\Feature\CommitteeRequestsTest::test_member_cannot_probe_another_committee_request_by_id`
+- `Tests\Feature\CommitteeRequestsTest::test_destination_member_cannot_assign_an_unconfigured_reviewer`
+- `Tests\Feature\CommitteeRequestsTest::test_assignment_requires_destination_committee_authority_and_eligible_assignee`
+- `Tests\Feature\CommitteeRequestsTest::test_multi_committee_member_without_project_head_authority_cannot_be_assigned`
+- `Tests\Feature\CommitteeRequestsTest::test_administrator_cannot_assign_an_unconfigured_destination_member`
+- `Tests\Feature\CommitteeRequestsTest::test_due_dates_are_logged_and_overdue_filter_only_returns_pending_requests`
+- `Tests\Feature\CommitteeRequestsTest::test_participants_can_comment_and_request_clarification_but_outsiders_cannot`
+- `Tests\Feature\CommitteeRequestsTest::test_approved_request_can_be_completed_by_destination_member_without_changing_decision`
+- `Tests\Feature\CommitteeRequestsTest::test_pending_request_cannot_be_completed`
+- `Tests\Feature\CommitteeRequestsTest::test_committee_request_search_is_in_header_and_overdue_state_is_preserved`
+- `Tests\Feature\CommitteeRequestsTest::test_member_committee_request_filters_can_return_only_the_results_fragment`
+- `Tests\Feature\CommitteeRequestsTest::test_admin_committee_request_filters_can_return_only_the_results_fragment`
+- `Tests\Feature\CommitteeRequestsTest::test_member_start_request_uses_a_committee_picker_modal`
+- `Tests\Feature\CommitteeRequestsTest::test_admin_list_has_no_committee_picker_modal`
+- `Tests\Feature\CommitteeRequestsTest::test_workflow_assignment_and_approval_reassignment_are_audited_once_with_actor_attribution`
+- `Tests\Feature\ContactTest::test_public_payload_contains_recipient_ids_but_not_private_addresses`
+- `Tests\Feature\ContactTest::test_contact_queues_mail_to_the_stored_recipient_and_uses_sender_as_reply_to`
+- `Tests\Feature\ContactTest::test_unverified_recipient_is_not_contactable`
+- `Tests\Feature\ContactTest::test_contact_recipient_mapping_survives_a_display_name_edit`
+- `Tests\Feature\ContactTest::test_contact_validates_sender_and_recipient_fields`
+- `Tests\Feature\DebugShareTest::test_debug_share`
+- `Tests\Feature\DemoDataSeederTest::test_demo_is_allowed_only_on_local_and_test_databases`
+- `Tests\Feature\DemoDataSeederTest::test_seeder_refuses_a_weak_password`
+- `Tests\Feature\DemoDataSeederTest::test_seeding_twice_does_not_duplicate_records`
+- `Tests\Feature\DemoDataSeederTest::test_remove_deletes_only_demo_records`
+- `Tests\Feature\DemoDataSeederTest::test_remove_refuses_without_a_manifest`
+- `Tests\Feature\DemoLoginTest::test_shortcuts_are_hidden_and_refused_without_the_flag`
+- `Tests\Feature\DemoLoginTest::test_login_page_lists_every_shortcut_without_any_password`
+- `Tests\Feature\DemoLoginTest::test_demo_member_signs_in_to_the_member_dashboard`
+- `Tests\Feature\DemoLoginTest::test_demo_admin_signs_in_to_the_admin_dashboard`
+- `Tests\Feature\DemoLoginTest::test_non_demo_addresses_and_missing_accounts_are_rejected`
+- `Tests\Feature\DeploymentConfigTest::test_document_upload_php_limits_exceed_the_business_limit`
+- `Tests\Feature\DeploymentConfigTest::test_database_queue_retry_after_exceeds_the_worker_timeout`
+- `Tests\Feature\DeploymentConfigTest::test_env_examples_document_the_guest_intake_keys`
+- `Tests\Feature\DirectDocumentShareMigrationTest::test_rollback_refuses_direct_grants_before_changing_schema_or_data`
+- `Tests\Feature\DirectDocumentShareMigrationTest::test_rollback_preserves_committee_grants_when_no_direct_grants_exist`
+- `Tests\Feature\DirectDocumentShareMigrationTest::test_recipient_deletion_is_rejected_without_orphaning_the_grant`
+- `Tests\Feature\DocumentFulfillmentTest::test_mixed_admin_send_skips_existing_recipients_and_notifies_only_new_ones`
+- `Tests\Feature\DocumentFulfillmentTest::test_receipt_requires_requesting_context_live_access_and_is_single_use`
+- `Tests\Feature\DocumentFulfillmentTest::test_expired_or_missing_delivery_cannot_be_acknowledged`
+- `Tests\Feature\DocumentFulfillmentTest::test_multi_committee_actor_must_select_receiving_side_and_cannot_be_decider`
+- `Tests\Feature\DocumentFulfillmentTest::test_executive_oversight_exposes_metadata_not_private_guest_details_or_binaries`
+- `Tests\Feature\DocumentFulfillmentTest::test_overdue_is_only_outstanding_and_legacy_approval_is_not_backfilled`
+- `Tests\Feature\DocumentFulfillmentTest::test_request_expiry_notices_are_once_per_expiry_cycle`
+- `Tests\Feature\DocumentFulfillmentTest::test_upload_for_request_uses_full_workflow_then_delivers_but_never_fulfills`
+- `Tests\Feature\DocumentFulfillmentTest::test_owning_context_can_extend_or_release_only_request_sourced_nonrestricted_grants`
+- `Tests\Feature\DocumentFulfillmentTest::test_comment_and_reasoned_admin_recovery_preserve_audit_and_reject_executive_writes`
+- `Tests\Feature\DocumentFulfillmentTest::test_prepared_restricted_or_missing_document_never_delivers_and_stale_owners_cannot_extend`
+- `Tests\Feature\DocumentFulfillmentTest::test_known_document_targeting_is_visible_approved_nonrestricted_and_context_scoped`
+- `Tests\Feature\DocumentFulfillmentTest::test_operational_fulfillment_link_is_optional_authorized_and_has_no_transition_side_effect`
+- `Tests\Feature\DocumentFulfillmentTest::test_sensitive_admin_can_use_the_rendered_operational_fulfillment_link`
+- `Tests\Feature\DocumentFulfillmentTest::test_accepted_offer_recipient_can_confirm_but_uploader_cannot_confirm_their_own_file`
+- `Tests\Feature\DocumentFulfillmentTest::test_stale_loaded_memberships_do_not_authorize_receipt_in_the_service`
+- `Tests\Feature\DocumentFulfillmentTest::test_lapsed_delivery_is_not_presented_as_live_on_the_request_board`
+- `Tests\Feature\DocumentFulfillmentTest::test_legacy_expiry_reminders_are_not_repeated_on_upgrade`
+- `Tests\Feature\DocumentFulfillmentTest::test_expiry_worker_rechecks_changed_expiry_after_snapshot_selection`
+- `Tests\Feature\DocumentFulfillmentTest::test_all_executive_positions_have_metadata_only_not_guest_or_document_write_authority`
+- `Tests\Feature\DocumentWorkflowTest::test_full_path_draft_review_approval_approved`
+- `Tests\Feature\DocumentWorkflowTest::test_full_path_works_for_chear_and_cads`
+- `Tests\Feature\DocumentWorkflowTest::test_return_and_reject_paths_with_resubmission`
+- `Tests\Feature\DocumentWorkflowTest::test_new_draft_from_rejected_copies_metadata_and_links_original`
+- `Tests\Feature\DocumentWorkflowTest::test_unauthorized_self_approval_and_stage_skipping_blocked`
+- `Tests\Feature\DocumentWorkflowTest::test_double_submit_applies_once`
+- `Tests\Feature\DocumentWorkflowTest::test_concurrent_transitions_produce_one_winner`
+- `Tests\Feature\DocumentWorkflowTest::test_adviser_override_needs_reason_and_audit`
+- `Tests\Feature\DocumentWorkflowTest::test_legacy_documents_stay_accessible_as_approved`
+- `Tests\Feature\DocumentWorkflowTest::test_only_approved_documents_shareable`
+- `Tests\Feature\DocumentWorkflowTest::test_already_active_recipient_blocked_and_resend_after_expiry`
+- `Tests\Feature\DocumentWorkflowTest::test_revoked_recipient_selectable_again_with_history`
+- `Tests\Feature\DocumentWorkflowTest::test_sharing_tab_renders_all_recipient_states_from_records`
+- `Tests\Feature\DocumentWorkflowTest::test_concurrent_shares_produce_one_active_grant`
+- `Tests\Feature\DocumentWorkflowTest::test_request_approval_grants_once_and_skips_duplicates`
+- `Tests\Feature\DocumentWorkflowTest::test_request_rejection_needs_reason_and_notifies_requester`
+- `Tests\Feature\DocumentWorkflowTest::test_executive_direct_share_states_and_download_auth`
+- `Tests\Feature\DocumentWorkflowTest::test_library_tabs_counts_badges_and_queue`
+- `Tests\Feature\DocumentWorkflowTest::test_sole_project_head_uploader_routes_to_adviser_with_notification`
+- `Tests\Feature\DocumentWorkflowTest::test_sole_facilitating_officer_uploader_routes_to_adviser_on_forward`
+- `Tests\Feature\DocumentsTest::test_member_can_download_own_committee_document`
+- `Tests\Feature\DocumentsTest::test_member_cannot_download_or_list_other_committee_document`
+- `Tests\Feature\DocumentsTest::test_member_cannot_upload_into_another_committee_by_tampering`
+- `Tests\Feature\DocumentsTest::test_admin_can_upload_on_behalf_of_any_committee`
+- `Tests\Feature\DocumentsTest::test_sharing_grants_access_and_revoking_removes_it`
+- `Tests\Feature\DocumentsTest::test_admin_document_cards_open_the_sharing_panel`
+- `Tests\Feature\DocumentsTest::test_member_cannot_access_sharing_endpoint`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_member_documents_use_workspace_navigation_and_keep_other_pages_on_the_portal_shell`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_admin_documents_use_role_filtered_workspace_navigation`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_member_folder_urls_keep_folder_navigation_without_legacy_view_tabs`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_admin_folder_urls_do_not_render_legacy_view_tabs`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_member_can_pin_only_visible_active_folders_and_returns_to_a_safe_location`
+- `Tests\Feature\DocumentsWorkspaceShellTest::test_workspace_shell_contract_keeps_navigation_bound_to_existing_sections`
+- `Tests\Feature\ErrorPagesTest::test_404_renders_branded_view_with_role_aware_links`
+- `Tests\Feature\ErrorPagesTest::test_missing_document_404_leaks_nothing`
+- `Tests\Feature\ErrorPagesTest::test_403_uses_branded_view_without_record_hints`
+- `Tests\Feature\ErrorPagesTest::test_bare_403_and_404_views_have_safe_defaults`
+- `Tests\Feature\ErrorPagesTest::test_401_renders_sign_in_action`
+- `Tests\Feature\ErrorPagesTest::test_419_renders_expiry_view_and_preserves_get_target`
+- `Tests\Feature\ErrorPagesTest::test_419_without_session_still_renders_plain_sign_in`
+- `Tests\Feature\ErrorPagesTest::test_expired_session_returns_to_preserved_page_after_login`
+- `Tests\Feature\ErrorPagesTest::test_429_shows_countdown_and_json_shape`
+- `Tests\Feature\ErrorPagesTest::test_500_hides_details_logs_ref_and_serves_json`
+- `Tests\Feature\ErrorPagesTest::test_boom_route_gate_requires_testing_and_an_explicit_opt_in`
+- `Tests\Feature\ErrorPagesTest::test_404_json_body_is_consistent`
+- `Tests\Feature\ErrorPagesTest::test_503_renders_static_page_without_services`
+- `Tests\Feature\ErrorPagesTest::test_error_views_render_with_database_disconnected`
+- `Tests\Feature\ErrorPagesTest::test_signed_out_notice_uses_branded_style`
+- `Tests\Feature\ExampleTest::test_the_application_returns_a_successful_response`
+- `Tests\Feature\FolderDmsTest::test_all_configured_committee_roots_and_shared_root_exist_and_are_idempotent`
+- `Tests\Feature\FolderDmsTest::test_every_configured_committee_root_is_visible_to_its_member`
+- `Tests\Feature\FolderDmsTest::test_member_can_create_nested_folders_and_see_breadcrumbs`
+- `Tests\Feature\FolderDmsTest::test_folder_rename_and_move_record_actor_and_transition_metadata`
+- `Tests\Feature\FolderDmsTest::test_duplicate_names_are_case_insensitive_and_limited_to_siblings`
+- `Tests\Feature\FolderDmsTest::test_depth_limit_and_cycle_prevention_are_enforced`
+- `Tests\Feature\FolderDmsTest::test_archived_folders_disappear_and_can_be_restored_or_deleted_when_empty`
+- `Tests\Feature\FolderDmsTest::test_non_empty_folders_cannot_be_deleted_and_archived_destinations_reject_writes`
+- `Tests\Feature\FolderDmsTest::test_cross_committee_folder_idor_is_a_404_for_view_and_mutation`
+- `Tests\Feature\FolderDmsTest::test_revoked_assignment_removes_folder_access`
+- `Tests\Feature\FolderDmsTest::test_shared_area_requires_explicit_grant_and_manage_is_separate`
+- `Tests\Feature\FolderDmsTest::test_expired_shared_grant_and_user_grants_are_evaluated`
+- `Tests\Feature\FolderDmsTest::test_unknown_grant_subject_is_rejected`
+- `Tests\Feature\FolderDmsTest::test_document_permissions_are_independent_from_folder_grants`
+- `Tests\Feature\FolderDmsTest::test_folder_grant_does_not_open_a_foreign_committee_folder`
+- `Tests\Feature\FolderDmsTest::test_document_move_changes_only_the_pointer_and_preserves_owner_status_shares_and_bytes`
+- `Tests\Feature\FolderDmsTest::test_document_move_rejects_cross_committee_destinations_stale_tabs_and_cross_scope`
+- `Tests\Feature\FolderDmsTest::test_upload_destination_tampering_is_denied_and_admin_can_target_shared`
+- `Tests\Feature\FolderDmsTest::test_stale_folder_tab_is_rejected`
+- `Tests\Feature\FolderDmsTest::test_root_folder_structural_mutations_are_refused_by_the_service`
+- `Tests\Feature\FolderDmsTest::test_active_committee_switch_cannot_show_stale_folder_data`
+- `Tests\Feature\FolderDmsTest::test_shared_folder_counts_do_not_leak_foreign_documents`
+- `Tests\Feature\FolderDmsTest::test_document_move_rolls_back_when_the_audit_write_fails`
+- `Tests\Feature\FolderDmsTest::test_upload_abuse_and_invalid_folder_input_are_rejected`
+- `Tests\Feature\FolderDmsTest::test_shared_tab_does_not_render_a_stale_folder_context`
+- `Tests\Feature\FrontendConventionsTest::test_no_raw_img_without_loading_and_dimensions`
+- `Tests\Feature\FrontendConventionsTest::test_at_most_one_priority_image_per_page`
+- `Tests\Feature\FrontendConventionsTest::test_font_stylesheet_never_blocks_first_paint`
+- `Tests\Feature\FrontendConventionsTest::test_shared_interaction_feedback_respects_reduced_motion`
+- `Tests\Feature\FrontendConventionsTest::test_modal_history_uses_stacked_shared_entries_without_connector_lines`
+- `Tests\Feature\FrontendConventionsTest::test_modal_shell_has_shared_size_variants_and_internal_scroll`
+- `Tests\Feature\FrontendConventionsTest::test_modal_histories_use_the_shared_history_entry_component`
+- `Tests\Feature\FrontendConventionsTest::test_heavy_panels_use_lazy_sections`
+- `Tests\Feature\FrontendConventionsTest::test_portal_neutral_surfaces_stay_scoped_to_layout_shell`
+- `Tests\Feature\FrontendConventionsTest::test_public_landing_keeps_warm_palette_outside_portal_scope`
+- `Tests\Feature\FrontendConventionsTest::test_avatar_fallbacks_use_no_brown_hues`
+- `Tests\Feature\FrontendConventionsTest::test_member_portal_uses_full_width_canvas_inside_app_shell`
+- `Tests\Feature\FrontendConventionsTest::test_overflow_wrap_anywhere_is_reserved_for_unbreakable_tokens`
+- `Tests\Feature\FrontendConventionsTest::test_horizontal_scrollers_allow_vertical_overscroll`
+- `Tests\Feature\FrontendConventionsTest::test_header_search_peer_preserves_filter_state_without_a_second_request_pipeline`
+- `Tests\Feature\FrontendConventionsTest::test_control_free_sections_do_not_assign_contextual_controls`
+- `Tests\Feature\FrontendConventionsTest::test_page_headers_use_accessible_information_popovers`
+- `Tests\Feature\FrontendConventionsTest::test_admin_documents_use_folder_browser_as_the_only_view`
+- `Tests\Feature\FrontendConventionsTest::test_member_documents_use_folder_browser_without_legacy_view_controls`
+- `Tests\Feature\FrontendConventionsTest::test_admin_all_documents_lists_the_filtered_document_scope_inside_the_folder_browser`
+- `Tests\Feature\FrontendConventionsTest::test_member_shared_and_queue_remain_cross_folder_document_lists`
+- `Tests\Feature\FrontendConventionsTest::test_status_badge_contract_keeps_long_labels_inside_the_pill`
+- `Tests\Feature\FrontendConventionsTest::test_section_primary_actions_are_available_in_contextual_quick_actions`
+- `Tests\Feature\FrontendConventionsTest::test_document_request_status_uses_a_grid_area_that_can_fit_declined`
+- `Tests\Feature\FrontendConventionsTest::test_filter_grid_uses_consistent_control_and_action_alignment`
+- `Tests\Feature\FrontendConventionsTest::test_guest_request_dialog_remains_bounded_scrollable_and_closeable`
+- `Tests\Feature\FulfillmentUiTest::test_role_specific_fulfillment_pages_render_labels_and_nonnested_forms`
+- `Tests\Feature\GoogleAuthTest::test_wrong_domain_is_rejected`
+- `Tests\Feature\GoogleAuthTest::test_unverified_email_is_rejected`
+- `Tests\Feature\GoogleAuthTest::test_denied_consent_returns_friendly_error`
+- `Tests\Feature\GoogleAuthTest::test_access_denied_param_is_handled_without_calling_google`
+- `Tests\Feature\GoogleAuthTest::test_expired_state_returns_retry_message`
+- `Tests\Feature\GoogleAuthTest::test_logged_in_users_are_sent_to_their_dashboard`
+- `Tests\Feature\GoogleAuthTest::test_avatar_is_stored_only_when_no_uploaded_photo_exists`
+- `Tests\Feature\GoogleAuthTest::test_google_check_never_prints_the_secret`
+- `Tests\Feature\GoogleAuthTest::test_unrecognized_google_user_is_rejected_without_creating_an_account`
+- `Tests\Feature\GoogleAuthTest::test_existing_email_is_linked_instead_of_duplicated`
+- `Tests\Feature\GoogleAuthTest::test_google_subject_with_a_different_verified_email_is_rejected`
+- `Tests\Feature\GoogleAuthTest::test_mismatched_hosted_domain_claim_is_rejected`
+- `Tests\Feature\GoogleAuthTest::test_login_page_offers_google_sign_in`
+- `Tests\Feature\GuestDeliveryTest::test_delayed_revoked_or_wrong_recipient_delivery_does_not_send_mail`
+- `Tests\Feature\GuestDeliveryTest::test_cads_receipt_cannot_fulfill_before_approval_and_expiry_is_visible`
+- `Tests\Feature\GuestDeliveryTest::test_signed_import_through_review_delivery_download_and_receipt_for_all_guest_modes`
+- `Tests\Feature\GuestDeliveryTest::test_delivery_history_displays_philippine_time`
+- `Tests\Feature\GuestDeliveryTest::test_authorized_delivery_queues_sends_and_tracks_attempt`
+- `Tests\Feature\GuestDeliveryTest::test_delivery_authorization_is_strict`
+- `Tests\Feature\GuestDeliveryTest::test_duplicate_active_delivery_is_rejected`
+- `Tests\Feature\GuestDeliveryTest::test_failed_delivery_records_generic_error_and_retries_once`
+- `Tests\Feature\GuestDeliveryTest::test_signed_download_enforces_expiry_limit_revocation_and_token`
+- `Tests\Feature\GuestDeliveryTest::test_expired_and_revoked_guest_grants_reject_direct_download_without_audit_or_count_changes`
+- `Tests\Feature\GuestDeliveryTest::test_status_changes_email_recipient_safe_updates`
+- `Tests\Feature\GuestDeliveryTest::test_guest_receipt_is_separate_expiring_explicit_and_single_use_for_document_modes`
+- `Tests\Feature\GuestDeliveryTest::test_revocation_and_expiry_invalidate_receipt_without_deleting_files`
+- `Tests\Feature\GuestDeliveryTest::test_repeated_job_failure_is_notified_once_without_secrets`
+- `Tests\Feature\GuestDeliveryTest::test_guest_recovery_is_reasoned_configured_and_executive_read_only`
+- `Tests\Feature\GuestDeliveryTest::test_cads_tracking_requires_its_own_explicit_receipt_and_never_document_delivery`
+- `Tests\Feature\GuestDeliveryTest::test_receipt_cannot_be_guessed_expired_or_used_after_revocation_or_eligibility_loss`
+- `Tests\Feature\GuestEligibilityTest::test_sensitive_admin_manages_roster_without_creating_accounts`
+- `Tests\Feature\GuestEligibilityTest::test_only_authorized_officer_can_confirm_exact_email_with_audit`
+- `Tests\Feature\GuestFormRedirectTest::test_guests_redirect_to_the_exact_published_url with data set #0`
+- `Tests\Feature\GuestFormRedirectTest::test_guests_redirect_to_the_exact_published_url with data set #1`
+- `Tests\Feature\GuestFormRedirectTest::test_guests_redirect_to_the_exact_published_url with data set #2`
+- `Tests\Feature\GuestFormRedirectTest::test_test_form_override_is_environment_gated_and_does_not_change_cms`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #0`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #1`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #2`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #3`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #4`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #5`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #6`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #7`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #8`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #9`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #10`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #11`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #12`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #13`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #14`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #15`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_override_fails_closed_even_with_a_valid_published_url with data set #16`
+- `Tests\Feature\GuestFormRedirectTest::test_unconfigured_committees_show_a_public_unavailable_page`
+- `Tests\Feature\GuestFormRedirectTest::test_cads_uses_the_configured_public_responder_when_cms_has_no_url`
+- `Tests\Feature\GuestFormRedirectTest::test_unknown_and_directory_slugs_are_not_found`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #0`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #1`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #2`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #3`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #4`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #5`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #6`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #7`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #8`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #9`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #10`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #11`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #12`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #13`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #14`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #15`
+- `Tests\Feature\GuestFormRedirectTest::test_unsafe_urls_are_rejected_by_cms_and_redirect with data set #16`
+- `Tests\Feature\GuestFormRedirectTest::test_cms_url_is_nullable_separate_from_form_and_private_until_publish`
+- `Tests\Feature\GuestFormRedirectTest::test_internal_dashboards_and_request_creation_remain_gated`
+- `Tests\Feature\GuestFormRedirectTest::test_public_entry_uses_safe_named_route_links`
+- `Tests\Feature\GuestImportTest::test_simulated_signed_import_is_idempotent_and_committee_is_trusted`
+- `Tests\Feature\GuestImportTest::test_forged_stale_wrong_form_or_missing_secret_fail_closed`
+- `Tests\Feature\GuestImportTest::test_payload_committee_spoof_and_invalid_details_are_rejected`
+- `Tests\Feature\GuestImportTest::test_shared_form_secrets_are_rejected_to_prevent_cross_committee_replay`
+- `Tests\Feature\GuestImportTest::test_missing_email_is_rejected_without_creating_receipts_or_requests`
+- `Tests\Feature\GuestImportTest::test_verified_roster_match_is_required_not_just_email_claim`
+- `Tests\Feature\GuestImportTest::test_private_attachment_and_unavailable_files_do_not_drop_request`
+- `Tests\Feature\GuestImportTest::test_missing_attachment_imports_and_large_body_is_rejected`
+- `Tests\Feature\GuestImportTest::test_persistent_receipt_rejects_reuse_without_matching_request`
+- `Tests\Feature\GuestImportTest::test_import_endpoint_is_throttled`
+- `Tests\Feature\GuestImportTest::test_notification_failure_does_not_delete_a_committed_private_attachment`
+- `Tests\Feature\GuestImportTest::test_cads_import_preserves_structured_answers_and_canonical_fields`
+- `Tests\Feature\GuestImportTest::test_cads_document_url_must_be_a_safe_http_or_https_url`
+- `Tests\Feature\GuestRequestSchemaTest::test_factories_persist_the_graph_with_usable_relationships_and_casts`
+- `Tests\Feature\GuestRequestSchemaTest::test_references_are_generated_uniquely_and_explicit_references_are_preserved`
+- `Tests\Feature\GuestRequestSchemaTest::test_duplicate_form_response_pairs_are_rejected_by_the_database`
+- `Tests\Feature\GuestRequestSchemaTest::test_duplicate_references_are_rejected_by_the_database`
+- `Tests\Feature\GuestRequestSchemaTest::test_roster_email_is_unique_within_a_committee`
+- `Tests\Feature\GuestRequestSchemaTest::test_import_receipt_hashes_cannot_be_replayed`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "member"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "unassigned"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "unknown committee"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "executive even when assigned"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "adviser"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "legacy admin"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "other admin"`
+- `Tests\Feature\GuestRequestSchemaTest::test_visibility_fails_closed_outside_member_committees_or_admin_bypass with data set "other role"`
+- `Tests\Feature\GuestRequestSchemaTest::test_inactive_assignments_do_not_fall_back_to_legacy_committee_visibility`
+- `Tests\Feature\GuestRequestSchemaTest::test_delivery_requires_a_verified_current_active_roster_email_and_committee_match`
+- `Tests\Feature\GuestRequestSchemaTest::test_delivery_confirmation_requires_both_confirmer_and_timestamp_without_a_roster`
+- `Tests\Feature\GuestRequestSchemaTest::test_deleting_a_request_cascades_its_guest_records_without_deleting_the_document`
+- `Tests\Feature\GuestRequestSchemaTest::test_deleting_roster_and_user_records_nulls_optional_links_and_revokes_eligibility`
+- `Tests\Feature\GuestRequestSchemaTest::test_delivery_grants_prevent_hard_deletion_of_their_documents`
+- `Tests\Feature\GuestReviewTest::test_committee_claim_forward_and_approval_record_audit`
+- `Tests\Feature\GuestReviewTest::test_guest_detail_modal_uses_summary_sections_without_changing_delivery_controls`
+- `Tests\Feature\GuestReviewTest::test_guest_search_header_keeps_status_filter_selection`
+- `Tests\Feature\GuestReviewTest::test_cads_guest_modal_groups_imported_fields_and_omits_document_delivery`
+- `Tests\Feature\GuestReviewTest::test_cross_committee_unassigned_executive_and_regular_member_cannot_decide`
+- `Tests\Feature\GuestReviewTest::test_rejection_and_corrections_require_notes_and_audit`
+- `Tests\Feature\GuestReviewTest::test_index_filter_bar_and_scannable_cards`
+- `Tests\Feature\GuestReviewTest::test_index_empty_state_uses_neutral_wording`
+- `Tests\Feature\GuestReviewTest::test_index_renders_long_text_and_many_rows`
+- `Tests\Feature\GuestReviewTest::test_roster_has_compact_private_responsive_table`
+- `Tests\Feature\GuestReviewTest::test_index_search_matches_partial_reference_tracking_and_requester`
+- `Tests\Feature\GuestReviewTest::test_index_search_escapes_wildcards_and_bounds_input`
+- `Tests\Feature\GuestTrackingNumberTest::test_only_cads_secretariat_can_assign_a_unique_tracking_number_once`
+- `Tests\Feature\GuestTrackingNumberTest::test_regular_cads_member_cannot_assign_a_tracking_number`
+- `Tests\Feature\GuestTrackingNumberTest::test_tracking_number_is_unique`
+- `Tests\Feature\GuestTrackingNumberTest::test_cads_details_show_answers_and_document_link_to_authorized_members`
+- `Tests\Feature\GuestTrackingNumberTest::test_guest_request_dates_display_in_philippine_time_without_changing_utc_storage`
+- `Tests\Feature\LandingLoginVisibilityTest::test_login_links_hidden_by_default_but_login_still_works`
+- `Tests\Feature\LandingLoginVisibilityTest::test_login_layout_order_and_back_links`
+- `Tests\Feature\LandingLoginVisibilityTest::test_login_links_visible_when_flag_enabled`
+- `Tests\Feature\LazyLoadingTest::test_img_requires_dimensions_or_ratio`
+- `Tests\Feature\LazyLoadingTest::test_img_is_lazy_by_default_and_eager_when_priority`
+- `Tests\Feature\LazyLoadingTest::test_lazy_section_hydrates_with_skeleton_noscript_and_busy`
+- `Tests\Feature\LazyLoadingTest::test_lazy_section_fetch_mode_marks_source_and_status`
+- `Tests\Feature\LazyLoadingTest::test_landing_has_logo_carousel_and_lazy_sections`
+- `Tests\Feature\LazyLoadingTest::test_portal_lists_render_skeletons_over_server_tables`
+- `Tests\Feature\LazyLoadingTest::test_page_modules_ship_with_their_markers`
+- `Tests\Feature\LoadingEffectsTest::test_progress_bar_assets_and_triggers`
+- `Tests\Feature\LoadingEffectsTest::test_submit_guard_disables_buttons_and_blocks_doubles`
+- `Tests\Feature\LoadingEffectsTest::test_upload_reports_progress_with_server_fallback`
+- `Tests\Feature\LoadingEffectsTest::test_offline_toast_watches_connectivity`
+- `Tests\Feature\LoadingEffectsTest::test_dashboard_lists_hydrate_behind_skeletons`
+- `Tests\Feature\LoadingEffectsTest::test_reduced_motion_covers_new_effects`
+- `Tests\Feature\LogoCarouselTest::test_landing_renders_eleven_official_logo_slides`
+- `Tests\Feature\LogoCarouselTest::test_carousel_config_is_cms_ready`
+- `Tests\Feature\LogoTest::test_login_logo_is_the_single_priority_image`
+- `Tests\Feature\LogoTest::test_sidebar_shell_uses_logo_in_both_portals`
+- `Tests\Feature\LogoTest::test_error_pages_use_logo_without_services`
+- `Tests\Feature\LogoTest::test_landing_header_and_footer_use_logo`
+- `Tests\Feature\LogoTest::test_logo_and_icon_files_exist`
+- `Tests\Feature\MemberAccountsTest::test_create_and_edit_page_routes_redirect_to_index_with_modal`
+- `Tests\Feature\MemberAccountsTest::test_search_and_committee_filter`
+- `Tests\Feature\MemberAccountsTest::test_unassigned_filter_and_badge`
+- `Tests\Feature\MemberAccountsTest::test_store_and_update_stay_on_index_with_flash`
+- `Tests\Feature\MemberAccountsTest::test_invalid_committee_assignment_is_rejected`
+- `Tests\Feature\MemberAccountsTest::test_validation_failure_returns_to_modal_with_errors`
+- `Tests\Feature\MemberAccountsTest::test_shell_has_bottom_logout_topbar_and_card_header`
+- `Tests\Feature\MemberAccountsTest::test_one_account_can_hold_multiple_committee_positions`
+- `Tests\Feature\MemberAccountsTest::test_member_table_uses_accessible_edit_labels_and_collapses_extra_assignments`
+- `Tests\Feature\MemberAccountsTest::test_other_position_is_saved_as_custom_text_without_granting_admin_access`
+- `Tests\Feature\MemberAccountsTest::test_member_editor_restores_custom_positions_and_uses_the_standard_image_picker`
+- `Tests\Feature\MemberAccountsTest::test_member_editor_rejects_invalid_profile_photo`
+- `Tests\Feature\MemberAccountsTest::test_duplicate_committee_and_position_assignments_are_rejected`
+- `Tests\Feature\MemberAccountsTest::test_inactive_assignments_do_not_grant_committee_access`
+- `Tests\Feature\MemberAccountsTest::test_member_index_renders_table_with_named_edit_actions`
+- `Tests\Feature\MemberAccountsTest::test_member_avatar_falls_back_to_initials`
+- `Tests\Feature\MemberAccountsTest::test_member_can_switch_only_to_an_active_assigned_committee`
+- `Tests\Feature\MemberAccountsTest::test_multi_committee_member_sees_only_authorized_committee_documents`
+- `Tests\Feature\MemberDashboardTest::test_unassigned_dashboard_shows_one_banner_and_hides_document_cards`
+- `Tests\Feature\MemberDashboardTest::test_assigned_dashboard_shows_scoped_stats_and_no_foreign_data`
+- `Tests\Feature\MemberDashboardTest::test_shared_documents_appear_with_sender`
+- `Tests\Feature\MemberDashboardTest::test_dashboard_surfaces_scoped_request_attention_and_actionable_documents`
+- `Tests\Feature\MemberDashboardTest::test_dashboard_request_items_open_their_exact_authorized_detail_dialog`
+- `Tests\Feature\MemberDashboardTest::test_multi_committee_dashboard_follows_active_committee_context`
+- `Tests\Feature\NotificationBellTest::test_poisoned_bell_cache_falls_back_to_empty_notifications`
+- `Tests\Feature\NotificationPrivacyTest::test_internal_notifications_stay_database_only_pending_transport_and_preferences`
+- `Tests\Feature\NotificationPrivacyTest::test_database_payloads_expose_no_private_document_data_or_tokens`
+- `Tests\Feature\NotificationPrivacyTest::test_expiry_reminder_is_emitted_once_per_share_per_cycle`
+- `Tests\Feature\OperationalCommitteeTest::test_cms_draft_edits_do_not_change_operational_committee_keys`
+- `Tests\Feature\PasswordPolicyTest::test_member_password_change_rejects_passwords_shorter_than_twelve_characters`
+- `Tests\Feature\PasswordPolicyTest::test_compromised_password_is_rejected_with_a_faked_range_response`
+- `Tests\Feature\PasswordPolicyTest::test_valid_passphrase_changes_a_local_password_without_touching_other_sessions_or_oauth_accounts`
+- `Tests\Feature\PasswordPolicyTest::test_admin_created_member_passwords_use_the_same_policy`
+- `Tests\Feature\PasswordPolicyTest::test_admin_create_command_uses_the_same_policy`
+- `Tests\Feature\PasswordPolicyTest::test_wrong_current_password_is_rejected_before_a_change`
+- `PersonalFolderTest::test_personal_folder_ownership_and_placement_schema_is_available`
+- `PersonalFolderTest::test_materialized_root_owner_key_is_set_from_personal_owner`
+- `PersonalFolderTest::test_database_rejects_duplicate_personal_children_even_when_nullable_key_columns_are_null`
+- `PersonalFolderTest::test_database_rejects_duplicate_personal_roots_despite_null_committee_and_parent`
+- `PersonalFolderTest::test_same_name_is_allowed_across_personal_trees_and_under_different_parents`
+- `PersonalFolderTest::test_folder_unique_index_preserves_committee_and_shared_root_boundaries`
+- `PersonalFolderTest::test_archived_siblings_allow_name_reuse_and_active_uniqueness_blocks_restore_conflicts`
+- `PersonalFolderTest::test_restore_of_archived_committee_folder_is_rejected_while_an_active_same_name_sibling_exists`
+- `PersonalFolderTest::test_database_rejects_a_folder_with_a_missing_parent`
+- `PersonalFolderTest::test_personal_root_is_idempotent_and_visible_only_to_its_owner_including_admins`
+- `PersonalFolderTest::test_personal_placement_counts_start_with_current_document_visibility`
+- `PersonalFolderTest::test_member_can_place_visible_document_without_mutating_canonical_document`
+- `PersonalFolderTest::test_personal_placement_routes_are_owner_scoped_and_preserve_another_users_state`
+- `PersonalFolderTest::test_personal_folder_routes_are_owner_scoped_for_members_and_admins`
+- `PersonalFolderTest::test_personal_folder_documents_page_uses_personal_placements_and_unfiled_view`
+- `PersonalFolderTest::test_folder_navigation_is_not_inside_the_ajax_document_results_region`
+- `PersonalFolderTest::test_shared_document_placement_is_hidden_after_share_expiry_without_deleting_placement`
+- `PersonalFolderTest::test_deleting_personal_folder_removes_only_placements_and_never_documents`
+- `PersonalFolderTest::test_personal_folder_tree_rules_and_account_deletion_cascade`
+- `PersonalFolderTest::test_admin_member_deletion_removes_only_that_members_personal_tree`
+- `Tests\Feature\Phase3BConcurrencyTest::test_simultaneous_reviewer_claims_allow_only_one_winner_on_mysql`
+- `Tests\Feature\Phase3BConcurrencyTest::test_simultaneous_final_decisions_allow_only_one_winner_on_mysql`
+- `Tests\Feature\Phase3BConcurrencyTest::test_simultaneous_document_approvals_allow_one_transition_and_one_rejection`
+- `Tests\Feature\Phase3BConcurrencyTest::test_stale_competing_document_decisions_persist_only_the_winning_transition`
+- `Tests\Feature\Phase3BConcurrencyTest::test_replayed_document_approval_is_rejected_without_duplicate_audit_or_state_changes`
+- `Tests\Feature\Phase3BConcurrencyTest::test_document_workflow_retries_once_after_a_real_lock_timeout_and_surfaces_exhausted_retries`
+- `Tests\Feature\Phase3BWorkflowTest::test_new_submission_is_blocked_when_committee_authority_is_incomplete`
+- `Tests\Feature\Phase3BWorkflowTest::test_adviser_can_configure_only_project_heads_and_facilitating_officers`
+- `Tests\Feature\Phase3BWorkflowTest::test_workflow_authority_interface_is_adviser_only`
+- `Tests\Feature\Phase3BWorkflowTest::test_authority_configuration_cannot_cross_committee_assignments`
+- `Tests\Feature\Phase3BWorkflowTest::test_configured_project_head_can_claim_and_route_to_a_configured_facilitating_officer`
+- `Tests\Feature\Phase3BWorkflowTest::test_only_the_snapshotted_facilitating_officer_can_make_the_final_decision`
+- `Tests\Feature\Phase3BWorkflowTest::test_only_a_configured_project_head_with_an_active_assignment_can_review`
+- `Tests\Feature\Phase3BWorkflowTest::test_reviewer_assignment_options_exclude_non_project_heads_and_inactive_authorities`
+- `Tests\Feature\Phase3BWorkflowTest::test_self_review_is_denied_even_when_the_submitter_is_configured`
+- `Tests\Feature\Phase3BWorkflowTest::test_executive_and_legacy_admins_cannot_decide_a_phase3b_submission`
+- `Tests\Feature\Phase3BWorkflowTest::test_losing_the_facilitating_officer_assignment_blocks_a_routed_approval`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_unauthorized_share_write_is_rejected_without_database_mutation`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_expired_committee_share_denies_direct_download_without_audit_mutation`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_unassigned_member_cannot_create_a_document_or_leave_file_or_audit_records`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_same_committee_non_owner_cannot_mutate_document_or_restore_another_owners_archive`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_different_committee_cannot_create_or_mutate_folders_without_state_changes`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_expired_shared_folder_grant_denies_direct_id_access`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_denied_document_request_decisions_preserve_request_shares_and_notifications`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_denied_workflow_authority_change_preserves_authorities_and_audit_events`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_notification_owner_mismatch_cannot_mark_another_users_notification_read`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_revoked_committee_assignment_denies_list_and_direct_id_access`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_committee_switch_and_assignment_revocation_hide_search_counts_and_document_metadata`
+- `Tests\Feature\Phase7ClosureSecurityTest::test_stale_member_session_is_signed_out_without_changing_document_state`
+- `Tests\Feature\Phase7PerformanceEvidenceTest::test_synthetic_portal_and_large_export_performance_is_measured`
+- `Tests\Feature\PhaseFiveSearchTasksTest::test_unified_search_scopes_documents_folders_and_requests_to_active_committee`
+- `Tests\Feature\PhaseFiveSearchTasksTest::test_search_includes_only_active_shares_in_the_selected_committee`
+- `Tests\Feature\PhaseFiveSearchTasksTest::test_action_center_counts_reviews_and_access_decisions_only_for_active_committee`
+- `Tests\Feature\PhaseFiveSearchTasksTest::test_my_tasks_does_not_give_unassigned_member_workflow_authority`
+- `Tests\Feature\PhaseFiveSearchTasksTest::test_action_center_hides_other_committee_tasks_after_switch_and_assignment_revocation`
+- `Tests\Feature\PhaseFourVersioningTest::test_revision_creates_a_new_immutable_binary_and_requires_reapproval`
+- `Tests\Feature\PhaseFourVersioningTest::test_existing_share_remains_pinned_to_approved_binary_during_revision`
+- `Tests\Feature\PhaseFourVersioningTest::test_archiving_keeps_bytes_history_and_restore_does_not_regrant_revoked_access`
+- `Tests\Feature\PhaseFourVersioningTest::test_member_cannot_retrieve_another_committees_document_version`
+- `Tests\Feature\PhaseSixExportTest::test_admin_export_is_filtered_audited_and_guards_spreadsheet_formulas`
+- `Tests\Feature\PhaseSixExportTest::test_member_cannot_download_admin_export`
+- `Tests\Feature\PortalIndicatorsTest::test_warm_cache_does_not_rescan_indicator_tables`
+- `Tests\Feature\PortalIndicatorsTest::test_share_alert_cache_miss_caches_only_ids_then_rehydrates_current_models_on_hit`
+- `Tests\Feature\PortalIndicatorsTest::test_legacy_incomplete_share_cache_payload_is_evicted_and_recomputed`
+- `Tests\Feature\PortalIndicatorsTest::test_unexpected_share_cache_value_is_evicted_and_recomputed`
+- `Tests\Feature\PortalIndicatorsTest::test_pending_badge_refreshes_after_the_cache_ttl`
+- `Tests\Feature\PortalIndicatorsTest::test_scope_change_recomputes_instead_of_serving_another_committees_data`
+- `Tests\Feature\PortalIndicatorsTest::test_indicators_are_isolated_per_user`
+- `Tests\Feature\PortalIndicatorsTest::test_guest_bundle_is_empty`
+- `Tests\Feature\ProfilePhotoTest::test_profile_photo_section_uses_the_themed_picker`
+- `Tests\Feature\ProfilePhotoTest::test_photo_upload_and_removal_still_work`
+- `Tests\Feature\ProfilePhotoTest::test_invalid_profile_photo_is_rejected_without_changing_the_saved_photo`
+- `Tests\Feature\PruneDocumentOrphansTest::test_dry_run_reports_orphans_without_deleting_and_spares_known_files`
+- `Tests\Feature\PruneDocumentOrphansTest::test_apply_deletes_only_orphans`
+- `Tests\Feature\PruneDocumentOrphansTest::test_age_guard_skips_recent_files_by_default`
+- `Tests\Feature\PruneDocumentOrphansTest::test_batched_enumeration_finds_every_orphan_across_chunks`
+- `Tests\Feature\PublishingTest::test_draft_changes_stay_off_the_public_page_until_publish`
+- `Tests\Feature\PublishingTest::test_published_leadership_content_reaches_the_public_landing_page`
+- `Tests\Feature\PublishingTest::test_member_cannot_publish_or_edit_content`
+- `Tests\Feature\PublishingTest::test_public_payload_never_contains_member_emails`
+- `Tests\Feature\PublishingTest::test_image_upload_validates_type_and_slot`
+- `Tests\Feature\PublishingTest::test_member_sees_only_their_committee`
+- `Tests\Feature\PublishingTest::test_committee_edit_renders_member_card_grid`
+- `Tests\Feature\PublishingTest::test_content_page_groups_logos_and_branding`
+- `Tests\Feature\PublishingTest::test_committee_directory_renders_cards_without_tables`
+- `Tests\Feature\PublishingTest::test_committee_editor_uses_section_tabs_and_sticky_savebar`
+- `Tests\Feature\PublishingTest::test_preview_renders_the_logo_carousel`
+- `Tests\Feature\PublishingTest::test_portrait_upload_for_unsaved_member_returns_a_validation_error`
+- `Tests\Feature\PublishingTest::test_reordering_committee_members_preserves_their_portraits`
+- `Tests\Feature\PublishingTest::test_uim_content_contains_ten_unique_committees_with_verified_and_demo_operational_keys`
+- `Tests\Feature\PublishingTest::test_directory_only_committee_can_save_without_head_or_members`
+- `Tests\Feature\PublishingTest::test_landing_page_places_leadership_before_operational_panels_and_directory_control`
+- `Tests\Feature\PublishingTest::test_directory_visibility_is_reversible_without_removing_directory_data`
+- `Tests\Feature\PublishingTest::test_content_page_renders_one_visible_panel_and_no_nested_forms`
+- `Tests\Feature\PublishingTest::test_content_page_summarizes_changed_sections_and_existing_publish_attribution`
+- `Tests\Feature\PublishingTest::test_save_draft_preserves_uploaded_council_and_portrait_images`
+- `Tests\Feature\RequestsTest::test_strangers_see_nothing_anywhere`
+- `Tests\Feature\RequestsTest::test_request_approve_grants_scoped_seven_day_access`
+- `Tests\Feature\RequestsTest::test_request_comments_and_grant_management_are_scoped_and_audited`
+- `Tests\Feature\RequestsTest::test_approving_without_documents_returns_validation_error_and_keeps_request_pending`
+- `Tests\Feature\RequestsTest::test_admin_approving_without_documents_returns_validation_error`
+- `Tests\Feature\RequestsTest::test_approval_is_not_actionable_when_no_documents_are_eligible`
+- `Tests\Feature\RequestsTest::test_submitter_is_prompted_to_use_my_requests_for_outgoing_requests`
+- `Tests\Feature\RequestsTest::test_incoming_request_empty_states_distinguish_no_records_from_no_filter_matches`
+- `Tests\Feature\RequestsTest::test_requester_detail_includes_identifier_lifecycle_and_receipt_state`
+- `Tests\Feature\RequestsTest::test_approver_can_only_pick_own_committee_documents`
+- `Tests\Feature\RequestsTest::test_decline_and_cancel_create_no_share_with_neutral_outcome`
+- `Tests\Feature\RequestsTest::test_only_target_committee_or_admin_can_decide`
+- `Tests\Feature\RequestsTest::test_decision_rechecks_pending_state_inside_the_transaction`
+- `Tests\Feature\RequestsTest::test_own_committee_and_duplicate_requests_rejected`
+- `Tests\Feature\RequestsTest::test_structured_request_type_is_selected_from_the_target_committee_form`
+- `Tests\Feature\RequestsTest::test_other_request_type_requires_a_custom_requested_item`
+- `Tests\Feature\RequestsTest::test_request_type_must_be_published_for_the_selected_target_committee`
+- `Tests\Feature\RequestsTest::test_request_type_uses_published_content_not_a_draft_form_definition`
+- `Tests\Feature\RequestsTest::test_offer_accept_shares_and_decline_does_not`
+- `Tests\Feature\RequestsTest::test_restricted_documents_need_admin_send`
+- `Tests\Feature\RequestsTest::test_admin_can_share_a_document_directly_with_one_executive_without_cross_account_visibility`
+- `Tests\Feature\RequestsTest::test_document_updates_preserve_restricted_state_when_flag_is_not_submitted`
+- `Tests\Feature\RequestsTest::test_expired_direct_shares_do_not_grant_executives_access_through_historical_requests`
+- `Tests\Feature\RequestsTest::test_revoked_direct_shares_do_not_grant_executives_access_through_historical_requests`
+- `Tests\Feature\RequestsTest::test_lapsed_direct_grants_preserve_executive_uploader_and_other_active_recipients`
+- `Tests\Feature\RequestsTest::test_member_request_filters_can_return_only_the_results_fragment`
+- `Tests\Feature\RequestsTest::test_member_request_search_is_in_header_and_preserves_tab_scope`
+- `Tests\Feature\RequestsTest::test_member_request_fragment_remains_committee_scoped`
+- `Tests\Feature\RequestsTest::test_admin_request_filters_can_return_only_the_results_fragment`
+- `Tests\Feature\RequestsTest::test_admin_request_search_is_in_header_and_keeps_current_query_filters`
+- `Tests\Feature\RequestsTest::test_notifications_go_to_the_right_users_only`
+- `Tests\Feature\RequestsTest::test_active_assignments_override_legacy_committee_notification_targeting`
+- `Tests\Feature\RequestsTest::test_expiry_command_reminds_once_and_access_lapses`
+- `Tests\Feature\RequestsTest::test_direct_share_expiry_reminds_only_the_recipient_once_with_an_executive_url`
+- `Tests\Feature\SchedulerGuardsTest::test_expiry_commands_are_overlap_and_one_server_guarded`
+- `Tests\Feature\SecurityHeadersTest::test_public_response_carries_baseline_security_headers`
+- `Tests\Feature\SecurityHeadersTest::test_portal_response_carries_baseline_security_headers`
+- `Tests\Feature\SecurityHeadersTest::test_hsts_is_only_sent_for_production_over_https`
+- `Tests\Feature\SecurityHeadersTest::test_response_specific_security_headers_are_preserved`
+- `Tests\Feature\SidebarShellTest::test_admin_shell_has_hamburger_sidebar_and_labelled_nav`
+- `Tests\Feature\SidebarShellTest::test_portal_pages_mount_the_partial_navigation_runtime`
+- `Tests\Feature\SidebarShellTest::test_member_shell_has_hamburger_sidebar_and_labelled_nav`
+- `Tests\Feature\SingleSessionTest::test_second_password_login_signs_out_the_first_session`
+- `Tests\Feature\SingleSessionTest::test_password_login_regenerates_the_session_id`
+- `Tests\Feature\SingleSessionTest::test_google_login_replaces_the_existing_session`
+- `Tests\Feature\SingleSessionTest::test_google_login_regenerates_the_session_id`
+- `Tests\Feature\SingleSessionTest::test_logout_clears_the_active_session_marker`
+- `Tests\Feature\SingleSessionTest::test_old_remember_cookie_cannot_resurrect_a_replaced_session`
+- `Tests\Feature\TopbarChipTest::test_admin_chip_has_button_live_site_and_sign_out`
+- `Tests\Feature\TopbarChipTest::test_role_hides_when_it_duplicates_the_name`
+- `Tests\Feature\TopbarChipTest::test_member_chip_has_profile_and_sign_out_but_no_live_site`
+- `Tests\Feature\TrustedProxyTest::test_forwarded_headers_are_honoured_from_a_trusted_proxy`
+- `Tests\Feature\TrustedProxyTest::test_forwarded_headers_are_ignored_from_an_untrusted_source`
+- `Tests\Feature\TrustedProxyTest::test_bootstrap_reads_the_trusted_proxies_environment`
+- `Tests\Feature\UatAuthorizationTest::test_uat_fixture_is_deterministic_and_isolated`
+- `Tests\Feature\UatAuthorizationTest::test_each_executive_has_only_its_assigned_fixture_and_a_notification_after_reseeding`
+- `Tests\Feature\UatAuthorizationTest::test_each_fixture_can_authenticate_with_its_test_password`
+- `Tests\Feature\UatAuthorizationTest::test_members_are_blocked_from_admin_routes_and_unassigned_users_fail_closed`
+- `Tests\Feature\UatAuthorizationTest::test_committee_scoping_and_multi_committee_switching_work`
+- `Tests\Feature\UatAuthorizationTest::test_cads_request_approval_and_secretariat_remarks_are_role_scoped`
+- `Tests\Feature\UatAuthorizationTest::test_admin_fixtures_can_access_administration_and_cms`
+- `Tests\Feature\UatEnvironmentTest::test_check_accepts_only_the_isolated_persistent_uat_configuration`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "non-persistent sessions"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "shared cookies"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "shared cache"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "remote document storage"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "development document root"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "missing credential"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_unsafe_configuration with data set "development database"`
+- `Tests\Feature\UatEnvironmentTest::test_check_rejects_shared_storage`
+- `Tests\Feature\UatEnvironmentTest::test_bootstrap_honors_inherited_storage_path_without_environment_superglobals`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_invalid_credentials_before_writing_data with data set "missing"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_invalid_credentials_before_writing_data with data set "empty"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_invalid_credentials_before_writing_data with data set "too short"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_invalid_credentials_before_writing_data with data set "not a string"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_unsafe_storage_even_in_testing with data set "shared application storage"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_unsafe_storage_even_in_testing with data set "remote driver"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_unsafe_storage_even_in_testing with data set "shared documents root"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_unsafe_storage_even_in_testing with data set "resolved disk differs from configuration"`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_non_testing_environment_before_writing_data`
+- `Tests\Feature\UatEnvironmentTest::test_seeder_rejects_a_configured_database_mismatch_before_writing_data`
+- `Tests\Feature\UatEnvironmentTest::test_seeded_password_comes_from_private_configuration`
+- `Tests\Feature\UnifiedLoginTest::test_member_is_routed_to_member_dashboard`
+- `Tests\Feature\UnifiedLoginTest::test_admin_is_routed_to_admin_dashboard`
+- `Tests\Feature\UnifiedLoginTest::test_invalid_credentials_stay_guest`
+- `Tests\Feature\UnifiedLoginTest::test_signed_in_users_bounce_to_their_dashboard`
+- `Tests\Feature\UnifiedLoginTest::test_unified_login_page_identifies_itself`
+
+## Playwright/browser suite
+
+Expected full-suite command: `npm run test:browser:full` (not executed). The harness fallback resets `chs_uim_test`; the QA runbook forbids running that fallback on the persistent UAT schema. The guarded browser runner requires the private unified-QA handoff (persistent `browser` role or authorized `browser-write` role), which was not supplied as process environment for this session. The Playwright package is installed, but browser execution was intentionally withheld to preserve UAT data.
+
+Result: not run; no browser pass/fail count or duration available.
+
+## Screenshots and visual-review data
+
+- Before screenshots: not captured. Authenticated admin/member screenshots require the guarded browser target and credentials; neither can safely be substituted with the destructive fallback.
+- Visual-review seeder: not created or run. Since the isolated test/browser environment could not be established and no screenshots could be authenticated/captured, seeding `chs_uim_test` would contaminate the persistent UAT fixtures and would not complete the requested Phase 0 workflow.
+- Intended screenshot directory: `docs/baseline-screens/` (not created; no screenshot files were captured).
+
+## Resume requirements
+
+Provide the authorized private QA handoff in the execution environment, including the isolated PHPUnit and persistent browser role settings. Then rerun the full suites against their respective isolated targets, capture the requested authenticated viewport screenshots, and implement/run the visual seeder only against the authorized local/test target.

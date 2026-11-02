@@ -19,7 +19,9 @@ import path from 'node:path';
 import { REPO, artisan, bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const { finish, ok } = checkCollector();
-const shots = path.join(REPO, 'artifacts', 'document-workflow');
+const shots = process.env.UIM_QA_EVIDENCE_DIR
+  ? path.join(path.resolve(process.env.UIM_QA_EVIDENCE_DIR), 'document-workflow')
+  : path.join(REPO, 'artifacts', 'document-workflow');
 mkdirSync(shots, { recursive: true });
 
 const chromium = await importPlaywright();
@@ -44,7 +46,9 @@ runArtisan([
 ]);
 
 const browser = await launchBrowser(chromium);
-const pdfPath = '/tmp/browser-workflow-doc.pdf';
+const pdfPath = process.env.UIM_QA_EVIDENCE_DIR
+  ? path.join(path.resolve(process.env.UIM_QA_EVIDENCE_DIR), 'workflow-doc.pdf')
+  : '/tmp/browser-workflow-doc.pdf';
 writeFileSync(pdfPath, '%PDF-1.4\n%workflow\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n');
 
 async function login(page, email, portal = 'member') {
@@ -64,10 +68,15 @@ async function uploadDoc(page, title) {
   await upload.click();
   await page.fill('#up-title', title);
   await page.setInputFiles('#up-file', pdfPath);
-  await page.locator('#uploadForm').evaluate((form) => {
-    form.removeAttribute('data-confirm');
-    form.submit();
-  });
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === '/member/documents'),
+    page.locator('#uploadForm').evaluate((form) => {
+      form.removeAttribute('data-confirm');
+      form.submit();
+    }),
+  ]);
+  await page.locator('[data-explorer-item]', { hasText: title }).first().waitFor({ timeout: 15000 });
   await page.waitForURL((url) => url.pathname === '/member/documents' && url.searchParams.get('tab') === 'draft');
 }
 

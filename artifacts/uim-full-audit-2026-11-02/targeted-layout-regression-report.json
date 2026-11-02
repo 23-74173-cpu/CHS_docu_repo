@@ -1,0 +1,74 @@
+[
+  {
+    "viewport": "mobile-375",
+    "pass": true,
+    "before": {
+      "breadcrumbDisplay": "none",
+      "pageTitleDisplay": "block",
+      "workspaceHeight": 5170,
+      "sidebarOverflowY": "visible",
+      "contentOverflowY": "visible",
+      "contentClientHeight": 2800,
+      "contentScrollHeight": 2800
+    },
+    "after": {
+      "contentScrollTop": 0,
+      "sidebarScrollTop": 0,
+      "pageScrollY": 0
+    }
+  },
+  {
+    "viewport": "tablet-768",
+    "pass": true,
+    "before": {
+      "breadcrumbDisplay": "block",
+      "pageTitleDisplay": "block",
+      "workspaceHeight": 5172,
+      "sidebarOverflowY": "visible",
+      "contentOverflowY": "visible",
+      "contentClientHeight": 2800,
+      "contentScrollHeight": 2800
+    },
+    "after": {
+      "contentScrollTop": 0,
+      "sidebarScrollTop": 0,
+      "pageScrollY": 0
+    }
+  },
+  {
+    "viewport": "desktop-1024",
+    "pass": true,
+    "before": {
+      "breadcrumbDisplay": "block",
+      "pageTitleDisplay": "block",
+      "workspaceHeight": 792,
+      "sidebarOverflowY": "auto",
+      "contentOverflowY": "auto",
+      "contentClientHeight": 792,
+      "contentScrollHeight": 2800
+    },
+    "after": {
+      "contentScrollTop": 80,
+      "sidebarScrollTop": 0,
+      "pageScrollY": 0
+    }
+  },
+  {
+    "viewport": "desktop-1440",
+    "pass": true,
+    "before": {
+      "breadcrumbDisplay": "block",
+      "pageTitleDisplay": "block",
+      "workspaceHeight": 792,
+      "sidebarOverflowY": "auto",
+      "contentOverflowY": "auto",
+      "contentClientHeight": 792,
+      "contentScrollHeight": 2800
+    },
+    "after": {
+      "contentScrollTop": 80,
+      "sidebarScrollTop": 0,
+      "pageScrollY": 0
+    }
+  }
+]

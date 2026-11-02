@@ -44,12 +44,20 @@ try {
     await page.waitForTimeout(100);
     ok(new URL(page.url()).pathname === '/member/dashboard', `[${width}px] active navigation keeps the current path`);
     ok(await page.evaluate(() => performance.getEntriesByType('navigation').length) === navigationCount, `[${width}px] active navigation does not reload`);
+    ok(await page.locator('#appSidebar .side-links').evaluate((node) => getComputedStyle(node).overflowY === 'auto'), `[${width}px] sidebar navigation exposes independent scrolling`);
 
     if (width < 1024) await page.locator('#sidebarToggle').click();
     await page.locator('.side-link[href$="/member/documents"]').click();
     await page.waitForURL((url) => url.pathname === '/member/documents');
-    ok(await page.locator('.side-link.active').getAttribute('href') === `${base}/member/documents`, `[${width}px] different navigation still works`);
-    ok(await page.locator('#appSidebar .side-links').evaluate((node) => getComputedStyle(node).overflowY === 'auto'), `[${width}px] sidebar navigation exposes independent scrolling`);
+    const workspaceTrigger = page.getByRole('button', { name: 'Open UIM navigation' });
+    await workspaceTrigger.click();
+    const workspaceNavigation = page.locator('#workspaceNavModal');
+    await workspaceNavigation.waitFor({ state: 'visible' });
+    ok(await workspaceNavigation.getAttribute('aria-modal') === 'true', `[${width}px] Documents shell exposes its navigation dialog`);
+    ok(await workspaceNavigation.getByRole('link', { name: 'Documents' }).getAttribute('aria-current') === 'page', `[${width}px] workspace navigation marks Documents as current`);
+    await page.keyboard.press('Escape');
+    await workspaceNavigation.waitFor({ state: 'hidden' });
+    ok(await workspaceTrigger.evaluate((element) => document.activeElement === element), `[${width}px] workspace navigation restores focus`);
     await page.close();
   }
 

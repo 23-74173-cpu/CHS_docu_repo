@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5f3">
+  <title>Committee requests · CHS SC UIM prototype</title>
+  <link rel="icon" href="prototype-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="uim-redesign.css">
+</head>
+<body data-prototype="committee-requests">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="member-navigation" role="dialog" aria-modal="false" aria-label="Member navigation" tabindex="-1">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span class="brand-copy"><strong>CHS SC · UIM</strong><span>Member workspace</span></span>
+      </a>
+      <p class="nav-label">Workspace</p>
+      <nav aria-label="Workspace">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="dashboard.html"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h6v5H4zM14 5.5h6v5h-6zM4 14h6v5H4zM14 14h6v5h-6z"/></svg></span>Dashboard</a></li>
+          <li><a class="nav-link" href="committee-requests.html#queue" aria-current="page"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14M5 12h14M5 18.5h9"/><circle cx="3" cy="5.5" r=".6"/><circle cx="3" cy="12" r=".6"/><circle cx="3" cy="18.5" r=".6"/></svg></span>Committee requests</a></li>
+        </ul>
+      </nav>
+      <p class="nav-label">Account</p>
+      <nav aria-label="Account">
+        <ul class="nav-list"><li><a class="nav-link" href="dashboard.html#profile-note"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c.8-3 3-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/></svg></span>Profile</a></li></ul>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note"><span class="prototype-stamp">Static prototype</span><br>Sample records and reviewer actions are local to this page. No data is sent or saved.</div>
+    </aside>
+    <button class="drawer-backdrop" data-nav-backdrop aria-label="Close navigation" hidden></button>
+
+    <div class="main-shell">
+      <header class="mobile-bar" aria-label="Mobile application header">
+        <button class="mobile-menu-button" type="button" data-nav-toggle aria-expanded="false" aria-controls="member-navigation" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+        </button>
+        <a class="mobile-brand" href="dashboard.html"><span class="brand-mark" aria-hidden="true">U</span><span>CHS SC · UIM</span></a>
+        <div class="mobile-actions"><button class="account-button" type="button"><span class="avatar" aria-hidden="true">AR</span><span class="account-label">Amara</span></button></div>
+      </header>
+
+      <main class="page" id="main-content" tabindex="-1">
+        <section data-view="queue" aria-labelledby="queue-title">
+          <div class="page-topline"><span>MEMBER WORKSPACE · CFIM</span><span class="prototype-stamp">Sample queue</span></div>
+          <header class="page-heading">
+            <div><p class="eyebrow">Operational submissions</p><h1 id="queue-title" tabindex="-1">Committee requests</h1><p class="lede">Follow each request from submission through Project Head review to the Facilitating Officer’s final decision.</p></div>
+            <div class="heading-actions"><a class="button button-primary" href="#create" data-view-link="create">Start a request</a></div>
+          </header>
+
+          <nav class="view-tabs" aria-label="Committee request views">
+            <a class="view-tab" href="#queue" data-view-link="queue" aria-current="page">Request queue</a>
+            <a class="view-tab" href="#create" data-view-link="create">New submission</a>
+          </nav>
+
+          <form class="filter-bar" id="request-filters" role="search" aria-label="Filter committee requests">
+            <div class="field search-field"><label for="request-search">Search requests</label><input id="request-search" type="search" placeholder="Subject, reference or requester" autocomplete="off"></div>
+            <div class="field"><label for="committee-filter">Committee</label><select id="committee-filter"><option value="">All committees</option><option value="CFIM">CFIM</option><option value="CHEAR">CHEAR</option><option value="CADS">CADS</option></select></div>
+            <div class="field"><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></div>
+            <div class="filter-actions"><button class="button button-quiet button-small" id="reset-filters" type="button">Reset</button></div>
+          </form>
+          <div class="section-heading"><div><p class="result-count" id="result-count" aria-live="polite">5 requests</p></div><label class="overdue-filter"><input id="overdue-filter" type="checkbox">Overdue only</label></div>
+
+          <div class="request-table" role="region" aria-label="Committee request results">
+            <div class="request-table-head" aria-hidden="true"><span>Request</span><span>Committee</span><span>Current stage</span><span>Due</span><span></span></div>
+
+            <article class="request-row-card" data-request-row data-id="cr-184" data-ref="CR-184" data-subject="Second-semester event budget" data-committee="CFIM" data-kind="Funds request" data-status="pending" data-stage="submitted" data-due="4 Nov" data-overdue="false" data-requester="L. Santos" data-search="cr-184 second-semester event budget cfim funds l santos">
+              <div class="request-subject"><span class="reference">CR-184</span><div class="request-subject-copy"><h2>Second-semester event budget</h2><p>Submitted by L. Santos · Funds request</p><span class="request-status status-label status-submitted">Submitted</span><button class="button button-quiet button-small mobile-detail-button" type="button" data-open-details aria-haspopup="dialog">View details</button></div></div>
+              <span class="committee-code">CFIM</span><span class="stage-text">Project Head review</span><time class="date-text" datetime="2026-11-04">4 Nov</time>
+              <button class="button button-secondary button-small row-action" type="button" data-open-details aria-haspopup="dialog">View details</button>
+            </article>
+
+            <article class="request-row-card" data-request-row data-id="cr-179" data-ref="CR-179" data-subject="Student recital venue support" data-committee="CHEAR" data-kind="Assistance request" data-status="pending" data-stage="approval" data-due="6 Nov" data-overdue="false" data-requester="M. Cruz" data-search="cr-179 student recital venue support chear assistance m cruz">
+              <div class="request-subject"><span class="reference">CR-179</span><div class="request-subject-copy"><h2>Student recital venue support</h2><p>Submitted by M. Cruz · Assistance request</p><span class="request-status status-label status-pending">Awaiting approval</span><button class="button button-quiet button-small mobile-detail-button" type="button" data-open-details aria-haspopup="dialog">View details</button></div></div>
+              <span class="committee-code">CHEAR</span><span class="stage-text">Facilitating Officer decision</span><time class="date-text" datetime="2026-11-06">6 Nov</time>
+              <button class="button button-secondary button-small row-action" type="button" data-open-details aria-haspopup="dialog">View details</button>
+            </article>
+
+            <article class="request-row-card" data-request-row data-id="cr-172" data-ref="CR-172" data-subject="Certificate request tracking" data-committee="CADS" data-kind="Tracking request" data-status="approved" data-stage="approval" data-due="No deadline" data-overdue="false" data-requester="R. Dela Peña" data-search="cr-172 certificate request tracking cads tracking r dela pena">
+              <div class="request-subject"><span class="reference">CR-172</span><div class="request-subject-copy"><h2>Certificate request tracking</h2><p>Submitted by R. Dela Peña · Tracking request</p><span class="request-status status-label status-approved">Approved</span><button class="button button-quiet button-small mobile-detail-button" type="button" data-open-details aria-haspopup="dialog">View details</button></div></div>
+              <span class="committee-code">CADS</span><span class="stage-text">Approved · completion pending</span><span class="date-text">No deadline</span>
+              <button class="button button-secondary button-small row-action" type="button" data-open-details aria-haspopup="dialog">View details</button>
+            </article>
+
+            <article class="request-row-card" data-request-row data-id="cr-161" data-ref="CR-161" data-subject="Workshop supply request" data-committee="CFIM" data-kind="Funds request" data-status="declined" data-stage="approval" data-due="Closed" data-overdue="false" data-requester="J. Ramos" data-search="cr-161 workshop supply request cfim declined j ramos">
+              <div class="request-subject"><span class="reference">CR-161</span><div class="request-subject-copy"><h2>Workshop supply request</h2><p>Submitted by J. Ramos · Funds request</p><span class="request-status status-label status-declined">Declined</span><button class="button button-quiet button-small mobile-detail-button" type="button" data-open-details aria-haspopup="dialog">View details</button></div></div>
+              <span class="committee-code">CFIM</span><span class="stage-text">Final decision recorded</span><span class="date-text">Closed</span>
+              <button class="button button-secondary button-small row-action" type="button" data-open-details aria-haspopup="dialog">View details</button>
+            </article>
+
+            <article class="request-row-card" data-request-row data-id="cr-155" data-ref="CR-155" data-subject="Performance attire assistance" data-committee="CHEAR" data-kind="Assistance request" data-status="pending" data-stage="review" data-due="31 Oct" data-overdue="true" data-requester="P. Garcia" data-search="cr-155 performance attire assistance chear overdue p garcia">
+              <div class="request-subject"><span class="reference">CR-155</span><div class="request-subject-copy"><h2>Performance attire assistance</h2><p>Submitted by P. Garcia · Assistance request</p><span class="request-status status-label status-overdue">Overdue · pending</span><button class="button button-quiet button-small mobile-detail-button" type="button" data-open-details aria-haspopup="dialog">View details</button></div></div>
+              <span class="committee-code">CHEAR</span><span class="stage-text">Project Head review</span><time class="date-text" datetime="2026-10-31">31 Oct</time>
+              <button class="button button-secondary button-small row-action" type="button" data-open-details aria-haspopup="dialog">View details</button>
+            </article>
+          </div>
+
+          <section class="request-empty" id="request-empty" aria-labelledby="empty-title" hidden>
+            <span class="eyebrow">No matching records</span><h2 id="empty-title">Nothing in this view</h2>
+            <p>Change or reset the filters to see requests that match your search.</p>
+            <button class="button button-secondary" type="button" id="empty-reset" data-reset-filters>Reset filters</button>
+          </section>
+          <p class="scope-note"><span><strong>Workflow scope.</strong> Project Head review precedes the Facilitating Officer’s final decision. An approved request remains open until it is marked complete.</span></p>
+        </section>
+
+        <section data-view="create" aria-labelledby="create-title" hidden>
+          <div class="page-topline"><span>MEMBER WORKSPACE · CFIM</span><span class="prototype-stamp">Local form preview</span></div>
+          <header class="page-heading">
+            <div><p class="eyebrow">Committee submission</p><h1 id="create-title" tabindex="-1">New request</h1><p class="lede">Send a funds request to CFIM. The committee’s configured Project Head reviews it before the Facilitating Officer makes the final decision.</p></div>
+          </header>
+          <nav class="view-tabs" aria-label="Committee request views"><a class="view-tab" href="#queue" data-view-link="queue">Request queue</a><a class="view-tab" href="#create" data-view-link="create" aria-current="page">New submission</a></nav>
+          <div class="create-layout">
+            <div class="form-column">
+              <div class="form-intro"><h2 id="create-form-heading">CFIM · Funds request</h2><p>Required fields are marked. This static prototype validates locally and will not submit a record.</p></div>
+              <form id="request-create-form" novalidate>
+                <div class="form-sections">
+                  <section class="form-section" aria-labelledby="requester-heading">
+                    <h3 id="requester-heading">Requester</h3>
+                    <div class="form-grid">
+                      <div class="field"><label for="requesting-officer">Requesting officer</label><input id="requesting-officer" name="requesting_officer" value="Amara Reyes" readonly></div>
+                      <div class="field"><label for="organization">Organization / department <span aria-hidden="true">*</span></label><input id="organization" name="org" required maxlength="160" autocomplete="organization" placeholder="e.g. Student Wellness Committee"></div>
+                    </div>
+                  </section>
+                  <section class="form-section" aria-labelledby="request-heading">
+                    <h3 id="request-heading">Request details</h3>
+                    <div class="form-grid">
+                      <div class="field"><label for="request-type">Request type <span aria-hidden="true">*</span></label><select id="request-type" name="request_type" required><option value="">Select a type</option><option>Fund request</option><option>Supporting documents</option></select></div>
+                      <div class="field"><label for="amount">Amount <span class="muted">(optional)</span></label><input id="amount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"><p class="field-help">Enter an amount only for a fund request.</p></div>
+                      <div class="field field-wide"><label for="description">Description <span aria-hidden="true">*</span></label><textarea id="description" name="description" required maxlength="5000" placeholder="Describe the purpose and supporting context."></textarea></div>
+                      <div class="field field-wide"><label for="attachment">Supporting document <span class="muted">(optional)</span></label><input id="attachment" name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg"><p class="field-help">Prototype only: file selection is not uploaded or stored.</p></div>
+                    </div>
+                  </section>
+                  <section class="form-section" aria-labelledby="privacy-heading">
+                    <h3 id="privacy-heading">Privacy</h3>
+                    <label class="consent-label"><input type="checkbox" name="consent" required><span>I consent to CHS Student Council processing this request for committee operations. <span aria-hidden="true">*</span></span></label>
+                  </section>
+                  <div class="form-footer"><a class="button button-secondary" href="#queue" data-view-link="queue">Cancel</a><button class="button button-primary" type="submit">Preview request</button></div>
+                </div>
+                <p id="create-status" class="field-help form-status" role="status" aria-live="polite"></p>
+                <div class="form-preview" id="submission-preview" hidden role="status" aria-live="polite"><h3 data-preview-title>Request preview</h3><p data-preview-copy>Form checks passed. Nothing has been submitted.</p></div>
+              </form>
+            </div>
+            <aside class="form-aside" aria-labelledby="stages-heading">
+              <p class="eyebrow">What happens next</p><h3 id="stages-heading">One review, then a decision</h3>
+              <p>Submissions follow the configured CFIM workflow. A recommendation is non-binding; only the final approver records the decision.</p>
+              <ol><li>Project Head checks completeness and eligibility.</li><li>Review is handed to a configured Facilitating Officer.</li><li>The final decision and any later completion are recorded separately.</li></ol>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="request-details" aria-labelledby="detail-title" aria-describedby="detail-description">
+    <div class="dialog-head"><div><p class="reference" id="detail-reference">CR-184 · CFIM</p><h2 id="detail-title">Request details</h2><p id="detail-description">Synthetic request record · prototype interaction only</p></div><button class="quiet-icon-button" type="button" data-close-dialog aria-label="Close request details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="dialog-content">
+      <div class="detail-top"><span id="detail-kind" class="micro-label">CFIM · Funds request</span><span id="detail-status" class="status-label status-submitted">Submitted</span></div>
+      <dl class="detail-meta"><div><dt>Requester</dt><dd>L. Santos</dd></div><div><dt>Due date</dt><dd id="detail-due">4 November</dd></div><div><dt>Current reviewer</dt><dd id="detail-reviewer">Configured Project Head</dd></div><div><dt>Final approver</dt><dd id="detail-approval">Assigned when review is handed off</dd></div></dl>
+      <section class="detail-section" aria-labelledby="workflow-heading"><h3 id="workflow-heading">Approval workflow</h3><ol class="workflow-list" id="detail-workflow" aria-label="Submitted, Project Head review, Facilitating Officer final decision"></ol></section>
+      <section class="detail-section" aria-labelledby="history-heading"><h3 id="history-heading">Request history</h3><ul class="activity-list"><li class="activity-item"><span class="activity-mark" aria-hidden="true"></span><div><p><strong>Request submitted</strong> by L. Santos</p><time datetime="2026-11-02T09:15:00+08:00">2 Nov · 9:15 AM PHT</time></div></li></ul></section>
+      <section class="review-action-panel" id="review-action-panel" aria-labelledby="review-action-title">
+        <h3 id="review-action-title">Review action · Project Head preview</h3><p id="review-action-note">This sample shows the authorized reviewer path. Real actions are always policy-checked by UIM; this prototype changes local state only.</p>
+        <button class="button button-primary button-small" id="claim-review" type="button" hidden>Claim and start review</button>
+        <form class="review-handoff-form" id="handoff-form" hidden>
+          <div class="field"><label for="final-approver">Final approver <span aria-hidden="true">*</span></label><select id="final-approver" name="approval_assignee_id" required><option value="">Select a Facilitating Officer</option><option value="synthetic-fo">R. Villanueva · Facilitating Officer</option></select></div>
+          <div class="field"><label for="review-note">Review handoff note <span aria-hidden="true">*</span></label><textarea id="review-note" name="review_note" rows="3" maxlength="5000" required placeholder="Record completeness and eligibility findings"></textarea></div>
+          <div class="field"><label for="recommendation">Non-binding recommendation</label><select id="recommendation" name="recommendation"><option value="">No recommendation</option><option value="approve">Recommend approval</option><option value="decline">Recommend decline</option></select></div>
+          <button class="button button-primary button-small" type="submit">Complete review</button>
+        </form>
+      </section>
+      <p id="prototype-status" class="field-help" role="status" aria-live="polite"></p>
+    </div>
+    <div class="dialog-foot"><span class="dialog-foot-note">Private committee record · static sample</span><div class="dialog-actions"><button class="button button-secondary button-small" type="button" data-close-dialog>Close details</button></div></div>
+  </dialog>
+
+  <dialog class="confirm-dialog" id="confirm-action" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="dialog-content"><p class="eyebrow">Confirm workflow action</p><h2 class="confirm-title" id="confirm-title">Confirm action?</h2><p class="confirm-copy" id="confirm-message">This action is shown only in this static prototype.</p></div>
+    <div class="dialog-foot"><span class="dialog-foot-note">No data will be sent.</span><div class="dialog-actions"><button class="button button-secondary button-small" type="button" id="confirm-cancel">Cancel</button><button class="button button-primary button-small" type="button" id="confirm-accept">Continue</button></div></div>
+  </dialog>
+
+  <script src="uim-redesign.js" defer></script>
+</body>
+</html>

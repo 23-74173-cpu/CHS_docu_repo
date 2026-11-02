@@ -23,7 +23,12 @@ export UIM_QA_UAT_STORAGE_PATH="$(mktemp -d /tmp/uim-qa-uat.XXXXXXXXXX)"
 trap 'rm -rf -- "$UIM_QA_UAT_STORAGE_PATH"' EXIT
 chmod 700 "$UIM_QA_UAT_STORAGE_PATH"
 mkdir -p "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
-chmod 700 "$UIM_QA_UAT_STORAGE_PATH/app" "$UIM_QA_UAT_STORAGE_PATH/app/private" "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
+mkdir -p "$UIM_QA_UAT_STORAGE_PATH/framework"
+chmod 700 \
+    "$UIM_QA_UAT_STORAGE_PATH/app" \
+    "$UIM_QA_UAT_STORAGE_PATH/app/private" \
+    "$UIM_QA_UAT_STORAGE_PATH/app/private/documents" \
+    "$UIM_QA_UAT_STORAGE_PATH/framework"
 
 php artisan migrate:fresh --force --no-interaction
 php artisan tinker --execute='App\Services\FolderProvisioner::ensureAll();' >/dev/null

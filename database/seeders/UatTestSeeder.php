@@ -13,6 +13,7 @@ use App\Models\UserCommitteeAssignment;
 use App\Notifications\CommitteeRequestUpdated;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
+use App\Support\QaStoragePath;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -62,15 +63,27 @@ class UatTestSeeder extends Seeder
         }
 
         $qaStoragePath = env('UIM_QA_UAT_STORAGE_PATH');
-        $expectedStoragePath = $unifiedPhpunit ? $qaStoragePath : base_path('storage/uat');
-        $qaStoragePathIsIsolated = is_string($qaStoragePath)
+        $privateQaBrowser = $unifiedBrowser || $unifiedBrowserWrite;
+        $expectedStoragePath = $unifiedPhpunit || $privateQaBrowser
+            ? $qaStoragePath
+            : base_path('storage/uat');
+        $qaPhpunitStorageIsIsolated = $unifiedPhpunit
+            && is_string($qaStoragePath)
             && str_starts_with(
                 $qaStoragePath,
                 rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'uim-qa-uat.'
             )
             && realpath($qaStoragePath) === $qaStoragePath;
+        $qaBrowserStorageIsPrivate = $privateQaBrowser
+            && is_string($qaStoragePath)
+            && QaStoragePath::isPrivateChild(
+                $qaStoragePath,
+                (string) env('UIM_QA_SECRET_DIR'),
+                $unifiedBrowser ? 'browser-storage' : 'browser-write-storage',
+            );
 
-        if (($unifiedPhpunit && ! $qaStoragePathIsIsolated)
+        if (($unifiedPhpunit && ! $qaPhpunitStorageIsIsolated)
+            || ($privateQaBrowser && ! $qaBrowserStorageIsPrivate)
             || storage_path() !== $expectedStoragePath
             || config('filesystems.disks.documents.driver') !== 'local'
             || config('filesystems.disks.documents.root') !== storage_path('app/private/documents')
