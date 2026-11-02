@@ -47,7 +47,7 @@
 
   <x-ui.tab-panel id="cms-hero-panel" data-editor-panel="hero" aria-labelledby="cms-hero-tab">
     <div class="panel-block">
-      <div class="cms-tab-heading">
+      <div class="editor-tab-heading">
         <h2>Hero &amp; footer</h2>
         <x-ui.info-popover label="About hero and footer">
           <p>These fields set the council identity, homepage hero copy, and footer details. Save draft to stage text changes; Publish makes them live.</p>
@@ -98,7 +98,7 @@
 
   <x-ui.tab-panel id="cms-nav-panel" data-editor-panel="nav" aria-labelledby="cms-nav-tab" :hidden="true">
     <div class="panel-block">
-      <div class="cms-tab-heading">
+      <div class="editor-tab-heading">
         <h2>Navigation links</h2>
         <x-ui.info-popover label="About navigation links">
           <p>These links appear in the public site's navigation. Save draft to stage edits; Publish makes them live.</p>
@@ -129,7 +129,7 @@
 
   <x-ui.tab-panel id="cms-leadership-panel" data-editor-panel="leadership" aria-labelledby="cms-leadership-tab" :hidden="true">
     <div class="panel-block" id="cms-leadership">
-      <div class="cms-tab-heading">
+      <div class="editor-tab-heading">
         <h2>Leadership</h2>
         <x-ui.info-popover label="About leadership profiles">
           <p>Names and roles save with Save draft. Portrait uploads save to the draft immediately; Publish makes all changes live.</p>
@@ -199,7 +199,7 @@
       $councilLogoPreview = $councilLogo !== '' ? $councilLogo : '/assets/logos/chs-sc-logo.png';
     @endphp
     <div class="panel-block">
-      <div class="cms-tab-heading">
+      <div class="editor-tab-heading">
         <h2>Logos &amp; branding</h2>
         <x-ui.info-popover label="Logo update timing">
           <p>Logo changes save to the draft immediately. Publish makes them live.</p>
@@ -261,7 +261,7 @@
   </x-ui.tab-panel>
   <x-ui.tab-panel id="cms-review-panel" data-editor-panel="review" aria-labelledby="cms-review-tab" :hidden="true">
     <div class="panel-block">
-      <div class="cms-tab-heading">
+      <div class="editor-tab-heading">
         <h2>Draft review</h2>
         <x-ui.info-popover label="About draft review">
           <p>The list below shows content sections whose draft differs from the published version.</p>

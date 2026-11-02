@@ -32,7 +32,12 @@
 <x-ui.tab-panels id="committee-editor-panels">
   <section class="ui-connected__panel" data-editor-panel="overview" role="tabpanel" aria-label="Overview">
     <div class="panel-block">
-      <h2>Committee details</h2>
+      <div class="editor-tab-heading">
+        <h2>Committee details</h2>
+        <x-ui.info-popover label="About committee details">
+          <p>These details save to the draft. Publish makes public changes live.</p>
+        </x-ui.info-popover>
+      </div>
       <div class="grid2">
         <div class="field">
           <label for="abbr">Abbreviation</label>
@@ -73,12 +78,15 @@
 
   <section class="ui-connected__panel" data-editor-panel="members" role="tabpanel" aria-label="Members" hidden>
     <div class="panel-block">
-      <div class="section-head-row">
-        <div>
-          <h2 style="margin:0">Members</h2>
-          <p class="muted" style="margin:.35rem 0 0">Details and portraits save together. Portraits follow the stable member identity, so reordering never moves a photo.</p>
+      <div class="editor-tab-heading">
+        <h2>Members</h2>
+        <div class="editor-tab-heading-actions">
+          <button class="btn btn-small btn-primary" type="button" id="add-member"><x-icon name="plus" />Add member</button>
+          <x-ui.info-popover label="About committee members">
+            <p>Member details save with Save draft. Portrait changes save to the draft immediately and stay linked to each member.</p>
+            <p>Display order changes directory position only; it never grants permissions.</p>
+          </x-ui.info-popover>
         </div>
-        <button class="btn btn-small btn-primary" type="button" id="add-member"><x-icon name="plus" />Add member</button>
       </div>
       <div class="profile-card-head">
         <span class="section-kicker">Committee head</span><span class="badge">Executive officer</span>
@@ -122,14 +130,14 @@
         </div>
       </div>
       @else
-        <p class="muted">No committee head is assigned. Add the name and position below when confirmed.</p>
+        <p class="muted">No head assigned. Add a name and position when confirmed.</p>
         <div class="grid2">
           <div class="field"><label for="head-name">Name</label><input id="head-name" form="committee-form" type="text" name="head[name]" value="{{ old('head.name') }}" maxlength="120" /></div>
           <div class="field"><label for="head-position">Position</label><input id="head-position" form="committee-form" type="text" name="head[position]" value="{{ old('head.position') }}" maxlength="120" /></div>
         </div>
       @endif
       <h3 class="members-subhead">Committee members</h3>
-      <p class="rank-warning" data-rank-warning hidden>Duplicate Display Order values found. Members share the same order number — update them to unique sequential values (1, 2, 3…) so the directory order is predictable. Portraits stay bound to member ID, not order.</p>
+      <p class="rank-warning" data-rank-warning hidden>Some members share a display order. Assign unique values to set the directory order.</p>
       <div class="member-grid" id="member-grid" data-member-grid>
         @foreach($members as $i => $m)
           @php
@@ -173,7 +181,6 @@
               <div class="field">
                 <label for="member-order-{{ $mid }}">Display Order</label>
                 <input id="member-order-{{ $mid }}" form="committee-form" type="number" name="members[{{ $i }}][rank]" value="{{ old("members.$i.rank", is_array($m) ? ($m['rank'] ?? 5) : 5) }}" required min="1" max="99" />
-                <p class="field-hint">Lower numbers appear earlier in the member directory. Order never grants permissions.</p>
               </div>
               <div class="member-card-remove">
                 <button class="btn btn-ghost btn-danger-text btn-small" type="button" data-remove-row>Remove member</button>
@@ -188,8 +195,13 @@
 
   <section class="ui-connected__panel" data-editor-panel="branding" role="tabpanel" aria-label="Branding" hidden>
     <div class="panel-block">
-      <h2>Committee logo</h2>
-      <p class="muted">Logos keep their original artwork and colors. Related artwork lives under <a href="{{ route('admin.content') }}#branding" data-switch-tab="branding">Site content → Logos &amp; branding</a>.</p>
+      <div class="editor-tab-heading">
+        <h2>Committee logo</h2>
+        <x-ui.info-popover label="About committee logos">
+          <p>Logo changes save to the draft immediately. Publish makes them live.</p>
+          <p>Manage council and other committee logos in <a href="{{ route('admin.content') }}#branding" data-switch-tab="branding">Site content → Logos &amp; branding</a>.</p>
+        </x-ui.info-popover>
+      </div>
       <div class="logo-grid">
       <x-image-picker
         variant="tile"

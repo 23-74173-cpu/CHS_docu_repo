@@ -191,7 +191,7 @@ class PublishingTest extends TestCase
             ->assertSee('data-member-grid', false)
             ->assertSee('data-image-picker', false)
             ->assertSee('member:cfim:', false)
-            ->assertSee('Lower numbers appear earlier in the member directory', false);
+            ->assertSee('Display order changes directory position only', false);
     }
 
     public function test_content_page_groups_logos_and_branding(): void
