@@ -182,8 +182,12 @@
       $councilLogoPreview = $councilLogo !== '' ? $councilLogo : '/assets/logos/chs-sc-logo.png';
     @endphp
     <div class="panel-block">
-      <div class="card-header"><div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div></div>
-      <p class="muted">Council artwork and committee logos, separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish.</p>
+      <div class="card-header cms-branding-heading">
+        <div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div>
+        <x-ui.info-popover label="About logos and branding">
+          <p>Council artwork and committee logos are separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish.</p>
+        </x-ui.info-popover>
+      </div>
 
       <h3>Council logo</h3>
       <div class="logo-grid">
