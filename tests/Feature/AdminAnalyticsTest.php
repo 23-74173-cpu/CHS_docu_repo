@@ -329,6 +329,9 @@ class AdminAnalyticsTest extends TestCase
 
     public function test_analytics_filters_are_visible_with_period_presets_and_reset(): void
     {
+        $expectedFrom = now()->subDays(29)->toDateString();
+        $expectedTo = now()->toDateString();
+
         $this->actingAs($this->admin())
             ->get('/admin/analytics')
             ->assertOk()
@@ -342,6 +345,8 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Last 7 days', false)
             ->assertSee('Last 30 days', false)
             ->assertSee('Last 90 days', false)
+            ->assertSee('id="analytics-from" type="date" name="from" value="'.$expectedFrom.'"', false)
+            ->assertSee('id="analytics-to" type="date" name="to" value="'.$expectedTo.'"', false)
             ->assertSee('Selected period:', false)
             ->assertSee('data-filter-toggle', false)
             ->assertDontSee('filter-bar', false);

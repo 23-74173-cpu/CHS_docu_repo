@@ -25,7 +25,7 @@ class AnalyticsController extends Controller
         $fromInput = $request->string('from')->value();
         $toInput = $request->string('to')->value();
         $timezone = config('app.timezone');
-        $from = Carbon::parse($fromInput ?: now()->subDays($range)->toDateString(), $timezone)->startOfDay();
+        $from = Carbon::parse($fromInput ?: now()->subDays($range - 1)->toDateString(), $timezone)->startOfDay();
         $to = Carbon::parse($toInput ?: now()->toDateString(), $timezone)->endOfDay();
 
         if ($from->greaterThan($to)) {
