@@ -98,9 +98,16 @@
     <span>Quick range</span>
     <a href="{{ $periodPresetUrl(7) }}">Last 7 days</a>
     <a href="{{ $periodPresetUrl(30) }}">Last 30 days</a>
-    <a href="{{ $periodPresetUrl(90) }}">Last 90 days</a>
-  </nav>
+      <a href="{{ $periodPresetUrl(90) }}">Last 90 days</a>
+    </nav>
 </x-ui.filter-card>
+
+@if((int) $expiringShares > 0 || (int) $documentActivityCount > 0)
+  <div class="analytics-alert-chips" role="group" aria-label="Workspace signals">
+    @if((int) $expiringShares > 0)<span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} Shares expiring in the next 30 days (not affected by the selected dates)</span>@endif
+    @if((int) $documentActivityCount > 0)<span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>@endif
+  </div>
+@endif
 
 <x-ui.connected label="Analytics sections">
   <x-ui.tabs label="Analytics sections" role="tablist" data-editor-tabs aria-controls="analytics-panels">
@@ -112,7 +119,7 @@
   </x-ui.tabs>
   <x-ui.tab-panels id="analytics-panels">
     <section id="analytics-panel-overview" data-editor-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
-      <x-ui.card kicker="Selected period" title="Performance at a glance" subtitle="Totals for the selected period; these are not the Dashboard's live workload counts.">
+      <x-ui.card kicker="Selected period" title="Performance at a glance">
         <p class="muted">Counts cover requests created in the selected period, using their current status.</p>
         <x-ui.stat-grid label="Selected-period totals">
           <x-ui.stat-card :value="$pendingRequests" label="Pending requests (current status)" icon="clock" tone="pending" />
@@ -122,19 +129,18 @@
           <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests in period" icon="lock" tone="pending" />
         </x-ui.stat-grid>
       </x-ui.card>
-      @if((int) $expiringShares > 0 || (int) $documentActivityCount > 0)
-        <div class="analytics-alert-chips" role="group" aria-label="Workspace signals">
-          @if((int) $expiringShares > 0)<span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} Shares expiring in the next 30 days (not affected by the selected dates)</span>@endif
-          @if((int) $documentActivityCount > 0)<span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>@endif
-        </div>
-      @endif
-    </section>
-
-    <section id="analytics-panel-requests" data-editor-panel="requests" role="tabpanel" aria-labelledby="analytics-tab-requests" hidden>
       <div class="analytics-chart-grid">
         <x-ui.card title="Requests submitted by month">
           <x-ui.metric-chart type="columns" label="Requests submitted by month" :items="$requestTrendItems" empty-title="No requests were submitted in this period." />
         </x-ui.card>
+        <x-ui.card title="Monthly uploads">
+          <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
+        </x-ui.card>
+      </div>
+    </section>
+
+    <section id="analytics-panel-requests" data-editor-panel="requests" role="tabpanel" aria-labelledby="analytics-tab-requests" hidden>
+      <div class="analytics-chart-grid">
         <x-ui.card title="Request status distribution">
           <x-ui.metric-chart type="stacked" label="Request status distribution" :items="$requestStatusItems" empty-title="No request status data for this period." />
           <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
@@ -154,9 +160,6 @@
           <x-ui.metric-chart type="bars" label="Document types and share of period uploads" :items="$documentTypeItems" empty-title="No document type data for this period." />
         </x-ui.card>
       </div>
-      <x-ui.card title="Monthly uploads">
-        <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
-      </x-ui.card>
     </section>
 
     <section id="analytics-panel-guest" data-editor-panel="guest" role="tabpanel" aria-labelledby="analytics-tab-guest" hidden>
