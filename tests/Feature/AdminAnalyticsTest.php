@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeRequest;
+use App\Models\CommitteeRequestActivity;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
@@ -549,6 +550,30 @@ class AdminAnalyticsTest extends TestCase
             ->assertDontSee('Hidden Guest', false)
             ->assertDontSee('hidden.guest@example.test', false)
             ->assertDontSee('UIM-HIDDEN01', false);
+    }
+
+    public function test_executive_analytics_does_not_receive_recent_activity_or_requester_details(): void
+    {
+        $executive = $this->executive('-analytics-privacy');
+        $creator = $this->member('cfim', '-analytics-privacy');
+        $request = $this->committeeRequest($creator, 'cfim', 'Private analytics activity marker', CommitteeRequest::STATUS_PENDING);
+        $request->update([
+            'requester_name' => 'Private analytics requester',
+            'requester_email' => 'private.analytics.requester@example.test',
+        ]);
+        CommitteeRequestActivity::create([
+            'committee_request_id' => $request->id,
+            'user_id' => $creator->id,
+            'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
+        ]);
+
+        $this->actingAs($executive)->get('/admin/analytics?range=30')
+            ->assertOk()
+            ->assertViewMissing('recentActivity')
+            ->assertViewMissing('pendingCommitteeRequests')
+            ->assertDontSee('Private analytics requester', false)
+            ->assertDontSee('private.analytics.requester@example.test', false)
+            ->assertDontSee('Private analytics activity marker', false);
     }
 
     public function test_portal_uses_neutral_surfaces_but_sidebar_keeps_tan(): void
