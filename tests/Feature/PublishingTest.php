@@ -382,7 +382,7 @@ class PublishingTest extends TestCase
 
         // Exactly one panel visible server-side: no flash of all sections.
         $panels = $xpath->query('//section[@data-editor-panel]');
-        $expectedTabs = ['hero', 'nav', 'leadership', 'branding'];
+        $expectedTabs = ['hero', 'nav', 'leadership', 'branding', 'review'];
         $this->assertSame(count($expectedTabs), $panels->length);
         $this->assertSame($expectedTabs, array_map(fn ($panel) => $panel->getAttribute('data-editor-panel'), iterator_to_array($panels)));
         $visible = [];
@@ -431,7 +431,8 @@ class PublishingTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/content')
             ->assertOk()
-            ->assertSee('Draft changes to review', false)
+            ->assertSee('data-editor-tab="review"', false)
+            ->assertSee('Review draft', false)
             ->assertSee('Council and hero', false)
             ->assertSee('Last published', false)
             ->assertSee($admin->name, false)

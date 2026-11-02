@@ -56,6 +56,8 @@ class SidebarShellTest extends TestCase
         $response->assertSee('id="sidebarToggle"', false)
             ->assertSee('aria-controls="appSidebar"', false)
             ->assertSee('id="appSidebar"', false)
+            ->assertSee('page-head-plain', false)
+            ->assertDontSee('page-head-card', false)
             ->assertSee('aria-label="Profile"', false)
             ->assertSee('aria-label="Committee requests"', false)
             ->assertSee('aria-label="Document requests"', false)

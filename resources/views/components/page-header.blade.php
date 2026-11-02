@@ -1,7 +1,7 @@
-@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => false, 'cardClass' => null])
+@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => true, 'cardClass' => null])
 {{--
-  Shared page header for admin/member pages. The `plain` prop opts into the
-  unboxed layout; card remains the default for callers outside the redesign.
+  Shared unboxed page header for admin/member pages. Pass :plain="false" only
+  for a legacy screen that explicitly requires the card wrapper.
   Subtitles are available through the accessible information popover.
   Optional "actions" slot for header search and buttons.
 --}}

@@ -153,6 +153,7 @@ html.uim-modal-open{scrollbar-gutter:stable}
 .ui-info-panel[hidden]{display:none}
 @media(max-width:767px){.ui-info-panel{left:0;right:auto;width:calc(100vw - 2rem);max-width:28rem}}
 .page-head-card{margin-top:0}
+.page-head-plain{margin-bottom:1.25rem}
 .page-title{margin:0}
 .page-head-actions{flex:none}
 .crumbs{font-size:.8rem;color:var(--ink-soft);margin-bottom:.35rem;display:flex;gap:.4rem;align-items:center}
@@ -855,7 +856,11 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.65rem;white-space:nowrap;ov
 .document-check span{display:grid;gap:.08rem}
 .document-check strong{font-size:.78rem}
 .document-check small,.field-hint{color:var(--ink-soft);font-size:.7rem;line-height:1.4}
-.field-hint--warning{color:var(--danger)}
+.field-label-with-info{display:flex;align-items:center;gap:.25rem;margin:0 0 .375rem}
+.field-label-with-info label{margin:0}
+.field-label-with-info .ui-info-popover{flex:none;margin-left:0}
+.field-hint--warning{color:var(--status-pending-text)}
+.ui-info-panel .field-hint--warning{margin-top:.5rem}
 .rank-warning{margin:.5rem 0 0;padding:.55rem .7rem;border:1px solid var(--danger);border-left:3px solid var(--danger);border-radius:4px;background:var(--danger-bg);color:#7A1A14;font-size:.76rem;line-height:1.4}
 .rank-warning[hidden]{display:none}
 .document-check-compact{align-self:end;margin-bottom:1rem;min-height:2.75rem}
