@@ -32,7 +32,7 @@
     <x-ui.tab id="cms-nav-tab" role="tab" data-editor-tab="nav" aria-controls="cms-nav-panel">Navigation links<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-leadership-tab" role="tab" data-editor-tab="leadership" aria-controls="cms-leadership-panel">Leadership<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
     <x-ui.tab id="cms-branding-tab" role="tab" data-editor-tab="branding" aria-controls="cms-branding-panel">Logos &amp; branding<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
-    <x-ui.tab id="cms-review-tab" role="tab" data-editor-tab="review" aria-controls="cms-review-panel" :badge="($changedSections ?? collect())->count() ?: null">Review changes</x-ui.tab>
+    <x-ui.tab id="cms-review-tab" class="cms-review-tab" role="tab" data-editor-tab="review" aria-controls="cms-review-panel" :badge="($changedSections ?? collect())->count() ?: null">Review changes</x-ui.tab>
   </x-ui.tabs>
 
   <x-ui.tab-panels id="cms-panels">
@@ -268,15 +268,15 @@
       <div class="cms-review-heading">
         <div class="cms-review-copy">
           <h2>Draft review</h2>
-          <p class="muted">Review the sections that differ from the live site. Preview the draft, then publish all listed changes together.</p>
+          <p class="muted">These draft sections differ from the live site. Publish makes every listed change live together.</p>
         </div>
         <aside class="cms-review-meta" aria-label="Publication history">
           <span class="cms-review-meta-label">Last published</span>
           @if($lastPublished)
             <time datetime="{{ $lastPublished->published_at->toIso8601String() }}">{{ $lastPublished->published_at->timezone(config('app.timezone'))->format('M j, Y · g:i A') }}</time>
-            <span>by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}</span>
+            <span class="cms-review-byline">by {{ $lastPublished->publishedBy?->name ?? 'Former administrator' }}</span>
           @else
-            <span>No publication recorded yet</span>
+            <span class="cms-review-byline">No publication recorded yet</span>
           @endif
         </aside>
       </div>
@@ -284,9 +284,8 @@
         <ul class="cms-review-list" aria-label="Sections with unpublished changes">
           @foreach($changedSections as $section)
             <li>
-              <span class="cms-review-section-icon" aria-hidden="true"><x-icon name="content" /></span>
               <span class="cms-review-section-name">{{ $section }}</span>
-              <x-ui.status-badge status="pending" label="Changed" />
+              <span class="cms-review-state"><x-icon name="edit" />Changed</span>
             </li>
           @endforeach
         </ul>
