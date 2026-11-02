@@ -21,7 +21,7 @@
       };
       return ['label' => ucfirst(str_replace('_', ' ', $status)), 'value' => (int) $total, 'class' => $class];
   })->values()->all();
-  $requestWorkloadRows = collect($requestWorkloadByCommittee ?? $committeeWorkload)->map(fn (array $row): array => [
+  $requestWorkloadRows = collect($requestWorkloadByCommittee)->map(fn (array $row): array => [
       'label' => $row['label'],
       'segments' => [
           ['label' => 'Submitted', 'value' => (int) ($row['submitted'] ?? 0), 'class' => 'info'],

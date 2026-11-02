@@ -36,11 +36,7 @@ class AnalyticsController extends Controller
             throw ValidationException::withMessages(['to' => 'Analytics ranges cannot exceed 365 days.']);
         }
 
-        $metrics = DashboardMetrics::admin($from, $to, $committeeKey);
-        if ($request->user()->isExecutiveAdmin()) {
-            $metrics['pendingCommitteeRequests'] = collect();
-            $metrics['recentActivity'] = collect();
-        }
+        $metrics = DashboardMetrics::adminAnalytics($from, $to, $committeeKey);
 
         return view('admin.analytics', [
             ...$metrics,
