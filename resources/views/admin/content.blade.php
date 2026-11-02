@@ -184,87 +184,59 @@
     <div class="panel-block">
       <div class="card-header cms-branding-heading">
         <div><span class="section-kicker">Logos &amp; branding</span><h2>Presentation assets</h2></div>
-        <x-ui.info-popover label="About logos and branding">
-          <p>Council artwork and committee logos are separate from member portraits. Replacing an image updates the draft immediately; the live site changes only after Publish.</p>
-        </x-ui.info-popover>
       </div>
 
-      <h3>Council logo</h3>
-      <div class="logo-grid">
-        <x-image-picker
-          variant="tile"
-          :simple="true"
-          picker-id="branding-logo-council"
-          :action="route('admin.images.store')"
-          image-slot="logo:council"
-          :current="$councilLogoPreview"
-          current-alt="Council logo"
-          label="Council logo"
-          title="CHS SC"
-          :subtitle="$councilLogo !== '' ? 'Council seal' : 'Council seal · official default'"
-          aspect="logo"
-          :remove-action="$councilLogo !== '' ? route('admin.images.destroy') : null"
-          remove-label="Remove"
-          confirm-title="Replace logo?"
-          confirm-action="Upload logo"
-          remove-confirm-title="Remove logo?"
-          remove-confirm-message="The custom logo is cleared from the draft immediately. The official seal is shown instead."
-          remove-confirm-action="Remove logo" />
-      </div>
-
-      <h3>Committee logos</h3>
-      <div class="logo-grid">
-      @foreach(($committees ?? []) as $committee)
-        <x-image-picker
-          variant="tile"
-          :simple="true"
-          picker-id="branding-logo-{{ $committee['id'] }}"
-          :action="route('admin.images.store')"
-          image-slot="logo:{{ $committee['id'] }}"
-          :current="$committee['logo'] ?? ''"
-          :current-alt="$committee['abbr'].' logo'"
-          :label="$committee['abbr'].' logo'"
-          :title="$committee['abbr'] ?? $committee['id']"
-          :subtitle="$committee['name'] ?? 'Name to be added'"
-          aspect="logo"
-          :remove-action="route('admin.images.destroy')"
-          remove-label="Remove"
-          confirm-title="Replace logo?"
-          confirm-action="Upload logo"
-          remove-confirm-title="Remove logo?"
-          remove-confirm-message="The logo is cleared from the draft immediately. A neutral placeholder is shown instead."
-          remove-confirm-action="Remove logo" />
-      @endforeach
-      </div>
-    </div>
-
-    <div class="panel-block">
-      <details class="advanced">
-        <summary>Advanced</summary>
-        <h3>Hero background (optional)</h3>
-        <div class="hero-row">
+      <div class="cms-branding-section">
+        <h3>Council logo</h3>
+        <div class="logo-grid">
           <x-image-picker
             variant="tile"
             :simple="true"
-            picker-id="branding-hero"
+            picker-id="branding-logo-council"
             :action="route('admin.images.store')"
-            image-slot="hero"
-            :current="$council['heroBackground'] ?? ''"
-            current-alt="Hero background"
-            label="Hero background"
-            title="Hero background (optional)"
-            :subtitle="!empty($council['heroBackground']) ? '' : 'No image, using default color'"
-            aspect="wide"
-            :remove-action="route('admin.images.destroy')"
+            image-slot="logo:council"
+            :current="$councilLogoPreview"
+            current-alt="Council logo"
+            label="Council logo"
+            title="CHS SC"
+            :subtitle="$councilLogo !== '' ? 'Council seal' : 'Council seal · official default'"
+            aspect="logo"
+            :remove-action="$councilLogo !== '' ? route('admin.images.destroy') : null"
             remove-label="Remove"
-            confirm-title="Replace hero image?"
-            confirm-action="Upload image"
-            remove-confirm-title="Remove hero image?"
-            remove-confirm-message="The image is cleared from the draft immediately. The default color is shown instead."
-            remove-confirm-action="Remove image" />
+            confirm-title="Replace logo?"
+            confirm-action="Upload logo"
+            remove-confirm-title="Remove logo?"
+            remove-confirm-message="The custom logo is cleared from the draft immediately. The official seal is shown instead."
+            remove-confirm-action="Remove logo" />
         </div>
-        <p class="muted">Not used by the current landing page. Leave empty unless a hero treatment is approved.</p>
-      </details>
+      </div>
+
+      <div class="cms-branding-section cms-branding-section--committees">
+        <h3>Committee logos</h3>
+        <div class="logo-grid">
+          @foreach(($committees ?? []) as $committee)
+            <x-image-picker
+              variant="tile"
+              :simple="true"
+              picker-id="branding-logo-{{ $committee['id'] }}"
+              :action="route('admin.images.store')"
+              image-slot="logo:{{ $committee['id'] }}"
+              :current="$committee['logo'] ?? ''"
+              :current-alt="$committee['abbr'].' logo'"
+              :label="$committee['abbr'].' logo'"
+              :title="$committee['abbr'] ?? $committee['id']"
+              :subtitle="$committee['name'] ?? 'Name to be added'"
+              aspect="logo"
+              :remove-action="route('admin.images.destroy')"
+              remove-label="Remove"
+              confirm-title="Replace logo?"
+              confirm-action="Upload logo"
+              remove-confirm-title="Remove logo?"
+              remove-confirm-message="The logo is cleared from the draft immediately. A neutral placeholder is shown instead."
+              remove-confirm-action="Remove logo" />
+          @endforeach
+        </div>
+      </div>
     </div>
   </x-ui.tab-panel>
   <x-ui.tab-panel id="cms-review-panel" data-editor-panel="review" aria-labelledby="cms-review-tab" :hidden="true">
