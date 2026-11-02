@@ -432,7 +432,7 @@ class PublishingTest extends TestCase
         $this->actingAs($admin)->get('/admin/content')
             ->assertOk()
             ->assertSee('data-editor-tab="review"', false)
-            ->assertSee('Review draft', false)
+            ->assertSee('Draft review', false)
             ->assertSee('Council and hero', false)
             ->assertSee('Last published', false)
             ->assertSee($admin->name, false)
