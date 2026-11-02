@@ -238,7 +238,7 @@ class DashboardMetrics
         $viewKeys = [
             'documentTotal', 'documentsByCommittee', 'documentsByType', 'uploadsByMonth',
             'requestStatusDistribution', 'requestSourceDistribution', 'requestsByMonth', 'requestWorkloadByCommittee',
-            'documentActivityCount', 'documentRequestStatusDistribution', 'documentRequestsByMonth',
+            'documentActivityCount', 'awaitingCompletionCount', 'documentRequestStatusDistribution', 'documentRequestsByMonth',
             'averageDocumentRequestDecisionSeconds', 'documentRequestShareCount', 'documentRequestTotal', 'guest',
         ];
         $metrics = array_intersect_key($metrics, array_flip($viewKeys));

@@ -121,6 +121,31 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('1', false);
     }
 
+    public function test_analytics_renders_for_each_admin_variant_and_selected_filters(): void
+    {
+        $adviser = User::create([
+            'name' => 'Adviser Analytics',
+            'email' => 'adviser-analytics@g.batstate-u.edu.ph',
+            'password' => 'adviser-pass-1',
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+        $legacyAdmin = $this->admin();
+        $executive = $this->executive('-analytics-page');
+
+        foreach ([$adviser, $legacyAdmin, $executive] as $admin) {
+            $this->actingAs($admin)
+                ->get('/admin/analytics')
+                ->assertOk()
+                ->assertSee('Performance at a glance', false);
+        }
+
+        $this->actingAs($adviser)
+            ->get('/admin/analytics?from='.now()->subDays(29)->toDateString().'&to='.now()->toDateString().'&committee=cfim')
+            ->assertOk()
+            ->assertSee('Performance at a glance', false);
+    }
+
     public function test_dashboard_workload_shows_current_open_states_not_only_recent_submissions(): void
     {
         $admin = $this->admin();
