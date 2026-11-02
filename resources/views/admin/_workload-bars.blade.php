@@ -19,7 +19,11 @@
         @foreach($states as $key => [$label, $state])
           @php($value = (int) ($row[$key] ?? 0))
           <li class="is-{{ $state }}@if($value === 0) visually-hidden @endif" data-workload-state="{{ $key }}" data-workload-value="{{ $value }}" @if($value > 0) aria-label="{{ $label }} {{ number_format($value) }}" title="{{ $label }}: {{ number_format($value) }}" @endif>
-            @if($value > 0)<span aria-hidden="true">{{ number_format($value) }}</span>@else{{ $label }} 0@endif
+            @if($value > 0)
+              <span aria-hidden="true">{{ number_format($value) }}</span>
+            @else
+              {{ $label }} 0
+            @endif
           </li>
         @endforeach
       </ul>
