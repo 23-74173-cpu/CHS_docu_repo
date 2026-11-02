@@ -46,43 +46,51 @@
     @method('PUT')
 
   <x-ui.tab-panel id="cms-hero-panel" data-editor-panel="hero" aria-labelledby="cms-hero-tab">
-    <div class="panel-block" id="cms-site">
-      <h2>Council and hero</h2>
-      <div class="grid2">
-        <div class="field">
-          <label for="c-short">Short name</label>
-          <input id="c-short" type="text" name="council[shortName]" value="{{ old('council.shortName', $council['shortName'] ?? '') }}" required maxlength="60" />
-        </div>
-        <div class="field">
-          <label for="c-email">Contact email</label>
-          <input id="c-email" type="email" name="council[email]" value="{{ old('council.email', $council['email'] ?? '') }}" required maxlength="255" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="c-welcome">Welcome line (hero eyebrow)</label>
-        <input id="c-welcome" type="text" name="council[welcome]" value="{{ old('council.welcome', $council['welcome'] ?? '') }}" required maxlength="255" />
-      </div>
-      <div class="grid2">
-        <div class="field">
-          <label for="c-title">Hero heading</label>
-          <input id="c-title" type="text" name="council[title]" value="{{ old('council.title', $council['title'] ?? '') }}" required maxlength="120" />
-        </div>
-        <div class="field">
-          <label for="c-tagline">Motto line</label>
-          <input id="c-tagline" type="text" name="council[tagline]" value="{{ old('council.tagline', $council['tagline'] ?? '') }}" required maxlength="120" />
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <label for="c-address">Address line (footer)</label>
-        <input id="c-address" type="text" name="council[address]" value="{{ old('council.address', $council['address'] ?? '') }}" required maxlength="255" />
-      </div>
-    </div>
-
     <div class="panel-block">
-      <h2>Footer</h2>
-      <div class="field">
-        <label for="f-note">Bottom bar note</label>
-        <input id="f-note" type="text" name="footer[note]" value="{{ old('footer.note', $footer['note'] ?? '') }}" required maxlength="255" />
+      <div class="cms-tab-heading">
+        <h2>Hero &amp; footer</h2>
+        <x-ui.info-popover label="About hero and footer">
+          <p>These fields set the council identity, homepage hero copy, and footer details. Save draft to stage text changes; Publish makes them live.</p>
+        </x-ui.info-popover>
+      </div>
+      <div class="cms-tab-subsection" id="cms-site">
+        <h3>Council and hero</h3>
+        <div class="grid2">
+          <div class="field">
+            <label for="c-short">Short name</label>
+            <input id="c-short" type="text" name="council[shortName]" value="{{ old('council.shortName', $council['shortName'] ?? '') }}" required maxlength="60" />
+          </div>
+          <div class="field">
+            <label for="c-email">Contact email</label>
+            <input id="c-email" type="email" name="council[email]" value="{{ old('council.email', $council['email'] ?? '') }}" required maxlength="255" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-welcome">Welcome line (hero eyebrow)</label>
+          <input id="c-welcome" type="text" name="council[welcome]" value="{{ old('council.welcome', $council['welcome'] ?? '') }}" required maxlength="255" />
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="c-title">Hero heading</label>
+            <input id="c-title" type="text" name="council[title]" value="{{ old('council.title', $council['title'] ?? '') }}" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="c-tagline">Motto line</label>
+            <input id="c-tagline" type="text" name="council[tagline]" value="{{ old('council.tagline', $council['tagline'] ?? '') }}" required maxlength="120" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="c-address">Address line (footer)</label>
+          <input id="c-address" type="text" name="council[address]" value="{{ old('council.address', $council['address'] ?? '') }}" required maxlength="255" />
+        </div>
+      </div>
+
+      <div class="cms-tab-subsection">
+        <h3>Footer</h3>
+        <div class="field">
+          <label for="f-note">Bottom bar note</label>
+          <input id="f-note" type="text" name="footer[note]" value="{{ old('footer.note', $footer['note'] ?? '') }}" required maxlength="255" />
+        </div>
       </div>
     </div>
 
@@ -90,7 +98,12 @@
 
   <x-ui.tab-panel id="cms-nav-panel" data-editor-panel="nav" aria-labelledby="cms-nav-tab" :hidden="true">
     <div class="panel-block">
-      <h2>Navigation links</h2>
+      <div class="cms-tab-heading">
+        <h2>Navigation links</h2>
+        <x-ui.info-popover label="About navigation links">
+          <p>These links appear in the public site's navigation. Save draft to stage edits; Publish makes them live.</p>
+        </x-ui.info-popover>
+      </div>
       <div data-nav-grid>
       @foreach(($navigation ?? []) as $i => $item)
         <div class="member-row-form member-row-form--nav" data-nav-row>
@@ -116,8 +129,12 @@
 
   <x-ui.tab-panel id="cms-leadership-panel" data-editor-panel="leadership" aria-labelledby="cms-leadership-tab" :hidden="true">
     <div class="panel-block" id="cms-leadership">
-      <h2>Leadership</h2>
-      <p class="muted">All four profiles save together. Portraits stay proportional (3:4); names and roles edit in place.</p>
+      <div class="cms-tab-heading">
+        <h2>Leadership</h2>
+        <x-ui.info-popover label="About leadership profiles">
+          <p>Names and roles save with Save draft. Portrait uploads save to the draft immediately; Publish makes all changes live.</p>
+        </x-ui.info-popover>
+      </div>
       <div class="leader-grid-4 profile-grid">
         @foreach(($leaders ?? []) as $i => $leader)
           @php
@@ -182,7 +199,7 @@
       $councilLogoPreview = $councilLogo !== '' ? $councilLogo : '/assets/logos/chs-sc-logo.png';
     @endphp
     <div class="panel-block">
-      <div class="card-header cms-branding-heading">
+      <div class="cms-tab-heading">
         <h2>Logos &amp; branding</h2>
         <x-ui.info-popover label="Logo update timing">
           <p>Logo changes save to the draft immediately. Publish makes them live.</p>
@@ -244,11 +261,14 @@
   </x-ui.tab-panel>
   <x-ui.tab-panel id="cms-review-panel" data-editor-panel="review" aria-labelledby="cms-review-tab" :hidden="true">
     <div class="panel-block">
+      <div class="cms-tab-heading">
+        <h2>Draft review</h2>
+        <x-ui.info-popover label="About draft review">
+          <p>The list below shows content sections whose draft differs from the published version.</p>
+        </x-ui.info-popover>
+      </div>
       <div class="cms-review-heading">
-        <div class="cms-review-copy">
-          <h2>Draft review</h2>
-          <p class="muted">These draft sections differ from the live site. Publish makes every listed change live together.</p>
-        </div>
+        <p class="muted">Preview the draft before publishing. Publish makes all changed sections live together.</p>
         <aside class="cms-review-meta" aria-label="Publication history">
           <span class="cms-review-meta-label">Last published</span>
           @if($lastPublished)

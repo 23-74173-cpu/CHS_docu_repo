@@ -1489,10 +1489,14 @@ body:has(.layout) .wrap{max-width:none}
 .cms-publish-status span{overflow-wrap:break-word}
 .cms-publish-actions{display:flex;align-items:center;gap:.45rem;flex:none}
 .cms-publish-actions form{margin:0}
+.cms-tab-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line-soft)}
+.cms-tab-heading h2{font-size:1.5rem;line-height:1.25;font-weight:600;margin:0}
+.cms-tab-heading .ui-info-popover{flex:none;margin-left:auto}
+.cms-tab-subsection{display:grid;gap:.9rem;min-width:0}
+.cms-tab-subsection+.cms-tab-subsection{border-top:1px solid var(--line-soft);padding-top:1rem}
+.cms-tab-subsection h3{font-family:var(--font-display);font-size:var(--fs-section-title);font-weight:600;line-height:var(--leading-section-title);margin:0}
 .cms-review-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem}
-.cms-review-copy{display:grid;gap:.45rem;min-width:0}
-.cms-review-copy h2,.cms-review-copy p{margin:0}
-.cms-review-copy p{max-width:62ch}
+.cms-review-heading>p{max-width:62ch;margin:0}
 .cms-review-meta{display:grid;gap:.15rem;flex:0 0 auto;min-width:0;padding-left:1rem;border-left:1px solid var(--line);font-size:.82rem;color:var(--ink-soft)}
 .cms-review-meta time{font-size:.88rem;font-weight:600;color:var(--ink)}
 .cms-review-meta-label{font-size:.74rem;color:var(--ink-soft)}
@@ -1507,10 +1511,7 @@ body:has(.layout) .wrap{max-width:none}
 .admin-content .cms-nav{margin:0}
 .admin-content #cms-branding-panel{padding:0 var(--card-padding) var(--card-padding)}
 @media(max-width:767px){.admin-content #cms-branding-panel{padding:0 var(--card-padding-mobile) var(--card-padding-mobile)}}
-.admin-content #cms-branding-panel .card-header{border-bottom:1px solid var(--line-soft);padding-bottom:.75rem}
-.admin-content #cms-branding-panel .cms-branding-heading{align-items:center;gap:1rem}
-.admin-content #cms-branding-panel .cms-branding-heading h2{font-size:1.5rem;line-height:1.25;font-weight:600;margin:0}
-.admin-content #cms-branding-panel h3{font-family:var(--font-display);font-size:1rem;font-weight:600;line-height:1.5;margin:0}
+.admin-content #cms-branding-panel h3{font-family:var(--font-display);font-size:var(--fs-section-title);font-weight:600;line-height:var(--leading-section-title);margin:0}
 .cms-branding-section{display:grid;gap:.65rem;min-width:0}
 .cms-branding-section--committees{margin-top:.25rem;padding-top:1.1rem;border-top:1px solid var(--line-soft)}
 .admin-content #cms-branding-panel .cms-council-logo-grid{grid-template-columns:minmax(0,1fr);max-width:31rem}
