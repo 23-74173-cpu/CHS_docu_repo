@@ -75,8 +75,7 @@
 <x-page-header plain title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
 <p class="analytics-period">Selected period: <strong>{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</strong> · {{ $selectedCommittee }}</p>
 
-<section class="analytics-filter-panel" id="analytics-filters" aria-labelledby="analyticsFiltersLabel">
-  <h2 id="analyticsFiltersLabel">Filters</h2>
+<x-ui.filter-card label="Analytics filters" label-id="analyticsFiltersLabel" class="analytics-topbar-filter" id="analytics-filters" data-topbar-control>
   <form method="GET" action="{{ route('admin.analytics') }}" class="filter-grid analytics-filter-form" role="search">
     <div class="field">
       <label for="analytics-from">From</label>
@@ -101,7 +100,7 @@
     <a href="{{ $periodPresetUrl(30) }}">Last 30 days</a>
     <a href="{{ $periodPresetUrl(90) }}">Last 90 days</a>
   </nav>
-</section>
+</x-ui.filter-card>
 
 <x-ui.connected label="Analytics sections">
   <x-ui.tabs label="Analytics sections" role="tablist" data-editor-tabs aria-controls="analytics-panels">
@@ -189,7 +188,7 @@
 </x-ui.connected>
 
 @push('quick-actions')
-  <a class="qa-item" href="#analytics-filters" data-qa-scroll="#analytics-filters"><x-icon name="filter" /><span>View filters</span></a>
+  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Show filters</span></button>
   <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
   </div>
