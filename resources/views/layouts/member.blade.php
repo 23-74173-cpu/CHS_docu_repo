@@ -7,10 +7,12 @@
   :workspace="request()->routeIs('member.documents*', 'member.folders*')"
   :brand-url="route('member.dashboard')"
   :sections="[
-    ['label' => 'Workspace', 'items' => [
+    ['label' => 'Overview', 'items' => [
       ['label' => 'Dashboard', 'icon' => 'dashboard', 'url' => route('member.dashboard'), 'active' => request()->routeIs('member.dashboard')],
       ['label' => 'My tasks', 'icon' => 'check-circle', 'url' => route('member.tasks'), 'active' => request()->routeIs('member.tasks')],
       ['label' => 'Search', 'icon' => 'search', 'url' => route('member.search'), 'active' => request()->routeIs('member.search')],
+    ]],
+    ['label' => 'Work', 'items' => [
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('member.documents'), 'active' => request()->routeIs('member.documents*')],
       ...(auth()->user()->can('viewAny', \App\Models\GuestRequest::class) ? [['label' => 'Guest requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*')]] : []),
       ['label' => 'Document requests', 'icon' => 'inbox', 'url' => route('member.requests'), 'active' => request()->routeIs('member.requests*'), 'badge' => $pendingRequests ?? 0],

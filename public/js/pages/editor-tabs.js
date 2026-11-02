@@ -139,6 +139,17 @@
     activate(root, name, focus, 'push');
   }
 
+  document.addEventListener('click', function (event) {
+    var jump = event.target.closest ? event.target.closest('[data-editor-tab-jump]') : null;
+    if (!jump) return;
+    var page = jump.closest('.admin-content') || document;
+    var root = page.querySelector('[data-editor-tabs][data-warn-dirty]');
+    var name = jump.getAttribute('data-editor-tab-jump');
+    if (!root || !name || !root.querySelector('[data-editor-tab="' + name + '"]')) return;
+    event.preventDefault();
+    requestActivate(root, name, true, jump);
+  });
+
   /* ---- root initializers ---- */
 
   function initPanelRoot(root, kind) {

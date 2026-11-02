@@ -40,7 +40,7 @@ class DashboardController extends Controller
         $changed = count(array_filter($rows, fn ($r) => $r['status'] === 'changed'));
         $metrics = auth()->user()->isExecutiveAdmin()
             ? DashboardMetrics::executive(auth()->user())
-            : DashboardMetrics::admin(now()->subDays(30)->startOfDay(), now()->endOfDay());
+            : DashboardMetrics::admin();
 
         return view('admin.dashboard', [
             'rows' => $rows,

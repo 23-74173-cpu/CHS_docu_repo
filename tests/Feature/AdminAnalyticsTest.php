@@ -89,7 +89,10 @@ class AdminAnalyticsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/dashboard')
             ->assertOk()
+            ->assertSee('Needs your action', false)
             ->assertSee('Pending committee requests', false)
+            ->assertSee('Committee workload', false)
+            ->assertSee('View as table', false)
             ->assertDontSee('kicker="Shortcuts"', false)
             ->assertDontSee('Site content</a>', false)
             ->assertSee('1', false);
@@ -97,9 +100,38 @@ class AdminAnalyticsTest extends TestCase
         $this->get('/admin/analytics?range=30&committee=cfim')
             ->assertOk()
             ->assertSee('Analytics', false)
-            ->assertSee('CFIM pending', false)
+            ->assertSee('Overview', false)
+            ->assertSee('Requests', false)
+            ->assertSee('Documents', false)
+            ->assertSee('Guest &amp; CADS', false)
+            ->assertSee('Access', false)
+            ->assertSee('Totals for the selected period', false)
+            ->assertDontSee('CFIM pending', false)
+            ->assertSee('Submitted', false)
+            ->assertSee('Completed', false)
             ->assertSee('Documents by committee', false)
             ->assertSee('1', false);
+    }
+
+    public function test_dashboard_workload_shows_current_open_states_not_only_recent_submissions(): void
+    {
+        $admin = $this->admin();
+        $creator = $this->member('cfim', '-dashboard-live');
+        $oldPending = $this->committeeRequest($creator, 'cfim', 'Old pending work', CommitteeRequest::STATUS_PENDING);
+        $oldPending->update(['created_at' => now()->subDays(45), 'due_at' => now()->addDays(2)]);
+        $overdue = $this->committeeRequest($creator, 'cfim', 'Overdue work', CommitteeRequest::STATUS_PENDING);
+        $overdue->update(['assigned_to' => $creator->id, 'due_at' => now()->subDay()]);
+        $awaiting = $this->committeeRequest($creator, 'cfim', 'Awaiting completion', CommitteeRequest::STATUS_APPROVED);
+        $awaiting->update(['decided_at' => now()->subDays(2)]);
+
+        $this->actingAs($admin)->get('/admin/dashboard')->assertOk()
+            ->assertSee('data-workload-row="CFIM"', false)
+            ->assertSee('data-workload-state="pending"', false)
+            ->assertSee('data-workload-state="overdue"', false)
+            ->assertSee('data-workload-state="assigned"', false)
+            ->assertSee('data-workload-state="awaiting_completion"', false)
+            ->assertSee('data-workload-value="2"', false)
+            ->assertDontSee('Completed</th>', false);
     }
 
     public function test_admin_analytics_rejects_directory_only_committee_filters(): void
@@ -287,16 +319,22 @@ class AdminAnalyticsTest extends TestCase
             ->assertSessionHasErrors('to');
     }
 
-    public function test_analytics_filter_bar_uses_the_shared_pattern_with_reset(): void
+    public function test_analytics_filters_are_visible_with_period_presets_and_reset(): void
     {
         $this->actingAs($this->admin())
             ->get('/admin/analytics')
             ->assertOk()
             ->assertSee('role="search"', false)
+            ->assertSee('analytics-filter-form', false)
             ->assertSee('id="analytics-from"', false)
             ->assertSee('id="analytics-committee"', false)
             ->assertSee('>Reset<', false)
             ->assertSee('Apply filters', false)
+            ->assertSee('Last 7 days', false)
+            ->assertSee('Last 30 days', false)
+            ->assertSee('Last 90 days', false)
+            ->assertSee('Selected period:', false)
+            ->assertDontSee('data-filter-toggle', false)
             ->assertDontSee('filter-bar', false);
     }
 

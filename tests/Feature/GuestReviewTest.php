@@ -191,6 +191,7 @@ class GuestReviewTest extends TestCase
 
         $this->actingAs($admin)->get(route('council-roster.index'))
             ->assertOk()
+            ->assertSee('Private email roster used to verify guest-request eligibility.', false)
             ->assertSee('Roster Example', false)
             ->assertSee('id="roster-name"', false)
             ->assertSee('class="roster-table"', false)

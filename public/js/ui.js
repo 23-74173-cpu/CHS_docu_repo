@@ -350,6 +350,7 @@
     ['info-popover.js', 'UIMInfoPopover', '[data-info-popover]'],
     ['logo-carousel.js', 'UIMLogoCarousel', '[data-logo-carousel]'],
     ['image-picker.js', 'UIMImagePicker', '[data-image-picker]'],
+    ['profile-password.js', 'UIMProfilePassword', '[data-password-toggle]'],
   ];
 
   function bootScoped(entry, scope) {
@@ -455,6 +456,7 @@
     if (document.querySelector('[data-committee-request-results]')) loadModule('committee-request-details.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
+    if (document.querySelector('[data-password-toggle]')) loadModule('profile-password.js');
   }
 
   paintImages(document);

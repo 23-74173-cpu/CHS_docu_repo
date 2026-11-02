@@ -5,19 +5,34 @@
 @section('content')
 @php
   $standardRoles = ['Adviser', 'President', 'VP Internal Affairs', 'VP External Affairs'];
+  $navigationAnchors = [
+      '#top' => 'Top of page',
+      '#about' => 'About',
+      '#leadership' => 'Leadership',
+      '#committees' => 'Committees',
+      '#contact' => 'Contact',
+  ];
+  $changedSectionNames = collect($changedSections ?? []);
+  $changedSectionCount = $changedSectionNames->count();
+  $publishConfirmMessage = $changedSectionCount > 0
+      ? 'The following sections will go live together: '.$changedSectionNames->join(', ').'.'
+      : 'There are no unpublished changes. Nothing new will go live.';
+  $lastPublishedAt = $lastPublished?->published_at?->timezone(config('app.timezone'));
+  $lastPublishedBy = $lastPublished?->publishedBy?->name ?? ($lastPublished ? 'Former administrator' : 'No publication recorded yet');
+  $sectionChanged = fn (string $label): bool => $changedSectionNames->contains($label);
 @endphp
 <div class="admin-content admin-redesign ui-stack">
-<x-page-header title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." />
+<x-page-header plain title="Site content" subtitle="Shape the public site without changing it live. Save a draft, preview it, then publish when it is ready." />
 
 <div class="cms-publish-toolbar" role="region" aria-label="Draft publishing controls">
-  <span class="cms-publish-status"><strong>Draft workspace</strong><span>{{ session('status', \App\Services\UimContent::hasUnpublishedChanges() ? 'Unpublished changes · review before publishing.' : 'Published version is current.') }}</span></span>
+  <div class="cms-publish-status"><strong>Draft workspace</strong><span>{{ session('status', \App\Services\UimContent::hasUnpublishedChanges() ? 'Unpublished changes · review before publishing.' : 'Published version is current.') }}</span><small class="cms-publish-help">Photos save to the draft immediately. Text changes save when you press Save draft.</small></div>
   <div class="cms-publish-actions">
     <button class="btn btn-small btn-outline" type="submit" form="cms-form">Save draft</button>
     <a class="btn btn-small btn-quiet" href="{{ route('admin.preview') }}"><x-icon name="preview" />Preview</a>
     <form method="POST" action="{{ route('admin.publish') }}" class="inline-form"
       data-confirm
       data-confirm-title="Publish to the live site?"
-      data-confirm-message="All draft changes become visible to everyone on the public site."
+      data-confirm-message="{{ $publishConfirmMessage }}"
       data-confirm-action="Publish"
       data-confirm-variant="default">
       @csrf
@@ -26,12 +41,29 @@
   </div>
 </div>
 
+<div class="cms-review-banner" role="status">
+  <span class="cms-review-banner-dot" aria-hidden="true">●</span>
+  <p>
+    @if($changedSectionCount > 0)
+      <strong>{{ $changedSectionCount }} {{ \Illuminate\Support\Str::plural('section', $changedSectionCount) }} {{ $changedSectionCount === 1 ? 'has' : 'have' }} unpublished changes.</strong>
+    @else
+      <strong>No unpublished changes.</strong>
+    @endif
+    @if($lastPublishedAt)
+      Last published {{ $lastPublishedAt->format('M j, Y') }} by {{ $lastPublishedBy }}.
+    @else
+      {{ $lastPublishedBy }}.
+    @endif
+    <a href="#cms-review-panel" data-editor-tab-jump="review">Review changes</a>
+  </p>
+</div>
+
 <x-ui.connected label="Content sections">
   <x-ui.tabs label="Content sections" role="tablist" data-editor-tabs data-warn-dirty aria-controls="cms-panels">
-    <x-ui.tab :active="true" id="cms-hero-tab" role="tab" data-editor-tab="hero" aria-controls="cms-hero-panel">Hero &amp; footer<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
-    <x-ui.tab id="cms-nav-tab" role="tab" data-editor-tab="nav" aria-controls="cms-nav-panel">Navigation links<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
-    <x-ui.tab id="cms-leadership-tab" role="tab" data-editor-tab="leadership" aria-controls="cms-leadership-panel">Leadership<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
-    <x-ui.tab id="cms-branding-tab" role="tab" data-editor-tab="branding" aria-controls="cms-branding-panel">Logos &amp; branding<span class="dirty-dot" aria-hidden="true"> ●</span></x-ui.tab>
+    <x-ui.tab :active="true" id="cms-hero-tab" role="tab" data-editor-tab="hero" aria-controls="cms-hero-panel">Hero &amp; footer<span class="dirty-dot" aria-hidden="true"> ●</span>@if($sectionChanged('Council and hero') || $sectionChanged('Footer'))<span class="cms-changed-dot" title="Has unpublished changes">●<span class="visually-hidden">Has unpublished changes</span></span>@endif</x-ui.tab>
+    <x-ui.tab id="cms-nav-tab" role="tab" data-editor-tab="nav" aria-controls="cms-nav-panel">Navigation links<span class="dirty-dot" aria-hidden="true"> ●</span>@if($sectionChanged('Navigation'))<span class="cms-changed-dot" title="Has unpublished changes">●<span class="visually-hidden">Has unpublished changes</span></span>@endif</x-ui.tab>
+    <x-ui.tab id="cms-leadership-tab" role="tab" data-editor-tab="leadership" aria-controls="cms-leadership-panel">Leadership<span class="dirty-dot" aria-hidden="true"> ●</span>@if($sectionChanged('Leadership'))<span class="cms-changed-dot" title="Has unpublished changes">●<span class="visually-hidden">Has unpublished changes</span></span>@endif</x-ui.tab>
+    <x-ui.tab id="cms-branding-tab" role="tab" data-editor-tab="branding" aria-controls="cms-branding-panel">Logos &amp; branding<span class="dirty-dot" aria-hidden="true"> ●</span>@if($sectionChanged('Council and hero'))<span class="cms-changed-dot" title="Council logo changes are tracked with council content">●<span class="visually-hidden">Council logo changes are tracked with council content</span></span>@endif</x-ui.tab>
     <x-ui.tab id="cms-review-tab" class="cms-review-tab" role="tab" data-editor-tab="review" aria-controls="cms-review-panel" :badge="($changedSections ?? collect())->count() ?: null">Review changes</x-ui.tab>
   </x-ui.tabs>
 
@@ -54,7 +86,7 @@
         </x-ui.info-popover>
       </div>
       <div class="cms-tab-subsection" id="cms-site">
-        <h3>Council and hero</h3>
+        <h3>Identity</h3>
         <div class="grid2">
           <div class="field">
             <label for="c-short">Short name</label>
@@ -65,31 +97,38 @@
             <input id="c-email" type="email" name="council[email]" value="{{ old('council.email', $council['email'] ?? '') }}" required maxlength="255" />
           </div>
         </div>
+      </div>
+
+      <div class="cms-tab-subsection">
+        <h3>Hero</h3>
         <div class="field">
-          <label for="c-welcome">Welcome line (hero eyebrow)</label>
+          <label for="c-welcome">Welcome line</label>
           <input id="c-welcome" type="text" name="council[welcome]" value="{{ old('council.welcome', $council['welcome'] ?? '') }}" required maxlength="255" />
+          <p class="field-hint">Short text shown above the homepage heading.</p>
         </div>
         <div class="grid2">
           <div class="field">
-            <label for="c-title">Hero heading</label>
+            <label for="c-title">Homepage heading</label>
             <input id="c-title" type="text" name="council[title]" value="{{ old('council.title', $council['title'] ?? '') }}" required maxlength="120" />
           </div>
           <div class="field">
-            <label for="c-tagline">Motto line</label>
+            <label for="c-tagline">Motto</label>
             <input id="c-tagline" type="text" name="council[tagline]" value="{{ old('council.tagline', $council['tagline'] ?? '') }}" required maxlength="120" />
           </div>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="c-address">Address line (footer)</label>
-          <input id="c-address" type="text" name="council[address]" value="{{ old('council.address', $council['address'] ?? '') }}" required maxlength="255" />
         </div>
       </div>
 
       <div class="cms-tab-subsection">
         <h3>Footer</h3>
-        <div class="field">
-          <label for="f-note">Bottom bar note</label>
-          <input id="f-note" type="text" name="footer[note]" value="{{ old('footer.note', $footer['note'] ?? '') }}" required maxlength="255" />
+        <div class="grid2">
+          <div class="field">
+            <label for="c-address">Address</label>
+            <input id="c-address" type="text" name="council[address]" value="{{ old('council.address', $council['address'] ?? '') }}" required maxlength="255" />
+          </div>
+          <div class="field">
+            <label for="f-note">Bottom note</label>
+            <input id="f-note" type="text" name="footer[note]" value="{{ old('footer.note', $footer['note'] ?? '') }}" required maxlength="255" />
+          </div>
         </div>
       </div>
     </div>
@@ -104,23 +143,41 @@
           <p>These links appear in the public site's navigation. Save draft to stage edits; Publish makes them live.</p>
         </x-ui.info-popover>
       </div>
+      <div class="nav-grid-header" aria-hidden="true"><span>Label</span><span>Link target</span><span>Order and actions</span></div>
       <div data-nav-grid>
       @foreach(($navigation ?? []) as $i => $item)
+        @php
+          $linkLabel = old("navigation.$i.label", $item['label'] ?? '');
+          $linkTarget = (string) old("navigation.$i.href", $item['href'] ?? '');
+          $customTarget = ! array_key_exists($linkTarget, $navigationAnchors);
+        @endphp
         <div class="member-row-form member-row-form--nav" data-nav-row>
           <div class="field" style="margin-bottom:0">
-            <label for="n-label-{{ $i }}">Label</label>
-            <input id="n-label-{{ $i }}" type="text" name="navigation[{{ $i }}][label]" value="{{ old("navigation.$i.label", $item['label'] ?? '') }}" required maxlength="60" />
+            <label class="visually-hidden" for="n-label-{{ $i }}">Navigation label</label>
+            <input id="n-label-{{ $i }}" type="text" name="navigation[{{ $i }}][label]" value="{{ $linkLabel }}" required maxlength="60" />
           </div>
           <div class="field" style="margin-bottom:0">
-            <label for="n-href-{{ $i }}">Link target</label>
-            <input id="n-href-{{ $i }}" type="text" name="navigation[{{ $i }}][href]" value="{{ old("navigation.$i.href", $item['href'] ?? '') }}" required maxlength="255" />
+            <select id="n-href-select-{{ $i }}" aria-label="Link target for {{ $linkLabel !== '' ? $linkLabel : 'navigation link' }}" data-nav-target-select data-name="navigation[{{ $i }}][href]" @if(!$customTarget) name="navigation[{{ $i }}][href]" @endif required>
+              <option value="" disabled @selected($linkTarget === '')>Choose a section</option>
+              @foreach($navigationAnchors as $anchor => $anchorLabel)
+                <option value="{{ $anchor }}" @selected($linkTarget === $anchor)>{{ $anchorLabel }}</option>
+              @endforeach
+              <option value="__custom__" @selected($customTarget)>Custom URL</option>
+            </select>
+            <label class="visually-hidden" for="n-href-custom-{{ $i }}">Custom URL</label>
+            <input id="n-href-custom-{{ $i }}" type="text" data-nav-custom-url data-name="navigation[{{ $i }}][href]" value="{{ $customTarget ? $linkTarget : '' }}" maxlength="255" @if($customTarget) name="navigation[{{ $i }}][href]" required @else disabled hidden @endif />
           </div>
-          <div class="field nav-row-remove" style="margin-bottom:0">
-            <button class="btn btn-quiet btn-small" type="button" data-nav-remove>Remove</button>
+          <div class="nav-row-tools" role="group" aria-label="Navigation link order and actions">
+            <span class="nav-row-position" data-nav-order-position>Order {{ $i + 1 }}</span>
+            <button class="btn btn-quiet nav-order-button" type="button" data-nav-move-up aria-label="Move navigation link up" @if($i === 0) disabled @endif>Move up</button>
+            <button class="btn btn-quiet nav-order-button" type="button" data-nav-move-down aria-label="Move navigation link down" @if($i === count($navigation ?? []) - 1) disabled @endif>Move down</button>
+            <button class="nav-drag-handle" type="button" draggable="true" data-nav-drag-handle aria-label="Drag to reorder navigation link. Move up and Move down are also available.">↕</button>
+            <button class="btn btn-quiet btn-small nav-row-remove" type="button" aria-label="Remove link" data-nav-remove>Remove</button>
           </div>
         </div>
       @endforeach
       </div>
+      <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-nav-order-live></p>
       <div class="nav-add-row">
         <button class="btn btn-outline btn-small" type="button" data-nav-add>Add link</button>
       </div>
@@ -156,7 +213,7 @@
               aspect="portrait"
               icon="members"
               :remove-action="route('admin.images.destroy')"
-              remove-label="Remove"
+              remove-label="Remove photo"
               confirm-title="Replace portrait?"
               confirm-action="Upload portrait"
               remove-confirm-title="Remove portrait?"
@@ -222,7 +279,7 @@
             :subtitle="$councilLogo !== '' ? 'Council seal' : 'Council seal · official default'"
             aspect="logo"
             :remove-action="$councilLogo !== '' ? route('admin.images.destroy') : null"
-            remove-label="Remove"
+            remove-label="Remove logo"
             confirm-title="Replace logo?"
             confirm-action="Upload logo"
             remove-confirm-title="Remove logo?"
@@ -235,25 +292,15 @@
         <h3>Committee logos</h3>
         <div class="logo-grid cms-committee-logo-grid">
           @foreach(($committees ?? []) as $committee)
-            <x-image-picker
-              variant="tile"
-              :simple="true"
-              picker-id="branding-logo-{{ $committee['id'] }}"
-              :action="route('admin.images.store')"
-              image-slot="logo:{{ $committee['id'] }}"
-              :current="$committee['logo'] ?? ''"
-              :current-alt="$committee['abbr'].' logo'"
-              :label="$committee['abbr'].' logo'"
-              :title="$committee['abbr'] ?? $committee['id']"
-              :subtitle="$committee['name'] ?? 'Name to be added'"
-              aspect="logo"
-              :remove-action="route('admin.images.destroy')"
-              remove-label="Remove"
-              confirm-title="Replace logo?"
-              confirm-action="Upload logo"
-              remove-confirm-title="Remove logo?"
-              remove-confirm-message="The logo is cleared from the draft immediately. A neutral placeholder is shown instead."
-              remove-confirm-action="Remove logo" />
+            <a class="cms-committee-logo-tile" href="{{ route('admin.committees.edit', $committee['id']) }}" aria-label="Edit {{ $committee['abbr'] }} on the committee page">
+              @if(!empty($committee['logo']))
+                <x-ui.img :src="$committee['logo']" :alt="$committee['abbr'].' logo'" width="56" height="56" />
+              @else
+                <span class="cms-committee-logo-fallback" aria-hidden="true">{{ $committee['abbr'] }}</span>
+              @endif
+              <strong>{{ $committee['abbr'] }}</strong>
+              <span>Edit on committee page</span>
+            </a>
           @endforeach
         </div>
       </div>
@@ -283,7 +330,11 @@
         <ul class="cms-review-list" aria-label="Sections with unpublished changes">
           @foreach($changedSections as $section)
             <li>
-              <span class="cms-review-section-name">{{ $section }}</span>
+              @if($section === 'Committees')
+                <a class="cms-review-section-name" href="{{ route('admin.committees') }}">Committees · Review committee directory</a>
+              @else
+                <span class="cms-review-section-name">{{ $section }}</span>
+              @endif
               <span class="cms-review-state"><x-icon name="edit" />Changed</span>
             </li>
           @endforeach
