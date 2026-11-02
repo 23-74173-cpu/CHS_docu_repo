@@ -181,6 +181,7 @@
             </div>
           </div>
         @endforeach
+        <x-ui.empty-state data-member-empty-state icon="members" title="No committee members yet." description="Add a member to include them in this directory." @if(count($members) > 0) hidden @endif />
       </div>
     </div>
   </section>

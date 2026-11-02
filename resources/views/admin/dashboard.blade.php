@@ -56,6 +56,8 @@
         <li><div><strong>{{ $request->subject }}</strong><span class="muted">Document request · {{ $request->creator?->name ?? 'Former member' }}</span></div><a class="muted" href="{{ route('admin.requests') }}">Review</a></li>
       @endforeach
     </ul>
+  @else
+    <x-ui.empty-state icon="inbox" title="No pending document requests." description="New cross-committee access requests will appear here." />
   @endif
 </x-ui.card>
 

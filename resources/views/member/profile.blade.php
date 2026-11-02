@@ -25,6 +25,8 @@
         <div class="chips" aria-label="Active committee assignments" style="margin-bottom:1rem">
           @foreach($assignments as $assignment)<span class="chip">{{ strtoupper($assignment->committee_key) }} · {{ $assignment->position }}</span>@endforeach
         </div>
+      @else
+        <x-ui.empty-state icon="members" size="sm" title="No committee assignments." />
       @endif
       <form id="profile-info-form" method="POST" action="{{ route('member.profile.update') }}" data-track-dirty
         data-confirm
