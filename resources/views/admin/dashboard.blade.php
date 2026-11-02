@@ -156,6 +156,7 @@
     @foreach($workloadStates as [$label, $key])<span><i class="is-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>@endforeach
   </div>
   <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in any committee</p>
+  <p class="muted dashboard-workload-empty" data-workload-no-selected hidden>No committees selected.</p>
   <div class="dashboard-workload-view-panel" data-workload-view-panel="bars" aria-label="Open workload by committee">
     @include('admin._workload-bars', ['rows' => $allWorkloadRows, 'states' => $workloadStates])
   </div>
