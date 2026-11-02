@@ -76,7 +76,7 @@
 </x-ui.table-card>
 
 <div class="dashboard-two-column">
-  <x-ui.card kicker="Recent activity" title="What changed">
+  <x-ui.card title="Recent activity">
     @if($recentRequestActivity->count() || $recentDocumentActivity->count())
       <ul class="dashboard-activity">
         @foreach($recentRequestActivity as $activity)<li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->request?->subject ?? 'Committee request' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>@endforeach

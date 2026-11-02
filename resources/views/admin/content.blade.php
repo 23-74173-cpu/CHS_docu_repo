@@ -26,7 +26,7 @@
   </div>
 </div>
 
-<x-ui.card kicker="Pre-publish review" title="Draft changes to review">
+<x-ui.card title="Draft changes to review">
   @if(($changedSections ?? collect())->isNotEmpty())
     <p class="muted">These sections differ from the published site. Review them in Preview before publishing.</p>
     <ul class="metric-list metric-list-inline" aria-label="Changed content sections">

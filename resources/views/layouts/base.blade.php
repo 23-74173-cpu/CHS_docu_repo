@@ -399,7 +399,7 @@ a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
 .sidebar-foot .who strong{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-foot .who span{font-size:.72rem;color:var(--ink-soft);text-transform:capitalize}
 .empty{border:1px dashed var(--line);border-radius:var(--radius-md);padding:1.5rem;text-align:center;color:var(--ink-soft);font-size:.9rem;background:var(--surface)}
-.section-kicker{color:var(--pine);font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.section-kicker{color:var(--ink-soft);font-size:.68rem;font-weight:500;letter-spacing:0;text-transform:none}
 .card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
 .card-header h2{margin:0}
 .notice-warning{background:var(--warning-bg);border:1px solid #B98A00;border-left-width:4px;color:#573F00;box-shadow:var(--shadow-sm)}
