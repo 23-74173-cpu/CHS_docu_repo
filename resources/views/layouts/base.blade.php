@@ -1507,6 +1507,8 @@ body:has(.layout) .wrap{max-width:none}
 .admin-content #cms-branding-panel{padding:var(--card-padding)}
 @media(max-width:767px){.admin-content #cms-branding-panel{padding:var(--card-padding-mobile)}}
 .admin-content #cms-branding-panel .card-header{border-bottom:1px solid var(--line-soft);padding-bottom:.75rem}
+.admin-content #cms-branding-panel .cms-branding-heading{align-items:center;gap:1rem}
+.admin-content #cms-branding-panel h3{font-family:var(--font-display);font-size:1rem;font-weight:600;line-height:1.5;margin:0}
 /* Connected tabs: ONE subtle spec for CMS, committee editors, listing pages,
    and document modals. The .ui-connected card holds BOTH the tab strip and
    its panels. The strip shares the card background (no beige band); inactive
