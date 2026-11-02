@@ -26,10 +26,10 @@
       'segments' => [
           ['label' => 'Submitted', 'value' => (int) ($row['submitted'] ?? 0), 'class' => 'info'],
           ['label' => 'Pending', 'value' => (int) ($row['pending'] ?? 0), 'class' => 'pending'],
-          ['label' => 'Overdue', 'value' => (int) ($row['overdue'] ?? 0), 'class' => 'danger'],
-          ['label' => 'Assigned', 'value' => (int) ($row['assigned'] ?? 0), 'class' => 'info'],
-          ['label' => 'Awaiting completion', 'value' => (int) ($row['awaiting_completion'] ?? 0), 'class' => 'success'],
-          ['label' => 'Completed', 'value' => (int) ($row['completed'] ?? 0), 'class' => 'neutral'],
+          ['label' => 'Overdue (current status)', 'value' => (int) ($row['overdue'] ?? 0), 'class' => 'danger'],
+          ['label' => 'Assigned (current status)', 'value' => (int) ($row['assigned'] ?? 0), 'class' => 'info'],
+          ['label' => 'Awaiting completion (current status)', 'value' => (int) ($row['awaiting_completion'] ?? 0), 'class' => 'success'],
+          ['label' => 'Completed (requests created in this period)', 'value' => (int) ($row['completed'] ?? 0), 'class' => 'neutral'],
       ],
   ])->values()->all();
   $documentCommitteeItems = collect($documentsByCommittee)->map(fn ($total, $key): array => [
@@ -113,11 +113,12 @@
   <x-ui.tab-panels id="analytics-panels">
     <section id="analytics-panel-overview" data-editor-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
       <x-ui.card kicker="Selected period" title="Performance at a glance" subtitle="Totals for the selected period; these are not the Dashboard's live workload counts.">
+        <p class="muted">Counts cover requests created in the selected period, using their current status.</p>
         <x-ui.stat-grid label="Selected-period totals">
-          <x-ui.stat-card :value="$pendingRequests" label="Pending requests in period" icon="clock" tone="pending" />
-          <x-ui.stat-card :value="$overdueRequests" label="Overdue requests in period" icon="alert" tone="danger" />
-          <x-ui.stat-card :value="$completedRequests" label="Completed in period" icon="check-circle" />
-          <x-ui.stat-card :value="$awaitingCompletionCount" label="Awaiting completion in period" icon="timer" tone="pending" />
+          <x-ui.stat-card :value="$pendingRequests" label="Pending requests (current status)" icon="clock" tone="pending" />
+          <x-ui.stat-card :value="$overdueRequests" label="Overdue requests (current status)" icon="alert" tone="danger" />
+          <x-ui.stat-card :value="$completedRequests" label="Completed (requests created in this period)" icon="check-circle" />
+          <x-ui.stat-card :value="$awaitingCompletionCount" label="Awaiting completion (current status)" icon="timer" tone="pending" />
           <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests in period" icon="lock" tone="pending" />
         </x-ui.stat-grid>
       </x-ui.card>
