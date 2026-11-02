@@ -321,10 +321,13 @@ class RequestsTest extends TestCase
         $requester = $this->member('cfim');
         $request = $this->fileRequest($requester, 'chear');
 
-        $this->actingAs($requester)->get('/member/requests?tab=outgoing')
-            ->assertOk()
-            ->assertSee('DR-'.$request->id, false)
-            ->assertSee('Pending', false);
+        $response = $this->actingAs($requester)->get('/member/requests?tab=outgoing')->assertOk();
+        $response->assertSee('DR-'.$request->id, false)
+            ->assertSee('request-card-title', false)
+            ->assertSee('data-open-modal="reqModal-'.$request->id.'"', false)
+            ->assertSee('request-row-meta', false)
+            ->assertSee('Pending', false)
+            ->assertDontSee('>Details</button>', false);
     }
 
     public function test_approver_can_only_pick_own_committee_documents(): void

@@ -3,11 +3,27 @@
 @section('title', 'Member accounts')
 
 @section('content')
+@php
+  $leadershipPositions = ['Project Head', 'Facilitating Officer', 'Secretariat'];
+  $selectedPosition = in_array(request('position'), $leadershipPositions, true) ? request('position') : null;
+  $positionFilterUrl = fn (?string $position): string => route('admin.members', array_filter([
+      'q' => request('q'),
+      'committee' => request('committee'),
+      'position' => $position,
+  ], fn ($value): bool => $value !== null && $value !== ''));
+@endphp
 <div class="stack admin-members admin-redesign ui-stack">
-<x-page-header plain title="Member accounts" subtitle="Committee logins. There is no public self-registration." />
+<x-page-header plain title="Member accounts" subtitle="Committee login accounts. There is no public self-registration.">
+  <x-slot:actions>
+    @can('manageMembers', \App\Models\User::class)
+      <button class="btn btn-primary" type="button" data-open-modal="memberModal"><x-icon name="plus" />Add member</button>
+    @endcan
+  </x-slot:actions>
+</x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-page-search data-header-search data-sync-target="[data-member-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
+      @if($selectedPosition)<input type="hidden" name="position" value="{{ $selectedPosition }}" />@endif
       <label class="visually-hidden" for="admin-member-search">Search members</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-member-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search members" /></span>
     </form>
@@ -16,6 +32,7 @@
 <x-ui.filter-card label="Filters" label-id="memberFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('admin.members') }}" class="filter-grid filter-grid-3" aria-labelledby="memberFiltersLabel" data-member-filters>
     <input type="hidden" name="q" value="{{ request('q') }}" />
+    @if($selectedPosition)<input type="hidden" name="position" value="{{ $selectedPosition }}" />@endif
     <div class="field">
       <label for="committee">Committee</label>
       <select id="committee" name="committee">
@@ -33,6 +50,17 @@
   </form>
 </x-ui.filter-card>
 
+@if($positionFilterCounts->isNotEmpty())
+  <nav class="member-quick-filters" aria-label="Quick filters by role">
+    <span class="member-quick-filters-label">Quick filters</span>
+    @foreach($positionFilterCounts as $position => $accountCount)
+      <a class="member-position-filter-chip {{ $selectedPosition === $position ? 'is-active' : '' }}" href="{{ $positionFilterUrl($selectedPosition === $position ? null : $position) }}" @if($selectedPosition === $position) aria-current="true" @endif>
+        {{ $position }} <span>{{ number_format($accountCount) }}</span>
+      </a>
+    @endforeach
+  </nav>
+@endif
+
 <x-ui.card>
   <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
   @if($members->count())
@@ -41,7 +69,7 @@
         <thead><tr><th scope="col">Member</th><th scope="col">Assignments</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           @foreach($members as $m)
-            @php($assignments = $m->committeeAssignments->where('active', true)->values())
+            @php($assignments = $m->activeCommitteeAssignments->values())
             <tr>
               <td data-label="Member">
                 <span class="member-table-member">
@@ -55,9 +83,10 @@
               <td data-label="Assignments">
                 <span class="member-table-assignments">
                   @forelse($assignments->take(3) as $assignment)
-                    <span class="badge">{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }} · {{ $assignment->position }}</span>
+                    @php($badgeTone = in_array($assignment->position, $leadershipPositions, true) ? 'is-leadership' : ($assignment->position === 'Member' ? 'is-member' : 'is-other'))
+                    <span class="member-assignment"><span class="member-assignment-badge {{ $badgeTone }}">{{ $assignment->position }}</span><small>{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }}</small></span>
                   @empty
-                    <span class="badge badge-muted">Unassigned</span>
+                    <span class="member-unassigned-badge"><x-icon name="user-x" />Unassigned</span>
                   @endforelse
                   @if($assignments->count() > 3)
                     <span class="badge badge-muted" title="{{ $assignments->skip(3)->map(fn ($assignment) => ($committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key).' · '.$assignment->position)->join(', ') }}">+{{ $assignments->count() - 3 }}</span>

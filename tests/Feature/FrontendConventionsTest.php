@@ -503,13 +503,14 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('route(\'member.committee-requests\')', $memberCommitteeRequests);
     }
 
-    public function test_document_request_status_uses_a_grid_area_that_can_fit_declined(): void
+    public function test_request_lists_use_compact_single_column_rows(): void
     {
         $layout = file_get_contents(resource_path('views/layouts/base.blade.php'));
 
         $compact = preg_replace('/\s+/', '', $layout);
-        $this->assertMatchesRegularExpression('/\.request-card\.status-badge\{grid-column:3;grid-row:1;justify-self:end;min-width:max-content/', $compact);
-        $this->assertMatchesRegularExpression('/\.request-card\.status-badge\{grid-column:3;grid-row:1;justify-self:end;align-self:center\}/', $compact);
+        $this->assertStringContainsString('.request-list{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}', $compact);
+        $this->assertStringContainsString('.request-card{grid-template-columns:minmax(0,1fr)auto', $compact);
+        $this->assertStringContainsString('.cr-card-title', $layout);
         $this->assertMatchesRegularExpression('/\.document-card\{display:grid;grid-template-columns:3\.5remminmax\(0,1fr\)/', $compact);
     }
 
@@ -518,7 +519,7 @@ class FrontendConventionsTest extends TestCase
         $layout = preg_replace('/\s+/', '', file_get_contents(resource_path('views/layouts/base.blade.php')));
         $requestFilters = file_get_contents(resource_path('views/admin/requests.blade.php'));
 
-        $this->assertStringContainsString('min-height:2.65rem;height:2.65rem', $layout);
+        $this->assertStringContainsString('min-height:2.75rem;height:2.75rem', $layout);
         $this->assertStringContainsString('align-items:end;gap:.5rem', $layout);
         $this->assertStringContainsString('font-weight:500;line-height:1.25;color:var(--ink-soft)', $layout);
         $this->assertDoesNotMatchRegularExpression('/<divclass="filter-actions">\s*<labelclass="filter-check"/', $requestFilters);

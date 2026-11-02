@@ -3,11 +3,81 @@
 @section('title', 'Analytics')
 
 @section('content')
+@php
+  $today = now()->startOfDay();
+  $periodPresetUrl = fn (int $days): string => route('admin.analytics', array_filter([
+      'from' => $today->copy()->subDays($days - 1)->toDateString(),
+      'to' => $today->toDateString(),
+      'committee' => $committeeKey,
+  ], fn ($value): bool => $value !== null));
+  $selectedCommittee = $committeeKey ? ($committeeOptions[$committeeKey] ?? strtoupper($committeeKey)) : 'All committees';
+  $requestTrendItems = collect($requestsByMonth)->map(fn ($point): array => ['label' => $point->period, 'value' => (int) $point->total])->all();
+  $requestStatusItems = collect($requestStatusDistribution)->map(function ($total, $status): array {
+      $class = match ($status) {
+          'approved' => 'success',
+          'declined', 'rejected' => 'danger',
+          'cancelled', 'canceled' => 'neutral',
+          default => 'pending',
+      };
+      return ['label' => ucfirst(str_replace('_', ' ', $status)), 'value' => (int) $total, 'class' => $class];
+  })->values()->all();
+  $requestWorkloadRows = collect($requestWorkloadByCommittee ?? $committeeWorkload)->map(fn (array $row): array => [
+      'label' => $row['label'],
+      'segments' => [
+          ['label' => 'Submitted', 'value' => (int) ($row['submitted'] ?? 0), 'class' => 'info'],
+          ['label' => 'Pending', 'value' => (int) ($row['pending'] ?? 0), 'class' => 'pending'],
+          ['label' => 'Overdue', 'value' => (int) ($row['overdue'] ?? 0), 'class' => 'danger'],
+          ['label' => 'Assigned', 'value' => (int) ($row['assigned'] ?? 0), 'class' => 'info'],
+          ['label' => 'Awaiting completion', 'value' => (int) ($row['awaiting_completion'] ?? 0), 'class' => 'success'],
+          ['label' => 'Completed', 'value' => (int) ($row['completed'] ?? 0), 'class' => 'neutral'],
+      ],
+  ])->values()->all();
+  $documentCommitteeItems = collect($documentsByCommittee)->map(fn ($total, $key): array => [
+      'label' => config('committees.operational.'.$key.'.abbr', strtoupper($key)),
+      'value' => (int) $total,
+  ])->values()->all();
+  $documentTypeItems = collect($documentsByType)->map(fn ($type): array => [
+      'label' => strtoupper($type->extension ?: 'Unknown'),
+      'value' => (int) $type->total,
+      'percent' => $documentTotal > 0 ? ((int) $type->total / $documentTotal) * 100 : 0,
+  ])->values()->all();
+  $uploadItems = collect($uploadsByMonth)->map(fn ($point): array => ['label' => $point->period, 'value' => (int) $point->total])->all();
+  $documentRequestMonthItems = collect($documentRequestsByMonth)->map(fn ($point): array => ['label' => $point->period, 'value' => (int) $point->total])->all();
+  $guestStatusOrder = [
+      \App\Models\GuestRequest::PENDING_REVIEW,
+      \App\Models\GuestRequest::CORRECTIONS_REQUESTED,
+      \App\Models\GuestRequest::PENDING_APPROVAL,
+      \App\Models\GuestRequest::APPROVED,
+      \App\Models\GuestRequest::REJECTED,
+  ];
+  $guestStatusItems = collect($guest['byStatus'])->sortBy(function ($total, $status) use ($guestStatusOrder): int {
+      $position = array_search($status, $guestStatusOrder, true);
+      return $position === false ? count($guestStatusOrder) : $position;
+  })->map(function ($total, $status): array {
+      $class = match ($status) {
+          \App\Models\GuestRequest::APPROVED => 'success',
+          \App\Models\GuestRequest::REJECTED => 'danger',
+          default => 'pending',
+      };
+      return ['label' => ucfirst(str_replace('_', ' ', $status)), 'value' => (int) $total, 'class' => $class];
+  })->values()->all();
+  $documentRequestStatusItems = collect($documentRequestStatusDistribution)->map(function ($total, $status): array {
+      $class = match ($status) {
+          'approved' => 'success',
+          'declined', 'rejected' => 'danger',
+          'cancelled', 'canceled' => 'neutral',
+          default => 'pending',
+      };
+      return ['label' => ucfirst(str_replace('_', ' ', $status)), 'value' => (int) $total, 'class' => $class];
+  })->values()->all();
+@endphp
 <div class="admin-analytics admin-redesign ui-stack">
 <x-page-header plain title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
+<p class="analytics-period">Selected period: <strong>{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</strong> · {{ $selectedCommittee }}</p>
 
-<x-ui.filter-card label="Filters" label-id="analyticsFiltersLabel" data-topbar-control>
-  <form method="GET" class="filter-grid" role="search" aria-labelledby="analyticsFiltersLabel">
+<section class="analytics-filter-panel" id="analytics-filters" aria-labelledby="analyticsFiltersLabel">
+  <h2 id="analyticsFiltersLabel">Filters</h2>
+  <form method="GET" action="{{ route('admin.analytics') }}" class="filter-grid analytics-filter-form" role="search">
     <div class="field">
       <label for="analytics-from">From</label>
       <input id="analytics-from" type="date" name="from" value="{{ $from->toDateString() }}">
@@ -25,140 +95,102 @@
       <button class="btn btn-primary" type="submit">Apply filters</button>
     </div>
   </form>
-</x-ui.filter-card>
+  <nav class="analytics-period-presets" aria-label="Date range presets">
+    <span>Quick range</span>
+    <a href="{{ $periodPresetUrl(7) }}">Last 7 days</a>
+    <a href="{{ $periodPresetUrl(30) }}">Last 30 days</a>
+    <a href="{{ $periodPresetUrl(90) }}">Last 90 days</a>
+  </nav>
+</section>
 
-<x-ui.card kicker="Key metrics" title="Performance at a glance" subtitle="Filtered totals for the selected period.">
-  <x-ui.stat-grid label="Filtered analytics totals">
-    <x-ui.stat-card :value="$pendingRequests" label="Pending requests" icon="clock" tone="pending" />
-    <x-ui.stat-card :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" />
-    <x-ui.stat-card :value="$completedRequests" label="Completed in range" icon="check-circle" />
-    <x-ui.stat-card :value="$awaitingCompletionCount" label="Approved awaiting completion" icon="timer" tone="pending" />
-    <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests" icon="lock" tone="pending" />
-  </x-ui.stat-grid>
-</x-ui.card>
+<x-ui.connected label="Analytics sections">
+  <x-ui.tabs label="Analytics sections" role="tablist" data-editor-tabs aria-controls="analytics-panels">
+    <x-ui.tab :active="true" id="analytics-tab-overview" role="tab" data-editor-tab="overview" aria-controls="analytics-panel-overview">Overview</x-ui.tab>
+    <x-ui.tab id="analytics-tab-requests" role="tab" data-editor-tab="requests" aria-controls="analytics-panel-requests">Requests</x-ui.tab>
+    <x-ui.tab id="analytics-tab-documents" role="tab" data-editor-tab="documents" aria-controls="analytics-panel-documents">Documents</x-ui.tab>
+    <x-ui.tab id="analytics-tab-guest" role="tab" data-editor-tab="guest" aria-controls="analytics-panel-guest">Guest &amp; CADS</x-ui.tab>
+    <x-ui.tab id="analytics-tab-access" role="tab" data-editor-tab="access" aria-controls="analytics-panel-access">Access</x-ui.tab>
+  </x-ui.tabs>
+  <x-ui.tab-panels id="analytics-panels">
+    <section id="analytics-panel-overview" data-editor-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
+      <x-ui.card kicker="Selected period" title="Performance at a glance" subtitle="Totals for the selected period; these are not the Dashboard's live workload counts.">
+        <x-ui.stat-grid label="Selected-period totals">
+          <x-ui.stat-card :value="$pendingRequests" label="Pending requests in period" icon="clock" tone="pending" />
+          <x-ui.stat-card :value="$overdueRequests" label="Overdue requests in period" icon="alert" tone="danger" />
+          <x-ui.stat-card :value="$completedRequests" label="Completed in period" icon="check-circle" />
+          <x-ui.stat-card :value="$awaitingCompletionCount" label="Awaiting completion in period" icon="timer" tone="pending" />
+          <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests in period" icon="lock" tone="pending" />
+        </x-ui.stat-grid>
+      </x-ui.card>
+      @if((int) $unpublishedCmsSections > 0 || (int) $expiringShares > 0 || (int) $documentActivityCount > 0)
+        <div class="analytics-alert-chips" role="group" aria-label="Workspace signals">
+          @if((int) $unpublishedCmsSections > 0)<span class="analytics-alert-chip is-pending"><x-icon name="content" />{{ $unpublishedCmsSections }} unpublished CMS sections</span>@endif
+          @if((int) $expiringShares > 0)<span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} share links expiring within 30 days</span>@endif
+          @if((int) $documentActivityCount > 0)<span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>@endif
+        </div>
+      @endif
+    </section>
 
-<div class="analytics-overview-grid">
-<x-ui.table-card kicker="Open work" title="Pending committee requests">
-  <div class="table-scroll"><table><thead><tr><th>Request</th><th>Committee</th><th>Last updated</th></tr></thead><tbody>
-    @forelse($pendingCommitteeRequests as $request)
-      <tr><td>{{ $request->subject }}</td><td>{{ config('committees.operational.'.$request->committee_key.'.abbr', strtoupper($request->committee_key)) }}</td><td class="muted">{{ $request->updated_at->diffForHumans() }}</td></tr>
-    @empty
-      <tr><td colspan="3"><x-ui.empty-state icon="inbox" title="No pending requests match these filters." variant="table" /></td></tr>
-    @endforelse
-  </tbody></table></div>
-</x-ui.table-card>
-
-<x-ui.table-card title="Documents by committee">
-  <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Documents</th></tr></thead><tbody>
-    @forelse($documentsByCommittee as $key => $total)
-      <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td class="{{ (int) $total === 0 ? 'muted-zero' : '' }}">{{ $total }}</td></tr>
-    @empty
-      <tr><td colspan="2"><x-ui.empty-state icon="documents" title="No documents match these filters." variant="table" /></td></tr>
-    @endforelse
-  </tbody></table></div>
-</x-ui.table-card>
-</div>
-
-<div class="dashboard-two-column analytics-panels">
-  <x-ui.card kicker="Trend" title="Requests submitted" subtitle="Volume by month in the selected period.">
-    @php($requestTrendMax = max(1, (int) $requestsByMonth->max('total')))
-    @if($requestsByMonth->count())
-      <div class="metric-bars" role="img" aria-label="Requests submitted by month">
-        @foreach($requestsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $requestTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
+    <section id="analytics-panel-requests" data-editor-panel="requests" role="tabpanel" aria-labelledby="analytics-tab-requests" hidden>
+      <div class="analytics-chart-grid">
+        <x-ui.card title="Requests submitted by month">
+          <x-ui.metric-chart type="columns" label="Requests submitted by month" :items="$requestTrendItems" empty-title="No requests were submitted in this period." />
+        </x-ui.card>
+        <x-ui.card title="Request status distribution">
+          <x-ui.metric-chart type="stacked" label="Request status distribution" :items="$requestStatusItems" empty-title="No request status data for this period." />
+          <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
+        </x-ui.card>
       </div>
-    @else
-      <x-ui.empty-state icon="chart" title="No requests were submitted in this period." description="Adjust the date range or committee filter to widen the view." />
-    @endif
-  </x-ui.card>
-  <x-ui.card kicker="Status" title="Request distribution">
-    @if($requestStatusDistribution->count())
-      <ul class="metric-list">@foreach($requestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
-      <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
-    @else
-      <x-ui.empty-state icon="content" title="No request status data for this period." description="Status totals appear once requests are submitted in range." />
-    @endif
-  </x-ui.card>
-</div>
+      <x-ui.card title="Workload by committee" subtitle="Submitted and completed are period totals; status signals can overlap and should not be summed.">
+        <x-ui.metric-chart type="stacked-rows" label="Workload by committee for the selected period" :rows="$requestWorkloadRows" empty-title="No operational committee activity matches these filters." />
+      </x-ui.card>
+    </section>
 
-<x-ui.table-card kicker="By committee" title="Workload and service levels">
-  <div class="table-scroll"><table>
-    <thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th></tr></thead>
-    <tbody>
-      @forelse($committeeWorkload as $row)
-        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Submitted" class="{{ (int) $row['submitted'] === 0 ? 'muted-zero' : '' }}">{{ $row['submitted'] }}</td><td data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td><td data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td><td data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td><td data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td><td data-label="Completed" class="{{ (int) $row['completed'] === 0 ? 'muted-zero' : '' }}">{{ $row['completed'] }}</td></tr>
-      @empty
-        <tr><td colspan="7"><x-ui.empty-state icon="committees" title="No operational committee activity matches these filters." variant="table" /></td></tr>
-      @endforelse
-    </tbody>
-  </table></div>
-</x-ui.table-card>
-
-<x-ui.table-card title="Guest and CADS requests" subtitle="Google Forms / Guest and CADS tracking requests submitted in the selected period. Counts only — no requester identity.">
-  <x-ui.stat-grid label="Guest and CADS queue totals">
-    <x-ui.stat-card :value="$guest['total']" label="Guest requests" icon="inbox" />
-    <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent" icon="timer" />
-    <x-ui.stat-card :value="$guest['fulfilled']" label="Confirmed fulfilled" icon="check-circle" />
-    <x-ui.stat-card :value="$guest['awaitingReceipt']" label="Awaiting receipt" icon="clock" tone="pending" />
-    <x-ui.stat-card :value="$guest['trackingAssigned']" label="CADS tracking assigned" icon="lock" />
-  </x-ui.stat-grid>
-  <div class="metric-summary">
-    <span>{{ $guest['receiptRate'] === null ? 'No receipts sent in range' : $guest['receiptRate'].'% receipt confirmation rate' }}</span>
-    <span>{{ $guest['rejected'] }} rejected</span>
-  </div>
-  <div class="table-scroll"><table>
-    <thead><tr><th>Status</th><th>Requests</th></tr></thead>
-    <tbody>
-      @forelse($guest['byStatus'] as $status => $total)
-        <tr><td>{{ ucfirst(str_replace('_', ' ', $status)) }}</td><td class="{{ (int) $total === 0 ? 'muted-zero' : '' }}">{{ $total }}</td></tr>
-      @empty
-        <tr><td colspan="2"><x-ui.empty-state icon="inbox" title="No guest requests match these filters." variant="table" /></td></tr>
-      @endforelse
-    </tbody>
-  </table></div>
-</x-ui.table-card>
-
-<x-ui.table-card kicker="Publishing and access" title="Workspace signals">
-  <div class="table-scroll"><table>
-    <thead><tr><th>Signal</th><th>Value</th></tr></thead>
-    <tbody>
-      <tr><td>Unpublished CMS sections</td><td class="{{ (int) $unpublishedCmsSections === 0 ? 'muted-zero' : '' }}">{{ $unpublishedCmsSections }}</td></tr>
-      <tr><td>Share links expiring within 30 days</td><td class="{{ (int) $expiringShares === 0 ? 'muted-zero' : '' }}">{{ $expiringShares }}</td></tr>
-      <tr><td>Document activity in range</td><td class="{{ (int) $documentActivityCount === 0 ? 'muted-zero' : '' }}">{{ $documentActivityCount }}</td></tr>
-    </tbody>
-  </table></div>
-</x-ui.table-card>
-
-<div class="dashboard-two-column analytics-panels">
-  <x-ui.card title="Monthly uploads">
-    @php($uploadTrendMax = max(1, (int) $uploadsByMonth->max('total')))
-    @if($uploadsByMonth->count())
-      <div class="metric-bars" role="img" aria-label="Documents uploaded by month">
-        @foreach($uploadsByMonth as $point)<div class="metric-bar-row"><span>{{ $point->period }}</span><div class="metric-bar-track"><span style="width:{{ ((int) $point->total / $uploadTrendMax) * 100 }}%"></span></div><strong>{{ $point->total }}</strong></div>@endforeach
+    <section id="analytics-panel-documents" data-editor-panel="documents" role="tabpanel" aria-labelledby="analytics-tab-documents" hidden>
+      <div class="analytics-chart-grid">
+        <x-ui.card title="Documents by committee">
+          <x-ui.metric-chart type="bars" label="Documents by committee" :items="$documentCommitteeItems" empty-title="No documents match these filters." />
+        </x-ui.card>
+        <x-ui.card title="Document types">
+          <x-ui.metric-chart type="bars" label="Document types and share of period uploads" :items="$documentTypeItems" empty-title="No document type data for this period." />
+        </x-ui.card>
       </div>
-    @else
-      <x-ui.empty-state icon="upload" title="No documents were uploaded in this period." description="Adjust the date range to see upload volume." />
-    @endif
-  </x-ui.card>
-  <x-ui.card title="File distribution">
-    @if($documentsByType->count())
-      <ul class="metric-list">@foreach($documentsByType as $type)<li><span>{{ strtoupper($type->extension ?: 'Unknown') }}</span><strong>{{ $type->total }}</strong></li>@endforeach</ul>
-    @else
-      <x-ui.empty-state icon="documents" title="No document type data for this period." description="File type totals appear once documents are uploaded in range." />
-    @endif
-  </x-ui.card>
-</div>
+      <x-ui.card title="Monthly uploads">
+        <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
+      </x-ui.card>
+    </section>
 
-<x-ui.card title="Access-request outcomes" subtitle="Requests and decisions recorded in the selected period.">
-  <div class="metric-summary"><span>{{ $documentRequestTotal }} total requests</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
-  @if($documentRequestStatusDistribution->count())
-    <ul class="metric-list metric-list-inline">@foreach($documentRequestStatusDistribution as $status => $total)<li><span>{{ ucfirst($status) }}</span><strong>{{ $total }}</strong></li>@endforeach</ul>
-  @else
-    <x-ui.empty-state icon="lock" title="No document access requests match these filters." description="Adjust the date range or committee filter to widen the view." />
-  @endif
-</x-ui.card>
+    <section id="analytics-panel-guest" data-editor-panel="guest" role="tabpanel" aria-labelledby="analytics-tab-guest" hidden>
+      <x-ui.card title="Guest and CADS requests" subtitle="Counts only for the selected period; no requester identity is shown.">
+        <x-ui.stat-grid label="Guest and CADS queue totals for the selected period">
+          <x-ui.stat-card :value="$guest['total']" label="Guest requests in period" icon="inbox" />
+          <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent in period" icon="timer" />
+          <x-ui.stat-card :value="$guest['fulfilled']" label="Confirmed fulfilled in period" icon="check-circle" />
+          <x-ui.stat-card :value="$guest['awaitingReceipt']" label="Awaiting receipt" icon="clock" tone="pending" />
+          <x-ui.stat-card :value="$guest['trackingAssigned']" label="CADS tracking assigned" icon="lock" />
+        </x-ui.stat-grid>
+        <div class="metric-summary"><span>{{ $guest['receiptRate'] === null ? 'No receipts sent in range' : $guest['receiptRate'].'% receipt confirmation rate' }}</span><span>{{ $guest['rejected'] }} rejected</span></div>
+      </x-ui.card>
+      <x-ui.card title="Guest queue by status" subtitle="Ordered by the existing review workflow states.">
+        <x-ui.metric-chart type="steps" label="Guest queue by status for the selected period" :items="$guestStatusItems" empty-title="No guest requests match these filters." />
+      </x-ui.card>
+    </section>
+
+    <section id="analytics-panel-access" data-editor-panel="access" role="tabpanel" aria-labelledby="analytics-tab-access" hidden>
+      <x-ui.card title="Document access outcomes" subtitle="Requests and decisions recorded in the selected period.">
+        <div class="metric-summary"><span>{{ $documentRequestTotal }} requests in period</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
+        <x-ui.metric-chart type="stacked" label="Document access request outcomes" :items="$documentRequestStatusItems" empty-title="No document access requests match these filters." />
+      </x-ui.card>
+      <x-ui.card title="Document access requests by month">
+        <x-ui.metric-chart type="columns" label="Document access requests by month" :items="$documentRequestMonthItems" empty-title="No document access requests were submitted in this period." />
+      </x-ui.card>
+    </section>
+  </x-ui.tab-panels>
+</x-ui.connected>
+
 @push('quick-actions')
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
+  <a class="qa-item" href="#analytics-filters" data-qa-scroll="#analytics-filters"><x-icon name="filter" /><span>View filters</span></a>
   <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
- </div>
+  </div>
 @endsection

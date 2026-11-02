@@ -325,9 +325,38 @@ class MemberAccountsTest extends TestCase
             ->assertOk()
             ->assertSee('member-table', false)
             ->assertSee('member-table-name', false)
+            ->assertSee('data-open-modal="memberModal"', false)
+            ->assertSee('Add member', false)
             ->assertSee('aria-label="Edit Dana Member"', false)
             ->assertSee('btn btn-quiet', false)
             ->assertDontSee('<table class="docs-table">', false);
+    }
+
+    public function test_member_position_chips_only_filter_real_member_assignments(): void
+    {
+        $admin = $this->admin();
+        $projectHead = $this->member('Project Head Member', 'cfim');
+        $projectHead->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Project Head', 'active' => true]);
+        $facilitatingOfficer = $this->member('Facilitating Officer Member', 'chear');
+        $facilitatingOfficer->committeeAssignments()->create(['committee_key' => 'chear', 'position' => 'Facilitating Officer', 'active' => true]);
+        $secretariat = $this->member('Secretariat Member', 'cads');
+        $secretariat->committeeAssignments()->create(['committee_key' => 'cads', 'position' => 'Secretariat', 'active' => true]);
+        $admin->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Project Head', 'active' => true]);
+
+        $this->actingAs($admin)->get('/admin/members')
+            ->assertOk()
+            ->assertSee('Project Head', false)
+            ->assertSee('Facilitating Officer', false)
+            ->assertSee('Secretariat', false)
+            ->assertSee('member-quick-filters', false)
+            ->assertDontSee('id="member-'.$admin->id.'-name"', false);
+
+        $this->get('/admin/members?position=Project%20Head')
+            ->assertOk()
+            ->assertSee('Project Head Member', false)
+            ->assertDontSee('Facilitating Officer Member', false)
+            ->assertDontSee('Secretariat Member', false)
+            ->assertDontSee('id="member-'.$admin->id.'-name"', false);
     }
 
     public function test_member_avatar_falls_back_to_initials(): void

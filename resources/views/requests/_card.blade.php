@@ -2,40 +2,35 @@
   $from = $committeeAbbr[$req->from_committee_key] ?? strtoupper($req->from_committee_key);
   $to = $committeeAbbr[$req->to_committee_key] ?? strtoupper($req->to_committee_key);
   $direction = $from.' → '.$to;
-  $otherSide = $tab === 'incoming' ? $from : ($tab === 'outgoing' ? $to : $direction);
   $canCancel = auth()->user()->can('cancel', $req);
 @endphp
 <article class="document-card request-card">
-  <div class="document-file" aria-hidden="true">
-    <x-icon name="inbox" />
-    <span>{{ $req->isOffer() ? 'OFFER' : 'REQ' }}</span>
-  </div>
-
-  <div class="document-summary">
+  <div class="request-row-main">
     <p class="cr-reference">DR-{{ $req->id }}</p>
-    <h2 class="document-title">{{ $req->subject }}</h2>
+    <h2 class="document-title"><button type="button" class="request-card-title" data-open-modal="reqModal-{{ $req->id }}" aria-haspopup="dialog" aria-label="View details: {{ $req->subject }}">{{ $req->subject }}</button></h2>
     @if($req->purpose)
       <p class="document-description">{{ \Illuminate\Support\Str::limit($req->purpose, 120) }}</p>
     @endif
-    <div class="document-labels">
-      <span class="document-committee">{{ $otherSide }}</span>
-      @if($req->reference_no)<span class="document-status">Ref {{ $req->reference_no }}</span>@endif
-      @if(!$req->isOffer())<span class="document-status">{{ $req->requestedItemLabel() }}</span>@endif
+    <div class="request-row-labels">
+      <span class="request-kind-label">{{ $req->isOffer() ? 'Document offer' : 'Document request' }}</span>
+      @if($req->reference_no)<span class="request-kind-label">Ref {{ $req->reference_no }}</span>@endif
+      @if(!$req->isOffer())<span class="request-kind-label">{{ $req->requestedItemLabel() }}</span>@endif
     </div>
   </div>
 
-  <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
-  @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
+  <div class="request-row-state">
+    <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
+    @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
+  </div>
 
-  <dl class="document-meta">
+  <dl class="document-meta request-row-meta">
     <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>
     <div><dt>Submitted</dt><dd>{{ $req->created_at->diffForHumans() }}</dd></div>
     <div><dt>Direction</dt><dd>{{ $direction }}</dd></div>
   </dl>
 
-  <div class="document-actions">
-    <button type="button" class="btn btn-small btn-quiet" data-open-modal="reqModal-{{ $req->id }}">Details</button>
-    @if($canCancel)
+  @if($canCancel)
+    <div class="document-actions request-row-actions">
       <form method="POST" action="{{ route($prefix.'.requests.cancel', $req) }}"
         data-confirm
         data-confirm-title="Cancel request?"
@@ -45,6 +40,6 @@
         @csrf
         <button class="btn btn-small btn-danger" type="submit">Cancel</button>
       </form>
-    @endif
-  </div>
+    </div>
+  @endif
 </article>

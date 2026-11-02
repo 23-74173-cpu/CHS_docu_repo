@@ -4,39 +4,50 @@
 
 @section('content')
 <div class="admin-committees admin-redesign ui-stack">
-<x-page-header plain title="Committee management" subtitle="Manage all 10 public committees. Operational access remains limited to CFIM, CHEAR, CADS; directory membership never creates an account." />
+<x-page-header plain title="Committee management" subtitle="Public directory entries and request forms shown on the public site. Operational access is limited to CFIM, CHEAR, and CADS; directory membership does not create an account." />
 
 <x-ui.card>
-  <div class="document-list-head">
-    <p class="list-count" role="status">{{ count($committees) }} committees</p>
-  </div>
   @if(count($committees))
-    <div class="committee-grid">
+    <div class="committee-table-scroll">
+      <table class="committee-table">
+        <thead>
+          <tr>
+            <th scope="col">Logo</th>
+            <th scope="col">Abbreviation</th>
+            <th scope="col">Full name</th>
+            <th scope="col">Status</th>
+            <th scope="col">People</th>
+            <th scope="col">Request form</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
       @foreach(collect($committees)->sortBy('display_order') as $c)
-        <article class="document-card committee-card {{ ($c['directory_only'] ?? false) ? 'committee-card-directory' : 'committee-card-operational' }}">
-          <div class="document-file" aria-hidden="true">
-            <x-icon name="committees" />
-            <span>{{ $c['abbr'] }}</span>
-          </div>
-          <div class="document-summary">
-            <h2 class="document-title">{{ $c['name'] }}</h2>
-            @if($c['provisional'] ?? false)
-              <p class="form-note">Provisional record · confirm official name and abbreviation.</p>
+        @php($peopleCount = count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0))
+        <tr class="committee-row">
+          <td data-label="Logo">
+            @if(!empty($c['logo']))
+              <x-ui.img :src="$c['logo']" :alt="$c['abbr'].' logo'" width="48" height="48" class="committee-table-logo" />
+            @else
+              <span class="committee-logo-fallback" aria-label="{{ $c['abbr'] }} logo">{{ $c['abbr'] }}</span>
             @endif
-            @if(!empty($c['blurb']))
-              <p class="document-description">{{ \Illuminate\Support\Str::limit($c['blurb'], 120) }}</p>
-            @endif
-             <div class="document-labels">
-               <span class="committee-type-badge">{{ ($c['directory_only'] ?? false) ? 'Directory only' : 'Operational' }}</span>
-              <span class="document-status">{{ count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0) }} {{ \Illuminate\Support\Str::plural('person', count($c['members'] ?? []) + (!empty($c['head']) ? 1 : 0)) }}</span>
-              <span class="document-status">{{ $c['form'] ? ucfirst($c['form']).' form' : 'No request form' }}</span>
-            </div>
-          </div>
-          <div class="document-actions">
-             <a class="btn btn-small {{ ($c['directory_only'] ?? false) ? 'btn-outline' : 'btn-primary' }}" href="{{ route('admin.committees.edit', $c['id']) }}">{{ ($c['directory_only'] ?? false) ? 'Edit record' : 'Open committee' }}</a>
-          </div>
-        </article>
+          </td>
+          <td data-label="Abbreviation"><strong>{{ $c['abbr'] }}</strong></td>
+          <td data-label="Full name">
+            <span class="committee-table-name">{{ $c['name'] }}</span>
+            @if(!empty($c['blurb']))<span class="committee-table-description">{{ \Illuminate\Support\Str::limit($c['blurb'], 120) }}</span>@endif
+          </td>
+          <td data-label="Status">
+            <span class="committee-type-badge {{ ($c['directory_only'] ?? false) ? 'committee-status-directory' : 'committee-status-operational' }}">{{ ($c['directory_only'] ?? false) ? 'Directory only' : 'Operational' }}</span>
+            @if($c['provisional'] ?? false)<span class="committee-provisional">Needs confirmation</span>@endif
+          </td>
+          <td data-label="People">{{ $peopleCount }} {{ \Illuminate\Support\Str::plural('person', $peopleCount) }}</td>
+          <td data-label="Request form">{{ $c['form'] ? ucfirst($c['form']).' form' : 'No request form' }}</td>
+          <td data-label="Action"><a class="btn btn-small btn-outline" href="{{ route('admin.committees.edit', $c['id']) }}">Edit</a></td>
+        </tr>
       @endforeach
+        </tbody>
+      </table>
     </div>
   @else
     <x-ui.empty-state icon="committees" title="No committees configured." description="Committees appear here once they are configured." />

@@ -18,11 +18,16 @@ class DashboardMetrics
     /** @return array<string, mixed> */
     public static function executive(User $user): array
     {
-        $metrics = self::admin(now()->subDays(30)->startOfDay(), now()->endOfDay());
-        $assignedRequests = CommitteeRequest::visibleTo($user)
-            ->with(['creator', 'assignee'])
+        $metrics = self::admin();
+        $assignedQuery = CommitteeRequest::visibleTo($user)
             ->where('assigned_to', $user->id)
-            ->whereIn('status', [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED])
+            ->where(function (Builder $query): void {
+                $query->where('status', CommitteeRequest::STATUS_PENDING)
+                    ->orWhere(fn (Builder $approved) => $approved->where('status', CommitteeRequest::STATUS_APPROVED)->whereNull('completed_at'));
+            });
+        $assignedRequestCount = (clone $assignedQuery)->count();
+        $assignedRequests = (clone $assignedQuery)
+            ->with(['creator', 'assignee'])
             ->orderByRaw('CASE WHEN due_at IS NULL THEN 1 ELSE 0 END')
             ->orderBy('due_at')
             ->orderByDesc('updated_at')
@@ -39,6 +44,7 @@ class DashboardMetrics
 
         return array_replace($metrics, [
             'assignedRequests' => $assignedRequests,
+            'assignedRequestCount' => $assignedRequestCount,
             'attentionRequests' => $assignedRequests,
             'pendingDocumentRequests' => collect(),
             'pendingCommitteeRequests' => collect(),
