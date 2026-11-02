@@ -7,7 +7,7 @@
 <x-page-header title="{{ $greeting }}, {{ $firstName }}" subtitle="A clear view of your committee's documents, requests, and people." />
 
 @if(!$assigned)
-  <x-ui.card kicker="Account" title="Waiting for committee assignment">
+  <x-ui.card>
     <div class="notice-banner" role="status" style="margin:0">
       <x-icon name="info" />
       <div>
@@ -41,7 +41,7 @@
 </x-ui.card>
 
 @if($assigned)
-  <x-ui.card kicker="Needs attention" title="Current responsibilities">
+  <x-ui.card title="Current responsibilities">
     <x-slot:actions>
       <a class="muted" href="{{ route('member.committee-requests', ['status' => 'pending']) }}">View requests</a>
     </x-slot:actions>
@@ -77,7 +77,7 @@
     <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" />
   </x-ui.stat-grid>
 
-  <x-ui.card kicker="Actions" title="Quick actions">
+  <x-ui.card title="Quick actions">
     <x-ui.toolbar label="Quick actions">
       <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
       <a class="btn btn-outline" href="{{ route('member.documents') }}"><x-icon name="documents" />View documents</a>
@@ -85,7 +85,7 @@
     </x-ui.toolbar>
   </x-ui.card>
 
-  <x-ui.card kicker="Recent" title="Recent documents">
+  <x-ui.card title="Recent documents">
     <x-slot:actions>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'owned']) }}">View all</a>
     </x-slot:actions>
@@ -127,7 +127,7 @@
     </x-ui.lazy-section>
   </x-ui.card>
 
-  <x-ui.card kicker="Recent activity" title="What changed">
+  <x-ui.card title="Recent activity">
     @if($recentRequestActivity->count() || $recentDocumentActivity->count())
       <ul class="dashboard-activity">
         @foreach($recentRequestActivity as $activity)
@@ -186,7 +186,7 @@
   @endcan
 @endpush
 @else
-  <x-ui.card kicker="Actions" title="Quick actions">
+  <x-ui.card title="Quick actions">
     <x-ui.toolbar label="Quick actions">
       <button type="button" class="btn btn-primary" disabled aria-disabled="true" title="Available after committee assignment">Upload document</button>
       <a class="btn btn-quiet" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>

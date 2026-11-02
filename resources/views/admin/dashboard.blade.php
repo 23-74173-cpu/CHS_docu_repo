@@ -17,7 +17,7 @@
 </x-ui.stat-grid>
 
 @if(auth()->user()->isExecutiveAdmin())
-<x-ui.card kicker="Your documents" title="Authorized documents" subtitle="Your uploads and documents shared directly with you." id="authorized-docs">
+<x-ui.card title="Authorized documents" subtitle="Your uploads and documents shared directly with you." id="authorized-docs">
   @if($recentUploads->count())
     <ul class="dashboard-queue">
       @foreach($recentUploads as $document)
@@ -30,7 +30,7 @@
 </x-ui.card>
 @endif
 
-<x-ui.card kicker="Needs attention" title="Pending work" subtitle="Items that may need an officer's next action." id="pending-work">
+<x-ui.card title="Pending work" subtitle="Items that may need an officer's next action." id="pending-work">
   <div class="admin-pending-grid">
     @if(auth()->user()->isExecutiveAdmin())
       <x-ui.stat-card :href="route('admin.committee-requests')" :value="$pendingRequests" label="Council-wide pending requests" icon="inbox" tone="pending" :soft="true" />
@@ -89,7 +89,7 @@
     @endif
   </x-ui.card>
   @unless(auth()->user()->isExecutiveAdmin())
-  <x-ui.card kicker="Expiring access" title="Share links">
+  <x-ui.card title="Expiring share links">
     @if($upcomingShares->count())
       <ul class="dashboard-queue">
         @foreach($upcomingShares as $share)<li><div><strong>{{ $share->document?->title ?? 'Document' }}</strong><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>@endforeach

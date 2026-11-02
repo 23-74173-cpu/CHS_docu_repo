@@ -140,7 +140,7 @@ class MemberDashboardTest extends TestCase
 
         $response = $this->actingAs($member)->get('/member/dashboard')->assertOk();
 
-        $response->assertSee('Needs attention', false)
+        $response->assertSee('Current responsibilities', false)
             ->assertSee('Budget approval needed', false)
             ->assertDontSee('Foreign request', false)
             ->assertSee(route('member.documents.download', $document), false)
