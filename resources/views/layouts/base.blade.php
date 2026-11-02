@@ -22,8 +22,15 @@
  --paper:#F7F3EB;--paper-2:#EFE8D7;--card:#FFFDF7;--surface:#FFFDF7;--surface-raised:#FFFFFF;--card-solid:#fff;
 --ink:#17211D;--ink-soft:#4C5752;
  --line:#D9D0BC;--line-soft:#E4DCC9;--line-strong:#B9AD95;
---pine:#1E4E3C;--pine-hover:#163A2D;
- --lime-deep:#8FA01B;--danger:#B3261E;--warning:#7A5A00;--warning-bg:#FFF5D6;--success-bg:#E6F0E9;--danger-bg:#FDECEA;
+ --pine:#1E4E3C;--pine-hover:#163A2D;
+  --lime-deep:#8FA01B;--danger:#B3261E;--warning:#7A5A00;--warning-bg:#FFF5D6;--success-bg:#E6F0E9;--danger-bg:#FDECEA;
+  --status-pending-bg:#FEF3C7;--status-pending-text:#92400E;
+  --status-info-bg:#E0F2FE;--status-info-text:#075985;
+  --status-success-bg:#DCFCE7;--status-success-text:#166534;
+  --status-danger-bg:#FEE2E2;--status-danger-text:#991B1B;
+  --status-neutral-bg:#F1F5F9;--status-neutral-text:#475569;
+  --fs-page-title:1.75rem;--leading-page-title:2.25rem;
+  --fs-section-title:1.125rem;--leading-section-title:1.75rem;
  --radius-sm:8px;--radius-md:12px;--radius-lg:20px;--shadow-sm:0 1px 2px rgba(23,33,29,.06);--shadow-md:0 12px 30px rgba(23,33,29,.10);
   --sidebar-width:14.5rem;--sidebar-collapsed-width:4.25rem;--topbar-height:3.75rem;--ease-rail:cubic-bezier(.32,.72,0,1);--rail-duration:.34s;
   --font-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -61,8 +68,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .table-scroll::-webkit-scrollbar,.uim-modal-panel::-webkit-scrollbar,.document-modal-panel-content::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:8px;height:8px}
 .wrap{max-width:var(--container-wide);margin:0 auto;padding:1.5rem var(--page-gutter) 3rem;width:100%}
 .wrap-wide{max-width:var(--container-wide)}
-h1{font-family:var(--font-display);font-weight:500;font-size:clamp(1.5rem,1.25rem + 2vw,1.9rem);line-height:var(--leading-head);letter-spacing:-.01em}
-h2{font-family:var(--font-display);font-weight:500;font-size:clamp(1.25rem,1.1rem + 1.2vw,1.4rem);line-height:1.2;margin:2rem 0 1rem}
+h1{font-family:var(--font-display);font-weight:600;font-size:var(--fs-page-title);line-height:var(--leading-page-title);letter-spacing:-.01em}
+h2{font-family:var(--font-display);font-weight:600;font-size:var(--fs-section-title);line-height:var(--leading-section-title);margin:2rem 0 1rem}
 .muted{color:var(--ink-soft);font-size:.875rem}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
@@ -1298,10 +1305,10 @@ img{max-width:100%}
    authoritative; these rules only change composition within redesigned pages. */
 .admin-redesign{--admin-gap:1rem}
 .admin-redesign>.page-head,.admin-redesign>.page-head-card .page-head{margin:0 0 1rem;padding:0 0 .95rem;border-bottom:1px solid var(--line-strong)}
-.admin-redesign .page-title{font-size:clamp(1.65rem,1.2rem + 1.4vw,2.25rem);letter-spacing:-.02em}
+.admin-redesign .page-title{font-size:var(--fs-page-title);line-height:var(--leading-page-title);letter-spacing:-.02em}
 .admin-redesign>.card,.admin-redesign .dashboard-work-card{border-radius:var(--radius-md);padding:1.1rem 1.2rem;box-shadow:0 1px 0 rgba(30,78,60,.04)}
 .admin-redesign .card-header{padding-bottom:.75rem;border-bottom:1px solid var(--line-soft)}
-.admin-redesign .card-header h2{font-size:1.15rem}
+.admin-redesign .card-header h2{font-size:var(--fs-section-title);line-height:var(--leading-section-title)}
 .admin-redesign .empty{padding:1rem 1.1rem;border-radius:var(--card-radius);font-size:.82rem}
 .admin-redesign .empty p:first-child{margin-bottom:.35rem}
 .admin-redesign .empty .icon{width:1.2rem;height:1.2rem}
