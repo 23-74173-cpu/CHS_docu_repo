@@ -67,7 +67,7 @@
     <thead><tr><th>Committee</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th></tr></thead>
     <tbody>
       @forelse($committeeWorkload as $row)
-        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Pending">{{ $row['pending'] }}</td><td data-label="Overdue">{{ $row['overdue'] }}</td><td data-label="Assigned">{{ $row['assigned'] }}</td><td data-label="Awaiting completion">{{ $row['awaiting_completion'] }}</td><td data-label="Completed">{{ $row['completed'] }}</td></tr>
+        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td><td data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td><td data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td><td data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td><td data-label="Completed" class="{{ (int) $row['completed'] === 0 ? 'muted-zero' : '' }}">{{ $row['completed'] }}</td></tr>
       @empty
         <tr><td colspan="6"><x-ui.empty-state icon="committees" title="No operational committee activity recorded." variant="table" /></td></tr>
       @endforelse

@@ -71,6 +71,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 h1{font-family:var(--font-display);font-weight:600;font-size:var(--fs-page-title);line-height:var(--leading-page-title);letter-spacing:-.01em}
 h2{font-family:var(--font-display);font-weight:600;font-size:var(--fs-section-title);line-height:var(--leading-section-title);margin:2rem 0 1rem}
 .muted{color:var(--ink-soft);font-size:.875rem}
+.muted-zero{color:var(--ink-soft);font-weight:400}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--card-bg);border:1px solid var(--card-border-color);border-radius:var(--card-radius);padding:var(--card-padding);margin-top:0;box-shadow:var(--shadow-sm);min-width:0}

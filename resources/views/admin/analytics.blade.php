@@ -51,7 +51,7 @@
 <x-ui.table-card title="Documents by committee">
   <div class="table-scroll"><table><thead><tr><th>Committee</th><th>Documents</th></tr></thead><tbody>
     @forelse($documentsByCommittee as $key => $total)
-      <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td>{{ $total }}</td></tr>
+      <tr><td>{{ config('committees.operational.'.$key.'.abbr', strtoupper($key)) }}</td><td class="{{ (int) $total === 0 ? 'muted-zero' : '' }}">{{ $total }}</td></tr>
     @empty
       <tr><td colspan="2"><x-ui.empty-state icon="documents" title="No documents match these filters." variant="table" /></td></tr>
     @endforelse
@@ -85,7 +85,7 @@
     <thead><tr><th>Committee</th><th>Submitted</th><th>Pending</th><th>Overdue</th><th>Assigned</th><th>Awaiting completion</th><th>Completed</th></tr></thead>
     <tbody>
       @forelse($committeeWorkload as $row)
-        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Submitted">{{ $row['submitted'] }}</td><td data-label="Pending">{{ $row['pending'] }}</td><td data-label="Overdue">{{ $row['overdue'] }}</td><td data-label="Assigned">{{ $row['assigned'] }}</td><td data-label="Awaiting completion">{{ $row['awaiting_completion'] }}</td><td data-label="Completed">{{ $row['completed'] }}</td></tr>
+        <tr><td><strong>{{ $row['label'] }}</strong></td><td data-label="Submitted" class="{{ (int) $row['submitted'] === 0 ? 'muted-zero' : '' }}">{{ $row['submitted'] }}</td><td data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td><td data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td><td data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td><td data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td><td data-label="Completed" class="{{ (int) $row['completed'] === 0 ? 'muted-zero' : '' }}">{{ $row['completed'] }}</td></tr>
       @empty
         <tr><td colspan="7"><x-ui.empty-state icon="committees" title="No operational committee activity matches these filters." variant="table" /></td></tr>
       @endforelse
@@ -109,7 +109,7 @@
     <thead><tr><th>Status</th><th>Requests</th></tr></thead>
     <tbody>
       @forelse($guest['byStatus'] as $status => $total)
-        <tr><td>{{ ucfirst(str_replace('_', ' ', $status)) }}</td><td>{{ $total }}</td></tr>
+        <tr><td>{{ ucfirst(str_replace('_', ' ', $status)) }}</td><td class="{{ (int) $total === 0 ? 'muted-zero' : '' }}">{{ $total }}</td></tr>
       @empty
         <tr><td colspan="2"><x-ui.empty-state icon="inbox" title="No guest requests match these filters." variant="table" /></td></tr>
       @endforelse
@@ -121,9 +121,9 @@
   <div class="table-scroll"><table>
     <thead><tr><th>Signal</th><th>Value</th></tr></thead>
     <tbody>
-      <tr><td>Unpublished CMS sections</td><td>{{ $unpublishedCmsSections }}</td></tr>
-      <tr><td>Share links expiring within 30 days</td><td>{{ $expiringShares }}</td></tr>
-      <tr><td>Document activity in range</td><td>{{ $documentActivityCount }}</td></tr>
+      <tr><td>Unpublished CMS sections</td><td class="{{ (int) $unpublishedCmsSections === 0 ? 'muted-zero' : '' }}">{{ $unpublishedCmsSections }}</td></tr>
+      <tr><td>Share links expiring within 30 days</td><td class="{{ (int) $expiringShares === 0 ? 'muted-zero' : '' }}">{{ $expiringShares }}</td></tr>
+      <tr><td>Document activity in range</td><td class="{{ (int) $documentActivityCount === 0 ? 'muted-zero' : '' }}">{{ $documentActivityCount }}</td></tr>
     </tbody>
   </table></div>
 </x-ui.table-card>
