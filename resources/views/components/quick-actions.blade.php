@@ -18,7 +18,7 @@
 --}}
 <aside class="qa-root" aria-label="Quick actions" data-qa-root hidden>
   <div class="qa-dial" id="qa-dial" data-qa-dial></div>
-  <button type="button" class="qa-main" data-qa-main aria-label="Quick actions" aria-expanded="false" aria-controls="qa-dial">
+  <button type="button" class="qa-main" data-qa-main aria-label="Quick actions" title="Quick actions" aria-expanded="false" aria-controls="qa-dial">
     <span class="qa-main-icon" aria-hidden="true"><x-icon name="plus" /></span>
   </button>
 </aside>
