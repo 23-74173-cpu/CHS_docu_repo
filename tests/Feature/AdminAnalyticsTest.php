@@ -112,6 +112,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Overdue (current status)', false)
             ->assertSee('Awaiting completion (current status)', false)
             ->assertDontSee('Completed in period', false)
+            ->assertDontSee('unpublished CMS sections', false)
             ->assertDontSee('CFIM pending', false)
             ->assertSee('Submitted', false)
             ->assertSee('Completed', false)

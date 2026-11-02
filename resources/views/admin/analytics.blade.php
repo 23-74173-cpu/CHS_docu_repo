@@ -122,9 +122,8 @@
           <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests in period" icon="lock" tone="pending" />
         </x-ui.stat-grid>
       </x-ui.card>
-      @if((int) $unpublishedCmsSections > 0 || (int) $expiringShares > 0 || (int) $documentActivityCount > 0)
+      @if((int) $expiringShares > 0 || (int) $documentActivityCount > 0)
         <div class="analytics-alert-chips" role="group" aria-label="Workspace signals">
-          @if((int) $unpublishedCmsSections > 0)<span class="analytics-alert-chip is-pending"><x-icon name="content" />{{ $unpublishedCmsSections }} unpublished CMS sections</span>@endif
           @if((int) $expiringShares > 0)<span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} Shares expiring in the next 30 days (not affected by the selected dates)</span>@endif
           @if((int) $documentActivityCount > 0)<span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>@endif
         </div>
