@@ -154,7 +154,7 @@
         </x-ui.card>
       </div>
       <x-ui.card title="Workload by committee" subtitle="Submitted and completed are period totals; status signals can overlap and should not be summed.">
-        <x-ui.metric-chart type="stacked-rows" label="Workload by committee for the selected period" :rows="$requestWorkloadRows" empty-title="No operational committee activity matches these filters." />
+        <x-ui.metric-chart type="stacked-rows" compact-rows label="Workload by committee for the selected period" :rows="$requestWorkloadRows" empty-title="No operational committee activity matches these filters." />
       </x-ui.card>
     </x-ui.tab-panel>
 
@@ -202,4 +202,5 @@
   <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
   </div>
+<script src="{{ asset('js/pages/analytics-workload.js') }}" defer></script>
 @endsection

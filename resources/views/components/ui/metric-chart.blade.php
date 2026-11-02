@@ -4,6 +4,7 @@
     'label',
     'items' => [],
     'rows' => [],
+    'compactRows' => false,
     'emptyTitle' => 'No data for this period.',
     'emptyDescription' => 'Adjust the selected period or committee to see results.',
 ])
@@ -28,11 +29,54 @@
   $hasValues = $itemTotal > 0 || $rowTotal > 0;
   $itemSummary = $items->map(fn (array $item): string => $item['label'].': '.$item['value'])->implode('; ');
   $rowSummary = $rows->map(fn (array $row): string => $row['label'].': '.$row['segments']->map(fn (array $segment): string => $segment['label'].' '.$segment['value'])->implode(', '))->implode('; ');
+  $activeRows = $rows->filter(fn (array $row): bool => (int) ($row['segments']->firstWhere('label', 'Submitted')['value'] ?? 0) > 0)->values();
 @endphp
 
 <figure class="metric-chart metric-chart--{{ $type }}" aria-label="{{ $label }}">
-  @if(!$hasValues)
+  @if(!$hasValues && !($type === 'stacked-rows' && $compactRows))
     <x-ui.empty-state icon="chart" :title="$emptyTitle" :description="$emptyDescription" size="sm" />
+  @elseif($type === 'stacked-rows' && $compactRows)
+    @php($workloadId = 'metric-workload-'.substr(md5($label), 0, 8))
+    <div class="metric-chart-stacked-rows metric-chart-stacked-rows--compact" data-analytics-workload>
+      <button type="button" class="analytics-workload-toggle" data-workload-show-all aria-pressed="false" aria-controls="{{ $workloadId }}"><x-icon name="committees" />Show all committees</button>
+      @if($activeRows->isEmpty())
+        <p class="metric-chart-workload-empty" data-workload-no-activity>No committee activity in this period.</p>
+      @endif
+      <div class="metric-chart-workload-list" id="{{ $workloadId }}">
+        @foreach($rows as $row)
+          @php
+            $rowActive = (int) ($row['segments']->firstWhere('label', 'Submitted')['value'] ?? 0) > 0;
+            $total = max(1, (int) $row['segments']->sum('value'));
+            $summary = $row['segments']->map(fn (array $segment): string => $segment['label'].' '.$segment['value'])->implode(', ');
+          @endphp
+          @if($rowActive)
+            <div class="metric-chart-workload-row" role="group" aria-label="{{ $row['label'] }}: {{ $summary }}. Status categories may overlap." data-workload-row data-workload-active="true">
+              <strong class="metric-chart-workload-name" title="{{ $row['label'] }}">{{ $row['label'] }}</strong>
+              <div class="metric-chart-workload-stack" aria-hidden="true">
+                @foreach($row['segments'] as $segment)
+                  @if($segment['value'] > 0)<span class="is-{{ $segment['class'] }}" style="width:{{ ($segment['value'] / $total) * 100 }}%"></span>@endif
+                @endforeach
+              </div>
+              <ul class="metric-chart-workload-counts">
+                @foreach($row['segments'] as $segment)
+                  <li class="is-{{ $segment['class'] }}@if($segment['value'] === 0) visually-hidden @endif" @if($segment['value'] > 0) aria-label="{{ $segment['label'] }} {{ number_format($segment['value']) }}" title="{{ $segment['label'] }}: {{ number_format($segment['value']) }}" @endif>
+                    @if($segment['value'] > 0)
+                      <span aria-hidden="true">{{ number_format($segment['value']) }}</span>
+                    @else
+                      {{ $segment['label'] }} 0
+                    @endif
+                  </li>
+                @endforeach
+              </ul>
+            </div>
+          @else
+            <div class="metric-chart-workload-row metric-chart-workload-row--inactive" data-workload-row data-workload-active="false" hidden>
+              <strong class="metric-chart-workload-name" title="{{ $row['label'] }}">{{ $row['label'] }}</strong><span>No activity in this period</span>
+            </div>
+          @endif
+        @endforeach
+      </div>
+    </div>
   @elseif($type === 'columns')
     <div class="metric-chart-columns" role="img" aria-label="{{ $label }}. {{ $itemSummary }}">
       @foreach($items as $item)
