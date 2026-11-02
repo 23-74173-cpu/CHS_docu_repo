@@ -400,6 +400,11 @@ class AdminAnalyticsTest extends TestCase
         ]);
 
         $this->assertSame(1, $range()['expiringShares']);
+
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics?from=2020-01-01&to=2020-01-30')
+            ->assertOk()
+            ->assertSee('Shares expiring in the next 30 days (not affected by the selected dates)', false);
     }
 
     public function test_guest_analytics_counts_each_state_and_respects_committee_scope(): void
