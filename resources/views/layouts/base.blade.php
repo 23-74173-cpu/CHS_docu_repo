@@ -424,7 +424,6 @@ a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
 .dashboard-activity-dot.is-access{background:var(--status-success-text)}
 .dashboard-activity-dot.is-decision{background:var(--status-pending-text)}
 .dashboard-activity time{color:var(--ink-soft);font-size:.67rem;white-space:nowrap}
-.dashboard-expiring-empty{align-self:start;margin:0;padding:.9rem 0;color:var(--ink-soft);font-size:.82rem}
 .metric-bars{display:grid;gap:.65rem;margin-top:.9rem}
 .metric-bar-row{display:grid;grid-template-columns:5rem minmax(0,1fr) 2rem;gap:.6rem;align-items:center;font-size:.76rem}
 .metric-bar-row>span{color:var(--ink-soft);white-space:nowrap}
