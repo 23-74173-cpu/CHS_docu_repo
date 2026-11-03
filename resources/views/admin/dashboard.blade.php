@@ -179,7 +179,9 @@
         <thead><tr><th scope="col">Committee</th><th scope="col">Pending</th><th scope="col">Overdue</th><th scope="col">Assigned</th><th scope="col">Awaiting completion</th></tr></thead>
         <tbody>
           @foreach($allWorkloadRows as $committeeKey => $row)
-            @php($hasOpenWork = (int) $row['pending'] + (int) $row['overdue'] + (int) $row['assigned'] + (int) $row['awaiting_completion'] > 0)
+            @php
+              $hasOpenWork = (int) $row['pending'] + (int) $row['overdue'] + (int) $row['assigned'] + (int) $row['awaiting_completion'] > 0;
+            @endphp
             <tr data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="{{ $hasOpenWork ? 'true' : 'false' }}" @unless($hasOpenWork) hidden @endunless>
               <th scope="row" data-label="Committee">{{ $row['label'] }}</th>
               <td data-workload-state="pending" data-workload-value="{{ $row['pending'] }}" data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td>
@@ -194,7 +196,11 @@
   </div>
 </x-ui.card>
 
-@php($showExpiringShares = !auth()->user()->isExecutiveAdmin() && auth()->user()->can('manageMembers', \App\Models\User::class) && $upcomingShares->count())
+@php
+  $showExpiringShares = !auth()->user()->isExecutiveAdmin()
+      && auth()->user()->can('manageMembers', \App\Models\User::class)
+      && $upcomingShares->count();
+@endphp
 <div class="dashboard-two-column{{ $showExpiringShares ? '' : ' is-single' }}">
   <x-ui.card title="Recent activity">
     @if($activityItems->isNotEmpty())

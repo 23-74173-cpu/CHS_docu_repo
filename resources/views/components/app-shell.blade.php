@@ -47,7 +47,9 @@
       @endforeach
     </nav>
     <div class="sidebar-bottom">
-      @php($shellUser = auth()->user())
+      @php
+        $shellUser = auth()->user();
+      @endphp
       @if($shellUser)
         <div class="sidebar-profile" title="{{ $shellUser->name }}">
           <x-avatar :user="$shellUser" size="sm" />
