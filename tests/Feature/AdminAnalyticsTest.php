@@ -66,6 +66,21 @@ class AdminAnalyticsTest extends TestCase
         ]);
     }
 
+    /** @return array<int, string> */
+    private function analyticsPanelHeadings(string $html, string $panelId): array
+    {
+        $document = new \DOMDocument();
+        $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $panel = $xpath->query('//*[@id="'.$panelId.'"]')->item(0);
+
+        $this->assertNotNull($panel, 'Expected Analytics panel '.$panelId.' to exist.');
+
+        $headings = $xpath->query('.//h2', $panel);
+
+        return array_map(static fn (\DOMNode $heading): string => trim($heading->textContent), iterator_to_array($headings));
+    }
+
     public function test_admin_dashboard_and_analytics_use_real_operational_metrics(): void
     {
         $admin = $this->admin();
@@ -107,7 +122,8 @@ class AdminAnalyticsTest extends TestCase
             ->assertDontSee('Site content</a>', false)
             ->assertSee('1', false);
 
-        $this->get('/admin/analytics?range=30&committee=cfim')
+        $analytics = $this->get('/admin/analytics?range=30&committee=cfim');
+        $analytics
             ->assertOk()
             ->assertSee('Analytics', false)
             ->assertSee('Overview', false)
@@ -115,7 +131,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Documents', false)
             ->assertSee('Guest &amp; CADS', false)
             ->assertSee('Access', false)
-            ->assertSee('Totals for the selected period', false)
+            ->assertSee('Selected period', false)
             ->assertSee('Counts cover requests created in the selected period, using their current status.', false)
             ->assertSee('Completed (requests created in this period)', false)
             ->assertSee('Overdue (current status)', false)
@@ -123,10 +139,102 @@ class AdminAnalyticsTest extends TestCase
             ->assertDontSee('Completed in period', false)
             ->assertDontSee('unpublished CMS sections', false)
             ->assertDontSee('CFIM pending', false)
-            ->assertSee('Submitted', false)
-            ->assertSee('Completed', false)
-            ->assertSee('Documents by committee', false)
             ->assertSee('1', false);
+
+        $this->assertSame(
+            ['Performance at a glance', 'Requests submitted by month', 'Monthly uploads'],
+            $this->analyticsPanelHeadings($analytics->getContent(), 'analytics-panel-overview'),
+        );
+    }
+
+    public function test_analytics_chart_and_block_headings_render_exactly_once(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics');
+        $response->assertOk();
+
+        $document = new \DOMDocument();
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $headings = $xpath->query('//*[@id="analytics-panels"]//h2');
+        $counts = [];
+        foreach ($headings as $heading) {
+            $text = trim($heading->textContent);
+            $counts[$text] = ($counts[$text] ?? 0) + 1;
+        }
+
+        foreach ([
+            'Performance at a glance',
+            'Requests submitted by month',
+            'Monthly uploads',
+            'Request status distribution',
+            'Workload by committee',
+            'Documents by committee',
+            'Document types',
+            'Guest and CADS requests',
+            'Guest queue by status',
+            'Document access outcomes',
+            'Document access requests by month',
+        ] as $heading) {
+            $this->assertSame(1, $counts[$heading] ?? 0, $heading.' should appear once across Analytics panels.');
+        }
+    }
+
+    public function test_analytics_tabs_keep_blocks_in_their_assigned_panels(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics');
+        $response->assertOk();
+
+        foreach ([
+            'analytics-panel-overview' => ['Performance at a glance', 'Requests submitted by month', 'Monthly uploads'],
+            'analytics-panel-requests' => ['Request status distribution', 'Workload by committee'],
+            'analytics-panel-documents' => ['Documents by committee', 'Document types'],
+            'analytics-panel-guest-cads' => ['Guest and CADS requests', 'Guest queue by status'],
+            'analytics-panel-access' => ['Document access outcomes', 'Document access requests by month'],
+        ] as $panelId => $expectedHeadings) {
+            $this->assertSame($expectedHeadings, $this->analyticsPanelHeadings($response->getContent(), $panelId));
+        }
+    }
+
+    public function test_unknown_analytics_tab_falls_back_to_overview(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=unknown');
+        $response->assertOk();
+
+        $document = new \DOMDocument();
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $overviewTab = $xpath->query('//*[@id="analytics-tab-overview"]')->item(0);
+        $overviewPanel = $xpath->query('//*[@id="analytics-panel-overview"]')->item(0);
+        $requestsPanel = $xpath->query('//*[@id="analytics-panel-requests"]')->item(0);
+
+        $this->assertNotNull($overviewTab);
+        $this->assertNotNull($overviewPanel);
+        $this->assertNotNull($requestsPanel);
+        $this->assertSame('true', $overviewTab->getAttribute('aria-selected'));
+        $this->assertFalse($overviewPanel->hasAttribute('hidden'));
+        $this->assertTrue($requestsPanel->hasAttribute('hidden'));
+    }
+
+    public function test_analytics_filter_reset_and_presets_preserve_selected_tab(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=documents');
+        $response->assertOk()->assertSee('name="tab" value="documents"', false);
+
+        $document = new \DOMDocument();
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $reset = $xpath->query('//a[normalize-space(.)="Reset"]')->item(0);
+        $presets = $xpath->query('//nav[@aria-label="Date range presets"]/a');
+
+        $this->assertNotNull($reset);
+        parse_str((string) parse_url($reset->getAttribute('href'), PHP_URL_QUERY), $resetQuery);
+        $this->assertSame('documents', $resetQuery['tab'] ?? null);
+
+        $this->assertSame(3, $presets->length);
+        foreach ($presets as $preset) {
+            parse_str((string) parse_url($preset->getAttribute('href'), PHP_URL_QUERY), $presetQuery);
+            $this->assertSame('documents', $presetQuery['tab'] ?? null);
+        }
     }
 
     public function test_analytics_renders_for_each_admin_variant_and_selected_filters(): void
@@ -296,7 +404,7 @@ class AdminAnalyticsTest extends TestCase
         $this->assertSame(2, $metrics['requestTotal']);
 
         $this->actingAs($this->admin())
-            ->get('/admin/analytics?range=30&committee=cfim')
+            ->get('/admin/analytics?range=30&committee=cfim&tab=requests')
             ->assertOk()
             ->assertSee('internal submissions')
             ->assertSee('imported submissions');
@@ -552,7 +660,7 @@ class AdminAnalyticsTest extends TestCase
             'submitted_at' => now()->subDay(),
         ]);
 
-        $this->actingAs($admin)->get('/admin/analytics?range=30')
+        $this->actingAs($admin)->get('/admin/analytics?range=30&tab=guest-cads')
             ->assertOk()
             ->assertSee('Guest and CADS requests', false)
             ->assertSee('Confirmed fulfilled', false)
@@ -576,7 +684,7 @@ class AdminAnalyticsTest extends TestCase
             'submitted_at' => now()->subDay(),
         ]);
 
-        $this->actingAs($executive)->get('/admin/analytics?range=30')
+        $this->actingAs($executive)->get('/admin/analytics?range=30&tab=guest-cads')
             ->assertOk()
             ->assertSee('Guest and CADS requests', false)
             ->assertSee('no requester identity', false)
