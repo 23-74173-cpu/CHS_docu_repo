@@ -329,6 +329,21 @@
     observeLazySections(document);
   }
 
+  /* ---- transient scrollbar reveal -----------------------------------------
+     Scrollbars stay invisible at rest. A captured scroll event marks the
+     element that actually moved (page root or an inner panel) so CSS can
+     show its thumb briefly, then removes the marker after the gesture. */
+  var scrollbarRevealTimers = new WeakMap();
+  document.addEventListener('scroll', function (event) {
+    var target = event.target === document ? document.documentElement : event.target;
+    if (!target || target.nodeType !== 1) return;
+    target.classList.add('is-scrolling');
+    window.clearTimeout(scrollbarRevealTimers.get(target));
+    scrollbarRevealTimers.set(target, window.setTimeout(function () {
+      target.classList.remove('is-scrolling');
+    }, 700));
+  }, true);
+
   /* ---- content-swap re-initialization -------------------------------------
      portal-nav.js replaces .main .wrap on same-origin navigations. Everything
      delegated (confirm modal, submit guard, toasts, sidebar) keeps working,

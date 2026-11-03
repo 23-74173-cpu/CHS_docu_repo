@@ -60,13 +60,12 @@ a{color:inherit}
    fade in with a muted pine thumb. Keeps modals, drawers, and long lists calm
    without removing the affordance for mouse users. */
 html,body{scrollbar-width:thin;scrollbar-color:transparent transparent}
-html:hover,body:hover{scrollbar-color:rgba(30,78,60,.46) transparent}
 *{scrollbar-width:thin;scrollbar-color:transparent transparent}
-*:hover{scrollbar-color:rgba(30,78,60,.46) transparent}
+html.is-scrolling,body.is-scrolling,.is-scrolling{scrollbar-color:rgba(30,78,60,.46) transparent}
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:transparent;border:2px solid transparent;background-clip:padding-box;border-radius:62.5rem;min-height:2.5rem}
-*:hover::-webkit-scrollbar-thumb{background:rgba(30,78,60,.42);background-clip:padding-box}
+.is-scrolling::-webkit-scrollbar-thumb{background:rgba(30,78,60,.42);background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:var(--pine);background-clip:padding-box}
 ::-webkit-scrollbar-thumb:active{background:var(--pine-hover);background-clip:padding-box}
 ::-webkit-scrollbar-corner{background:transparent}
