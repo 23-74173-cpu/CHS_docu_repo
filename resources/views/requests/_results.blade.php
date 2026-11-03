@@ -12,16 +12,13 @@
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
-      <details class="topbar-sort-menu explorer-view-menu" data-topbar-control>
-        <summary class="explorer-toolbar-button" aria-label="Sort requests" title="Sort requests"><x-icon name="sliders" /></summary>
-        <div class="explorer-menu-popover explorer-view-popover">
-          <label for="request-sort-{{ $prefix }}">Sort by</label>
-          <select id="request-sort-{{ $prefix }}" data-topbar-sort aria-label="Sort requests">
-            <option value="{{ $sortUrl('subject') }}" @selected($sort === 'subject')>Subject{{ $sort === 'subject' ? $arrow('subject') : '' }}</option>
-            <option value="{{ $sortUrl('created_at') }}" @selected($sort === 'created_at')>Date{{ $sort === 'created_at' ? $arrow('created_at') : '' }}</option>
-          </select>
-        </div>
-      </details>
+      <div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests">
+        <label class="topbar-sort-label" for="request-sort-{{ $prefix }}">Sort by</label>
+        <select id="request-sort-{{ $prefix }}" data-topbar-sort aria-label="Sort requests">
+          <option value="{{ $sortUrl('subject') }}" @selected($sort === 'subject')>Subject{{ $sort === 'subject' ? $arrow('subject') : '' }}</option>
+          <option value="{{ $sortUrl('created_at') }}" @selected($sort === 'created_at')>Date{{ $sort === 'created_at' ? $arrow('created_at') : '' }}</option>
+        </select>
+      </div>
     </div>
 
     @if($requests->count())

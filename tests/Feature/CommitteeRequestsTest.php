@@ -615,6 +615,7 @@ class CommitteeRequestsTest extends TestCase
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
             ->assertSee('data-topbar-sort', false)
+            ->assertDontSee('title="Sort submissions"', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('memberCrFiltersLabel', false);
@@ -634,6 +635,7 @@ class CommitteeRequestsTest extends TestCase
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
             ->assertSee('data-topbar-sort', false)
+            ->assertDontSee('title="Sort submissions"', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('adminCrFiltersLabel', false);
