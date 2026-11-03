@@ -6,6 +6,21 @@
 <div class="admin-dashboard admin-redesign ui-stack">
 <x-page-header plain title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
 
+<div class="dashboard-workload-menu-wrap dashboard-workload-topbar-filter" data-topbar-control>
+  <button type="button" class="dashboard-workload-icon-button" data-workload-menu-toggle aria-label="Choose committees" title="Choose committees" aria-expanded="false" aria-controls="workload-committee-menu">
+    <x-icon name="sliders" /><span class="dashboard-workload-hidden-count" data-workload-hidden-count aria-label="0 committees hidden">0</span>
+  </button>
+  <div class="dashboard-workload-popover" id="workload-committee-menu" data-workload-menu role="dialog" aria-label="Choose committees" hidden>
+    <fieldset>
+      <legend>Visible committees</legend>
+      @foreach($committeeWorkload as $committeeKey => $row)
+        <label><input type="checkbox" value="{{ $committeeKey }}" data-workload-filter checked />{{ $row['label'] }}</label>
+      @endforeach
+    </fieldset>
+    <button type="button" class="btn btn-quiet btn-small" data-workload-reset>Reset</button>
+  </div>
+</div>
+
 @unless(auth()->user()->isExecutiveAdmin())
 <div class="dashboard-summary-strip" aria-label="Workspace totals">
   <span><strong>{{ number_format($documentCount) }}</strong> documents</span>
@@ -134,20 +149,6 @@
         <button type="button" data-workload-view-button="table" aria-label="Show table view" title="Table" aria-pressed="false"><x-icon name="list" /></button>
       </div>
       <button type="button" class="dashboard-workload-icon-button" data-workload-all-toggle aria-label="Show all committees" title="Show all committees" aria-pressed="false"><x-icon name="committees" /></button>
-      <div class="dashboard-workload-menu-wrap">
-        <button type="button" class="dashboard-workload-icon-button" data-workload-menu-toggle aria-label="Choose committees" title="Choose committees" aria-expanded="false" aria-controls="workload-committee-menu">
-          <x-icon name="sliders" /><span class="dashboard-workload-hidden-count" data-workload-hidden-count aria-label="0 committees hidden">0</span>
-        </button>
-        <div class="dashboard-workload-popover" id="workload-committee-menu" data-workload-menu role="dialog" aria-label="Choose committees" hidden>
-          <fieldset>
-            <legend>Visible committees</legend>
-            @foreach($allWorkloadRows as $committeeKey => $row)
-              <label><input type="checkbox" value="{{ $committeeKey }}" data-workload-filter checked />{{ $row['label'] }}</label>
-            @endforeach
-          </fieldset>
-          <button type="button" class="btn btn-quiet btn-small" data-workload-reset>Reset</button>
-        </div>
-      </div>
     </div>
   </x-slot:actions>
   <p class="muted">Live counts, not limited by date.</p>

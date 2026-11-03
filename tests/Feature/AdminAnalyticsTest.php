@@ -112,6 +112,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('data-workload-view-button="table"', false)
             ->assertSee('aria-label="Show all committees"', false)
             ->assertSee('data-workload-menu-toggle', false)
+            ->assertSee('data-topbar-control', false)
             ->assertSee('data-workload-no-selected', false)
             ->assertSee('Live counts, not limited by date.', false)
             ->assertDontSee('View as table', false)

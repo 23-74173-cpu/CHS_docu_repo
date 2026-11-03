@@ -10,14 +10,14 @@
   var table = root.querySelector('[data-workload-view-panel="table"]');
   var viewButtons = root.querySelectorAll('[data-workload-view-button]');
   var allButton = root.querySelector('[data-workload-all-toggle]');
-  var menuButton = root.querySelector('[data-workload-menu-toggle]');
-  var menu = root.querySelector('[data-workload-menu]');
-  var filters = Array.prototype.slice.call(root.querySelectorAll('[data-workload-filter]'));
-  var hiddenCount = root.querySelector('[data-workload-hidden-count]');
+  var menuButton = document.querySelector('[data-workload-menu-toggle]');
+  var menu = document.querySelector('[data-workload-menu]');
+  var filters = Array.prototype.slice.call(document.querySelectorAll('[data-workload-filter]'));
+  var hiddenCount = document.querySelector('[data-workload-hidden-count]');
   var hiddenNote = root.querySelector('[data-workload-hidden-note]');
   var noOpenNote = root.querySelector('[data-workload-no-open]');
   var noSelectedNote = root.querySelector('[data-workload-no-selected]');
-  var resetButton = root.querySelector('[data-workload-reset]');
+  var resetButton = document.querySelector('[data-workload-reset]');
   var committeeKeys = filters.map(function (input) { return input.value; });
   var settings = { view: 'bars', showAll: false, hidden: [] };
 
