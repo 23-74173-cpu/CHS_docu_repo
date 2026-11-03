@@ -241,10 +241,13 @@ class RedesignSmokeTest extends TestCase
         $this->assertPagesForbidden($vicePresident, $adminForbiddenMemberPages);
     }
 
-    public function test_public_guest_entry_needs_no_guest_login(): void
+    public function test_public_page_is_accessible_but_legacy_request_entry_requires_login(): void
     {
         $this->get('/')->assertOk();
-        $this->get('/request/cfim')->assertOk();
+        $target = route('member.committee-requests.create', 'cfim');
+        $this->get('/request/cfim')->assertRedirect($target);
+        $this->get($target)->assertRedirect(route('login'));
+        $this->assertSame($target, session('url.intended'));
         $this->get('/admin/dashboard')->assertRedirect('/login');
         $this->get('/member/dashboard')->assertRedirect('/login');
     }
