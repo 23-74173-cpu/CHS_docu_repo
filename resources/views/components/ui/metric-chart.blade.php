@@ -36,7 +36,9 @@
   @if(!$hasValues && !($type === 'stacked-rows' && $compactRows))
     <x-ui.empty-state icon="chart" :title="$emptyTitle" :description="$emptyDescription" size="sm" />
   @elseif($type === 'stacked-rows' && $compactRows)
-    @php($workloadId = 'metric-workload-'.substr(md5($label), 0, 8))
+    @php
+      $workloadId = 'metric-workload-'.substr(md5($label), 0, 8);
+    @endphp
     <div class="metric-chart-stacked-rows metric-chart-stacked-rows--compact" data-analytics-workload>
       <button type="button" class="analytics-workload-toggle" data-workload-show-all aria-pressed="false" aria-controls="{{ $workloadId }}"><x-icon name="committees" />Show all committees</button>
       @if($activeRows->isEmpty())
@@ -103,7 +105,9 @@
   @elseif($type === 'stacked-rows')
     <div class="metric-chart-stacked-rows" role="img" aria-label="{{ $label }}. {{ $rowSummary }}. Categories may overlap.">
       @foreach($rows as $row)
-        @php($total = max(1, (int) $row['segments']->sum('value')))
+        @php
+          $total = max(1, (int) $row['segments']->sum('value'));
+        @endphp
         <div class="metric-chart-row">
           <strong class="metric-chart-row-label">{{ $row['label'] }}</strong>
           <div class="metric-chart-stack">
@@ -121,7 +125,9 @@
   @else
     <ol class="metric-chart-list metric-chart-list--{{ $type }}">
       @foreach($items as $index => $item)
-        @php($barWidth = $item['percent'] ?? (($item['value'] / $maxValue) * 100))
+        @php
+          $barWidth = $item['percent'] ?? (($item['value'] / $maxValue) * 100);
+        @endphp
         <li>
           @if($type === 'steps')<span class="metric-chart-step-number" aria-hidden="true">{{ $index + 1 }}</span>@endif
           <span class="metric-chart-row-label">{{ $item['label'] }}</span>
@@ -137,7 +143,9 @@
     <div class="table-scroll">
       <table>
         @if($type === 'stacked-rows')
-          @php($tableSegments = $rows->first()['segments'] ?? collect())
+          @php
+            $tableSegments = $rows->first()['segments'] ?? collect();
+          @endphp
           <thead><tr><th scope="col">Committee</th>@foreach($tableSegments as $segment)<th scope="col">{{ $segment['label'] }}</th>@endforeach</tr></thead>
           <tbody>
             @forelse($rows as $row)
