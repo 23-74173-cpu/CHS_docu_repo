@@ -637,6 +637,36 @@ class CommitteeRequestsTest extends TestCase
             ->assertDontSee('adminCrFiltersLabel', false);
     }
 
+    public function test_committee_request_date_filters_are_inclusive_scoped_and_preserved(): void
+    {
+        $cfimMember = $this->member('cfim', '-date-filter');
+        $otherMember = $this->member('chear', '-date-filter');
+        $first = $this->submission($cfimMember, 'cfim', 'Boundary start request');
+        $last = $this->submission($cfimMember, 'cfim', 'Boundary end request');
+        $outside = $this->submission($cfimMember, 'cfim', 'Outside date request');
+        $other = $this->submission($otherMember, 'chear', 'Other committee private request');
+        $first->update(['created_at' => '2026-03-10 00:00:00']);
+        $last->update(['created_at' => '2026-03-12 23:59:59']);
+        $outside->update(['created_at' => '2026-03-13 00:00:00']);
+        $other->update(['created_at' => '2026-03-11 12:00:00']);
+
+        $base = '/member/committee-requests';
+        $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10')
+            ->assertOk()->assertSee('Boundary start request', false)->assertDontSee('Outside date request', false);
+        $this->actingAs($cfimMember)->get($base.'?date_to=2026-03-12')
+            ->assertOk()->assertSee('Boundary end request', false)->assertDontSee('Outside date request', false);
+        $both = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12&page=2');
+        $both->assertOk()->assertSee('Boundary start request', false)->assertSee('Boundary end request', false)
+            ->assertDontSee('Other committee private request', false)
+            ->assertSee('date_from=2026-03-10', false);
+
+        $this->actingAs($cfimMember)->withHeader('X-UIM-Fragment', 'committee-request-results')
+            ->get($base.'?date_from=2026-03-10&date_to=2026-03-12')
+            ->assertOk()->assertSee('Boundary end request', false)->assertDontSee('Other committee private request', false);
+        $this->actingAs($cfimMember)->get($base.'?date_from=not-a-date')->assertSessionHasErrors('date_from');
+        $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-13&date_to=2026-03-12')->assertSessionHasErrors();
+    }
+
     public function test_member_start_request_uses_a_committee_picker_modal(): void
     {
         $member = $this->member('cfim');

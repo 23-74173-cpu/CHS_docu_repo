@@ -24,9 +24,21 @@ class CommitteeRequestController extends Controller
         $user = $request->user();
         $this->authorize('viewAny', CommitteeRequest::class);
 
+        $filters = $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:date_to'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
+
         $statuses = [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED, CommitteeRequest::STATUS_DECLINED, CommitteeRequest::STATUS_CANCELLED];
 
         $query = CommitteeRequest::visibleTo($user)->with(['creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user', 'documentFulfillment' => fn ($query) => $query->visibleTo($user)]);
+
+        if (! empty($filters['date_from'])) {
+            $query->whereDate('created_at', '>=', $filters['date_from']);
+        }
+        if (! empty($filters['date_to'])) {
+            $query->whereDate('created_at', '<=', $filters['date_to']);
+        }
 
         if ($request->filled('status') && in_array($request->query('status'), $statuses, true)) {
             $query->where('status', $request->query('status'));

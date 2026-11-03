@@ -12,7 +12,8 @@
   $chips = [];
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
-  if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
+   if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
+   if (request()->filled('date_from') || request()->filled('date_to')) $chips[] = ['label' => trim((request('date_from') ?? '…').' – '.(request('date_to') ?? '…')), 'url' => route('member.committee-requests', collect(request()->query())->except(['date_from', 'date_to'])->all())];
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
@@ -61,6 +62,8 @@
           @endforeach
         </select>
       </div>
+      <div class="field"><label for="date_from">Submitted from</label><input id="date_from" type="date" name="date_from" value="{{ request('date_from') }}" /></div>
+      <div class="field"><label for="date_to">Submitted to</label><input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" /></div>
       <div class="filter-actions">
         <a class="btn btn-quiet" href="{{ route('member.committee-requests') }}" data-async-reset>Reset</a>
         <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
