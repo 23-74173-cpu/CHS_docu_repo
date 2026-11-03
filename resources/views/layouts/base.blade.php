@@ -2310,6 +2310,7 @@ body:has(.layout) .wrap{max-width:none}
 .dashboard-workload-view-toggle .icon,.dashboard-workload-icon-button>.icon{width:18px;height:18px}
 .dashboard-workload-view-toggle button:focus-visible,.dashboard-workload-icon-button:focus-visible,.dashboard-workload-popover button:focus-visible,.dashboard-workload-popover input:focus-visible{outline:2px solid var(--pine);outline-offset:2px;z-index:1}
 .dashboard-workload-menu-wrap{position:relative}
+.topbar-contextual>.dashboard-workload-topbar-filter{flex:0 0 auto}
 .dashboard-workload-hidden-count{position:absolute;right:-.15rem;top:-.15rem;min-width:1.1rem;padding:.05rem .22rem;border-radius:999px;background:var(--pine);color:#fff;font-size:.62rem;line-height:1.25;text-align:center;font-variant-numeric:tabular-nums}
 .dashboard-workload-popover{position:absolute;z-index:20;top:calc(100% + .35rem);right:0;width:min(18rem,calc(100vw - 2rem));padding:.85rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);box-shadow:var(--shadow-md)}
 .dashboard-workload-popover[hidden],.dashboard-workload-view-panel[hidden],.dashboard-workload-entry[hidden]{display:none!important}
