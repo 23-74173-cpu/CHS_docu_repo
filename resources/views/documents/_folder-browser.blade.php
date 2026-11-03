@@ -136,7 +136,7 @@
           <label for="documentSort-{{ $prefix }}-{{ $currentFolder?->id ?? 'all' }}">Sort by</label>
           <select id="documentSort-{{ $prefix }}-{{ $currentFolder?->id ?? 'all' }}" data-document-sort aria-label="Sort documents">
             <option value="{{ $sortUrl('title') }}" @selected($sortKey === 'title')>Name</option>
-            <option value="{{ $sortUrl('created_at') }}" @selected($sortKey === 'created_at')>Date modified</option>
+            <option value="{{ $sortUrl('created_at') }}" @selected($sortKey === 'created_at')>Date uploaded</option>
             @if($prefix === 'member')
               <option value="{{ $sizeSortUrl }}" @selected($sortKey === 'size')>Size</option>
             @endif
