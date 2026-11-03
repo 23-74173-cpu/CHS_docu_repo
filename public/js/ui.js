@@ -341,6 +341,7 @@
     ['committee-rows.js', 'UIMMemberGrid', '[data-member-grid]'],
     ['navigation-rows.js', 'UIMNavRows', '[data-nav-grid]'],
     ['filter-toggle.js', 'UIMFilterToggle', '[data-filter-panel]'],
+    ['list-view.js', 'UIMListView', '[data-list-view]'],
     ['notifications.js', 'UIMNotify', '[data-notify-root]'],
     ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs],[data-doc-tabs],[data-link-tabs]'],
     ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
@@ -446,6 +447,7 @@
      if (document.querySelector('[data-member-grid]')) loadModule('committee-rows.js');
     if (document.querySelector('[data-nav-grid]')) loadModule('navigation-rows.js');
     if (document.querySelector('[data-filter-panel]')) loadModule('filter-toggle.js');
+    if (document.querySelector('[data-list-view]')) loadModule('list-view.js');
     if (document.querySelector('[data-notify-root]')) loadModule('notifications.js');
     if (document.querySelector('[data-qa-root]')) loadModule('quick-actions.js');
      if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');

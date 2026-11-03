@@ -56,16 +56,20 @@ html{scrollbar-gutter:stable}
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--leading-body);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
-/* Themed scrollbar: paper track, pine thumb (matches site palette) */
-html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
-::-webkit-scrollbar{width:12px;height:12px}
-::-webkit-scrollbar-track{background:var(--paper-2)}
-::-webkit-scrollbar-thumb{background:var(--pine);border:2px solid var(--paper-2);border-radius:62.5rem;min-height:2.5rem}
-::-webkit-scrollbar-thumb:hover{background:var(--pine-hover)}
-::-webkit-scrollbar-thumb:active{background:var(--pine-hover)}
-::-webkit-scrollbar-corner{background:var(--paper-2)}
-.table-scroll,.uim-modal-panel,.document-modal-panel-content,.sidebar,.notif-panel{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
-.table-scroll::-webkit-scrollbar,.uim-modal-panel::-webkit-scrollbar,.document-modal-panel-content::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:8px;height:8px}
+/* Scrollbars stay invisible until the pointer is over the scroll area, then
+   fade in with a muted pine thumb. Keeps modals, drawers, and long lists calm
+   without removing the affordance for mouse users. */
+html,body{scrollbar-width:thin;scrollbar-color:transparent transparent}
+html:hover,body:hover{scrollbar-color:rgba(30,78,60,.46) transparent}
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+*:hover{scrollbar-color:rgba(30,78,60,.46) transparent}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border:2px solid transparent;background-clip:padding-box;border-radius:62.5rem;min-height:2.5rem}
+*:hover::-webkit-scrollbar-thumb{background:rgba(30,78,60,.42);background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--pine);background-clip:padding-box}
+::-webkit-scrollbar-thumb:active{background:var(--pine-hover);background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
 .wrap{max-width:var(--container-wide);margin:0 auto;padding:1.5rem var(--page-gutter) 3rem;width:100%}
 .wrap-wide{max-width:var(--container-wide)}
 h1{font-family:var(--font-display);font-weight:600;font-size:var(--fs-page-title);line-height:var(--leading-page-title);letter-spacing:-.01em}
@@ -262,6 +266,16 @@ html.qa-on .admin-wrap{padding-bottom:calc(2rem + 4.5rem)}
 .sidebar-bottom{flex:0 0 auto;padding:.65rem;border-top:1px solid rgba(185,173,149,.65);transition:padding var(--rail-duration) var(--ease-rail)}
 .sidebar-bottom form{margin:0}
 .sidebar-bottom .side-link{justify-content:flex-start;width:100%;background:transparent;border:0;font-family:inherit;cursor:pointer}
+.sidebar-profile{display:flex;align-items:center;gap:.55rem;min-width:0;margin-bottom:.35rem;padding:.45rem .5rem;border:1px solid transparent;border-radius:5px}
+.sidebar-profile-copy{display:grid;gap:.05rem;min-width:0}
+.sidebar-profile-name{color:var(--ink);font-size:.8rem;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-profile-role{color:var(--ink-soft);font-size:.66rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-profile-link{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:2.75rem;min-height:2.75rem;margin-left:auto;border-radius:4px;color:var(--ink-soft)}
+.sidebar-profile-link:hover{background:rgba(30,78,60,.07);color:var(--pine)}
+.sidebar-profile-link .icon{width:1rem;height:1rem}
+html.sidebar-collapsed .sidebar .sidebar-profile{justify-content:center;padding:.35rem .2rem}
+html.sidebar-collapsed .sidebar-profile-copy,html.sidebar-collapsed .sidebar-profile-link{display:none}
+@media(max-width:1023px){.topbar-profile{display:none}}
 @media(max-width:1023px){.sidebar-foot{display:none}}
 /* Account top bar (bell + profile chip) */
 .topbar-main{height:var(--topbar-height);display:flex;align-items:center;justify-content:space-between;gap:1rem;background:rgba(255,253,247,.96);border-bottom:1px solid var(--line);padding:0 1.15rem;position:sticky;top:0;z-index:50;backdrop-filter:blur(8px)}
@@ -360,6 +374,7 @@ a.stat-card:hover{transform:translateY(-1px);border-color:var(--pine)}
 .notice-banner p,.notice-warning p{font-size:.9375rem;line-height:1.5;margin:0}
 .quick-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
 .dashboard-two-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)}
+.dashboard-two-column.is-single{grid-template-columns:minmax(0,1fr)}
 .dashboard-two-column>.card{margin-top:0;min-width:0}
 .dashboard-summary-strip{display:flex;flex-wrap:wrap;gap:.55rem 1.5rem;padding:.5rem 0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);color:var(--ink-soft);font-size:.82rem}
 .dashboard-summary-strip strong{margin-right:.2rem;color:var(--ink);font-variant-numeric:tabular-nums;font-size:.9rem}
@@ -526,7 +541,7 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.75rem;white-space:nowrap;ov
 .header-search .search-wrap .icon{z-index:1}
 .page-search-source{display:flex;align-items:center;justify-content:flex-end;min-width:0;margin:0 0 .75rem;padding:.45rem .55rem;background:var(--surface-raised);border:1px solid var(--line);border-radius:10px}
 .page-search-source .header-search{width:min(100%,28rem);min-width:0}
-@media(max-width:767px){.topbar-main{height:var(--topbar-height);min-height:var(--topbar-height);flex-wrap:nowrap;padding:.35rem .5rem;gap:.35rem}.topbar-left{flex:0 1 auto;min-width:0;gap:.25rem}.topbar-right{flex:1 1 auto;min-width:0;gap:.25rem}.topbar-contextual{display:flex;order:0;flex:1 1 auto;min-width:0;gap:.25rem}.topbar-contextual:empty{display:none}.topbar-contextual>.page-search-source{flex:1 1 auto;width:auto;min-width:0;max-width:none}.topbar-contextual>.page-search-source .header-search{width:100%;min-width:0}.topbar-workspace{order:1;flex:0 0 auto;border-right:0;padding:0}.topbar-main>.notif-wrap{order:2;margin-left:.1rem}.header-search input[type=search]{min-height:2.75rem;height:2.75rem;padding-right:.45rem}.topbar-title{max-width:8rem}}
+@media(max-width:767px){.topbar-main{height:var(--topbar-height);min-height:var(--topbar-height);flex-wrap:nowrap;padding:.35rem .5rem;gap:.35rem}.topbar-left{flex:0 1 auto;min-width:0;gap:.25rem}.topbar-right{flex:1 1 auto;min-width:0;gap:.25rem}.topbar-contextual{display:flex;order:0;flex:1 1 auto;min-width:0;gap:.25rem}.topbar-contextual:empty{display:none}.topbar-contextual>.page-search-source{flex:1 1 auto;width:auto;min-width:0;max-width:none}.topbar-contextual>.page-search-source .header-search{width:100%;min-width:0}.topbar-workspace{order:1;flex:0 0 auto;border-right:0;padding:0}.topbar-main>.notif-wrap{order:2;margin-left:.1rem}.header-search input[type=search]{min-height:2.75rem;height:2.75rem;padding-right:.45rem}.topbar-section{display:none}.topbar-section::after{display:none}.topbar-context{display:none}.topbar-title{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
 .chip{display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;border:1px solid var(--line);background:var(--card);border-radius:62.5rem;padding:.3rem .4rem .3rem .8rem;color:var(--ink-soft)}
 .chip a{color:var(--pine);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:50%;padding:.15rem}
@@ -584,6 +599,65 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.75rem;white-space:nowrap;ov
 .imported-submission-tag{display:inline-flex;align-items:center;padding:.1rem .4rem;border:1px solid var(--line);border-radius:999px;color:var(--ink-soft);font-size:.66rem}
 .request-unassigned{display:inline-flex;align-items:center;gap:.25rem;min-height:1.8rem;padding:.15rem .5rem;border:1px solid var(--status-pending-text);border-radius:999px;background:var(--status-pending-bg);color:var(--status-pending-text);font-size:.72rem;font-weight:600}
 .request-unassigned .icon{width:.9rem;height:.9rem}
+/* Card/table switch shared by every portal list. Both representations are
+   rendered server-side; the root class decides which one is visible. */
+.list-view-toggle{display:inline-flex;flex:0 0 auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+.list-view-toggle button{display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;padding:.3rem;border:0;background:transparent;color:var(--ink-soft);cursor:pointer}
+.list-view-toggle button+button{border-left:1px solid var(--line)}
+.list-view-toggle button:hover{background:var(--paper-2);color:var(--pine)}
+.list-view-toggle button.is-active{background:var(--paper-2);color:var(--pine)}
+.list-view-toggle button:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.list-view-toggle .icon{width:1rem;height:1rem}
+.document-list-tools{display:flex;align-items:center;justify-content:flex-end;gap:.55rem;min-width:0;flex-wrap:wrap}
+.list-context{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .55rem;margin:.2rem 0 .7rem;color:var(--ink-soft);font-size:.76rem;line-height:1.45}
+.list-context-label{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.list-context-item{padding-left:.55rem;border-left:1px solid var(--line-soft)}
+.list-context-item strong{color:var(--ink);font-weight:600}
+[data-list-view] .list-table-wrap{display:none}
+[data-list-view].is-table-view .list-table-wrap{display:block}
+[data-list-view].is-table-view .request-list>.document-card,[data-list-view].is-table-view .document-list>.document-card{display:none}
+.member-table-wrap,.roster-table-wrap{display:block}
+.member-card-list,.roster-card-list{display:none}
+[data-list-view].is-card-view .member-table-wrap,[data-list-view].is-card-view .roster-table-wrap{display:none}
+[data-list-view].is-card-view .member-card-list,[data-list-view].is-card-view .roster-card-list{display:grid}
+.list-table-wrap{min-width:0;overflow-x:clip}
+.list-table{width:100%;border-collapse:collapse}
+.list-table th,.list-table td{padding:.55rem .5rem;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;font-size:.78rem;overflow-wrap:break-word}
+.list-table th{color:var(--ink-soft);font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.list-table tbody tr:hover{background:var(--paper-2)}
+.list-table .list-table-ref{display:block;color:var(--ink-soft);font-size:.64rem;letter-spacing:.04em;text-transform:uppercase}
+.list-table .list-table-title{font-weight:600;line-height:1.35}
+.list-table .list-table-title button{display:inline;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.list-table .list-table-title button:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.list-table .list-table-actions{text-align:right;white-space:nowrap}
+.list-table .status-badge,.list-table .document-committee,.list-table .roster-state{white-space:nowrap}
+.member-card-list,.roster-card-list{gap:.55rem;margin-top:.75rem}
+.document-card.member-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:.75rem;height:auto;padding:.8rem 1rem}
+.member-card .avatar{width:2.2rem;height:2.2rem}
+.member-card-body{display:grid;gap:.15rem;min-width:0}
+.member-card-name{margin:0;font-family:var(--font-body);font-size:.92rem;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.member-card-email{font-size:.72rem;color:var(--ink-soft);overflow-wrap:break-word}
+.member-card .member-table-assignments{margin-top:.2rem}
+.document-card.roster-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:.75rem;height:auto;padding:.75rem 1rem}
+.roster-card-body{display:grid;gap:.15rem;min-width:0}
+.roster-card-name{margin:0;font-family:var(--font-body);font-size:.92rem;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.roster-card-email{font-size:.72rem;color:var(--ink-soft);overflow-wrap:break-word}
+.roster-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.15rem}
+/* Committee request card: the generic document grid reserved a 3.5rem file
+   column, which squeezed titles. This layout gives the identity block the
+   full first column and keeps status controls on the trailing edge. */
+.document-card.cr-card{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:start;gap:.45rem .9rem;height:auto;padding:.85rem 1rem;border-left:3px solid var(--line-strong)}
+.cr-card.is-pending{border-left-color:var(--status-pending-text)}
+.cr-card.is-approved{border-left-color:var(--status-success-text)}
+.cr-card.is-declined,.cr-card.is-cancelled{border-left-color:var(--status-danger-text)}
+.cr-card .request-row-main{display:grid;gap:.1rem;min-width:0}
+.cr-card-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .5rem}
+.cr-card .cr-reference{margin:0;color:var(--ink-soft);font-size:.64rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.cr-card .cr-card-title{display:block;min-height:auto;padding:0;font-family:var(--font-display);font-size:1.02rem;font-weight:600;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip}
+.cr-card .request-row-state{align-self:start;justify-content:flex-end}
+.cr-card .document-meta{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.15rem;padding-top:.5rem}
+.cr-card-foot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.55rem;padding-top:.5rem;border-top:1px solid var(--line-soft)}
+.cr-card-foot-note{color:var(--ink-soft);font-size:.66rem}
 .request-status{grid-column:3;grid-row:1;align-self:start;justify-self:end;display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.2rem .55rem;border:1px solid var(--status-neutral-text);border-radius:999px;background:var(--status-neutral-bg);color:var(--status-neutral-text);font-size:.68rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .request-status::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:50%;background:currentColor}
 .request-status.is-pending{border-color:var(--status-pending-text);background:var(--status-pending-bg);color:var(--status-pending-text)}
@@ -1577,6 +1651,17 @@ img{max-width:100%}
     parent to take effect; column keeps the data-label stacked above). */
  .admin-members .member-table td.member-table-actions{display:flex;flex-direction:column;align-items:stretch}
 }
+@media(max-width:480px){
+ .document-card{padding:.75rem}
+ .document-title{font-size:.88rem}
+ .document-meta{grid-template-columns:minmax(0,1fr)}
+ .document-actions{width:100%}
+ .document-actions .btn{flex:1 1 auto;justify-content:center;white-space:normal}
+ .document-card.member-card{grid-template-columns:auto minmax(0,1fr)}
+ .member-card .member-card-action{grid-column:1/-1}
+ .cr-card .document-meta{grid-template-columns:minmax(0,1fr)}
+ .cr-card-foot{flex-direction:column;align-items:flex-start}
+}
 .admin-administrators .notice-banner{margin:0 0 1rem;padding:1rem 1.1rem}
 .admin-administrators>.card{padding:1rem 1.2rem}
 .admin-administrators table{min-width:0}
@@ -1592,6 +1677,26 @@ img{max-width:100%}
 .request-detail-modal .request-workflow-form,.request-detail-modal .request-remarks-form{padding:1rem;border:1px solid var(--line-soft);border-radius:var(--card-radius);background:var(--card)}
 @media(max-width:767px){
   .analytics-chart-grid{grid-template-columns:minmax(0,1fr)}
+  .document-list-head{flex-wrap:wrap;align-items:flex-start;gap:.5rem}
+  .document-list-tools{width:100%;justify-content:flex-end}
+  .list-context{font-size:.72rem}
+  .list-table,.list-table tbody,.list-table tr,.list-table td{display:block;width:100%}
+  .list-table thead{display:none}
+  .list-table tr{padding:.55rem 0;border-bottom:1px solid var(--line-soft)}
+  .list-table td{display:flex;justify-content:space-between;gap:1rem;padding:.16rem 0;border:0;text-align:right}
+  .list-table td::before{content:attr(data-label);color:var(--ink-soft);font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;text-align:left}
+  .list-table td:first-child{display:block;padding:.1rem 0 .35rem;text-align:left}
+  .list-table td:first-child::before{display:none}
+  .list-table .list-table-actions{justify-content:flex-start;padding-top:.35rem}
+  .list-table .list-table-actions::before{display:none}
+  .status-badge{font-size:.66rem;padding:.2rem .5rem}
+  .document-committee,.request-unassigned,.imported-submission-tag,.roster-state{font-size:.62rem;padding:.1rem .4rem;min-height:0}
+  .member-position-filter-chip{min-height:44px;font-size:.68rem;padding:0 .5rem}
+  .member-quick-filters{flex-wrap:wrap;max-width:100%}
+  .document-card.member-card,.document-card.roster-card{padding:.7rem .75rem}
+  .document-card.cr-card{grid-template-columns:minmax(0,1fr);gap:.35rem;padding:.75rem}
+  .cr-card .request-row-state{justify-content:flex-start}
+  .cr-card .document-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
   .request-card{grid-template-columns:minmax(0,1fr);gap:.4rem;padding:.75rem}
  .request-row-state{justify-content:flex-start}
  .request-row-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem}

@@ -34,6 +34,15 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Search and advanced filters on list/report pages use the shared
   `x-ui.explorer-toolbar` shell through `x-ui.filter-card`; preserve the
   existing filter-toggle hooks and form semantics when changing its appearance.
+- List/report surfaces render both card and table representations. `x-ui.list-view-toggle`
+  marks the root with `data-list-view`/`data-list-view-key`; `public/js/pages/list-view.js`
+  remembers the choice per list and re-initializes after `uim:results-updated` fragment
+  swaps. Pair it with `x-ui.list-context` so active filters, dates, and the current sort
+  remain visible. Table alternatives must not force a `min-width` that creates horizontal
+  scrolling at mobile widths.
+- Below 1024px the topbar profile chip is hidden; the persistent sidebar shows the
+  signed-in identity above Log out, with the profile (or published-site) link. Workspace
+  pages have no sidebar and therefore keep the topbar chip.
 - Static page descriptions are rendered through the shared
   `x-ui.info-popover` inside `x-page-header`. Keep page titles, actionable
   status/warning text, and imminent workflow restrictions visible; move

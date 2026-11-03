@@ -194,7 +194,8 @@
   </div>
 </x-ui.card>
 
-<div class="dashboard-two-column">
+@php($showExpiringShares = !auth()->user()->isExecutiveAdmin() && auth()->user()->can('manageMembers', \App\Models\User::class) && $upcomingShares->count())
+<div class="dashboard-two-column{{ $showExpiringShares ? '' : ' is-single' }}">
   <x-ui.card title="Recent activity">
     @if($activityItems->isNotEmpty())
       <div class="dashboard-activity-groups">
@@ -219,19 +220,13 @@
       <x-ui.empty-state icon="content" title="No recent operational activity." description="Committee and document changes appear here as they happen." />
     @endif
   </x-ui.card>
-  @unless(auth()->user()->isExecutiveAdmin())
-    @can('manageMembers', \App\Models\User::class)
-    @if($upcomingShares->count())
-      <x-ui.card title="Expiring share links">
-        <ul class="dashboard-queue">
-          @foreach($upcomingShares as $share)<li><div><strong>{{ $share->document?->title ?? 'Document' }}</strong><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>@endforeach
-        </ul>
-      </x-ui.card>
-    @else
-      <p class="dashboard-expiring-empty">No share links expire in the next seven days.</p>
-    @endif
-    @endcan
-  @endunless
+  @if($showExpiringShares)
+    <x-ui.card title="Expiring share links">
+      <ul class="dashboard-queue">
+        @foreach($upcomingShares as $share)<li><div><strong>{{ $share->document?->title ?? 'Document' }}</strong><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>@endforeach
+      </ul>
+    </x-ui.card>
+  @endif
 </div>
 
 @push('quick-actions')
