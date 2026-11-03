@@ -6,11 +6,23 @@
 <div class="admin-dashboard admin-redesign ui-stack">
 <x-page-header plain title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
 
-<div class="dashboard-workload-menu-wrap dashboard-workload-topbar-filter" data-topbar-control>
-  <button type="button" class="dashboard-workload-icon-button" data-workload-menu-toggle aria-label="Choose committees" title="Choose committees" aria-expanded="false" aria-controls="workload-committee-menu">
+<details class="explorer-view-menu dashboard-workload-menu dashboard-workload-topbar-filter" data-topbar-control data-workload-menu>
+  <summary class="explorer-toolbar-button dashboard-workload-icon-button" aria-label="Workload filters" title="Workload filters" aria-expanded="false" aria-controls="workload-committee-menu">
     <x-icon name="sliders" /><span class="dashboard-workload-hidden-count" data-workload-hidden-count aria-label="0 committees hidden">0</span>
-  </button>
-  <div class="dashboard-workload-popover" id="workload-committee-menu" data-workload-menu role="dialog" aria-label="Choose committees" hidden>
+  </summary>
+  <div class="explorer-menu-popover explorer-view-popover dashboard-workload-popover" id="workload-committee-menu" aria-label="Workload filters">
+    <form method="GET" action="{{ route('admin.dashboard') }}" class="dashboard-workload-range-form" data-workload-range>
+      <div class="dashboard-workload-date-range">
+        <div class="field"><label for="dashboard-from">From</label><input id="dashboard-from" type="date" name="from" value="{{ $dashboardFrom->toDateString() }}" /></div>
+        <div class="field"><label for="dashboard-to">To</label><input id="dashboard-to" type="date" name="to" value="{{ $dashboardTo->toDateString() }}" /></div>
+      </div>
+      <nav class="dashboard-workload-presets" aria-label="Date range presets">
+        <span>Quick range</span>
+        <a href="{{ route('admin.dashboard', ['from' => now()->subDays(6)->toDateString(), 'to' => now()->toDateString()]) }}">Last 7 days</a>
+        <a href="{{ route('admin.dashboard', ['from' => now()->subDays(29)->toDateString(), 'to' => now()->toDateString()]) }}">Last 30 days</a>
+        <a href="{{ route('admin.dashboard', ['from' => now()->subDays(89)->toDateString(), 'to' => now()->toDateString()]) }}">Last 90 days</a>
+      </nav>
+    </form>
     <fieldset>
       <legend>Visible committees</legend>
       @foreach($committeeWorkload as $committeeKey => $row)
@@ -18,7 +30,7 @@
       @endforeach
     </fieldset>
   </div>
-</div>
+</details>
 
 @unless(auth()->user()->isExecutiveAdmin())
 <div class="dashboard-summary-strip" aria-label="Workspace totals">
@@ -140,7 +152,7 @@
   });
 @endphp
 
-<x-ui.card title="Committee workload" subtitle="Open workload now. Assigned and overdue counts can also be included in pending." data-dashboard-workload data-workload-view="bars">
+<x-ui.card title="Committee workload" subtitle="Requests submitted in the selected period; status counts reflect their current state." data-dashboard-workload data-workload-view="bars">
   <x-slot:actions>
     <div class="dashboard-workload-controls" aria-label="Workload controls">
       <div class="dashboard-workload-view-toggle" role="group" aria-label="Workload view">
@@ -150,12 +162,12 @@
       <button type="button" class="dashboard-workload-icon-button" data-workload-all-toggle aria-label="Show all committees" title="Show all committees" aria-pressed="false"><x-icon name="committees" /></button>
     </div>
   </x-slot:actions>
-  <p class="muted">Live counts, not limited by date.</p>
+  <p class="muted">Workload reflects committee requests submitted from {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}.</p>
   <p class="muted dashboard-workload-hidden-note" data-workload-hidden-note aria-live="polite" hidden></p>
   <div class="dashboard-workload-legend" aria-label="Workload states">
     @foreach($workloadStates as [$label, $key])<span><i class="is-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>@endforeach
   </div>
-  <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in any committee</p>
+  <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in this period.</p>
   <p class="muted dashboard-workload-empty" data-workload-no-selected hidden>No committees selected.</p>
   <div class="dashboard-workload-view-panel" data-workload-view-panel="bars" aria-label="Open workload by committee">
     @include('admin._workload-bars', ['rows' => $allWorkloadRows, 'states' => $workloadStates])

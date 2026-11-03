@@ -9,12 +9,28 @@ use App\Models\User;
 use App\Services\DashboardMetrics;
 use App\Services\UimContent;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $from = Carbon::parse($filters['from'] ?? now()->subDays(29)->toDateString(), config('app.timezone'))->startOfDay();
+        $to = Carbon::parse($filters['to'] ?? now()->toDateString(), config('app.timezone'))->endOfDay();
+
+        if ($from->greaterThan($to)) {
+            throw ValidationException::withMessages(['from' => 'The start date must be before the end date.']);
+        }
+        if ($from->diffInDays($to) > 365) {
+            throw ValidationException::withMessages(['to' => 'Dashboard ranges cannot exceed 365 days.']);
+        }
+
         $rows = [];
         try {
             $contents = SiteContent::with(['updatedBy', 'publishedBy'])
@@ -41,6 +57,8 @@ class DashboardController extends Controller
         $metrics = auth()->user()->isExecutiveAdmin()
             ? DashboardMetrics::executive(auth()->user())
             : DashboardMetrics::admin();
+        $workloadMetrics = DashboardMetrics::analytics($from, $to, includeRecentActivity: false);
+        $metrics['committeeWorkload'] = $workloadMetrics['requestWorkloadByCommittee'];
 
         return view('admin.dashboard', [
             'rows' => $rows,
@@ -52,6 +70,8 @@ class DashboardController extends Controller
             'unpublishedCmsSections' => count(array_filter($rows, fn (array $row): bool => $row['status'] !== 'published')),
             'analyticsFrom' => Carbon::now()->subDays(30),
             'analyticsTo' => Carbon::now(),
+            'dashboardFrom' => $from,
+            'dashboardTo' => $to,
         ]);
     }
 }

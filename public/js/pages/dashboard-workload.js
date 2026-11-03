@@ -10,8 +10,9 @@
   var table = root.querySelector('[data-workload-view-panel="table"]');
   var viewButtons = root.querySelectorAll('[data-workload-view-button]');
   var allButton = root.querySelector('[data-workload-all-toggle]');
-  var menuButton = document.querySelector('[data-workload-menu-toggle]');
   var menu = document.querySelector('[data-workload-menu]');
+  var menuButton = menu && menu.querySelector('summary');
+  var rangeForm = document.querySelector('[data-workload-range]');
   var filters = Array.prototype.slice.call(document.querySelectorAll('[data-workload-filter]'));
   var hiddenCount = document.querySelector('[data-workload-hidden-count]');
   var hiddenNote = root.querySelector('[data-workload-hidden-note]');
@@ -43,8 +44,8 @@
   }
 
   function closeMenu(returnFocus) {
-    if (!menu || menu.hidden) return;
-    menu.hidden = true;
+    if (!menu || !menu.open) return;
+    menu.open = false;
     menuButton.setAttribute('aria-expanded', 'false');
     if (returnFocus) menuButton.focus();
   }
@@ -94,12 +95,18 @@
     render();
   });
 
-  menuButton.addEventListener('click', function () {
-    var open = menu.hidden;
-    menu.hidden = !open;
-    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open && filters.length) filters[0].focus();
+  menu.addEventListener('toggle', function () {
+    menuButton.setAttribute('aria-expanded', menu.open ? 'true' : 'false');
+    if (menu.open && filters.length) filters[0].focus();
   });
+
+  if (rangeForm) {
+    rangeForm.addEventListener('change', function (event) {
+      if (!event.target.matches('input[type="date"]')) return;
+      if (typeof rangeForm.requestSubmit === 'function') rangeForm.requestSubmit();
+      else rangeForm.submit();
+    });
+  }
 
   filters.forEach(function (input) {
     input.addEventListener('change', function () {
@@ -110,11 +117,11 @@
   });
 
   document.addEventListener('click', function (event) {
-    if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) closeMenu(true);
+    if (menu.open && !menu.contains(event.target)) closeMenu(false);
   });
 
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !menu.hidden) {
+    if (event.key === 'Escape' && menu.open) {
       event.preventDefault();
       closeMenu(true);
     }
