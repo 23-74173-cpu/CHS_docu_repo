@@ -8,8 +8,8 @@ use App\Models\SiteContent;
 use App\Models\User;
 use App\Services\DashboardMetrics;
 use App\Services\UimContent;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
