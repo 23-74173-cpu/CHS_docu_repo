@@ -95,11 +95,7 @@
       <label for="analytics-committee">Committee</label>
       <select id="analytics-committee" name="committee"><option value="">All committees</option>@foreach($committeeOptions as $key => $label)<option value="{{ $key }}" @selected($committeeKey === $key)>{{ $label }}</option>@endforeach</select>
     </div>
-    <div class="filter-actions">
-      <input type="hidden" name="tab" value="{{ $analyticsTab }}" />
-      <a class="btn btn-quiet" href="{{ route('admin.analytics', ['tab' => $analyticsTab]) }}">Reset</a>
-      <button class="btn btn-primary" type="submit">Apply filters</button>
-    </div>
+    <input type="hidden" name="tab" value="{{ $analyticsTab }}" />
   </form>
   <nav class="analytics-period-presets" aria-label="Date range presets">
     <span>Quick range</span>
@@ -199,7 +195,6 @@
 
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Show filters</span></button>
-  <a class="qa-item" href="{{ route('admin.analytics') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
   </div>
 <script src="{{ asset('js/pages/analytics-workload.js') }}" defer></script>

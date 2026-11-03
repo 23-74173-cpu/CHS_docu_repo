@@ -17,7 +17,6 @@
         <label><input type="checkbox" value="{{ $committeeKey }}" data-workload-filter checked />{{ $row['label'] }}</label>
       @endforeach
     </fieldset>
-    <button type="button" class="btn btn-quiet btn-small" data-workload-reset>Reset</button>
   </div>
 </div>
 

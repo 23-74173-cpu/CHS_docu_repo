@@ -20,7 +20,6 @@
         title="No guest requests match these filters."
         description="Guest and CADS submissions appear here once the form is received."
         variant="section">
-        <x-slot:action><a class="btn btn-quiet" href="{{ route('guest-requests.index') }}">Reset filters</a></x-slot:action>
       </x-ui.empty-state>
     @endif
   </div>

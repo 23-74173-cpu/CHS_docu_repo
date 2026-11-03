@@ -54,10 +54,6 @@
       </div>
       <div class="field"><label for="date_from">Submitted from</label><input id="date_from" type="date" name="date_from" value="{{ request('date_from') }}" /></div>
       <div class="field"><label for="date_to">Submitted to</label><input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" /></div>
-      <div class="filter-actions">
-        <a class="btn btn-quiet" href="{{ route('admin.committee-requests') }}" data-async-reset>Reset</a>
-        <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-      </div>
     </form>
   </x-ui.filter-card>
 
@@ -69,7 +65,6 @@
   @endfragment
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
-  <a class="qa-item" href="{{ route('admin.committee-requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
   <a class="qa-item" href="{{ route('admin.committee-requests', ['status' => 'pending']) }}"><x-icon name="clock" /><span>Open pending submissions</span></a>
 @endpush
 </div>

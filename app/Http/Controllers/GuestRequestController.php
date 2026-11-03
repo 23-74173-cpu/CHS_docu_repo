@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,8 +29,21 @@ class GuestRequestController extends Controller
         if ($request->user()->isExecutiveAdmin()) {
             return view('guest-requests.oversight', ['requests' => GuestRequest::oversightFor($request->user())->latest('id')->paginate(12)]);
         }
+        $dates = $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        if (isset($dates['date_from'], $dates['date_to']) && $dates['date_from'] > $dates['date_to']) {
+            throw ValidationException::withMessages(['date_from' => 'The submitted-from date must be on or before the submitted-to date.']);
+        }
         $query = GuestRequest::visibleTo($request->user())
             ->with(['attachments', 'activities.actor', 'deliveryAttempts.grant', 'deliveryGrants', 'confirmer', 'rosterEntry', 'trackingAssignee']);
+        if (isset($dates['date_from'])) {
+            $query->whereDate('submitted_at', '>=', $dates['date_from']);
+        }
+        if (isset($dates['date_to'])) {
+            $query->whereDate('submitted_at', '<=', $dates['date_to']);
+        }
         if ($request->filled('q')) {
             $this->applyGuestSearch($query, $request->string('q')->toString());
         }

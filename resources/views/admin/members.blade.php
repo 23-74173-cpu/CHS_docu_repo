@@ -43,10 +43,6 @@
         @endforeach
       </select>
     </div>
-    <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('admin.members') }}">Reset</a>
-      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-    </div>
   </form>
 </x-ui.filter-card>
 
@@ -103,8 +99,7 @@
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
   @else
-    <x-ui.empty-state icon="members" title="No member accounts match your filters." description="Try another search term or clear the active filters.">
-      <x-slot:action><a class="btn btn-quiet" href="{{ route('admin.members') }}">Reset filters</a></x-slot:action>
+    <x-ui.empty-state icon="members" title="No member accounts match your filters." description="Adjust the search or committee filter above to see more members.">
     </x-ui.empty-state>
   @endif
 </x-ui.card>
@@ -116,6 +111,5 @@
   <a class="qa-item" href="{{ route('admin.members.create') }}"><x-icon name="plus" /><span>Add member</span></a>
   @endcan
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
-  <a class="qa-item" href="{{ route('admin.members') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
 @endsection

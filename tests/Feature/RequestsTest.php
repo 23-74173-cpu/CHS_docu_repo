@@ -313,7 +313,7 @@ class RequestsTest extends TestCase
         $this->actingAs($member)->get('/member/requests?tab=incoming&q=missing')
             ->assertOk()
             ->assertSee('No requests match your search or filters.', false)
-            ->assertSee('Reset filters', false);
+            ->assertDontSee('Reset filters', false);
     }
 
     public function test_requester_detail_includes_identifier_lifecycle_and_receipt_state(): void

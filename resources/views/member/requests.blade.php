@@ -77,10 +77,6 @@
       </label>
     </div>
     <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
-    <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('member.requests', ['tab' => $tab]) }}" data-async-reset>Reset</a>
-      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-    </div>
   </form>
 </x-ui.filter-card>
 

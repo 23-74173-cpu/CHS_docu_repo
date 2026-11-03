@@ -67,10 +67,6 @@
       <input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" />
     </div>
     <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
-    <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('admin.requests') }}" data-async-reset>Reset</a>
-      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-    </div>
   </form>
 </x-ui.filter-card>
 
@@ -96,7 +92,6 @@
 </x-ui.card>
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
-  <a class="qa-item" href="{{ route('admin.requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
   <button type="button" class="qa-item" data-qa-reload><x-icon name="refresh" /><span>Refresh</span></button>
 @endpush
 </div>

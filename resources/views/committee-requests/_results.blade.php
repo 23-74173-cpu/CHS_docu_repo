@@ -12,13 +12,16 @@
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('submission', $requests->total()) }}</p>
-      <div class="topbar-sort-menu" data-topbar-control aria-label="Sort submissions">
-        <span class="topbar-sort-label">Sort by</span>
-        <div class="topbar-sort-popover">
-          <a href="{{ $sortUrl('subject') }}" @if($sort === 'subject') aria-current="true" @endif>Subject{{ $arrow('subject') }}@if($sort === 'subject') <x-icon name="check" /> @endif</a>
-          <a href="{{ $sortUrl('created_at') }}" @if($sort === 'created_at') aria-current="true" @endif>Date{{ $arrow('created_at') }}@if($sort === 'created_at') <x-icon name="check" /> @endif</a>
+      <details class="topbar-sort-menu explorer-view-menu" data-topbar-control>
+        <summary class="explorer-toolbar-button" aria-label="Sort submissions" title="Sort submissions"><x-icon name="sliders" /></summary>
+        <div class="explorer-menu-popover explorer-view-popover">
+          <label for="committee-request-sort-{{ $prefix }}">Sort by</label>
+          <select id="committee-request-sort-{{ $prefix }}" data-topbar-sort aria-label="Sort submissions">
+            <option value="{{ $sortUrl('subject') }}" @selected($sort === 'subject')>Subject{{ $sort === 'subject' ? $arrow('subject') : '' }}</option>
+            <option value="{{ $sortUrl('created_at') }}" @selected($sort === 'created_at')>Date{{ $sort === 'created_at' ? $arrow('created_at') : '' }}</option>
+          </select>
         </div>
-      </div>
+      </details>
     </div>
 
     @if($requests->count())
@@ -38,16 +41,13 @@
       @php
         if ($hasFilters) {
             $emptyTitle = 'No submissions match your search or filters.';
-            $emptyDescription = 'Try another term, or clear the active filters to see everything.';
+            $emptyDescription = 'Adjust the search or filters above to see more submissions.';
         } else {
             $emptyTitle = 'No committee submissions yet.';
             $emptyDescription = 'Submissions appear here once your committee files them.';
         }
       @endphp
       <x-ui.empty-state icon="content" :title="$emptyTitle" :description="$emptyDescription" variant="section">
-        @if($hasFilters)
-          <x-slot:action><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></x-slot:action>
-        @endif
       </x-ui.empty-state>
     @endif
   </div>

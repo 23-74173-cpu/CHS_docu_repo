@@ -12,13 +12,16 @@
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
-      <div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests">
-        <span class="topbar-sort-label">Sort by</span>
-        <div class="topbar-sort-popover">
-          <a href="{{ $sortUrl('subject') }}" @if($sort === 'subject') aria-current="true" @endif>Subject{{ $arrow('subject') }}@if($sort === 'subject') <x-icon name="check" /> @endif</a>
-          <a href="{{ $sortUrl('created_at') }}" @if($sort === 'created_at') aria-current="true" @endif>Date{{ $arrow('created_at') }}@if($sort === 'created_at') <x-icon name="check" /> @endif</a>
+      <details class="topbar-sort-menu explorer-view-menu" data-topbar-control>
+        <summary class="explorer-toolbar-button" aria-label="Sort requests" title="Sort requests"><x-icon name="sliders" /></summary>
+        <div class="explorer-menu-popover explorer-view-popover">
+          <label for="request-sort-{{ $prefix }}">Sort by</label>
+          <select id="request-sort-{{ $prefix }}" data-topbar-sort aria-label="Sort requests">
+            <option value="{{ $sortUrl('subject') }}" @selected($sort === 'subject')>Subject{{ $sort === 'subject' ? $arrow('subject') : '' }}</option>
+            <option value="{{ $sortUrl('created_at') }}" @selected($sort === 'created_at')>Date{{ $sort === 'created_at' ? $arrow('created_at') : '' }}</option>
+          </select>
         </div>
-      </div>
+      </details>
     </div>
 
     @if($requests->count())
@@ -37,8 +40,8 @@
       @php
         if ($hasFilters) {
             $emptyTitle = 'No requests match your search or filters.';
-            $emptyDescription = 'Try another term, or clear the active filters to see everything.';
-            $emptyAction = 'reset';
+            $emptyDescription = 'Adjust the search or filters above to see more requests.';
+            $emptyAction = null;
         } elseif ($prefix === 'member') {
             $emptyTitle = $tab === 'incoming' ? 'No incoming document requests yet.' : ($tab === 'outgoing' ? 'You have not sent any document requests yet.' : 'No document offers yet.');
             $emptyDescription = 'New requests and offers appear here as they are filed.';
@@ -52,8 +55,6 @@
       <x-ui.empty-state icon="inbox" :title="$emptyTitle" :description="$emptyDescription" variant="section">
         @if($emptyAction === 'new')
           <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></x-slot:action>
-        @elseif($emptyAction === 'reset')
-          <x-slot:action><a class="btn btn-quiet" href="{{ $resetUrl }}">Reset filters</a></x-slot:action>
         @endif
       </x-ui.empty-state>
     @endif

@@ -470,7 +470,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSessionHasErrors('to');
     }
 
-    public function test_analytics_filters_are_visible_with_period_presets_and_reset(): void
+    public function test_analytics_filters_are_visible_and_auto_apply_with_period_presets(): void
     {
         $expectedFrom = now()->subDays(29)->toDateString();
         $expectedTo = now()->toDateString();
@@ -483,8 +483,8 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('data-topbar-control', false)
             ->assertSee('id="analytics-from"', false)
             ->assertSee('id="analytics-committee"', false)
-            ->assertSee('>Reset<', false)
-            ->assertSee('Apply filters', false)
+            ->assertDontSee('>Reset<', false)
+            ->assertDontSee('Apply filters', false)
             ->assertSee('Last 7 days', false)
             ->assertSee('Last 30 days', false)
             ->assertSee('Last 90 days', false)

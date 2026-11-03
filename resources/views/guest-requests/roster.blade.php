@@ -35,10 +35,6 @@
           <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
         </select>
       </div>
-      <div class="filter-actions">
-        <a class="btn btn-quiet" href="{{ route('council-roster.index') }}">Reset</a>
-        <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-      </div>
     </form>
   </x-ui.filter-card>
 
@@ -65,7 +61,6 @@
       {{ $entries->links() }}
     @else
       <x-ui.empty-state icon="members" title="No council roster entries match these filters." description="Try another search or filter, or use Quick actions to add an entry.">
-        <x-slot:action><a class="btn btn-quiet" href="{{ route('council-roster.index') }}">Reset filters</a></x-slot:action>
       </x-ui.empty-state>
     @endif
   </x-ui.table-card>
@@ -121,6 +116,5 @@
     <a class="qa-item" href="{{ route('council-roster.index', array_merge(request()->only(['q', 'committee', 'status']), ['modal' => 'councilRosterModal'])) }}"><x-icon name="plus" /><span>Add roster entry</span></a>
   @endcan
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
-  <a class="qa-item" href="{{ route('council-roster.index') }}"><x-icon name="x" /><span>Reset filters</span></a>
 @endpush
 @endsection

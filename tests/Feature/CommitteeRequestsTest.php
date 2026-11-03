@@ -68,7 +68,7 @@ class CommitteeRequestsTest extends TestCase
         $this->actingAs($member)->get('/member/committee-requests?q=missing')
             ->assertOk()
             ->assertSee('No submissions match your search or filters.', false)
-            ->assertSee('Reset filters', false);
+            ->assertDontSee('Reset filters', false);
     }
 
     public function test_committee_request_detail_exposes_reference_stage_assignees_and_next_step(): void
@@ -614,6 +614,7 @@ class CommitteeRequestsTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
+            ->assertSee('data-topbar-sort', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('memberCrFiltersLabel', false);
@@ -632,6 +633,7 @@ class CommitteeRequestsTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
+            ->assertSee('data-topbar-sort', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('adminCrFiltersLabel', false);

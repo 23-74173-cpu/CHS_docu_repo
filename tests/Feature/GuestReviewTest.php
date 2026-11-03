@@ -71,6 +71,20 @@ class GuestReviewTest extends TestCase
             ->assertSee('data-guest-filters', false);
     }
 
+    public function test_guest_request_date_filters_use_submitted_date_and_validate_ranges(): void
+    {
+        $reviewer = $this->officer('cfim', 'review');
+        $inside = GuestRequest::factory()->create(['committee_key' => 'cfim', 'submitted_at' => '2026-05-10 12:00:00']);
+        $outside = GuestRequest::factory()->create(['committee_key' => 'cfim', 'submitted_at' => '2026-05-11 00:00:00']);
+
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['date_from' => '2026-05-10', 'date_to' => '2026-05-10']))
+            ->assertOk()->assertSee($inside->reference, false)->assertDontSee($outside->reference, false);
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['date_from' => 'not-a-date']))
+            ->assertSessionHasErrors('date_from');
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['date_from' => '2026-05-11', 'date_to' => '2026-05-10']))
+            ->assertSessionHasErrors('date_from');
+    }
+
     public function test_cads_guest_modal_groups_imported_fields_and_omits_document_delivery(): void
     {
         $reviewer = $this->officer('cads', 'review');
@@ -152,7 +166,7 @@ class GuestReviewTest extends TestCase
             ->assertSee('data-guest-filters', false)
             ->assertDontSee('guest-reference', false)
             ->assertSee('type="search"', false)
-            ->assertSee('>Reset<', false)
+            ->assertDontSee('>Reset<', false)
             ->assertSee($guest->reference, false)
             ->assertSee('assistance', false)
             ->assertSee('1 attachment', false)
