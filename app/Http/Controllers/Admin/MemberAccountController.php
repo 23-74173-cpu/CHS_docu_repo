@@ -7,6 +7,7 @@ use App\Models\Folder;
 use App\Models\FolderActivity;
 use App\Models\FolderGrant;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use App\Services\AccountSession;
 use App\Services\CommitteeRegistry;
 use App\Services\UimContent;
