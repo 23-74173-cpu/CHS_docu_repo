@@ -79,7 +79,12 @@
 @endphp
 <div class="admin-analytics admin-redesign ui-stack">
 <x-page-header plain title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
-<p class="analytics-period">Selected period: <strong>{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</strong> · {{ $selectedCommittee }}</p>
+<div class="analytics-period-row">
+  <p class="analytics-period">Selected period: <strong>{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</strong> · {{ $selectedCommittee }}</p>
+  @if((int) $documentActivityCount > 0)
+    <span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>
+  @endif
+</div>
 
 <x-ui.filter-card label="Analytics filters" label-id="analyticsFiltersLabel" class="analytics-topbar-filter" id="analytics-filters" data-topbar-control>
   <form method="GET" action="{{ route('admin.analytics') }}" class="filter-grid analytics-filter-form" role="search">
@@ -105,10 +110,9 @@
     </nav>
 </x-ui.filter-card>
 
-@if((int) $expiringShares > 0 || (int) $documentActivityCount > 0)
+@if((int) $expiringShares > 0)
   <div class="analytics-alert-chips" role="group" aria-label="Workspace signals">
-    @if((int) $expiringShares > 0)<span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} Shares expiring in the next 30 days (not affected by the selected dates)</span>@endif
-    @if((int) $documentActivityCount > 0)<span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>@endif
+    <span class="analytics-alert-chip is-pending"><x-icon name="timer" />{{ $expiringShares }} Shares expiring in the next 30 days (not affected by the selected dates)</span>
   </div>
 @endif
 
