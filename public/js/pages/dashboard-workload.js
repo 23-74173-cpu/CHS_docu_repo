@@ -17,7 +17,6 @@
   var hiddenNote = root.querySelector('[data-workload-hidden-note]');
   var noOpenNote = root.querySelector('[data-workload-no-open]');
   var noSelectedNote = root.querySelector('[data-workload-no-selected]');
-  var resetButton = document.querySelector('[data-workload-reset]');
   var committeeKeys = filters.map(function (input) { return input.value; });
   var settings = { view: 'bars', showAll: false, hidden: [] };
 
@@ -108,12 +107,6 @@
       save();
       render();
     });
-  });
-
-  resetButton.addEventListener('click', function () {
-    settings.hidden = [];
-    save();
-    render();
   });
 
   document.addEventListener('click', function (event) {

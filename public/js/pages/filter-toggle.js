@@ -110,6 +110,11 @@
     }
   });
 
+  document.addEventListener('change', function (event) {
+    var sort = event.target.closest('[data-topbar-sort]');
+    if (sort && sort.value) window.location.assign(sort.value);
+  });
+
   if (window.matchMedia) {
     var mq = window.matchMedia(MOBILE);
     var onChange = function () {

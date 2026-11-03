@@ -22,10 +22,6 @@
           <option value="requests" @selected($type === 'requests')>Requests</option>
         </select>
       </div>
-      <div class="filter-actions">
-        <a class="btn btn-quiet" href="{{ route('member.search') }}">Reset</a>
-        <button class="btn btn-primary" type="submit"><x-icon name="search" />Search</button>
-      </div>
     </form>
   </x-ui.filter-card>
 
