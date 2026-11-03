@@ -47,6 +47,21 @@
       @endforeach
     </nav>
     <div class="sidebar-bottom">
+      @php($shellUser = auth()->user())
+      @if($shellUser)
+        <div class="sidebar-profile" title="{{ $shellUser->name }}">
+          <x-avatar :user="$shellUser" size="sm" />
+          <span class="sidebar-profile-copy">
+            <span class="sidebar-profile-name">{{ $shellUser->name }}</span>
+            <span class="sidebar-profile-role">{{ $shellUser->isAdmin() ? 'Administrator' : 'Member' }}</span>
+          </span>
+          @if($profileUrl)
+            <a class="sidebar-profile-link" href="{{ $profileUrl }}" title="Open profile" aria-label="Open profile"><x-icon name="profile" /></a>
+          @elseif($liveSiteUrl)
+            <a class="sidebar-profile-link" href="{{ $liveSiteUrl }}" target="_blank" rel="noopener" title="View published site" aria-label="View published site"><x-icon name="live" /></a>
+          @endif
+        </div>
+      @endif
       <form id="{{ $logoutFormId }}" method="POST" action="{{ $logoutAction }}"
         data-confirm
         data-confirm-title="Log out?"

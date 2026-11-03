@@ -85,7 +85,7 @@
     </div>
   </div>
   @endif
-  <div class="notif-wrap">
+  <div class="notif-wrap{{ $workspace ? '' : ' topbar-profile' }}">
     <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
       <x-avatar :user="$chipUser" size="sm" />
       <span class="who"><strong>{{ $chipUser->name }}</strong>@if($showChipRole)<span>{{ ucfirst($chipRole) }}</span>@endif</span>

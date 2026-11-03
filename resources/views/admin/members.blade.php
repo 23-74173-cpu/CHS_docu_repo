@@ -11,6 +11,11 @@
       'committee' => request('committee'),
       'position' => $position,
   ], fn ($value): bool => $value !== null && $value !== ''));
+  $memberFilters = collect([
+      'Search' => request('q'),
+      'Committee' => request('committee') ? (request('committee') === 'unassigned' ? 'Unassigned' : ($committees[request('committee')] ?? strtoupper((string) request('committee')))) : null,
+      'Position' => $selectedPosition,
+  ])->filter(fn ($value): bool => $value !== null && $value !== '')->all();
 @endphp
 <div class="stack admin-members admin-redesign ui-stack">
 <x-page-header plain title="Member accounts" subtitle="Committee login accounts. There is no public self-registration.">
@@ -57,10 +62,14 @@
   </nav>
 @endif
 
-<x-ui.card>
-  <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
+<x-ui.card data-list-view data-list-view-key="member-accounts" data-list-view-default="table">
+  <div class="document-list-head">
+    <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
+    <div class="document-list-tools"><x-ui.list-view-toggle label="Member view" /></div>
+  </div>
+  <x-ui.list-context :filters="$memberFilters" sort="Name · A–Z" />
   @if($members->count())
-    <div class="table-scroll" style="margin-top:.75rem">
+    <div class="member-table-wrap" style="margin-top:.75rem">
       <table class="member-table">
         <thead><tr><th scope="col">Member</th><th scope="col">Assignments</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
@@ -96,6 +105,30 @@
           @endforeach
         </tbody>
       </table>
+    </div>
+    <div class="member-card-list">
+      @foreach($members as $m)
+        @php($assignments = $m->activeCommitteeAssignments->values())
+        <article class="document-card member-card">
+          <x-avatar :user="$m" size="md" />
+          <div class="member-card-body">
+            <h2 class="member-card-name">{{ $m->name }}</h2>
+            <span class="member-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
+            <span class="member-table-assignments">
+              @forelse($assignments->take(3) as $assignment)
+                @php($badgeTone = in_array($assignment->position, $leadershipPositions, true) ? 'is-leadership' : ($assignment->position === 'Member' ? 'is-member' : 'is-other'))
+                <span class="member-assignment"><span class="member-assignment-badge {{ $badgeTone }}">{{ $assignment->position }}</span><small>{{ $committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key }}</small></span>
+              @empty
+                <span class="member-unassigned-badge"><x-icon name="user-x" />Unassigned</span>
+              @endforelse
+              @if($assignments->count() > 3)
+                <span class="badge badge-muted" title="{{ $assignments->skip(3)->map(fn ($assignment) => ($committeeAbbr[$assignment->committee_key] ?? $assignment->committee_key).' · '.$assignment->position)->join(', ') }}">+{{ $assignments->count() - 3 }}</span>
+              @endif
+            </span>
+          </div>
+          <a class="btn btn-ghost member-card-action" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
+        </article>
+      @endforeach
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
   @else

@@ -3,6 +3,13 @@
 @section('title', 'Council roster')
 
 @section('content')
+@php
+  $rosterFilters = collect([
+      'Search' => request('q'),
+      'Committee' => request('committee') ? ($committees[request('committee')]['abbr'] ?? strtoupper((string) request('committee'))) : null,
+      'Status' => request('status') ? ucfirst((string) request('status')) : null,
+  ])->filter(fn ($value): bool => $value !== null && $value !== '')->all();
+@endphp
 <div class="admin-roster admin-redesign ui-stack">
   <x-page-header title="Council roster" subtitle="Private email roster used to verify guest-request eligibility. Use the same email and committee to update an entry." />
 
@@ -38,10 +45,14 @@
     </form>
   </x-ui.filter-card>
 
-  <x-ui.table-card>
+  <x-ui.table-card data-list-view data-list-view-key="council-roster" data-list-view-default="table">
     @if($entries->count())
-      <p class="list-count" role="status" style="margin-top:0">{{ $entries->total() }} {{ \Illuminate\Support\Str::plural('entry', $entries->total()) }}</p>
-      <div class="table-scroll roster-table-scroll">
+      <div class="document-list-head">
+        <p class="list-count" role="status" style="margin-top:0">{{ $entries->total() }} {{ \Illuminate\Support\Str::plural('entry', $entries->total()) }}</p>
+        <div class="document-list-tools"><x-ui.list-view-toggle label="Roster view" /></div>
+      </div>
+      <x-ui.list-context :filters="$rosterFilters" sort="Name · A–Z" />
+      <div class="roster-table-wrap">
         <table class="roster-table">
           <thead>
             <tr><th scope="col">Member</th><th scope="col">Email</th><th scope="col">Committee</th><th scope="col">Status</th></tr>
@@ -57,6 +68,20 @@
             @endforeach
           </tbody>
         </table>
+      </div>
+      <div class="roster-card-list">
+        @foreach($entries as $entry)
+          <article class="document-card roster-card">
+            <div class="roster-card-body">
+              <h2 class="roster-card-name">{{ $entry->name }}</h2>
+              <span class="roster-card-email">{{ $entry->email }}</span>
+              <div class="roster-card-meta">
+                <span class="document-committee">{{ strtoupper($entry->committee_key) }}</span>
+                <span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span>
+              </div>
+            </div>
+          </article>
+        @endforeach
       </div>
       {{ $entries->links() }}
     @else
