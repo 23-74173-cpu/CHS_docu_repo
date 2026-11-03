@@ -111,7 +111,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('data-workload-view-button="bars"', false)
             ->assertSee('data-workload-view-button="table"', false)
             ->assertSee('aria-label="Show all committees"', false)
-            ->assertSee('data-workload-menu-toggle', false)
+            ->assertSee('data-workload-menu', false)
             ->assertSee('data-topbar-control', false)
             ->assertSee('data-workload-no-selected', false)
             ->assertSee('Live counts, not limited by date.', false)
@@ -146,6 +146,27 @@ class AdminAnalyticsTest extends TestCase
             ['Performance at a glance', 'Requests submitted by month', 'Monthly uploads'],
             $this->analyticsPanelHeadings($analytics->getContent(), 'analytics-panel-overview'),
         );
+    }
+
+    public function test_admin_dashboard_workload_filters_by_submitted_date_range(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-03 12:00:00'));
+        $admin = $this->admin();
+        $inside = $this->committeeRequest($this->member('cfim', '-inside-range'), 'cfim', 'Inside dashboard date range', CommitteeRequest::STATUS_PENDING);
+        $outside = $this->committeeRequest($this->member('cfim', '-outside-range'), 'cfim', 'Outside dashboard date range', CommitteeRequest::STATUS_PENDING);
+        $inside->update(['created_at' => '2026-11-02 12:00:00']);
+        $outside->update(['created_at' => '2026-10-01 12:00:00']);
+
+        $this->actingAs($admin)->get('/admin/dashboard?from=2026-11-01&to=2026-11-03')
+            ->assertOk()
+            ->assertSee('id="dashboard-from" type="date" name="from" value="2026-11-01"', false)
+            ->assertSee('id="dashboard-to" type="date" name="to" value="2026-11-03"', false)
+            ->assertSee('data-workload-open="true"', false)
+            ->assertSee('Requests submitted in the selected period', false);
+
+        $this->actingAs($admin)->get('/admin/dashboard?from=2026-11-04&to=2026-11-03')
+            ->assertSessionHasErrors('from');
+        $this->travelBack();
     }
 
     public function test_analytics_chart_and_block_headings_render_exactly_once(): void
@@ -263,7 +284,7 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('Performance at a glance', false);
     }
 
-    public function test_dashboard_workload_shows_current_open_states_not_only_recent_submissions(): void
+    public function test_dashboard_workload_shows_current_states_for_selected_submission_period(): void
     {
         $admin = $this->admin();
         $creator = $this->member('cfim', '-dashboard-live');
@@ -280,8 +301,8 @@ class AdminAnalyticsTest extends TestCase
             ->assertSee('data-workload-state="overdue"', false)
             ->assertSee('data-workload-state="assigned"', false)
             ->assertSee('data-workload-state="awaiting_completion"', false)
-            ->assertSee('Live counts, not limited by date.', false)
-            ->assertSee('data-workload-value="2"', false)
+            ->assertSee('Requests submitted in the selected period', false)
+            ->assertSee('data-workload-value="1"', false)
             ->assertDontSee('Completed</th>', false);
     }
 
