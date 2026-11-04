@@ -8,7 +8,7 @@
       || request()->filled('uploader') || request()->filled('status') || !empty($archived);
   $committeeAbbr = collect($committees)->mapWithKeys(fn ($label, $id) => [$id => explode(' — ', $label)[0]])->all();
 @endphp
-<div class="stack admin-documents admin-redesign ui-stack">
+<div class="documents-page">
 @if(!empty($archived))
   <div class="document-feedback-callout" role="status">
     <x-icon name="archive" />

@@ -6,7 +6,7 @@
   $activeCommittee = $activeCommittee ?? null;
   $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
   $view = request()->query('view', 'grid') === 'grid' ? 'grid' : 'list';
-  $viewChoices = ['grid' => 'Icons', 'list' => 'List'];
+  $viewChoices = ['grid' => 'Grid', 'list' => 'List'];
   $sort = request()->query('sort', 'created_at');
   $direction = request()->query('dir', 'desc') === 'asc' ? 'asc' : 'desc';
   $sortKey = $sort === 'date' ? 'created_at' : $sort;
@@ -24,20 +24,15 @@
   $personalMode = $currentFolder?->isPersonal() ?? false;
   $isUnfiled = $isUnfiled ?? false;
   $canUploadWorkspace = $prefix === 'admin'
-      || ($prefix === 'member' && (!$isUnfiled && (($currentFolder && auth()->user()->can('acceptDocument', $currentFolder)) || (!$currentFolder && $activeCommittee !== null && auth()->user()->can('upload', [\App\Models\Document::class, $activeCommittee])))));
+      || ($prefix === 'member' && !in_array($tab ?? '', ['shared', 'queue'], true) && (!$isUnfiled && (($currentFolder && auth()->user()->can('acceptDocument', $currentFolder)) || (!$currentFolder && $activeCommittee !== null && auth()->user()->can('upload', [\App\Models\Document::class, $activeCommittee])))));
   $folderLink = fn (int $id) => route($prefix.'.documents', array_merge($folderState, array_filter(['folder' => $id, 'tab' => ($prefix === 'member' && in_array($tab ?? '', ['shared', 'queue'], true)) ? null : ($tab ?? null), 'view' => $view])));
   $canCreateInWorkspace = $currentFolder && $canManage && !$currentFolder->isArchived();
   $pinnedFolderIds = ($pinnedFolderIds ?? ($pinnedFolders ?? collect())->pluck('id'))->map(fn ($id) => (int) $id)->all();
   $explorerFolders = $explorerFolders ?? collect();
   $archivedFolders = $archivedFolders ?? collect();
   $canManageFolder = $canManage;
-  $showWorkspaceFilters = $prefix === 'admin' || !in_array($tab ?? '', ['shared', 'queue'], true);
-  $activeFilterCount = collect(['committee', 'type', 'uploader', 'status'])
-      ->filter(fn (string $key) => ($prefix === 'admin' || $key === 'type') && request()->filled($key))
-      ->count()
-      + ($prefix === 'admin' && !empty($archived) ? 1 : 0);
 @endphp
-<section class="folder-workspace{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace data-workspace-prefix="{{ $prefix }}" data-workspace-csrf="{{ csrf_token() }}">
+<section class="folder-workspace docs-workspace-v2{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace data-workspace-prefix="{{ $prefix }}" data-workspace-csrf="{{ csrf_token() }}">
   <details class="folder-locations" id="folderLocations" open>
     <summary class="folder-locations-summary">
       <span>Locations</span>
@@ -69,7 +64,10 @@
       </div>
       <div class="explorer-path-bar" data-explorer-path-bar>
        <ol class="folder-breadcrumbs folder-breadcrumbs-list" data-explorer-breadcrumbs aria-label="Folder path">
-        @if(($isUnfiled ?? false) && $prefix === 'member')
+         @if($prefix === 'member' && ($tab ?? '') === 'shared')
+           <li><a class="explorer-home-link" href="{{ route('member.documents', ['folder' => 'home', 'view' => $view]) }}"><x-icon name="home" />Home</a></li>
+           <li><span aria-current="page">Shared with us</span></li>
+         @elseif(($isUnfiled ?? false) && $prefix === 'member')
           <li><a href="{{ route('member.documents', array_filter(['folder' => 'all', 'tab' => $tab ?? null, 'view' => $view, 'q' => request('q'), 'type' => request('type')])) }}">All folders</a></li>
           <li><a href="{{ route('member.documents', array_filter(['folder' => 'personal', 'tab' => $tab ?? null, 'view' => $view, 'q' => request('q'), 'type' => request('type')])) }}">My folders</a></li>
           <li><span aria-current="page">Unfiled</span></li>
@@ -140,15 +138,14 @@
       </details>
       </div>
       <div class="explorer-toolbar-actions">
-      <button type="button" class="explorer-toolbar-button document-search-trigger" data-open-document-search aria-label="Search files and folders" title="Search files and folders"><x-icon name="search" /><span class="explorer-toolbar-label">Search</span></button>
       <div class="explorer-view-controls" role="group" aria-label="Document view">
         @foreach($viewChoices as $viewKey => $viewLabel)
           <button type="button" class="explorer-view-toggle{{ $view === $viewKey ? ' is-active' : '' }}" data-document-view="{{ $viewKey }}" aria-label="{{ $viewLabel }} view" title="{{ $viewLabel }} view" aria-pressed="{{ $view === $viewKey ? 'true' : 'false' }}"><x-icon :name="$viewKey === 'grid' ? 'grid' : 'list'" /></button>
         @endforeach
       </div>
       <details class="explorer-view-menu" data-view-menu>
-        <summary class="explorer-toolbar-button" aria-label="View options" title="View options"><x-icon name="sliders" /></summary>
-        <div class="explorer-menu-popover explorer-view-popover">
+        <summary class="explorer-toolbar-button" aria-label="View options" title="Filters and view options"><x-icon name="sliders" /></summary>
+        <div class="explorer-menu-popover explorer-view-popover" id="documentViewOptions">
           <label for="documentSort-{{ $prefix }}-{{ $currentFolder?->id ?? 'all' }}">Sort by</label>
           <select id="documentSort-{{ $prefix }}-{{ $currentFolder?->id ?? 'all' }}" data-document-sort aria-label="Sort documents">
             <option value="{{ $sortUrl('title') }}" @selected($sortKey === 'title')>Name</option>
@@ -163,16 +160,6 @@
               <option value="{{ $sizeKey }}" @selected($sizeKey === (request()->cookie('uim_document_icon_size') ?? 'normal'))>{{ $sizeLabel }}</option>
             @endforeach
           </select>
-        </div>
-      </details>
-      @if($showWorkspaceFilters)
-        <details class="explorer-view-menu document-filter-menu" data-filter-menu>
-          <summary class="explorer-toolbar-button document-filter-trigger" aria-label="Filters{{ $activeFilterCount > 0 ? ', '.$activeFilterCount.' active' : '' }}" title="Filters">
-            <x-icon name="filter" />
-            <span class="explorer-toolbar-label">Filters</span>
-            @if($activeFilterCount > 0)<span class="document-filter-count" aria-hidden="true">{{ $activeFilterCount }}</span>@endif
-          </summary>
-          <div class="explorer-menu-popover explorer-view-popover explorer-filter-popover">
             @include('documents._filters', [
               'prefix' => $prefix,
               'tab' => $tab ?? null,
@@ -183,9 +170,8 @@
               'statuses' => $statuses ?? [],
               'archived' => $archived ?? false,
             ])
-          </div>
-        </details>
-      @endif
+        </div>
+      </details>
       </div>
       </nav>
     <div class="explorer-selection-bar" data-explorer-selection hidden>

@@ -394,7 +394,7 @@
     ['notifications.js', 'UIMNotify', '[data-notify-root]'],
     ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs],[data-doc-tabs],[data-link-tabs]'],
     ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
-    ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter]'],
+    ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter], html[data-uim-shell="workspace"] [data-document-results]'],
     ['async-filter.js', 'UIMAsyncFilter', '[data-async-filter]'],
     ['header-search.js', 'UIMHeaderSearch', '[data-header-search]'],
     ['info-popover.js', 'UIMInfoPopover', '[data-info-popover]'],
@@ -500,7 +500,7 @@
     if (document.querySelector('[data-notify-root]')) loadModule('notifications.js');
     if (document.querySelector('[data-qa-root]')) loadModule('quick-actions.js');
      if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');
-     if (document.querySelector('[data-document-filter]')) loadModule('document-filter.js');
+     if (document.querySelector('[data-document-filter], html[data-uim-shell="workspace"] [data-document-results]')) loadModule('document-filter.js');
     if (document.querySelector('[data-async-filter]')) loadModule('async-filter.js');
     if (document.querySelector('[data-header-search]')) loadModule('header-search.js');
     if (document.querySelector('[data-info-popover]')) loadModule('info-popover.js');

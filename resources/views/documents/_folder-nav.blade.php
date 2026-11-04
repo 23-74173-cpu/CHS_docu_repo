@@ -2,29 +2,46 @@
   $folderPath = $currentFolder ? \App\Services\FolderAccess::path($currentFolder) : [];
   $rootId = $folderPath[0]->id ?? null;
   $linkTab = in_array($tab ?? '', ['shared', 'queue'], true) ? null : ($tab ?? null);
-  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
-  $allActive = $prefix === 'member'
-      ? (request('folder') === 'home' || (request('folder') === null && $currentFolder?->isRoot()) || (request('folder') === null && $currentFolder === null))
-      : $currentFolder === null && request('folder') === 'all';
-  $allHref = $prefix === 'admin'
-      ? route('admin.documents', array_merge($folderState, ['folder' => 'all', 'view' => request('view', 'grid')], array_filter(['tab' => $linkTab])))
-      : route('member.documents', array_filter(['tab' => $linkTab, 'folder' => 'all', 'q' => request('q'), 'type' => request('type')]));
+  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'sort' => request('sort'), 'dir' => request('dir')]);
+  $trashActive = $prefix === 'admin' && request()->boolean('archived');
+  $sharedRoot = collect($folderRoots)->first(fn ($root) => $root->isShared());
+  $networkActive = !$trashActive && ($prefix === 'member' ? ($tab ?? '') === 'shared' : ($sharedRoot && $rootId === $sharedRoot->id));
+  $allActive = !$trashActive && !$networkActive && !in_array($tab ?? '', ['shared', 'queue'], true) && ($prefix === 'member'
+      ? in_array(request('folder'), [null, 'home', 'all'], true) && (!$currentFolder || ($currentFolder->isCommittee() && $currentFolder->isRoot()))
+      : $currentFolder === null);
+  $homeHref = route($prefix.'.documents', ['folder' => $prefix === 'member' ? 'home' : 'all', 'view' => request('view', 'grid')]);
+  $networkHref = $prefix === 'member'
+      ? route('member.documents', ['tab' => 'shared', 'view' => request('view', 'grid')])
+      : ($sharedRoot ? route('admin.documents', ['folder' => $sharedRoot->id, 'view' => request('view', 'grid')]) : null);
 @endphp
 <nav class="folder-nav" aria-label="Folder locations">
-  <div class="files-sidebar-title"><x-icon name="documents" /><strong>Files</strong></div>
+  <div class="files-sidebar-title"><x-icon name="documents" /><strong>Files</strong><button type="button" class="explorer-icon-button files-sidebar-search" data-open-document-search aria-label="Search files and folders" title="Search files and folders"><x-icon name="search" /></button></div>
   <div class="files-sidebar-shortcuts" aria-label="Places">
-    <a class="folder-root-link{{ $allActive ? ' is-active' : '' }}" href="{{ $prefix === 'member' ? route('member.documents', array_merge($folderState, ['folder' => 'home', 'view' => request('view', 'grid')], array_filter(['tab' => $linkTab]))) : $allHref }}" @if($allActive) aria-current="page" @endif><x-icon name="home" /><span>Home</span></a>
+    <a class="folder-root-link{{ $allActive ? ' is-active' : '' }}" data-docs-place="home" href="{{ $homeHref }}" @if($allActive) aria-current="page" @endif><x-icon name="house" /><span>Home</span></a>
+    <span class="folder-root-link docs-nav-unavailable" data-docs-place="recent" role="link" aria-disabled="true" title="Recent access and modification history is not available"><x-icon name="history" /><span>Recent <small>Unavailable</small></span></span>
+    <span class="folder-root-link docs-nav-unavailable" data-docs-place="starred" role="link" aria-disabled="true" title="Document and folder favorites are not available; folder pinning remains below"><x-icon name="star" /><span>Starred <small>Unavailable</small></span></span>
+    @if($networkHref)
+      <a class="folder-root-link{{ $networkActive ? ' is-active' : '' }}" data-docs-place="shared" href="{{ $networkHref }}" title="{{ $prefix === 'member' ? 'Documents shared with your committee; granted folders remain below' : 'Council Shared folders and visible documents' }}" @if($networkActive) aria-current="page" @endif><x-icon name="network" /><span>Network / Shared</span></a>
+    @else
+      <span class="folder-root-link docs-nav-unavailable" data-docs-place="shared" role="link" aria-disabled="true" title="No accessible shared location is available"><x-icon name="network" /><span>Network / Shared <small>Unavailable</small></span></span>
+    @endif
+    @if($prefix === 'admin')
+      <a class="folder-root-link{{ $trashActive ? ' is-active' : '' }}" data-docs-place="trash" href="{{ route('admin.documents', ['folder' => 'all', 'archived' => 1, 'view' => request('view', 'grid')]) }}" title="Archived documents and existing recovery actions" @if($trashActive) aria-current="page" @endif><x-icon name="trash-2" /><span>Trash</span></a>
+    @else
+      <span class="folder-root-link docs-nav-unavailable" data-docs-place="trash" role="link" aria-disabled="true" title="Archived document recovery is available to administrators only"><x-icon name="trash-2" /><span>Trash <small>Unavailable</small></span></span>
+    @endif
   </div>
   @if(collect($folderRoots)->contains(fn ($root) => ! $root->isPersonal()))
-    <div class="files-sidebar-caption">Committee folders</div>
+    <span class="docs-nav-caption">Committee folders</span>
   @endif
 
   @foreach($folderRoots as $root)
     @continue($root->isPersonal())
+    @php($rootActive = !$trashActive && !$networkActive && !$allActive && $rootId === $root->id)
     <a
-      class="folder-root-link{{ $rootId === $root->id && !($prefix === 'member' && $root->isCommittee() && $root->isRoot()) ? ' is-active' : '' }}"
+      class="folder-root-link{{ $rootActive ? ' is-active' : '' }}"
       href="{{ route($prefix.'.documents', array_merge($folderState, ['folder' => $root->id], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) }}"
-      @if($rootId === $root->id && $currentFolder && (int) $currentFolder->id === (int) $root->id && !($prefix === 'member' && $root->isCommittee())) aria-current="page" @endif
+      @if($rootActive && $currentFolder && (int) $currentFolder->id === (int) $root->id) aria-current="page" @endif
     >
       <x-icon name="folder" />
       <span title="{{ $root->name }}">{{ $root->name }}</span>
@@ -32,7 +49,7 @@
   @endforeach
 
   @if($prefix === 'member' && isset($personalRoot))
-    <div class="files-sidebar-caption">Personal</div>
+    <span class="docs-nav-caption">Personal</span>
     <a class="folder-root-link folder-root-link-personal{{ $rootId === $personalRoot->id && request('folder') !== 'unfiled' ? ' is-active' : '' }}" href="{{ route($prefix.'.documents', array_merge($folderState, ['folder' => 'personal'], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) }}" @if($rootId === $personalRoot->id && request('folder') !== 'unfiled') aria-current="page" @endif>
       <x-icon name="folder" />
       <span>My folders</span>

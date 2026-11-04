@@ -7,7 +7,7 @@
   $folderId = $currentFolder?->id;
   $folderQuery = in_array(request('folder'), ['all', 'unfiled', 'personal'], true) ? request('folder') : $folderId;
   $tabUrl = fn ($key) => route('member.documents', array_filter(['tab' => $key, 'folder' => $folderQuery, 'q' => request('q'), 'type' => request('type'), 'view' => request('view'), 'sort' => request('sort'), 'dir' => request('dir')]));
-  $showFolderBrowser = !in_array($tab, ['shared', 'queue'], true);
+  $showFolderBrowser = $tab !== 'queue';
   $hasFilters = request()->filled('q') || request()->filled('type');
   $tabLabels = [
     'draft' => 'Drafts',
@@ -25,7 +25,7 @@
 @if(!$activeCommittee && !$currentFolder)
   <x-ui.empty-state icon="documents" title="Your account is not assigned to a committee yet." description="Document access unlocks after an administrator assigns you to a committee." />
 @else
-<div class="stack ui-stack member-documents-page">
+<div class="documents-page member-documents-page">
 <x-ui.connected label="Documents">
   <x-ui.tabs label="Document tabs" data-link-tabs>
     @foreach($visibleTabs as $tabKey)
@@ -34,7 +34,7 @@
   </x-ui.tabs>
 
   <x-ui.tab-panels>
-  @if($showFolderBrowser && !in_array($tab, ['shared', 'queue'], true))
+   @if($showFolderBrowser)
     @include('documents._folder-browser', [
       'prefix' => 'member',
       'tab' => $tab,

@@ -29,6 +29,15 @@ PHP tests:
 
 Browser tests:
 
+- `tests/browser/documents-style-audit.mjs` is a separate opt-in existing-local-app
+  check: `UIM_LOCAL_UI_CHECKS=1 UIM_CHROMIUM_PATH=/usr/bin/chromium node tests/browser/documents-style-audit.mjs`.
+  It does not boot/reset/seed, blocks non-GET requests except normal demo login,
+  and checks full Laravel layouts, cards, menus, filters and other portal pages.
+  Default scope is the existing demo admin. Set `UIM_AUDIT_MEMBER_ROOT_CONFIRMED=1`
+  only after a fresh read-only check confirms the demo CFIM member's personal root
+  exists: member Documents GETs can provision a missing root. Evidence defaults
+  to `/tmp/opencode/documents-live-style-*`. See the Documents shared-style audit.
+
 - `tests/browser/README.md` describes the loopback harness; the shared
   `bootApp()` targets MySQL `chs_uim_test` with a *destructive* `migrate:fresh`.
   Run it only against an **isolated** MySQL (the MySQL 8.0 container, overriding

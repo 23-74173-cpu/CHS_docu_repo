@@ -14,8 +14,7 @@
   `title`, `subtitle`, `crumbs` (label/url), `icon`; optional `info` and `actions`.
   Actions render outside the card; page filters remain in the existing navbar.
   Documents/folders keep the previous branch and workspace; the later
-  Documents-only skin below restyles that workspace without changing routes,
-  policies or controls.
+   full V2 redesign now owns Documents presentation without changing routes or policies.
 - Login is Institutional: real form first, green illustration second, responsive
   stacking and approved logo. The client's later correction restores test-account
   buttons only in local/testing when `demo.shortcuts === true`, never production.
@@ -25,8 +24,7 @@
 - Only logout uses Focused confirmation (`data-presentation=focused-logout`),
   primary-first DOM/visual order. Other confirmation states reset skin/order;
   shared native form callbacks and modal accessibility remain authoritative.
-- `public/css/selected-reworks.css` loads last except for the route-scoped
-  Documents skin and is versioned, as is the updated
+- `public/css/selected-reworks.css` loads last except for Documents V2 and is versioned, as is the updated
   confirmation runtime. Tests/evidence:
   [selected-three-reworks-report.md](../selected-three-reworks-report.md).
 
@@ -35,8 +33,7 @@
   with the existing authorized sections, brand, account and logout controls.
   `public/css/sidebar.css` is shared by both shells; Documents still does not
   load portal page styles. Modal focus/ESC remains owned by `uim-confirm.js`;
-  folder navigation/content behaviour is unchanged by the dedicated Documents
-  skin, which only restyles the workspace.
+   folder navigation/content behaviour is preserved by the Documents V2 redesign.
 - Request cards stretch within each grid row and pin their footer/action to the
   bottom/right regardless of body length. Due dates remain; the generic
   access/receipt sentence was removed from document-request card footers.
@@ -82,9 +79,30 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   fragment behavior stay authoritative. Never reuse it for cross-module
   search. The topbar's single Options popover owns page-specific filters and
    sorting. Documents remains excluded from V26 and keeps its independent explorer
-   toolbar, Locations drawer, search, filter form and grid/list controls. Its
-   Quiet Elevation skin lives in `public/css/documents-workspace.css`, loaded after
-   the shared styles only on member/admin Documents and folder routes. Never clone
+   toolbar, Locations drawer, sidebar search, filter form and grid/list controls.
+   V2 uses route-scoped `public/css/documents-workspace-v2.css` after shared styles;
+   `public/css/documents-workspace.css` remains inactive. Keep Files/search, the real
+   bordered search/address bar with breadcrumb path and its attached location ellipsis,
+   and far-right Grid/List. The icon-only filter trigger sits immediately before the
+   topbar bell and opens the existing View options/filter form; menu positioning and
+   Escape focus restoration use that trigger. `x-documents.file-icon`, `folder-card` and
+   `folder-menu` share grid/list presentation without substituting authorization.
+   Fixed menus are viewport-fitted by `document-filter.js`; Escape restores focus.
+   `x-app-shell` renders `layout--workspace` / `workspace-wrap` only for workspace
+   mode. Use `documents-page`, `docs-results`, `docs-content`, `docs-grid`,
+   `docs-card` and `docs-list` for Documents presentation: do not reintroduce the
+   portal `admin-redesign`, `document-card`, `document-list`, `explorer-entries`
+   or `document-list-shell` classes. Keep `data-*` hooks as the interaction contract.
+   The main folder pane owns desktop scrolling; docs-content must not scroll or
+    flex-shrink. Shared With Us reuses the existing folder-browser shared-results
+    branch, keeping Files navigation and its location header visible; Queue retains
+    the cross-folder layout and loads item menus without a filter form.
+    Files primary navigation stays Home, Recent, Starred, Network / Shared, Trash.
+    Recent and Starred are explicitly unavailable (pinning is not favorites).
+    Network uses member Shared With Us or the accessible admin Council Shared root;
+    admin Trash uses the existing archived-document view, while member Trash is
+    unavailable. Do not invent aggregate/favorites/history routes for these entries.
+   Folder Information and Document Information remain separate. Never clone
    controls or add a second below-heading filter trigger. Source guards are in
    `tests/browser/v26-source-contracts.test.mjs` and
    `tests/browser/documents-workspace-source.test.mjs` (Node, no database).

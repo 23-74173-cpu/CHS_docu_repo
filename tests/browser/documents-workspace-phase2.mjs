@@ -92,7 +92,7 @@ async function createFolder(page, name) {
   await page.locator('#uimConfirmModal.is-open').waitFor({ timeout: 10000 });
   await page.locator('#uimConfirmGo').click();
   await page.waitForLoadState('networkidle');
-  await page.locator('.folder-card', { hasText: name }).first().waitFor({ timeout: 15000 });
+  await page.locator('[data-explorer-folder]', { hasText: name }).first().waitFor({ timeout: 15000 });
 }
 
 async function memberAtCommitteeRoot(page) {
@@ -177,10 +177,10 @@ try {
 
   const folderName = `QA Folder ${Date.now()}`;
   await createFolder(page, folderName);
-  ok(await page.locator('.folder-card[data-folder-name="' + folderName + '"]').count() === 1, 'member documents: created folder appears in icon grid');
+  ok(await page.locator('[data-explorer-folder][data-folder-name="' + folderName + '"]').count() === 1, 'member documents: created folder appears in icon grid');
   await page.screenshot({ path: `${shots}/member-cfim-with-folder-1440.png`, fullPage: true });
 
-  await page.locator('.folder-card[data-folder-name="' + folderName + '"]').click();
+  await page.locator('[data-explorer-folder][data-folder-name="' + folderName + '"]').click();
   await page.waitForURL((url) => Boolean(url.searchParams.get('folder')), { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle');
   await page.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: folderName }).waitFor({ timeout: 10000 });
@@ -190,11 +190,11 @@ try {
 
   const childName = `QA Child ${Date.now()}`;
   await createFolder(page, childName);
-  ok(await page.locator('.folder-card[data-folder-name="' + childName + '"]').count() === 1, 'empty folder: child folder creation works');
+  ok(await page.locator('[data-explorer-folder][data-folder-name="' + childName + '"]').count() === 1, 'empty folder: child folder creation works');
 
   await page.locator('.folder-breadcrumbs a', { hasText: 'CFIM' }).first().click();
   await page.waitForURL((url) => url.searchParams.get('folder') === '1', { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.locator('.folder-card[data-folder-id="119"]').click();
+  await page.locator('[data-explorer-folder][data-folder-id="119"]').click();
   await page.waitForURL((url) => url.searchParams.get('folder') === '119', { waitUntil: 'domcontentloaded', timeout: 15000 });
   await page.waitForLoadState('networkidle');
   await page.locator('[data-explorer-item]', { hasText: 'Phase 2 Synthetic Approved' }).waitFor({ timeout: 10000 });
@@ -204,9 +204,9 @@ try {
   await page.waitForURL((url) => url.searchParams.get('view') === 'list', { waitUntil: 'domcontentloaded', timeout: 15000 });
   await page.waitForLoadState('networkidle');
   ok(await page.locator('[data-document-grid]').getAttribute('data-document-view') === 'list', 'view switch: list view applies to document grid');
-  ok(await page.locator('.docList__row[data-entry-kind="document"]').count() >= 1, 'view switch: list uses same document result set');
-  ok((await page.locator('.docList__header').innerText()).includes('Name'), 'view switch: list displays Name column');
-  ok((await page.locator('.docList__header').innerText()).includes('Modified'), 'view switch: list displays Modified column');
+  ok(await page.locator('[data-document-view="list"] [data-explorer-item]').count() >= 1, 'view switch: list uses same document result set');
+  ok((await page.locator('.docs-list__header').innerText()).includes('Name'), 'view switch: list displays Name column');
+  ok((await page.locator('.docs-list__header').innerText()).includes('Modified'), 'view switch: list displays Modified column');
   ok(new URL(page.url()).searchParams.get('view') === 'list', 'view switch: list view persisted in URL');
   await page.screenshot({ path: `${shots}/member-cfim-list-1440.png`, fullPage: true });
   await page.locator('.explorer-view-controls button[data-document-view="grid"]').click();
@@ -231,11 +231,11 @@ try {
   await page.goto(`${base}/member/documents?folder=1`);
   await page.waitForLoadState('networkidle');
   {
-    const pinFolder = page.locator('.folder-card[data-folder-id="119"]');
+    const pinFolder = page.locator('[data-explorer-folder][data-folder-id="119"]');
     if (await pinFolder.count()) {
       ok(await pinFolder.locator('[data-folder-info="true"]').count() === 1, 'nested folder: read-only info control is present');
     }
-    ok(await page.locator('.folder-card[data-folder-id="119"]').getAttribute('data-pin-url') !== '', 'pinning: nested folder exposes authorized pin route');
+    ok(await page.locator('[data-explorer-folder][data-folder-id="119"]').getAttribute('data-pin-url') !== '', 'pinning: nested folder exposes authorized pin route');
   }
 
   if (await page.locator('.explorer-view-menu > summary').count()) {

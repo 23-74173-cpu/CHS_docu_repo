@@ -43,9 +43,6 @@
           <span class="topbar-logo"><x-brand-logo size="sm" /></span>
         @endif
         <span>CHS SC · UIM</span>
-        @if($workspace)
-          <span class="topbar-workspace-tag">Files</span>
-        @endif
       </a>
     @endif
   </div>
@@ -55,6 +52,9 @@
     <div class="topbar-workspace">{{ $slot }}</div>
   @endif
   @if($chipUser)
+  @if($workspace)
+    <button type="button" class="icon-btn" id="documentFilterTrigger" data-document-filter-trigger aria-label="Filters and view options" title="Filters and view options" aria-haspopup="dialog" aria-expanded="false" aria-controls="documentViewOptions" hidden><x-icon name="sliders" /></button>
+  @endif
   @if($notifications)
   <div class="notif-wrap">
     <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $bellCount ? ', '.$bellCount.' unread' : '' }}">

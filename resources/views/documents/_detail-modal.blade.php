@@ -21,7 +21,7 @@
 <x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
     <div class="document-modal{{ $simpleDetails ? ' document-modal-simple' : '' }}" data-doc-tabs>
       <header class="document-modal-head">
-        <div class="document-file document-file-large" aria-hidden="true"><x-icon name="file" /><span>{{ strtoupper($doc->extension()) }}</span></div>
+        <div class="document-file document-file-large" aria-hidden="true"><x-documents.file-icon :extension="$doc->extension()" /><span>{{ strtoupper($doc->extension()) }}</span></div>
         <div class="document-modal-titles">
           <h2 class="document-modal-title" id="docModal-{{ $doc->id }}-title">{{ $doc->title }}</h2>
           <p>{{ $doc->original_name }} · {{ $doc->formatted_size }}</p>

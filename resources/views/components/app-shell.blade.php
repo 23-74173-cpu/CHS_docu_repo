@@ -26,7 +26,7 @@
   exact same authorized $sections/$links payload, so the menu can never
   expose more than the sidebar does. Other UIM pages keep the sidebar.
 --}}
-<div class="layout">
+<div class="layout{{ $workspace ? ' layout--workspace' : '' }}">
 @if(! $workspace)
   <aside class="sidebar" id="appSidebar" aria-label="{{ $navLabel }}">
     <x-sidebar-content :brand="$brand" :brand-role="$brandRole" :brand-url="$brandUrl" :nav-label="$navLabel" :sections="$sections" :links="$links" :profile-url="$profileUrl" :live-site-url="$liveSiteUrl" :logout-action="$logoutAction" :logout-form-id="$logoutFormId" />
@@ -51,7 +51,7 @@
     >
       {{ $topbarContext ?? '' }}
     </x-topbar>
-    <main id="main" class="wrap{{ (request()->routeIs('admin.*', 'council-roster.*') || (request()->routeIs('guest-requests.*') && auth()->user()?->isAdmin())) ? ' admin-wrap' : (request()->routeIs('admin.documents*', 'member.documents*') ? ' wrap-wide' : '') }}">
+    <main id="main" class="wrap{{ $workspace ? ' workspace-wrap' : ((request()->routeIs('admin.*', 'council-roster.*') || (request()->routeIs('guest-requests.*') && auth()->user()?->isAdmin())) ? ' admin-wrap' : '') }}">
       <x-toast />
       {{ $slot }}
     </main>
