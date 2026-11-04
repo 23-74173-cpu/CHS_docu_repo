@@ -31,6 +31,11 @@
   $explorerFolders = $explorerFolders ?? collect();
   $archivedFolders = $archivedFolders ?? collect();
   $canManageFolder = $canManage;
+  $showWorkspaceFilters = $prefix === 'admin' || !in_array($tab ?? '', ['shared', 'queue'], true);
+  $activeFilterCount = collect(['committee', 'type', 'uploader', 'status'])
+      ->filter(fn (string $key) => ($prefix === 'admin' || $key === 'type') && request()->filled($key))
+      ->count()
+      + ($prefix === 'admin' && !empty($archived) ? 1 : 0);
 @endphp
 <section class="folder-workspace{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace data-workspace-prefix="{{ $prefix }}" data-workspace-csrf="{{ csrf_token() }}">
   <details class="folder-locations" id="folderLocations" open>
@@ -39,6 +44,7 @@
       <x-icon name="chevron" />
     </summary>
     <aside class="folder-sidebar">
+      <button type="button" class="explorer-icon-button folder-drawer-close" data-close-modal aria-label="Close locations" title="Close locations"><x-icon name="x" /></button>
       @include('documents._folder-nav', [
         'prefix' => $prefix,
         'tab' => $tab ?? null,
@@ -58,9 +64,8 @@
     <span class="visually-hidden" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
     <div data-explorer-folder-chrome>
     <nav class="explorer-address" aria-label="Documents toolbar">
-      <div class="explorer-history" aria-label="Folder navigation">
-        <button type="button" class="explorer-icon-button" aria-label="Go back" title="Go back" data-history-back disabled><x-icon name="chevron-left" /></button>
-        <button type="button" class="explorer-icon-button" aria-label="Go forward" title="Go forward" data-history-forward disabled><x-icon name="chevron-right" /></button>
+      <div class="explorer-history" role="group" aria-label="Folder navigation">
+        <button type="button" class="explorer-toolbar-button folder-drawer-open" data-open-folder-locations aria-haspopup="dialog" aria-controls="folderLocations" aria-label="Open folder locations" title="Locations"><x-icon name="folder" /><span>Locations</span></button>
       </div>
       <div class="explorer-path-bar" data-explorer-path-bar>
        <ol class="folder-breadcrumbs folder-breadcrumbs-list" data-explorer-breadcrumbs aria-label="Folder path">
@@ -107,6 +112,16 @@
             @if($folderMoveTargets !== [])
               <button type="button" data-open-modal="folderMoveModal"><x-icon name="folder" />Move folder</button>
             @endif
+            <form method="POST" action="{{ route($prefix.'.folders.archive', $currentFolder) }}" data-confirm data-confirm-title="Archive folder?" data-confirm-message="The folder and its contents are hidden until restored. Documents and approval states are not changed." data-confirm-action="Archive folder" data-confirm-variant="warning">
+              @csrf
+              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+              <button type="submit" class="btn btn-small btn-outline"><x-icon name="archive" />Archive folder</button>
+            </form>
+            <form method="POST" action="{{ route($prefix.'.folders.destroy', $currentFolder) }}" data-confirm data-confirm-title="Delete empty folder?" data-confirm-message="Only an empty folder can be deleted. This cannot be undone." data-confirm-action="Delete folder" data-confirm-variant="danger">
+              @csrf @method('DELETE')
+              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+              <button type="submit" class="btn btn-small btn-danger"><x-icon name="trash" />Delete empty folder</button>
+            </form>
           @endif
           @if($canUploadWorkspace)
             <button type="button" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
@@ -125,6 +140,7 @@
       </details>
       </div>
       <div class="explorer-toolbar-actions">
+      <button type="button" class="explorer-toolbar-button document-search-trigger" data-open-document-search aria-label="Search files and folders" title="Search files and folders"><x-icon name="search" /><span class="explorer-toolbar-label">Search</span></button>
       <div class="explorer-view-controls" role="group" aria-label="Document view">
         @foreach($viewChoices as $viewKey => $viewLabel)
           <button type="button" class="explorer-view-toggle{{ $view === $viewKey ? ' is-active' : '' }}" data-document-view="{{ $viewKey }}" aria-label="{{ $viewLabel }} view" title="{{ $viewLabel }} view" aria-pressed="{{ $view === $viewKey ? 'true' : 'false' }}"><x-icon :name="$viewKey === 'grid' ? 'grid' : 'list'" /></button>
@@ -147,32 +163,29 @@
               <option value="{{ $sizeKey }}" @selected($sizeKey === (request()->cookie('uim_document_icon_size') ?? 'normal'))>{{ $sizeLabel }}</option>
             @endforeach
           </select>
-          @if($prefix === 'admin')
-            <form method="GET" action="{{ route('admin.documents') }}" class="document-filter-form explorer-options-filters" id="documentFilters" aria-controls="documentResults" data-document-filter>
-              <input type="hidden" name="q" value="{{ request('q') }}" />
-              @if(request()->filled('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}" />@endif
-              @if(request()->filled('dir'))<input type="hidden" name="dir" value="{{ request('dir') }}" />@endif
-              @if(request()->filled('folder'))<input type="hidden" name="folder" value="{{ request('folder') }}" />@endif
-              <input type="hidden" name="view" value="{{ $view }}" data-view-input />
-              @if(!empty($archived))<input type="hidden" name="archived" value="1" />@endif
-              <fieldset class="document-filter-fields"><legend>Filter documents</legend>
-                <div class="field"><label for="committee-{{ $prefix }}">Committee</label><select id="committee-{{ $prefix }}" name="committee"><option value="">All committees</option>@foreach($committees ?? [] as $id => $label)<option value="{{ $id }}" @selected(request('committee') === $id)>{{ $label }}</option>@endforeach</select></div>
-                <div class="field"><label for="type-{{ $prefix }}">Type</label><select id="type-{{ $prefix }}" name="type"><option value="">All types</option>@foreach($typeKinds ?? [] as $kind => $label)<option value="{{ $kind }}" @selected(request('type') === $kind)>{{ $label }}</option>@endforeach</select></div>
-                <div class="field"><label for="uploader-{{ $prefix }}">Uploader</label><select id="uploader-{{ $prefix }}" name="uploader"><option value="">Anyone</option>@foreach($uploaders ?? [] as $u)<option value="{{ $u->id }}" @selected((string) request('uploader') === (string) $u->id)>{{ $u->name }}</option>@endforeach</select></div>
-                <div class="field"><label for="status-{{ $prefix }}">Status</label><select id="status-{{ $prefix }}" name="status"><option value="">All statuses</option>@foreach($statuses ?? [] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst(str_replace('_', ' ', $s)) }}</option>@endforeach</select></div>
-              </fieldset>
-            </form>
-          @elseif(!in_array($tab ?? '', ['shared', 'queue'], true))
-            <form method="GET" action="{{ route('member.documents') }}" class="document-filter-form explorer-options-filters" id="documentFilters" aria-controls="documentResults" data-document-filter>
-              <input type="hidden" name="tab" value="{{ $tab ?? 'draft' }}" />
-              @if(request()->filled('folder'))<input type="hidden" name="folder" value="{{ request('folder') }}" />@endif
-              <input type="hidden" name="q" value="{{ request('q') }}" />
-              <input type="hidden" name="view" value="{{ $view }}" data-view-input />
-              <fieldset class="document-filter-fields"><legend>Filter documents</legend><div class="field"><label for="type-{{ $prefix }}">Type</label><select id="type-{{ $prefix }}" name="type"><option value="">All types</option>@foreach($typeKinds ?? [] as $kind => $label)<option value="{{ $kind }}" @selected(request('type') === $kind)>{{ $label }}</option>@endforeach</select></div></fieldset>
-            </form>
-          @endif
         </div>
       </details>
+      @if($showWorkspaceFilters)
+        <details class="explorer-view-menu document-filter-menu" data-filter-menu>
+          <summary class="explorer-toolbar-button document-filter-trigger" aria-label="Filters{{ $activeFilterCount > 0 ? ', '.$activeFilterCount.' active' : '' }}" title="Filters">
+            <x-icon name="filter" />
+            <span class="explorer-toolbar-label">Filters</span>
+            @if($activeFilterCount > 0)<span class="document-filter-count" aria-hidden="true">{{ $activeFilterCount }}</span>@endif
+          </summary>
+          <div class="explorer-menu-popover explorer-view-popover explorer-filter-popover">
+            @include('documents._filters', [
+              'prefix' => $prefix,
+              'tab' => $tab ?? null,
+              'view' => $view,
+              'committees' => $committees ?? [],
+              'typeKinds' => $typeKinds ?? [],
+              'uploaders' => $uploaders ?? collect(),
+              'statuses' => $statuses ?? [],
+              'archived' => $archived ?? false,
+            ])
+          </div>
+        </details>
+      @endif
       </div>
       </nav>
     <div class="explorer-selection-bar" data-explorer-selection hidden>
@@ -292,63 +305,6 @@
         'inExplorerWorkspace' => true,
       ])
       @endfragment
-      @if(($folderActivities ?? collect())->isNotEmpty())
-        <details class="folder-activity">
-          <summary>Recent folder activity <span>{{ $folderActivities->count() }}</span></summary>
-          <ol class="ui-history">
-            @foreach($folderActivities as $activity)
-              @php($activityNote = match ($activity->action) {
-                \App\Models\FolderActivity::CREATED => 'Folder created.',
-                \App\Models\FolderActivity::RENAMED => 'Folder renamed.',
-                \App\Models\FolderActivity::MOVED => !empty($activity->meta['document_id'])
-                    ? 'A document moved into this folder.'
-                    : 'Folder moved to a new parent.',
-                \App\Models\FolderActivity::ARCHIVED => 'Folder archived; contents hidden until restored.',
-                \App\Models\FolderActivity::RESTORED => 'Folder restored to active folders.',
-                \App\Models\FolderActivity::DELETED => 'Empty folder deleted.',
-                \App\Models\FolderActivity::GRANTED => 'Council Shared access updated.',
-                \App\Models\FolderActivity::REVOKED => 'Council Shared access revoked.',
-                default => \Illuminate\Support\Str::headline($activity->action).'.',
-              })
-              <x-ui.history-entry
-                :title="\Illuminate\Support\Str::headline($activity->action)"
-                :time="$activity->created_at->diffForHumans()"
-                :actor="$activity->user?->name ?? 'Former member'"
-                :note="$activityNote" />
-            @endforeach
-          </ol>
-        </details>
-      @endif
-
-      @if($canManage && !$currentFolder->isRoot() && !$currentFolder->isArchived())
-        <details class="folder-danger">
-          <summary>Folder actions</summary>
-          <div class="folder-danger-grid">
-            <form method="POST" action="{{ route($prefix.'.folders.archive', $currentFolder) }}"
-              data-confirm
-              data-confirm-title="Archive folder?"
-              data-confirm-message="The folder and its contents are hidden until restored. Documents and approval states are not changed."
-              data-confirm-action="Archive folder"
-              data-confirm-variant="warning">
-              @csrf
-              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
-              <button type="submit" class="btn btn-small btn-outline">Archive folder</button>
-            </form>
-            <form method="POST" action="{{ route($prefix.'.folders.destroy', $currentFolder) }}"
-              data-confirm
-              data-confirm-title="Delete empty folder?"
-              data-confirm-message="Only an empty folder can be deleted. This cannot be undone."
-              data-confirm-action="Delete folder"
-              data-confirm-variant="danger">
-              @csrf
-              @method('DELETE')
-              <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
-              <button type="submit" class="btn btn-small btn-danger">Delete empty folder</button>
-            </form>
-          </div>
-        </details>
-      @endif
-
       @if($canGrant)
         <details class="folder-shared-access">
           <summary>Council Shared access</summary>

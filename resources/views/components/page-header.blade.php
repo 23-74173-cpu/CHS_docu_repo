@@ -1,14 +1,34 @@
-@props(['title', 'subtitle' => null, 'crumbs' => [], 'plain' => true, 'cardClass' => null])
+@props(['title', 'subtitle' => null, 'crumbs' => [], 'icon' => null, 'plain' => true, 'cardClass' => null])
+@php
+  $v26Header = !request()->routeIs('member.documents*', 'member.folders*', 'admin.documents*', 'admin.folders*');
+@endphp
 {{--
-  Shared unboxed page header for admin/member pages. Pass :plain="false" only
-  for a legacy screen that explicitly requires the card wrapper.
-  Subtitles are available through the accessible information popover.
-  Optional "actions" slot for header search and buttons.
+  Simplified portal card: title, subtitle and optional info, without breadcrumbs
+  or decorative icons. Legacy props remain accepted for caller compatibility;
+  Documents retains its existing header. Actions stay outside the portal card.
 --}}
+@if($v26Header)
+<header {{ $attributes->class(['page-head', 'page-head-editorial']) }}>
+  <div class="editorial-header-copy">
+    <h1 class="page-title">{{ $title }}</h1>
+    @if($subtitle)<p class="page-subtitle">{{ $subtitle }}</p>@endif
+  </div>
+  @if($subtitle || isset($info))
+    <x-ui.info-popover :label="'About '.$title">
+      @if($subtitle)<p>{{ $subtitle }}</p>@endif
+      @isset($info)<div class="ui-info-extra">{{ $info }}</div>@endisset
+    </x-ui.info-popover>
+  @endif
+</header>
+@isset($actions)
+  <div class="page-header-actions">{{ $actions }}</div>
+@endisset
+@else
 <div class="{{ $plain ? 'page-head page-head-plain' : ($cardClass ?? 'card page-head-card') }}">
 @unless($plain)<div class="page-head">@endunless
-  <div>
-    @if(count($crumbs) > 1)
+  <div class="page-head-copy">
+    @if($v26Header)<span class="page-heading-symbol" aria-hidden="true"><x-icon name="dashboard" /></span><div class="page-heading-text">@endif
+    @if(count($crumbs) > 1 && ($crumbs[0]['label'] ?? '') !== 'Dashboard')
       <nav class="crumbs" aria-label="Breadcrumb">
         @foreach($crumbs as $i => $crumb)
           @if($i > 0)<span class="crumb-sep" aria-hidden="true">/</span>@endif
@@ -23,6 +43,8 @@
     <div class="page-title-row">
       <h1 class="page-title">{{ $title }}</h1>
     </div>
+    @if($v26Header && $subtitle)<p class="page-subtitle">{{ $subtitle }}</p>@endif
+    @if($v26Header)</div>@endif
   </div>
   @if($subtitle || isset($info))
     <x-ui.info-popover :label="'About '.$title">
@@ -35,3 +57,4 @@
   @endisset
 @unless($plain)</div>@endunless
 </div>
+@endif

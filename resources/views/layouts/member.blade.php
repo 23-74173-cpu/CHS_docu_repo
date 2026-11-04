@@ -14,12 +14,14 @@
     ]],
     ['label' => 'Work', 'items' => [
       ['label' => 'Documents', 'icon' => 'documents', 'url' => route('member.documents'), 'active' => request()->routeIs('member.documents*')],
-      ...(auth()->user()->can('viewAny', \App\Models\GuestRequest::class) ? [['label' => 'Guest requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*')]] : []),
+      ['label' => 'My requests', 'icon' => 'inbox', 'url' => route('member.my-requests'), 'active' => request()->routeIs('member.my-requests')],
       ['label' => 'Document requests', 'icon' => 'inbox', 'url' => route('member.requests'), 'active' => request()->routeIs('member.requests*'), 'badge' => $pendingRequests ?? 0],
       ['label' => 'Committee requests', 'icon' => 'content', 'url' => route('member.committee-requests'), 'active' => request()->routeIs('member.committee-requests*')],
     ]],
+    ...(auth()->user()->can('viewAny', \App\Models\GuestRequest::class) ? [['label' => 'Historical work', 'items' => [
+      ['label' => 'Legacy requests', 'icon' => 'inbox', 'url' => route('guest-requests.index'), 'active' => request()->routeIs('guest-requests.*')],
+    ]]] : []),
     ['label' => 'Account', 'items' => [
-      ['label' => 'Profile', 'icon' => 'profile', 'url' => route('member.profile'), 'active' => request()->routeIs('member.profile*')],
       ['label' => 'View public site', 'icon' => 'live', 'url' => url('/'), 'active' => false, 'blank' => true],
     ]],
   ]"

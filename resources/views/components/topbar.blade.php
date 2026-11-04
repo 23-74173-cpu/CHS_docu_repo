@@ -11,45 +11,50 @@
 {{--
   Account top bar: notification bell + user chip.
   - The bell renders ONLY where it is wired to real data (notifications=true,
-    currently the member area, fed by the shareAlerts view composer). It is
+    member and admin layouts, fed by the PortalIndicators view composer). It is
     deliberately hidden elsewhere: an unwired bell that always says
     "caught up" would be decoration, not information.
   - The user chip is always a <button> opening a keyboard-accessible menu:
-    Profile (member only), View published site (admin only), and Sign out
+    Profile (editable for members, read-only for admins), View published site
+    (admin only), and Sign out
     (its own POST form with CSRF, guarded by the shared confirm modal).
-    The role line hides when it duplicates the name (case-insensitive).
+    The chip shows a first name on desktop and an avatar on narrow screens.
 --}}
-@php($alerts = $shareAlerts ?? collect())
-@php($bellItems = isset($bellNotifications) && $bellNotifications instanceof \Illuminate\Support\Collection ? $bellNotifications : collect())
-@php($bellCount = $bellUnreadCount ?? $bellItems->count())
-@php($chipUser = auth()->user())
-@php($chipRole = $chipUser->role ?? '')
-@php($showChipRole = !str_ends_with(strtolower(trim($chipUser->name ?? '')), strtolower(trim($chipRole))))
+@php
+  $alerts = $shareAlerts ?? collect();
+  $bellItems = isset($bellNotifications) && $bellNotifications instanceof \Illuminate\Support\Collection ? $bellNotifications : collect();
+  $bellCount = $bellUnreadCount ?? $bellItems->count();
+  $chipUser = auth()->user();
+  $firstName = preg_split('/\s+/u', trim($chipUser->name ?? ''), 2)[0] ?: 'Account';
+@endphp
 <header class="topbar-main" aria-label="Application toolbar">
   <div class="topbar-left">
     @if($workspace)
-    {{-- Workspace shell (Documents pages): no sidebar to collapse — the
-         button is the entry point of the accessible UIM navigation dialog,
-         and the compact brand links back to the portal dashboard. --}}
-    <button type="button" class="icon-btn" data-open-modal="workspaceNavModal" aria-haspopup="dialog" aria-label="Open UIM navigation">
-      <x-icon name="menu" />
-    </button>
-    @if($brandUrl)<a class="workspace-brand" href="{{ $brandUrl }}" aria-label="UIM home"><x-brand-logo size="sm" /></a>@endif
+    {{-- Documents keep the existing UIM navigation dialog as their global menu. --}}
+    <x-ui.icon-button icon="menu" label="Open UIM navigation" data-open-modal="workspaceNavModal" aria-haspopup="dialog" />
     @else
-    <button type="button" class="icon-btn" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" aria-label="Collapse sidebar">
-      <x-icon name="menu" />
-    </button>
+    <x-ui.icon-button icon="menu" label="Collapse sidebar" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar" />
     @endif
-    <div class="topbar-context" role="group" aria-label="Current location">
-      @if($sectionLabel)<span class="topbar-section">{{ $sectionLabel }}</span>@endif
-      <strong class="topbar-title">{{ $pageLabel }}</strong>
-    </div>
+    @if($brandUrl)
+      <a class="topbar-brand" href="{{ $brandUrl }}" aria-label="CHS SC · UIM dashboard">
+        @if($workspace)
+          <x-brand-logo size="sm" />
+        @else
+          <span class="topbar-logo"><x-brand-logo size="sm" /></span>
+        @endif
+        <span>CHS SC · UIM</span>
+        @if($workspace)
+          <span class="topbar-workspace-tag">Files</span>
+        @endif
+      </a>
+    @endif
   </div>
   <div class="topbar-right">
   <div class="topbar-contextual" role="group" data-topbar-contextual aria-label="Page controls"></div>
   @if(trim((string) $slot) !== '')
     <div class="topbar-workspace">{{ $slot }}</div>
   @endif
+  @if($chipUser)
   @if($notifications)
   <div class="notif-wrap">
     <button type="button" class="icon-btn" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{{ $bellCount ? ', '.$bellCount.' unread' : '' }}">
@@ -64,10 +69,11 @@
         <ul class="notif-list">
           @foreach($bellItems as $item)
             <li>
-              <a href="{{ $item->data['url'] ?? '#' }}">
+              @php($notificationUrl = \App\Support\NotificationLinks::local($item->data['url'] ?? null))
+              @if($notificationUrl)<a href="{{ $notificationUrl }}">@else<div class="notification-summary">@endif
                 <strong>{{ $item->data['title'] ?? 'Notification' }}</strong>
                 <span class="muted">{{ $item->data['body'] ?? '' }} · {{ $item->created_at->diffForHumans() }}</span>
-              </a>
+              @if($notificationUrl)</a>@else</div>@endif
                <form method="POST" action="{{ route('notifications.read', $item) }}" class="notification-read-form">
                 @csrf
                  <button type="submit" class="btn btn-ghost btn-small">Mark as read</button>
@@ -82,13 +88,14 @@
       @else
         <x-ui.empty-state icon="check-circle" title="You're all caught up — no new notifications." variant="modal" size="sm" />
       @endif
+      <a class="notification-history-link" href="{{ route('notifications.index') }}">View all notifications<x-icon name="chevron-right" /></a>
     </div>
   </div>
   @endif
   <div class="notif-wrap{{ $workspace ? '' : ' topbar-profile' }}">
-    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
+    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu" aria-label="Account menu for {{ $chipUser->name }}">
       <x-avatar :user="$chipUser" size="sm" />
-      <span class="who"><strong>{{ $chipUser->name }}</strong>@if($showChipRole)<span>{{ ucfirst($chipRole) }}</span>@endif</span>
+      <span class="who"><strong>{{ $firstName }}</strong></span>
     </button>
     <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
       @if($profileUrl)
@@ -99,15 +106,16 @@
       @endif
       <form method="POST" action="{{ $logoutAction }}"
         data-confirm
-        data-confirm-title="Sign out?"
+        data-confirm-title="Log out?"
         data-confirm-message="You will need to sign in again to continue."
-        data-confirm-action="Sign out"
+        data-confirm-action="Log out"
         data-confirm-variant="default">
         @csrf
-        <button type="submit" role="menuitem" class="menu-item" id="profileLogout"><x-icon name="logout" />Sign out</button>
+        <button type="submit" role="menuitem" class="menu-item" id="profileLogout"><x-icon name="logout" />Log out</button>
       </form>
     </div>
   </div>
+  @endif
   </div>
 </header>
 
@@ -125,8 +133,7 @@
     function items() {
       return Array.prototype.slice.call(panel.querySelectorAll('a[href], button'));
     }
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
+    btn.addEventListener('click', function () {
       var willOpen = panel.hidden;
       close();
       if (willOpen) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
@@ -139,7 +146,7 @@
         if (!panel.hidden) { e.preventDefault(); close(true); }
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement === btn) {
         e.preventDefault();
-        if (panel.hidden) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+        if (panel.hidden) btn.click();
         var list = items();
         if (list.length) (e.key === 'ArrowDown' ? list[0] : list[list.length - 1]).focus();
       }

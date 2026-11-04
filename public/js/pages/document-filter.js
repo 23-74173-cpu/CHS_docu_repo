@@ -31,12 +31,44 @@
     if (!box) return;
     if (!locationsMq) return;
     if (!locationsMq.matches) {
+      if (box.classList.contains('uim-modal') && window.UIMModal) window.UIMModal.close(box, { immediate: true });
+      box.classList.remove('uim-modal');
+      box.querySelector('.folder-sidebar')?.classList.remove('uim-modal-panel');
+      box.hidden = false;
+      box.removeAttribute('role');
+      box.removeAttribute('aria-modal');
+      box.removeAttribute('aria-hidden');
       box.open = true;
       delete box.dataset.uimLocationsExpanded;
       return;
     }
-    box.open = box.dataset.uimLocationsExpanded === '1';
+    if (!window.UIMModal) return;
+    box.classList.add('uim-modal');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Folder locations');
+    box.querySelector('.folder-sidebar')?.classList.add('uim-modal-panel');
+    if (!box.classList.contains('is-open')) {
+      box.open = false;
+      box.hidden = true;
+      box.setAttribute('aria-hidden', 'true');
+    }
   }
+
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest('[data-open-folder-locations]');
+    if (!opener || !locationsMq || !locationsMq.matches || !window.UIMModal) return;
+    var box = document.getElementById('folderLocations');
+    if (!box) return;
+    box.open = true;
+    window.UIMModal.open(box, { trigger: opener, focus: '.folder-drawer-close' });
+  });
+
+  document.addEventListener('uim:modal-close', function (event) {
+    if (event.target.id !== 'folderLocations') return;
+    event.target.open = false;
+    delete event.target.dataset.uimLocationsExpanded;
+  });
 
   if (locationsMq) {
     if (typeof locationsMq.addEventListener === 'function') {
@@ -58,6 +90,32 @@
       if (!target || !menu.contains(target)) menu.open = false;
     });
   });
+
+  function positionFileMenu(menu) {
+    if (!menu.open) return;
+    var panel = menu.querySelector('.document-item-menu-popover');
+    var summary = menu.querySelector('summary');
+    if (!panel || !summary) return;
+    var anchor = summary.getBoundingClientRect();
+    var bounds = panel.getBoundingClientRect();
+    var width = document.documentElement.clientWidth;
+    var height = window.innerHeight;
+    panel.style.right = 'auto';
+    panel.style.left = Math.max(8, Math.min(anchor.right - bounds.width, width - bounds.width - 8)) + 'px';
+    panel.style.top = Math.max(8, Math.min(anchor.bottom + 4, height - bounds.height - 8)) + 'px';
+  }
+
+  document.addEventListener('toggle', function (event) {
+    if (event.target.matches('.folder-workspace .document-item-menu')) positionFileMenu(event.target);
+  }, true);
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.folder-workspace .document-item-menu[open]').forEach(positionFileMenu);
+  });
+  document.addEventListener('scroll', function (event) {
+    document.querySelectorAll('.folder-workspace .document-item-menu[open]').forEach(function (menu) {
+      if (event.target instanceof Element && !menu.contains(event.target)) menu.open = false;
+    });
+  }, true);
 
   function initExplorer(workspace) {
     if (!workspace || workspace.dataset.explorerReady) return;
@@ -355,6 +413,7 @@
         item.classList.add('is-selected');
       });
       item.addEventListener('keydown', function (event) {
+        if (event.target !== item && event.target.closest('a, button, summary, input, select, textarea')) return;
         if (event.key === ' ') {
           event.preventDefault();
           selectItem(item);
@@ -733,6 +792,7 @@
           var filterTrigger = workspace.querySelector('[data-open-document-filters]');
           if (filterTrigger) filterTrigger.focus();
         } else if (target.closest('[data-open-document-search]')) {
+          searchToggle = target.closest('[data-open-document-search]');
           setSearchOpen(searchForm && searchForm.isConnected && !searchForm.hidden ? false : true);
           var filterPopover = workspace.querySelector('[data-document-filter-panel]');
           if (filterPopover) filterPopover.hidden = true;
@@ -814,6 +874,18 @@
       });
 
       workspace.addEventListener('keydown', function (event) {
+        var activeMenu = event.target instanceof Element ? event.target.closest('.document-item-menu[open]') : null;
+        if (activeMenu && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          var actions = Array.from(activeMenu.querySelectorAll('[role="menuitem"]')).filter(function (action) { return !action.disabled && action.getClientRects().length; });
+          var index = actions.indexOf(document.activeElement);
+          if (actions.length) {
+            event.preventDefault();
+            if (event.key === 'Home') index = 0;
+            else if (event.key === 'End') index = actions.length - 1;
+            else index = (index + (event.key === 'ArrowDown' ? 1 : -1) + actions.length) % actions.length;
+            actions[index].focus();
+          }
+        }
         if (event.key === 'Escape') {
           workspace.querySelectorAll('.document-item-menu[open]').forEach(function (menu) {
             menu.open = false;
@@ -964,7 +1036,7 @@
         + '<svg class="icon" aria-hidden="true"><use href="' + (hasQuery ? '#icon-search' : '#icon-folder') + '"></use></svg>'
         + '<div><strong>' + (hasQuery ? 'No results found' : 'This folder is empty.') + '</strong><p>'
         + (hasQuery ? 'Try another term, or clear the active filters to see everything.' : 'There are no items in this folder.')
-        + '</p></div></div></div><footer class="explorer-status" role="status"><span data-explorer-status-count data-total-count="0">0 items</span></footer>';
+        + '</p></div></div></div><span class="visually-hidden" role="status" data-explorer-status-count data-total-count="0">0 items</span>';
       return emptyRegion;
     }
 

@@ -73,7 +73,7 @@
     filters.forEach(function (input) { input.checked = !hiddenSet.has(input.value); });
 
     var hidden = settings.hidden.length;
-    hiddenCount.textContent = String(hidden);
+    hiddenCount.textContent = hidden + ' ' + (hidden === 1 ? 'committee' : 'committees') + ' hidden';
     hiddenCount.setAttribute('aria-label', hidden + ' ' + (hidden === 1 ? 'committee' : 'committees') + ' hidden');
     hiddenNote.hidden = hidden === 0;
     hiddenNote.textContent = hidden + ' ' + (hidden === 1 ? 'committee' : 'committees') + ' hidden. Counts in Needs your action are not affected.';
@@ -97,8 +97,23 @@
 
   menu.addEventListener('toggle', function () {
     menuButton.setAttribute('aria-expanded', menu.open ? 'true' : 'false');
-    if (menu.open && filters.length) filters[0].focus();
+    if (menu.open) positionMenu();
   });
+
+  function positionMenu() {
+    var panel = menu.querySelector('.dashboard-workload-popover');
+    var anchor = menuButton.getBoundingClientRect();
+    var width = Math.min(380, window.innerWidth - 24);
+    var top = Math.max(12, anchor.bottom + 8);
+    panel.style.width = width + 'px';
+    panel.style.left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12)) + 'px';
+    panel.style.top = top + 'px';
+    var referenceHeight = window.innerWidth <= 600 ? window.innerHeight * 0.75 : Math.min(window.innerHeight * 0.72, 650);
+    panel.style.maxHeight = Math.max(0, Math.min(window.innerHeight - top - 12, referenceHeight)) + 'px';
+  }
+
+  menu.querySelector('[data-workload-close]')?.addEventListener('click', function () { closeMenu(true); });
+  window.addEventListener('resize', function () { if (menu.isConnected && menu.open) positionMenu(); });
 
   if (rangeForm) {
     rangeForm.addEventListener('change', function (event) {

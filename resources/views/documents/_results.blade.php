@@ -16,6 +16,7 @@
   $explorerFolders = $explorerFolders ?? collect();
   $archivedFolders = $archivedFolders ?? collect();
   $canManageFolder = $canManageFolder ?? false;
+  $showSectionHeadings = ! empty($inExplorerWorkspace);
   $canUploadHere = ! $archived && (($prefix === 'admin' && $currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
       || ($prefix === 'member' && $currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
       || ($prefix === 'member' && ! $folderScoped && !($isUnfiled ?? false) && ($activeCommittee ?? null) !== null && auth()->user()->can('upload', [\App\Models\Document::class, $activeCommittee])));
@@ -30,40 +31,62 @@
 
     @if(request()->query('view', 'grid') === 'list')
     @php
-      $listEntries = collect($explorerFolders ?? [])->sortBy('name')->map(fn ($item) => ['kind' => 'folder', 'id' => 'folder:'.$item->id, 'item' => $item])
-        ->merge(collect($archivedFolders ?? [])->map(fn ($item) => ['kind' => 'archived-folder', 'id' => 'archived-folder:'.$item->id, 'item' => $item]))
-        ->merge($documents->getCollection()->map(fn ($item) => ['kind' => 'document', 'id' => 'document:'.$item->id, 'item' => $item]))
-        ->unique('id')
-        ->values();
+      $listFolders = collect($explorerFolders ?? [])->sortBy('name');
+      $listArchivedFolders = collect($archivedFolders ?? []);
+      $listDocuments = $documents->getCollection();
+      $listFolderCount = $listFolders->count() + $listArchivedFolders->count();
     @endphp
     <div class="document-list docList" data-document-grid data-document-view="list" aria-labelledby="documents-heading">
       <div class="docList__header" aria-hidden="true"><span>Name</span><span>Type</span><span>Size</span><span>Modified</span><span></span></div>
-      @foreach($listEntries as $entry)
-        @if($entry['kind'] === 'folder')
-          @php($child = $entry['item'])
+      @if($listFolderCount)
+        @if($showSectionHeadings)
+          <div class="document-list-section"><h2>Folders</h2><span>{{ $listFolderCount }} {{ \Illuminate\Support\Str::plural('folder', $listFolderCount) }}</span></div>
+        @endif
+        @foreach($listFolders as $child)
           @include('documents._list-row', ['kind' => 'folder', 'item' => $child])
-        @elseif($entry['kind'] === 'archived-folder')
-          @php($child = $entry['item'])
+        @endforeach
+        @foreach($listArchivedFolders as $child)
           @include('documents._list-row', ['kind' => 'archived-folder', 'item' => $child])
-        @else
-          @php($doc = $entry['item'])
+        @endforeach
+      @endif
+      @if($listDocuments->count())
+        @if($showSectionHeadings)
+          <div class="document-list-section"><h2>Documents</h2><span>{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</span></div>
+        @endif
+        @foreach($listDocuments as $doc)
           @php($myShare = $prefix === 'member' && $tab === 'shared' ? $doc->shares->firstWhere('committee_key', $activeCommittee) : null)
           @include('documents._list-row', ['kind' => 'document', 'item' => $doc, 'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc)])
-        @endif
-      @endforeach
+        @endforeach
+      @endif
     </div>
     @else
+    @php
+      $gridFolders = ($explorerFolders ?? collect())->sortBy('name');
+      $gridArchivedFolders = $archivedFolders ?? collect();
+      $gridFolderCount = $gridFolders->count() + $gridArchivedFolders->count();
+      $gridDocumentCount = $documents->total();
+    @endphp
     <div class="document-list docGrid" data-document-grid data-document-view="grid" aria-labelledby="documents-heading">
-      @foreach(($explorerFolders ?? collect())->sortBy('name') as $child)
+      @if($gridFolderCount)
+        @if($showSectionHeadings)
+          <div class="document-list-section"><h2>Folders</h2><span>{{ $gridFolderCount }} {{ \Illuminate\Support\Str::plural('folder', $gridFolderCount) }}</span></div>
+        @endif
+        @foreach($gridFolders as $child)
           @php($folderMoveAllowed = $prefix === 'member' && $currentFolder && !$currentFolder->isPersonal() && auth()->user()->can('manage', $child) && $child->scope === $currentFolder->scope && $child->committee_key === $currentFolder->committee_key && $child->owner_id === $currentFolder->owner_id && !$child->isRoot())
           @php($folderDropAllowed = $prefix === 'member' && auth()->user()->can('createIn', $child))
           @php($folderDragAllowed = $prefix === 'member' && $folderMoveAllowed)
-          <a class="folder-card docGrid__card explorer-entry" href="{{ route($prefix.'.documents', array_merge(request()->query(), ['folder' => $child->id, 'view' => request('view', 'grid')])) }}" aria-label="Open folder {{ $child->name }}" data-explorer-folder data-explorer-entry data-entry-kind="folder" data-folder-id="{{ $child->id }}" data-folder-name="{{ $child->name }}" data-folder-type="Folder" data-folder-count="{{ $folderCounts[$child->id] ?? 0 }}" data-folder-scope="{{ $child->isPersonal() ? 'My folders' : ($child->isShared() ? 'Council Shared' : ($committeeAbbr[$child->committee_key] ?? 'Committee')) }}" data-folder-created="{{ $child->created_at?->toIso8601String() }}" data-folder-updated-at="{{ $child->updated_at?->toIso8601String() }}" data-folder-location="{{ $currentFolder?->name ?? 'Home' }}" data-pin-url="{{ $prefix === 'member' ? route('member.folders.pin', $child) : '' }}" data-unpin-url="{{ $prefix === 'member' ? route('member.folders.unpin', $child) : '' }}" data-folder-move-url="{{ $folderMoveAllowed ? route('member.folders.move', $child) : '' }}" data-drop-target="{{ $folderDropAllowed ? $child->id : '' }}" draggable="{{ $folderDragAllowed ? 'true' : 'false' }}" data-is-pinned="{{ in_array((int) $child->id, $pinnedFolderIdValues, true) ? 'true' : 'false' }}" data-selected="false" tabindex="0"><span class="folder-card-icon" aria-hidden="true"><x-icon name="folder" /></span><span class="folder-card-copy"><span class="folder-card-name">{{ $child->name }}</span></span>@include('documents._info-button', ['folder' => true, 'infoUrl' => route($prefix.'.folders.info', $child)])</a>
+          @php($folderMeta = $child->isPersonal() ? 'My folders' : ($child->isShared() ? 'Council Shared' : ($committeeAbbr[$child->committee_key] ?? 'Committee')))
+          <a class="folder-card docGrid__card explorer-entry" href="{{ route($prefix.'.documents', array_merge(request()->query(), ['folder' => $child->id, 'view' => request('view', 'grid')])) }}" aria-label="Open folder {{ $child->name }}" data-explorer-folder data-explorer-entry data-entry-kind="folder" data-folder-id="{{ $child->id }}" data-folder-name="{{ $child->name }}" data-folder-type="Folder" data-folder-count="{{ $folderCounts[$child->id] ?? 0 }}" data-folder-scope="{{ $child->isPersonal() ? 'My folders' : ($child->isShared() ? 'Council Shared' : ($committeeAbbr[$child->committee_key] ?? 'Committee')) }}" data-folder-created="{{ $child->created_at?->toIso8601String() }}" data-folder-updated-at="{{ $child->updated_at?->toIso8601String() }}" data-folder-location="{{ $currentFolder?->name ?? 'Home' }}" data-pin-url="{{ $prefix === 'member' ? route('member.folders.pin', $child) : '' }}" data-unpin-url="{{ $prefix === 'member' ? route('member.folders.unpin', $child) : '' }}" data-folder-move-url="{{ $folderMoveAllowed ? route('member.folders.move', $child) : '' }}" data-drop-target="{{ $folderDropAllowed ? $child->id : '' }}" draggable="{{ $folderDragAllowed ? 'true' : 'false' }}" data-is-pinned="{{ in_array((int) $child->id, $pinnedFolderIdValues, true) ? 'true' : 'false' }}" data-selected="false" tabindex="0"><span class="folder-card-icon" aria-hidden="true"><x-icon name="folder" /></span><span class="folder-card-copy"><span class="folder-card-name">{{ $child->name }}</span><span class="folder-card-meta">{{ $folderMeta }}</span></span>@include('documents._info-button', ['folder' => true, 'infoUrl' => route($prefix.'.folders.info', $child)])</a>
         @endforeach
-      @foreach(($archivedFolders ?? collect()) as $child)
+        @foreach($gridArchivedFolders as $child)
           <div class="folder-card is-archived explorer-entry" data-explorer-entry data-entry-kind="archived-folder"><span class="folder-card-icon" aria-hidden="true"><x-icon name="folder" /></span><span class="folder-card-copy"><span class="folder-card-name">{{ $child->name }}</span><span class="folder-card-meta">Archived</span></span>@if($canManageFolder ?? false)<form method="POST" action="{{ route($prefix.'.folders.restore', $child) }}" data-confirm data-confirm-title="Restore folder?" data-confirm-message="The folder and its contents become visible again." data-confirm-action="Restore folder" data-confirm-variant="default">@csrf<input type="hidden" name="tab" value="{{ $tab ?? '' }}" /><button type="submit" class="btn btn-small btn-outline">Restore</button></form>@endif</div>
         @endforeach
-      @foreach($documents as $doc)
+      @endif
+      @if($gridDocumentCount)
+        @if($showSectionHeadings)
+          <div class="document-list-section"><h2>Documents</h2><span>{{ $gridDocumentCount }} {{ \Illuminate\Support\Str::plural('document', $gridDocumentCount) }}</span></div>
+        @endif
+        @foreach($documents as $doc)
           @php($myShare = $prefix === 'member' && $tab === 'shared' ? $doc->shares->firstWhere('committee_key', $activeCommittee) : null)
           @include('documents._card', [
             'doc' => $doc,
@@ -82,6 +105,7 @@
             'tab' => $tab,
           ])
         @endforeach
+      @endif
       </div>
     @endif
       @if($documents->count() && !empty($inExplorerWorkspace) && $documents->hasMorePages())
@@ -139,7 +163,7 @@
 
   @if(!empty($inExplorerWorkspace))
     @php($explorerTotal = ($explorerFolders ?? collect())->count() + ($archivedFolders ?? collect())->count() + $documents->count())
-     <div class="explorer-status" role="status"><span data-explorer-status-count data-total-count="{{ $explorerTotal }}">{{ $explorerTotal }} {{ \Illuminate\Support\Str::plural('item', $explorerTotal) }}</span></div>
+     <span class="visually-hidden" role="status" data-explorer-status-count data-total-count="{{ $explorerTotal }}">{{ $explorerTotal }} {{ \Illuminate\Support\Str::plural('item', $explorerTotal) }}</span>
   @endif
 
   @foreach($documents as $doc)

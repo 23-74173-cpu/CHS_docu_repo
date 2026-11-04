@@ -71,15 +71,22 @@
       </div>
       <div class="roster-card-list">
         @foreach($entries as $entry)
-          <article class="document-card roster-card">
-            <div class="roster-card-body">
-              <h2 class="roster-card-name">{{ $entry->name }}</h2>
-              <span class="roster-card-email">{{ $entry->email }}</span>
-              <div class="roster-card-meta">
-                <span class="document-committee">{{ strtoupper($entry->committee_key) }}</span>
-                <span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span>
+          <article class="document-card roster-card person-card" aria-labelledby="roster-card-{{ $entry->id }}-name">
+            <header class="person-card-header">
+              <span class="section-kicker">Council roster</span>
+              <span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span>
+            </header>
+            <div class="person-card-identity">
+              <x-avatar :name="$entry->name" size="md" />
+              <div class="roster-card-body">
+                <h2 class="roster-card-name" id="roster-card-{{ $entry->id }}-name">{{ $entry->name }}</h2>
+                <span class="roster-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($entry->email)) !!}</span>
               </div>
             </div>
+            <footer class="person-card-footer">
+              <span class="person-card-field-label">Committee</span>
+              <span class="document-committee">{{ strtoupper($entry->committee_key) }}</span>
+            </footer>
           </article>
         @endforeach
       </div>

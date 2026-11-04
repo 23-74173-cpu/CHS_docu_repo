@@ -660,22 +660,48 @@ class CommitteeRequestsTest extends TestCase
         $otherMember = $this->member('chear', '-date-filter');
         $first = $this->submission($cfimMember, 'cfim', 'Boundary start request');
         $last = $this->submission($cfimMember, 'cfim', 'Boundary end request');
+        $before = $this->submission($cfimMember, 'cfim', 'Before date request');
         $outside = $this->submission($cfimMember, 'cfim', 'Outside date request');
         $other = $this->submission($otherMember, 'chear', 'Other committee private request');
-        $first->update(['created_at' => '2026-03-10 00:00:00']);
-        $last->update(['created_at' => '2026-03-12 23:59:59']);
-        $outside->update(['created_at' => '2026-03-13 00:00:00']);
-        $other->update(['created_at' => '2026-03-11 12:00:00']);
+        $first->forceFill(['created_at' => '2026-03-10 00:00:00'])->save();
+        $last->forceFill(['created_at' => '2026-03-12 23:59:59'])->save();
+        $before->forceFill(['created_at' => '2026-03-09 23:59:59'])->save();
+        $outside->forceFill(['created_at' => '2026-03-13 00:00:00'])->save();
+        $other->forceFill(['created_at' => '2026-03-11 12:00:00'])->save();
 
         $base = '/member/committee-requests';
         $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10')
-            ->assertOk()->assertSee('Boundary start request', false)->assertDontSee('Outside date request', false);
+            ->assertOk()->assertSee('Boundary start request', false)->assertSee('Outside date request', false)
+            ->assertDontSee('Before date request', false)->assertDontSee('Other committee private request', false);
         $this->actingAs($cfimMember)->get($base.'?date_to=2026-03-12')
             ->assertOk()->assertSee('Boundary end request', false)->assertDontSee('Outside date request', false);
-        $both = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12&page=2');
+        $both = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12');
         $both->assertOk()->assertSee('Boundary start request', false)->assertSee('Boundary end request', false)
+            ->assertDontSee('Before date request', false)->assertDontSee('Outside date request', false)
             ->assertDontSee('Other committee private request', false)
             ->assertSee('date_from=2026-03-10', false);
+
+        for ($index = 0; $index < 11; $index++) {
+            $this->submission($cfimMember, 'cfim', 'In-range pagination request '.$index)
+                ->forceFill(['created_at' => '2026-03-11 12:00:00'])->save();
+        }
+
+        $pageTwo = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12&page=2');
+        $pageTwo
+            ->assertOk()->assertSee('Boundary start request', false)->assertDontSee('Boundary end request', false)
+            ->assertDontSee('Outside date request', false)->assertDontSee('Other committee private request', false)
+            ->assertSee('date_from=2026-03-10', false)->assertSee('date_to=2026-03-12', false)
+            ->assertSee('13 submissions', false);
+
+        $previous = libxml_use_internal_errors(true);
+        $document = new \DOMDocument;
+        $document->loadHTML($pageTwo->getContent());
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new \DOMXPath($document);
+        $this->assertSame('2', $xpath->evaluate('normalize-space(//*[@id="committeeRequestResults"]//*[@aria-current="page"])'));
+        $this->assertSame(1, (int) $xpath->evaluate('count(//*[@id="committeeRequestResults"]//*[@data-request-card])'));
 
         $this->actingAs($cfimMember)->withHeader('X-UIM-Fragment', 'committee-request-results')
             ->get($base.'?date_from=2026-03-10&date_to=2026-03-12')

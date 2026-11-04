@@ -6,8 +6,18 @@
   Declined rows show only the neutral outcome + response note — never
   any hint about which documents exist.
 --}}
-@php($restoreDecision = (int) old('request_id') === (int) $req->id)
+@php
+  $restoreDecision = (int) old('request_id') === (int) $req->id;
+  $restoreWorkflow = $restoreDecision && $errors->any();
+@endphp
 <x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" size="large" panel-class="request-detail-modal">
+  <div class="request-detail-tabs" data-doc-tabs>
+    <div class="document-modal-tabs" role="tablist" aria-label="Document request information">
+      <button type="button" role="tab" id="req-{{ $req->id }}-tab-overview" aria-selected="{{ $restoreWorkflow ? 'false' : 'true' }}" aria-controls="req-{{ $req->id }}-overview" @if($restoreWorkflow) tabindex="-1" @endif data-doc-tab="overview">Overview</button>
+      <button type="button" role="tab" id="req-{{ $req->id }}-tab-workflow" aria-selected="{{ $restoreWorkflow ? 'true' : 'false' }}" aria-controls="req-{{ $req->id }}-workflow" @unless($restoreWorkflow) tabindex="-1" @endunless data-doc-tab="workflow">Workflow</button>
+      @if(($req->requestHistory ?? collect())->isNotEmpty())<button type="button" role="tab" id="req-{{ $req->id }}-tab-activity" aria-selected="false" aria-controls="req-{{ $req->id }}-activity" tabindex="-1" data-doc-tab="activity">Activity</button>@endif
+    </div>
+    <div id="req-{{ $req->id }}-overview" role="tabpanel" aria-labelledby="req-{{ $req->id }}-tab-overview" data-doc-panel="overview" tabindex="0" @if($restoreWorkflow) hidden @endif>
   <div class="document-section-head">
     <div><span>{{ ucfirst($req->kind) }}</span><h4>{{ $req->subject }}</h4></div>
     <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
@@ -15,6 +25,7 @@
 
   <p class="muted">The receiving committee reviews the request. If an existing approved document is selected, access is shared after approval. For a new document, the receiving committee prepares it below; it must complete the separate document review and approval before access is shared. Receipt confirmation remains separate.</p>
 
+  <section aria-label="Request summary"><h3>Request summary</h3>
   <dl class="document-detail-grid">
     <div><dt>Direction</dt><dd><span class="document-committee">{{ $committeeAbbr[$req->from_committee_key] ?? $req->from_committee_key }} → {{ $committeeAbbr[$req->to_committee_key] ?? $req->to_committee_key }}</span></dd></div>
     <div><dt>Filed by</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>
@@ -29,10 +40,13 @@
       <div><dt>Decided by</dt><dd>{{ $req->decider?->name ?? 'Former member' }} · {{ $req->decided_at->diffForHumans() }}</dd></div>
     @endif
   </dl>
+  </section>
 
   @if($req->purpose)
     <div class="document-description-block"><span>Purpose</span><p>{{ $req->purpose }}</p></div>
   @endif
+    </div>
+    <div id="req-{{ $req->id }}-workflow" role="tabpanel" aria-labelledby="req-{{ $req->id }}-tab-workflow" data-doc-panel="workflow" tabindex="0" @unless($restoreWorkflow) hidden @endunless>
 
   @if($req->shares->count())
     <div class="document-share-list" style="margin-top:1.1rem">
@@ -136,14 +150,6 @@
     </form>
   @endif
 
-  <h5>Clarifications and receipt history</h5>
-  <ol class="ui-history">
-    @forelse(($req->requestHistory ?? collect()) as $event)
-      <x-ui.history-entry :title="str_replace('_', ' ', ucfirst($event->action))" :time="$event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT'" :actor="$event->user?->name ?? 'System'" :note="$event->meta['body'] ?? str_replace('_', ' ', $event->action)" />
-    @empty
-      <li><x-ui.empty-state icon="inbox" title="No history recorded." variant="modal" size="sm" /></li>
-    @endforelse
-  </ol>
   @if($prefix === 'member' && auth()->user()->can('comment', $req))
     <form method="POST" action="{{ route('member.requests.comments', $req) }}" class="document-sharing-form">@csrf
       <label for="request-comment-{{ $req->id }}">Clarification</label><textarea id="request-comment-{{ $req->id }}" name="body" required minlength="3" maxlength="2000"></textarea><button class="btn btn-outline" type="submit">Add comment</button>
@@ -154,5 +160,16 @@
       <label for="recover-{{ $req->id }}">Recovery reason</label><textarea id="recover-{{ $req->id }}" name="reason" required minlength="3" maxlength="2000"></textarea><button class="btn btn-outline" type="submit">Recover request</button>
     </form>
   @endif
-  <x-slot:footer><button class="btn btn-outline" type="button" data-close-modal>Close details</button></x-slot:footer>
+    </div>
+    @if(($req->requestHistory ?? collect())->isNotEmpty())
+    <div id="req-{{ $req->id }}-activity" role="tabpanel" aria-labelledby="req-{{ $req->id }}-tab-activity" data-doc-panel="activity" tabindex="0" hidden>
+      <h5>Clarifications and receipt history</h5>
+      <ol class="ui-history">
+        @foreach($req->requestHistory as $event)
+          <x-ui.history-entry :title="str_replace('_', ' ', ucfirst($event->action))" :time="$event->created_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT'" :actor="$event->user?->name ?? 'System'" :note="$event->meta['body'] ?? str_replace('_', ' ', $event->action)" />
+        @endforeach
+      </ol>
+    </div>
+    @endif
+  </div>
 </x-modal>

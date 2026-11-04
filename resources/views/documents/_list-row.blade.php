@@ -78,6 +78,9 @@
         <div class="document-item-menu-popover" role="menu" aria-label="Actions for {{ $name }}">
           <a role="menuitem" href="{{ route($prefix.'.documents.download', $item) }}"><x-icon name="download" />Download</a>
           <button type="button" role="menuitem" data-explorer-open-details data-open-modal="docModal-{{ $item->id }}" data-doc-open-tab="details"><x-icon name="info" />Details</button>
+          @if($item->versions->isNotEmpty() || auth()->user()->can('revise', $item))
+            <button type="button" role="menuitem" data-open-modal="docModal-{{ $item->id }}" data-doc-open-tab="versions"><x-icon name="clock" />Versions</button>
+          @endif
           @if($canShare)
             <button type="button" role="menuitem" data-open-modal="docModal-{{ $item->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
           @endif
