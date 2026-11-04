@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-concept="a">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="An independent design concept for the College of Health Sciences Student Council · Unified Internal Mechanism.">
+  <title>Care, connected. — CHS SC · UIM / Concept A</title>
+  <link rel="icon" href="public/assets/logos/chs-sc-logo-128.png">
+  <link rel="stylesheet" href="uim-landing-assets/common.css"><link rel="stylesheet" href="uim-landing-assets/concept-a.css"><link rel="stylesheet" href="uim-landing-assets/legibility.css">
+  <script src="uim-landing-assets/content.js" defer></script><script src="uim-landing-assets/interactions.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="#top" aria-label="CHS Student Council UIM home"><img src="public/assets/logos/chs-sc-logo-128.png" alt="" width="48" height="48"><span>CHS SC <span class="brand-divider">/</span> UIM<small>College of Health Sciences</small></span></a>
+    <nav class="desktop-nav" aria-label="Main"><a href="#about">The mechanism</a><a href="#leadership">The people</a><a href="#committees">Committees</a></nav>
+    <div class="nav-actions"><button class="text-button login-link" data-preview="login">Member sign in <svg class="icon" aria-hidden="true"><use href="#arrow-up-right"/></svg></button><button class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu">Menu <svg class="icon" aria-hidden="true"><use href="#menu"/></svg></button></div>
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile" hidden><a href="#about">The mechanism</a><a href="#leadership">The people</a><a href="#committees">Committees</a><a href="#contact">Contact</a><button data-preview="login">Member sign in</button></nav>
+  </header>
+  <main id="main">
+    <section class="cover" id="top" aria-labelledby="cover-title">
+      <div class="cover-meta"><span>BatStateU · Nasugbu</span><span>Student-led. People-first.</span></div>
+      <div class="cover-heading"><h1 id="cover-title">Care,<br><em>connected.</em></h1><div class="cover-intro"><span class="cross-mark" aria-hidden="true">+</span><p>One council.<br>Every committee.<br>A clearer way forward.</p><a class="round-link" href="#committees" aria-label="Explore the committees"><svg class="icon" aria-hidden="true"><use href="#arrow-down"/></svg></a></div></div>
+      <div class="cover-body">
+        <div class="cover-note"><p class="eyebrow">Unified Internal Mechanism</p><p>The people, information and request pathways of your CHS Student Council. All connected, in one place.</p><a class="solid-button" href="#requests">Find your pathway <svg class="icon" aria-hidden="true"><use href="#arrow-up-right"/></svg></a><p class="motto" lang="la">Ne Quis Post Tergum</p></div>
+        <div class="photo-carousel" data-carousel tabindex="0" role="region" aria-roledescription="carousel" aria-label="Council and committee portraits">
+          <div class="portrait-stage" data-stage></div>
+          <div class="carousel-bottom"><div><p class="eyebrow" data-slide-label>Adviser & higher executives</p><p class="slide-caption" data-slide-caption></p></div><div class="carousel-controls"><button class="icon-button" data-prev aria-label="Previous photograph slide"><svg class="icon" aria-hidden="true"><use href="#arrow-left"/></svg></button><span data-counter aria-live="polite">01 / 04</span><button class="icon-button" data-next aria-label="Next photograph slide"><svg class="icon" aria-hidden="true"><use href="#arrow-right"/></svg></button></div></div>
+          <div class="carousel-dots" data-dots aria-label="Choose photograph slide"></div>
+        </div>
+      </div>
+      <div class="cover-foot"><span>A council is not a logo. It’s the people behind it.</span><a href="#about">Discover UIM <svg class="icon" aria-hidden="true"><use href="#arrow-down"/></svg></a></div>
+    </section>
+    <section class="mechanism section-pad" id="about" aria-labelledby="about-title">
+      <div class="section-label"><span>THE MECHANISM</span><span>Information → People → Requests</span></div>
+      <div class="about-composition"><h2 id="about-title">Less asking around.<br><em>More finding out.</em></h2><div class="about-copy"><p class="large-copy">One place to find the right committee.</p><p>The Unified Internal Mechanism is the CHS Student Council’s internal document repository. It brings committee information together so students can find who does what and send the right request the first time.</p><a class="underline-link" href="#committees">Meet the committees <svg class="icon" aria-hidden="true"><use href="#arrow-up-right"/></svg></a></div></div>
+      <div class="pathway-composition" id="requests"><div class="pathway-heading"><p class="eyebrow">Start with what you need</p><h3>Your concern.<br>The right people.</h3><p>Choose a pathway to see where it goes. Actual requests continue in the existing application.</p></div><div class="request-rows" data-request-list></div></div>
+    </section>
+    <section class="leaders-section section-pad" id="leadership" aria-labelledby="leaders-title">
+      <div class="section-label"><span>THE PEOPLE</span><span>Adviser & higher executives</span></div>
+      <div class="section-intro"><h2 id="leaders-title">Leadership,<br><em>with a human face.</em></h2><p>Meet the adviser and executives behind the College of Health Sciences Student Council. Select a portrait to see their role and contact pathway.</p></div>
+      <div class="leadership-grid" data-leaders></div>
+    </section>
+    <section class="committee-section section-pad" id="committees" aria-labelledby="committee-title">
+      <div class="section-label"><span>THE COMMITTEES</span><span>Find your people</span></div>
+      <div class="section-intro"><h2 id="committee-title">Different strengths.<br><em>One council.</em></h2><p>Financial integrity. Artistry and representation. Academic documents and support. Explore the people who make each committee work.</p></div>
+      <div class="committee-explorer" data-committee-explorer>
+        <div class="committee-selector" data-committee-buttons aria-label="Choose a committee"></div>
+        <div data-committee-info></div>
+        <div class="roster-toolbar"><h3>Meet the committee</h3><label class="search-field"><svg class="icon" aria-hidden="true"><use href="#search"/></svg><span class="sr-only">Search this committee’s members</span><input type="search" data-roster-search placeholder="Find a name or role"></label></div>
+        <div class="roster-grid" data-roster></div><p class="search-status" data-search-status role="status"></p>
+      </div>
+      <details class="directory-details"><summary>Explore the wider council directory <svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p class="directory-note">Official abbreviations and seals. Full names, officers and rosters for these seven entries are provisional and awaiting council verification.</p><div class="seal-grid" data-directory></div></details>
+    </section>
+    <section class="contact-section section-pad" id="contact" aria-labelledby="contact-title"><div class="section-label"><span>LET’S CONNECT</span><span>BatStateU, Nasugbu</span></div><div class="contact-composition"><h2 id="contact-title">No wrong door.<br><em>Start here.</em></h2><div><p>Not sure which committee to approach?<br>Write to the council. We’ll keep the starting point simple.</p><button class="solid-button" data-contact="Council">Contact the council <svg class="icon" aria-hidden="true"><use href="#arrow-up-right"/></svg></button><a class="council-email" href="mailto:conahssc.nasugbu@g.batstate-u.edu.ph">conahssc.nasugbu@g.batstate-u.edu.ph</a></div></div><p class="closing-motto" lang="la">Ne Quis Post Tergum</p></section>
+  </main>
+  <footer><span>© 2026 CHS Student Council · UIM</span><a href="uim-landing-concept-b.html">View Concept B <svg class="icon" aria-hidden="true"><use href="#arrow-up-right"/></svg></a><span>Concept A / Independent design prototype</span><a href="#top">Back to top ↑</a></footer>
+  <noscript><p class="noscript">Enable JavaScript to explore the photographic carousel, full council roster and prototype previews. The original application remains at http://127.0.0.1:8000/.</p></noscript>
+  <dialog id="detail-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button><div data-dialog-content></div></dialog>
+  <div data-icon-sprite hidden></div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* Final optical pass: utility text remains readable at every art-directed scale. */
+.eyebrow,.section-label,.cover-meta,.cover-foot,.exhibit-label,.collection-footer{font-size:11px}
+.carousel-bottom .eyebrow,.exhibit-label,.collection-footer{font-size:10px}
+.slide-caption{font-size:12px}
+.slide-person span{font-size:11px}
+.rail-kicker{font-size:10px}
+.rail-foot small{font-size:10px}
+.exhibition-topline{font-size:10px}
+.collection-note .eyebrow,.specimen-link>span:first-child{font-size:10px}
+.collection-note p{font-size:13px}
+.collection-note .underline-link{font-size:12px}
+.seal-item small{font-size:10px}
+footer{font-size:10px}
+/* Switch foreground/background together: mixed transition colors lose contrast. */
+.room-navigation a{transition:none}
+@media(max-width:900px) and (min-width:601px){.specimen-link{align-self:start;justify-content:flex-start;gap:24px}.rail-foot small{font-size:9px}.exhibition-topline{font-size:9px}}
+@media(max-width:600px){.cover-meta,.cover-foot,.section-label,.carousel-bottom .eyebrow,.exhibit-label,.collection-footer{font-size:10px;letter-spacing:.02em}.cover-meta span{max-width:48%}.cover-meta span:last-child{text-align:right}.cover-foot a{font-size:10px}.slide-caption{font-size:11px}.slide-person span{font-size:9px}.exhibition-topline{font-size:9px}.room-navigation a{font-size:10px}.collection-footer{font-size:9px}.person-info small{font-size:11px!important}.seal-item small{font-size:9px}.specimen-link>span:first-child{font-size:10px}.gallery-heading>.eyebrow{font-size:10px}.cover-note>.eyebrow{font-size:10px}footer{font-size:10px}.carousel-bottom>div:first-child{min-width:0;flex:1}}
