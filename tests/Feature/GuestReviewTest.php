@@ -158,7 +158,8 @@ class GuestReviewTest extends TestCase
             'status' => 'available',
         ]);
 
-        $this->actingAs($reviewer)->get(route('guest-requests.index'))
+        $response = $this->actingAs($reviewer)->get(route('guest-requests.index'));
+        $response
             ->assertOk()
             ->assertSee('role="search"', false)
             ->assertSee('id="guest-request-search"', false)
@@ -170,8 +171,27 @@ class GuestReviewTest extends TestCase
             ->assertSee($guest->reference, false)
             ->assertSee('assistance', false)
             ->assertSee('1 attachment', false)
-            ->assertSee('Google Forms / Guest', false)
-            ->assertSee('Review details and history', false);
+            ->assertSee('Google Forms / Guest', false);
+
+        $document = new \DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $modalId = 'guest-request-'.$guest->id;
+        $opener = $xpath->query('//*[@data-guest-request-grid]//article//button[@data-open-modal="'.$modalId.'"]')->item(0);
+
+        $this->assertNotNull($opener);
+        $this->assertSame('button', $opener->getAttribute('type'));
+        $this->assertSame('dialog', $opener->getAttribute('aria-haspopup'));
+        $this->assertSame('Review details for '.$guest->reference, $opener->getAttribute('aria-label'));
+        $this->assertSame('Review details', trim($opener->textContent));
+
+        $dialog = $xpath->query('//*[@id="'.$opener->getAttribute('data-open-modal').'"]')->item(0);
+        $this->assertNotNull($dialog);
+        $this->assertSame('dialog', $dialog->getAttribute('role'));
+        $this->assertTrue($dialog->hasAttribute('hidden'));
+        $this->assertSame('Guest request '.$guest->reference, $xpath->evaluate('normalize-space(.//*[@id="'.$modalId.'-title"])', $dialog));
+        $this->assertSame('Review and approval', $xpath->evaluate('normalize-space(.//*[@data-doc-panel="review"]//h3)', $dialog));
+        $this->assertSame('Activity and history', $xpath->evaluate('normalize-space(.//*[@data-doc-panel="activity"]//h3)', $dialog));
     }
 
     public function test_index_empty_state_uses_neutral_wording(): void

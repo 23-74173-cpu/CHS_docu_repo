@@ -25,29 +25,50 @@
       <div><p class="cr-reference">{{ $req->reference() }} · {{ $abbr }} · {{ ucfirst($req->kind) }}</p><h2 class="uim-modal-title" id="{{ $modalId }}-title">{{ $req->subject }}</h2><p class="cr-head-status"><span class="request-status is-{{ $req->status }}">{{ $statusLabel }}</span>@if($req->source === 'imported')<span class="document-status">Imported submission</span>@endif</p></div>
       <button type="button" class="uim-modal-close icon-btn cr-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
     </x-slot:header>
+    <div class="request-detail-tabs" data-doc-tabs>
+      <div class="document-modal-tabs" role="tablist" aria-label="Committee request information">
+        <button type="button" role="tab" id="{{ $modalId }}-tab-overview" aria-selected="true" aria-controls="{{ $modalId }}-overview-panel" data-doc-tab="overview">Overview</button>
+        @if(count($files))<button type="button" role="tab" id="{{ $modalId }}-tab-attachments" aria-selected="false" aria-controls="{{ $modalId }}-attachments-panel" tabindex="-1" data-doc-tab="attachments">Attachments</button>@endif
+        <button type="button" role="tab" id="{{ $modalId }}-tab-workflow" aria-selected="false" aria-controls="{{ $modalId }}-workflow-panel" tabindex="-1" data-doc-tab="workflow">Workflow</button>
+        @if($req->activities->isNotEmpty())<button type="button" role="tab" id="{{ $modalId }}-tab-activity" aria-selected="false" aria-controls="{{ $modalId }}-activity-panel" tabindex="-1" data-doc-tab="activity">Activity</button>@endif
+      </div>
+      <div id="{{ $modalId }}-overview-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-overview" data-doc-panel="overview" tabindex="0">
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
-        <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview">Request overview</h3><p>Submitted information and responsible officers.</p></div>
+        <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview">Request summary</h3></div>
         <p class="muted">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p>
-        <dl class="cr-info-grid">
+        <div class="request-overview-groups">
+        <section><h4>Requester and contact</h4><dl class="cr-info-grid">
           <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? $req->requester_name ?? 'Former member' }}</dd></div>
           <div><dt>Email</dt><dd>@if($req->requester_email ?? $req->creator?->email){!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($req->requester_email ?? $req->creator?->email)) !!}@else Not recorded @endif</dd></div>
-          <div><dt>Committee / category</dt><dd>{{ $abbr }} / {{ ucfirst($req->kind) }}</dd></div>
-          <div><dt>Source</dt><dd>{{ $req->source === 'imported' ? 'Google Forms import' : 'Internal submission' }}</dd></div>
+        </dl></section>
+        <section><h4>Submission and deadline</h4><dl class="cr-info-grid">
           <div><dt>Submitted</dt><dd>{{ $formatDate($submitted) }}</dd></div>
           @if($req->source === 'imported')<div><dt>Received by UIM</dt><dd>{{ $formatDate($req->created_at) }}</dd></div>@endif
           <div><dt>Due date</dt><dd>{{ $req->due_at ? $formatDate($req->due_at) : 'No deadline' }}</dd></div>
+        </dl></section>
+        <section><h4>Committee and responsible officers</h4><dl class="cr-info-grid">
+          <div><dt>Committee / category</dt><dd>{{ $abbr }} / {{ ucfirst($req->kind) }}</dd></div>
           <div><dt>Project Head reviewer</dt><dd>{{ $req->assignee?->name ?? $req->reviewedBy?->name ?? 'Unassigned' }}</dd></div>
           <div><dt>Final approver</dt><dd>{{ $req->approvalAssignee?->name ?? 'Unassigned' }}@if($req->approval_position_snapshot)<span class="cr-subtext">{{ $req->approval_position_snapshot }}</span>@endif</dd></div>
+          @if($req->approval_assigned_at)<div><dt>Final approval assigned</dt><dd>{{ $formatDate($req->approval_assigned_at) }}</dd></div>@endif
+        </dl></section>
+        <section><h4>Decision and completion</h4><dl class="cr-info-grid">
           <div><dt>Decision recorded</dt><dd>{{ $req->decided_at ? $formatDate($req->decided_at) : 'Awaiting decision' }}@if($req->decider)<span class="cr-subtext">{{ $req->decider->name }}</span>@endif</dd></div>
           <div><dt>Completion</dt><dd>{{ $req->completed_at ? $formatDate($req->completed_at) : ($req->status === 'approved' ? 'Pending fulfillment' : 'Not completed') }}</dd></div>
+        </dl></section>
+        </div>
+        <details class="request-consent-evidence"><summary>Source and historical import metadata</summary>
+        <dl class="cr-info-grid">
+          <div><dt>Source</dt><dd>{{ $req->source === 'imported' ? 'Google Forms import' : 'Internal submission' }}</dd></div>
           @if($req->external_response_id)<div><dt>Form response reference</dt><dd class="cr-token">{{ $req->external_response_id }}</dd></div>@endif
           @if($req->external_form_id)<div><dt>Form identity</dt><dd class="cr-token">{{ $req->external_form_id }}</dd></div>@endif
-          @if($req->approval_assigned_at)<div><dt>Final approval assigned</dt><dd>{{ $formatDate($req->approval_assigned_at) }}</dd></div>@endif
         </dl>
+        </details>
       </section>
 
       <section class="cr-section" aria-labelledby="{{ $modalId }}-answers">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-answers">Request details</h3><p>Original submitted answers. Empty values are shown as not provided.</p></div>
+        @if($req->source === 'imported')<details class="request-consent-evidence"><summary>Original submission and privacy evidence</summary>@endif
         <dl class="cr-answers">
           @foreach($payload as $key => $value)
             @continue(in_array($key, ['attachment', 'attachments', 'import_attachment_references', 'submitted_at'], true))
@@ -63,13 +84,22 @@
             @endif
           @endforeach
         </dl>
+        @if($req->source === 'imported')</details>@endif
         @if($req->review_note)<div class="cr-note"><h4>Project Head review note</h4><p>{{ $req->review_note }}</p></div>@endif
         @if($req->response_note)<div class="cr-note"><h4>Decision note</h4><p>{{ $req->response_note }}</p></div>@endif
         @if($req->approval_reassignment_reason)<div class="cr-note"><h4>Approval reassignment</h4><p>{{ $req->approval_reassignment_reason }}</p><span class="cr-subtext">{{ $req->approvalReassignedBy?->name ?? 'Officer unavailable' }}</span></div>@endif
         @if($req->resolution_notes)<div class="cr-note"><h4>Resolution notes</h4><p>{{ $req->resolution_notes }}</p></div>@endif
       </section>
 
-      @include('committee-requests._files')
+      @unless(count($files))<p class="muted">No supporting documents were submitted.</p>@endunless
+      </div>
+      @if(count($files))
+        <div id="{{ $modalId }}-attachments-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-attachments" data-doc-panel="attachments" tabindex="0" hidden>
+          @include('committee-requests._files')
+        </div>
+      @endif
+
+      <div id="{{ $modalId }}-workflow-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-workflow" data-doc-panel="workflow" tabindex="0" hidden>
 
       <section class="cr-section" aria-label="Optional document fulfillment">
         <h3>Optional document fulfillment</h3><p class="muted">This link does not approve, deliver or complete either workflow.</p>
@@ -95,7 +125,10 @@
       </section>
 
       @include('committee-requests._actions')
+      </div>
 
+      @if($req->activities->isNotEmpty())
+      <div id="{{ $modalId }}-activity-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-activity" data-doc-panel="activity" tabindex="0" hidden>
       <section class="cr-section" aria-labelledby="{{ $modalId }}-history">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-history">Audit history</h3><p>Recorded events, officers, and remarks in chronological order.</p></div>
         <ol class="ui-history">
@@ -113,5 +146,8 @@
           @empty<li><x-ui.empty-state icon="inbox" title="No audit events recorded." variant="modal" size="sm" /></li>@endforelse
         </ol>
       </section>
-    <x-slot:footer><span>Private committee record · <span class="cr-keep">{{ $req->reference() }}</span></span><button type="button" class="btn btn-outline" data-close-modal>Close details</button></x-slot:footer>
+      </div>
+      @endif
+    </div>
+    <x-slot:footer><span>Private committee record · <span class="cr-keep">{{ $req->reference() }}</span></span></x-slot:footer>
 </x-modal>

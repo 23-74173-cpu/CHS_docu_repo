@@ -662,10 +662,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   </div>
 </div>
 
-@php
-  $publicConfirmContext = data_get($uim ?? [], 'council.shortName') ?: 'CHS SC · UIM';
-@endphp
-<x-confirm-modal :context="$publicConfirmContext" />
+<x-confirm-modal />
 
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 /* DATA CONTRACT: identical to uim.blade.php (server $uim merged over fallback). */

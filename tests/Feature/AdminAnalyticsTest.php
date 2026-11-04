@@ -69,7 +69,7 @@ class AdminAnalyticsTest extends TestCase
     /** @return array<int, string> */
     private function analyticsPanelHeadings(string $html, string $panelId): array
     {
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
         $panel = $xpath->query('//*[@id="'.$panelId.'"]')->item(0);
@@ -174,7 +174,7 @@ class AdminAnalyticsTest extends TestCase
         $response = $this->actingAs($this->admin())->get('/admin/analytics');
         $response->assertOk();
 
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
         $headings = $xpath->query('//*[@id="analytics-panels"]//h2');
@@ -222,7 +222,7 @@ class AdminAnalyticsTest extends TestCase
         $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=unknown');
         $response->assertOk();
 
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
         $overviewTab = $xpath->query('//*[@id="analytics-tab-overview"]')->item(0);
@@ -237,26 +237,44 @@ class AdminAnalyticsTest extends TestCase
         $this->assertTrue($requestsPanel->hasAttribute('hidden'));
     }
 
-    public function test_analytics_filter_reset_and_presets_preserve_selected_tab(): void
+    public function test_analytics_filter_form_and_presets_preserve_selected_tab(): void
     {
-        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=documents');
+        $this->travelTo(Carbon::parse('2026-11-03 12:00:00'));
+
+        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=documents&from=2026-10-01&to=2026-10-07&committee=cfim');
         $response->assertOk()->assertSee('name="tab" value="documents"', false);
 
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
-        $reset = $xpath->query('//a[normalize-space(.)="Reset"]')->item(0);
+        $form = $xpath->query('//*[@id="analytics-filters"]//form')->item(0);
         $presets = $xpath->query('//nav[@aria-label="Date range presets"]/a');
 
-        $this->assertNotNull($reset);
-        parse_str((string) parse_url($reset->getAttribute('href'), PHP_URL_QUERY), $resetQuery);
-        $this->assertSame('documents', $resetQuery['tab'] ?? null);
+        $this->assertNotNull($form);
+        $this->assertSame('GET', strtoupper($form->getAttribute('method')));
+        $this->assertSame(route('admin.analytics'), $form->getAttribute('action'));
+        $this->assertSame('documents', $xpath->evaluate('string(.//input[@type="hidden" and @name="tab"]/@value)', $form));
+        $this->assertSame('true', $xpath->evaluate('string(//*[@id="analytics-tab-documents"]/@aria-selected)'));
+        $this->assertSame(0, $xpath->query('//*[@id="analytics-panel-documents"]/@hidden')->length);
 
         $this->assertSame(3, $presets->length);
-        foreach ($presets as $preset) {
+        $presetStarts = ['2026-10-28', '2026-10-05', '2026-08-06'];
+        foreach ($presets as $index => $preset) {
             parse_str((string) parse_url($preset->getAttribute('href'), PHP_URL_QUERY), $presetQuery);
             $this->assertSame('documents', $presetQuery['tab'] ?? null);
+            $this->assertSame('cfim', $presetQuery['committee'] ?? null);
+            $this->assertSame($presetStarts[$index], $presetQuery['from'] ?? null);
+            $this->assertSame('2026-11-03', $presetQuery['to'] ?? null);
         }
+
+        $this->get(route('admin.analytics', ['tab' => 'documents']))
+            ->assertOk()
+            ->assertViewHas('committeeKey', fn ($committeeKey): bool => $committeeKey === null)
+            ->assertSee('name="tab" value="documents"', false)
+            ->assertSee('id="analytics-from" type="date" name="from" value="2026-10-05"', false)
+            ->assertSee('id="analytics-to" type="date" name="to" value="2026-11-03"', false);
+
+        $this->travelBack();
     }
 
     public function test_analytics_renders_for_each_admin_variant_and_selected_filters(): void

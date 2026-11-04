@@ -19,15 +19,17 @@ class DemoLoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_login_page_lists_every_shortcut_without_any_password(): void
+    public function test_local_login_page_lists_shortcuts_only_when_enabled_without_passwords(): void
     {
         config(['demo.shortcuts' => true, 'demo.password' => 'demo-test-password-16']);
 
         $response = $this->get(route('login'))->assertOk();
         $this->assertSame(15, substr_count($response->getContent(), '<button class="demo-login-user"'));
-        foreach (['Administration', 'CFIM', 'CHEAR', 'CADS', 'Cross-committee'] as $group) {
-            $response->assertSee($group);
-        }
+        $response->assertSee('Local test accounts')
+            ->assertSee(route('demo.login'), false)
+            ->assertSee('Welcome back.')
+            ->assertSee(route('login.store'), false)
+            ->assertSee(route('google.redirect'), false);
         $this->assertStringNotContainsString(
             (string) config('demo.password'),
             $response->getContent(),

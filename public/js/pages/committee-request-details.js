@@ -110,7 +110,14 @@
     event.target.querySelector('.cr-modal-body').scrollTop = 0;
     const viewer = event.target.querySelector('[data-request-viewer]');
     const first = viewer?.querySelector('[data-request-file-tab]');
-    if (first) selectFile(first);
+    if (first && !viewer.closest('[data-doc-panel][hidden]')) selectFile(first);
+  });
+  document.addEventListener('uim:tab-switch', event => {
+    if (event.detail?.name !== 'attachments') return;
+    const modal = event.target.closest('[data-request-details-modal]');
+    const viewer = modal?.querySelector('[data-request-viewer]');
+    const first = viewer?.querySelector('[data-request-file-tab]');
+    if (first && !states.has(viewer)) selectFile(first);
   });
   document.addEventListener('uim:results-updated', () => {
     activeViewers.forEach(viewer => { if (!viewer.isConnected) clearPreview(viewer); });

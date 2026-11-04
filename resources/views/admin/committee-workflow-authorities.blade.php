@@ -30,14 +30,14 @@
         <span class="document-status">{{ $committee['configured'] ? 'Workflow ready' : 'Configuration incomplete' }}</span>
       </x-slot:actions>
 
-      <div class="stats-grid">
-        <div><span class="muted">Roster</span><strong>{{ $committee['rosterCount'] }}</strong></div>
-        <div><span class="muted">Reviewers</span><strong>{{ $committee['reviewAuthorities']->count() }} / {{ $committee['reviewers']->count() }} eligible</strong></div>
-        <div><span class="muted">Approvers</span><strong>{{ $committee['approvalAuthorities']->count() }} / {{ $committee['approvers']->count() }} eligible</strong></div>
-        <div><span class="muted">Submitted</span><strong>{{ $committee['pending']['submitted'] }}</strong></div>
-        <div><span class="muted">In review</span><strong>{{ $committee['pending']['review'] }}</strong></div>
-        <div><span class="muted">Awaiting approval</span><strong>{{ $committee['pending']['approval'] }}</strong></div>
-      </div>
+      <x-ui.stat-grid :label="$committee['abbr'].' workflow counts'">
+        <x-ui.stat-card :value="$committee['rosterCount']" label="Roster" icon="members" description="Roster count reported for this committee." />
+        <x-ui.stat-card :value="$committee['reviewAuthorities']->count().' / '.$committee['reviewers']->count()" label="Reviewers" icon="profile" description="Configured Project Head review authorities / eligible reviewers. Eligibility alone does not configure an authority." />
+        <x-ui.stat-card :value="$committee['approvalAuthorities']->count().' / '.$committee['approvers']->count()" label="Approvers" icon="check" description="Configured Facilitating Officer approval authorities / eligible approvers. Eligibility alone does not configure an authority." />
+        <x-ui.stat-card :value="$committee['pending']['submitted']" label="Submitted" icon="inbox" description="Current pending requests in the submitted stage for this committee." />
+        <x-ui.stat-card :value="$committee['pending']['review']" label="In review" icon="documents" description="Current pending requests in the review stage for this committee." />
+        <x-ui.stat-card :value="$committee['pending']['approval']" label="Awaiting approval" icon="timer" description="Current pending requests in the approval stage for this committee." />
+      </x-ui.stat-grid>
 
       @if($committee['directoryId'])
         <p class="muted">Public directory mapping: <span class="cr-token">{{ $committee['directoryId'] }}</span> (presentation only; the public card stays provisional).</p>

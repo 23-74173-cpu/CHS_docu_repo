@@ -1,17 +1,17 @@
-@extends('layouts.member')
+@extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
 
 @section('title', 'Profile')
 
 @section('content')
 <div class="ui-stack member-profile-page">
-<x-page-header plain title="Profile" subtitle="Manage your personal information, photo, and password." />
+<x-page-header title="Profile" subtitle="Your account identity, committee assignments, and sign-in security." :crumbs="[['label' => 'Dashboard', 'url' => route($member->isAdmin() ? 'admin.dashboard' : 'member.dashboard')], ['label' => 'Profile']]" />
 
 <section class="member-profile-hero" aria-label="Profile summary">
   <x-avatar :user="$member" size="lg" />
   <div class="member-profile-identity">
     <h2>{{ $member->name }}</h2>
     <div class="member-profile-role-chips" aria-label="Your roles and committees">
-      <span class="member-profile-role-chip">Member</span>
+      <span class="member-profile-role-chip">{{ $member->isAdmin() ? 'Administrator' : 'Member' }}</span>
       @foreach($assignments as $assignment)
         <span class="member-profile-role-chip is-assignment">{{ $assignment->position }} · {{ \App\Services\CommitteeRegistry::abbr($assignment->committee_key) }}</span>
       @endforeach
@@ -19,6 +19,7 @@
   </div>
 </section>
 
+@if($member->isMember())
 <x-ui.card title="Personal information" subtitle="Your name and sign-in email are visible to your committee.">
   <form id="profile-info-form" method="POST" action="{{ route('member.profile.update') }}" data-track-dirty
     data-confirm
@@ -42,8 +43,10 @@
       <button class="btn btn-primary" type="submit">Save changes</button>
     </x-ui.toolbar>
   </form>
+</x-ui.card>
+<div class="profile-secondary-grid">
+<x-ui.card title="Roles and committee assignments">
   <div class="member-profile-your-roles">
-    <h3>Your roles</h3>
     @if($assignments->isNotEmpty())
       <ul>
         @foreach($assignments as $assignment)
@@ -55,8 +58,10 @@
     @endif
     <p class="muted">Your roles are managed by an administrator.</p>
   </div>
+</x-ui.card>
+<x-ui.card title="Profile photo">
   <section class="member-profile-photo" aria-labelledby="memberProfilePhotoHeading">
-    <h3 id="memberProfilePhotoHeading">Profile photo</h3>
+    <h3 id="memberProfilePhotoHeading" class="visually-hidden">Profile photo</h3>
     <p class="field-hint">Your initials appear if you have no photo. Choose a JPG, PNG, or WebP image up to 4 MB.</p>
     <div class="photo-editor photo-editor--single">
       <x-image-picker
@@ -81,6 +86,7 @@
     </div>
   </section>
 </x-ui.card>
+</div>
 
 <x-ui.card title="Password & security" id="profile-security">
   @if($member->password === null)
@@ -134,5 +140,15 @@
     @endif
   @endcan
 @endpush
+@else
+<x-ui.card title="Read-only account information" subtitle="Administrator account editing is not enabled by this interface.">
+  <dl class="document-detail-grid">
+    <div><dt>Name</dt><dd>{{ $member->name }}</dd></div>
+    <div><dt>Email</dt><dd>{{ $member->email }}</dd></div>
+    <div><dt>Role</dt><dd>{{ $member->admin_position ?: ($member->admin_role ?: 'Administrator') }}</dd></div>
+  </dl>
+  <p class="muted">Role assignments and administrator account changes remain managed through their existing authorized workflows.</p>
+</x-ui.card>
+@endif
 </div>
 @endsection

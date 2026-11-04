@@ -3,8 +3,8 @@
 @section('title', 'Member dashboard')
 
 @section('content')
-<div class="ui-stack">
-<x-page-header title="{{ $greeting }}, {{ $firstName }}" subtitle="A clear view of your committee's documents, requests, and people." />
+<div class="ui-stack member-dashboard">
+<x-page-header title="Dashboard" subtitle="A clear view of your committee's documents, requests, and people." />
 
 @if(!$assigned)
   <x-ui.card>
@@ -18,13 +18,15 @@
   </x-ui.card>
 @endif
 
-<x-ui.card kicker="Member workspace" title="{{ $member->name }}" subtitle="{{ $member->email }}">
+<x-ui.card data-dashboard-identity>
   <x-slot:actions>
-    <a class="btn btn-outline" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
+    <a class="btn btn-outline" href="{{ route('member.profile') }}"><x-icon name="profile" />Profile settings</a>
   </x-slot:actions>
   <div class="profile-hero">
-    <x-avatar :user="$member" size="lg" />
+    <x-avatar :user="$member" size="md" />
     <div style="min-width:0">
+      <h2>{{ $member->name }}</h2>
+      <p class="member-card-email">{{ $member->email }}</p>
       <p style="margin:0;display:flex;gap:.5rem;flex-wrap:wrap">
         <x-ui.badge tone="muted">{{ $activePosition ?? 'Member' }}</x-ui.badge>
         @if($committee)
@@ -65,16 +67,16 @@
         @include('committee-requests._details')
       @endforeach
     @else
-      <x-ui.empty-state icon="inbox" title="No requests need your attention right now." description="Requests assigned to you or your committee appear here." />
+      <x-ui.empty-state icon="inbox" title="No requests need your attention right now." description="Requests assigned to you or your committee appear here." size="sm" />
     @endif
   </x-ui.card>
 
   <x-ui.stat-grid label="Committee at a glance">
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" />
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" />
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" />
-    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" />
-    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" description="Documents owned by your active committee that your account can currently see." />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" description="Visible documents from other committees with an active share to your active committee." />
+    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" description="Documents you uploaded to your active committee that remain visible to you." />
+    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" description="Pending committee requests assigned to you in your active committee." />
+    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" description="Visible pending requests in your active committee whose deadline has passed." />
   </x-ui.stat-grid>
 
   <x-ui.card title="Quick actions">

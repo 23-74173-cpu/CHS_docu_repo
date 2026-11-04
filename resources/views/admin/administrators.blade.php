@@ -23,7 +23,10 @@
            <td data-label="Current scope"><span class="scope-badge scope-{{ $administrator->admin_role ?: 'legacy' }}">{{ $administrator->administrativeTitle() ?? 'Legacy administrator' }}</span></td>
            <td data-label="Executive position">{{ $administrator->isExecutiveAdmin() ? $administrator->administrativeTitle() : 'Not applicable' }}</td>
            <td data-label="Change scope">
-            <form method="POST" action="{{ route('admin.administrators.scope.update', $administrator) }}" class="admin-scope-form">
+            <details class="admin-access-details">
+              <summary><x-icon name="info" /><span>Details<span class="visually-hidden"> for {{ $administrator->name }}</span></span></summary>
+              <p class="muted">Changes revoke this account's current session.</p>
+              <form method="POST" action="{{ route('admin.administrators.scope.update', $administrator) }}" class="admin-scope-form">
               @csrf
               @method('PUT')
               <select name="admin_role" aria-label="Administrative role for {{ $administrator->name }}">
@@ -36,7 +39,8 @@
                 @foreach($positions as $key => $label)<option value="{{ $key }}" @selected($administrator->admin_position === $key)>{{ $label }}</option>@endforeach
               </select>
               <button class="btn btn-small btn-outline" type="submit">Save scope</button>
-            </form>
+              </form>
+            </details>
           </td>
         </tr>
       @endforeach

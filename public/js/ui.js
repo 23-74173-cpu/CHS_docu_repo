@@ -18,6 +18,40 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* One outside-click boundary for transient menus on every portal section.
+     Native content disclosures, table alternatives and modal drawers are not menus. */
+  function closePopoversOutside(target) {
+    document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(function (panel) {
+      if (!panel.contains(target) && window.UIMFilterToggle) window.UIMFilterToggle.close(panel);
+    });
+    document.querySelectorAll('[data-info-popover]').forEach(function (popover) {
+      if (!popover.contains(target) && popover.__uimClosePopover) popover.__uimClosePopover(false);
+    });
+    ['notifPanel', 'profileMenu'].forEach(function (id) {
+      var panel = document.getElementById(id);
+      var trigger = document.getElementById(id === 'notifPanel' ? 'notifBtn' : 'profileBtn');
+      if (panel && trigger && !panel.hidden && !panel.contains(target) && !trigger.contains(target)) {
+        panel.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.querySelectorAll('details.explorer-menu[open], details.explorer-view-menu[open], details.document-item-menu[open]').forEach(function (menu) {
+      if (menu.contains(target)) return;
+      menu.open = false;
+      var summary = menu.querySelector('summary');
+      if (summary && summary.hasAttribute('aria-expanded')) summary.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('[data-qa-root].is-open').forEach(function (dial) {
+      if (!dial.contains(target) && dial.__uimClosePopover) dial.__uimClosePopover(false);
+    });
+  }
+  document.addEventListener('click', function (event) { closePopoversOutside(event.target); }, true);
+  document.addEventListener('toggle', function (event) {
+    var menu = event.target;
+    if (menu instanceof Element && menu.matches('details.explorer-menu[open], details.explorer-view-menu[open], details.document-item-menu[open]')) closePopoversOutside(menu);
+  }, true);
+  window.UIMPopovers = { closeOutside: closePopoversOutside };
+
   /* ---- image fade safety net ---------------------------------------- */
   function paintImages(scope) {
     (scope || document).querySelectorAll('.ui-img img').forEach(function (img) {

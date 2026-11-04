@@ -126,21 +126,20 @@
   </x-ui.tabs>
   <x-ui.tab-panels id="analytics-panels">
     <x-ui.tab-panel id="analytics-panel-overview" data-editor-panel="overview" aria-labelledby="analytics-tab-overview" :aria-hidden="$analyticsTab === 'overview' ? 'false' : 'true'" :hidden="$analyticsTab !== 'overview'">
-      <x-ui.card kicker="Selected period" title="Performance at a glance">
-        <p class="muted">Counts cover requests created in the selected period, using their current status.</p>
+      <x-ui.card kicker="Selected period" title="Performance at a glance" info="Counts cover requests created in the selected period, using their current status. Completed counts use recorded completion, not approval alone.">
         <x-ui.stat-grid label="Selected-period totals">
-          <x-ui.stat-card :value="$pendingRequests" label="Pending requests (current status)" icon="clock" tone="pending" />
-          <x-ui.stat-card :value="$overdueRequests" label="Overdue requests (current status)" icon="alert" tone="danger" />
-          <x-ui.stat-card :value="$completedRequests" label="Completed (requests created in this period)" icon="check-circle" />
-          <x-ui.stat-card :value="$awaitingCompletionCount" label="Awaiting completion (current status)" icon="timer" tone="pending" />
-          <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests in period" icon="lock" tone="pending" />
+          <x-ui.stat-card :value="$pendingRequests" label="Pending requests" icon="clock" tone="pending" description="Committee requests created in the selected period whose current status is pending." />
+          <x-ui.stat-card :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Committee requests created in the selected period that are currently overdue." />
+          <x-ui.stat-card :value="$completedRequests" label="Completed requests" icon="check-circle" description="Requests created in the selected period with a recorded completion. Their completion date may be outside that period." />
+          <x-ui.stat-card :value="$awaitingCompletionCount" label="Awaiting completion" icon="timer" tone="pending" description="Requests created in the selected period that are approved but have no completion recorded." />
+          <x-ui.stat-card :value="$pendingDocuments" label="Pending document requests" icon="lock" tone="pending" description="Document requests created in the selected period whose current status is pending." />
         </x-ui.stat-grid>
       </x-ui.card>
       <div class="analytics-chart-grid">
-        <x-ui.card title="Requests submitted by month">
+        <x-ui.card title="Requests submitted by month" info="Committee requests grouped by creation month within the selected period and committee filter. The table contains the same counts.">
           <x-ui.metric-chart type="columns" label="Requests submitted by month" :items="$requestTrendItems" empty-title="No requests were submitted in this period." />
         </x-ui.card>
-        <x-ui.card title="Monthly uploads">
+        <x-ui.card title="Monthly uploads" info="Documents created in each month of the selected period, within the selected committee scope. The table contains the same counts.">
           <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
         </x-ui.card>
       </div>
@@ -148,49 +147,49 @@
 
     <x-ui.tab-panel id="analytics-panel-requests" data-editor-panel="requests" aria-labelledby="analytics-tab-requests" :aria-hidden="$analyticsTab === 'requests' ? 'false' : 'true'" :hidden="$analyticsTab !== 'requests'">
       <div class="analytics-chart-grid">
-        <x-ui.card title="Request status distribution">
+        <x-ui.card title="Request status distribution" info="Current statuses of committee requests created in the selected period. Approval does not imply completion.">
+          <x-slot:help><p>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions · {{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions.</p></x-slot:help>
           <x-ui.metric-chart type="stacked" label="Request status distribution" :items="$requestStatusItems" empty-title="No request status data for this period." />
-          <div class="metric-summary"><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_INTERNAL] ?? 0 }} internal submissions</span><span>{{ $requestSourceDistribution[\App\Models\CommitteeRequest::SOURCE_IMPORTED] ?? 0 }} imported submissions</span></div>
         </x-ui.card>
       </div>
-      <x-ui.card title="Workload by committee" subtitle="Submitted and completed are period totals; status signals can overlap and should not be summed.">
+      <x-ui.card title="Workload by committee" info="Requests created in the selected period, grouped by committee. Submitted and completed are period-cohort totals; current-status signals can overlap and must not be summed. Use View as table for labeled counts.">
         <x-ui.metric-chart type="stacked-rows" compact-rows label="Workload by committee for the selected period" :rows="$requestWorkloadRows" empty-title="No operational committee activity matches these filters." />
       </x-ui.card>
     </x-ui.tab-panel>
 
     <x-ui.tab-panel id="analytics-panel-documents" data-editor-panel="documents" aria-labelledby="analytics-tab-documents" :aria-hidden="$analyticsTab === 'documents' ? 'false' : 'true'" :hidden="$analyticsTab !== 'documents'">
       <div class="analytics-chart-grid">
-        <x-ui.card title="Documents by committee">
+        <x-ui.card title="Documents by committee" info="Documents created in the selected period, grouped by their owning committee. Sharing does not change ownership.">
           <x-ui.metric-chart type="bars" label="Documents by committee" :items="$documentCommitteeItems" empty-title="No documents match these filters." />
         </x-ui.card>
-        <x-ui.card title="Document types">
+        <x-ui.card title="Document types" info="File extensions and their share of documents uploaded in the selected period. Percentages use the selected-period upload total.">
           <x-ui.metric-chart type="bars" label="Document types and share of period uploads" :items="$documentTypeItems" empty-title="No document type data for this period." />
         </x-ui.card>
       </div>
     </x-ui.tab-panel>
 
     <x-ui.tab-panel id="analytics-panel-guest-cads" data-editor-panel="guest-cads" aria-labelledby="analytics-tab-guest-cads" :aria-hidden="$analyticsTab === 'guest-cads' ? 'false' : 'true'" :hidden="$analyticsTab !== 'guest-cads'">
-      <x-ui.card title="Guest and CADS requests" subtitle="Counts only for the selected period; no requester identity is shown.">
+      <x-ui.card title="Guest and CADS requests" info="Requests submitted in the selected period, within the selected committee scope. Only aggregate counts are shown; no requester identity is exposed.">
+        <x-slot:help><p>{{ $guest['receiptRate'] === null ? 'No receipts sent in range' : $guest['receiptRate'].'% receipt confirmation rate' }} · {{ $guest['rejected'] }} rejected.</p></x-slot:help>
         <x-ui.stat-grid label="Guest and CADS queue totals for the selected period">
-          <x-ui.stat-card :value="$guest['total']" label="Guest requests in period" icon="inbox" />
-          <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent in period" icon="timer" />
-          <x-ui.stat-card :value="$guest['fulfilled']" label="Confirmed fulfilled in period" icon="check-circle" />
-          <x-ui.stat-card :value="$guest['awaitingReceipt']" label="Awaiting receipt" icon="clock" tone="pending" />
-          <x-ui.stat-card :value="$guest['trackingAssigned']" label="CADS tracking assigned" icon="lock" />
+          <x-ui.stat-card :value="$guest['total']" label="Guest requests" icon="inbox" description="Guest and CADS requests submitted within the selected period and committee scope." />
+          <x-ui.stat-card :value="$guest['delivered']" label="Receipts sent" icon="timer" description="Requests from the selected submission period with a recorded delivery. Delivery is not receipt confirmation." />
+          <x-ui.stat-card :value="$guest['fulfilled']" label="Confirmed fulfilled" icon="check-circle" description="Requests from the selected submission period with recorded fulfillment. Sending a receipt alone does not count." />
+          <x-ui.stat-card :value="$guest['awaitingReceipt']" label="Awaiting receipt" icon="clock" tone="pending" description="Requests from the selected submission period that were delivered but have no fulfillment confirmation recorded." />
+          <x-ui.stat-card :value="$guest['trackingAssigned']" label="CADS tracking assigned" icon="lock" description="CADS requests from the selected submission period with a tracking number assigned." />
         </x-ui.stat-grid>
-        <div class="metric-summary"><span>{{ $guest['receiptRate'] === null ? 'No receipts sent in range' : $guest['receiptRate'].'% receipt confirmation rate' }}</span><span>{{ $guest['rejected'] }} rejected</span></div>
       </x-ui.card>
-      <x-ui.card title="Guest queue by status" subtitle="Ordered by the existing review workflow states.">
+      <x-ui.card title="Guest queue by status" info="Current status counts for requests submitted in the selected period, ordered by the existing review workflow states. This is not a conversion funnel.">
         <x-ui.metric-chart type="steps" label="Guest queue by status for the selected period" :items="$guestStatusItems" empty-title="No guest requests match these filters." />
       </x-ui.card>
     </x-ui.tab-panel>
 
     <x-ui.tab-panel id="analytics-panel-access" data-editor-panel="access" aria-labelledby="analytics-tab-access" :aria-hidden="$analyticsTab === 'access' ? 'false' : 'true'" :hidden="$analyticsTab !== 'access'">
-      <x-ui.card title="Document access outcomes" subtitle="Requests and decisions recorded in the selected period.">
-        <div class="metric-summary"><span>{{ $documentRequestTotal }} requests in period</span><span>{{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time</span><span>{{ $documentRequestShareCount }} resulted in a share</span></div>
+      <x-ui.card title="Document access outcomes" info="Current outcomes of document requests created in the selected period. Processing time is measured from creation to recorded decision, when available.">
+        <x-slot:help><p>{{ $documentRequestTotal }} requests in period · {{ \App\Services\DashboardMetrics::formatDuration($averageDocumentRequestDecisionSeconds) }} average processing time · {{ $documentRequestShareCount }} resulted in a share.</p></x-slot:help>
         <x-ui.metric-chart type="stacked" label="Document access request outcomes" :items="$documentRequestStatusItems" empty-title="No document access requests match these filters." />
       </x-ui.card>
-      <x-ui.card title="Document access requests by month">
+      <x-ui.card title="Document access requests by month" info="Document access requests grouped by creation month within the selected period and committee filter.">
         <x-ui.metric-chart type="columns" label="Document access requests by month" :items="$documentRequestMonthItems" empty-title="No document access requests were submitted in this period." />
       </x-ui.card>
     </x-ui.tab-panel>

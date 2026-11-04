@@ -341,10 +341,13 @@ class GuestDeliveryTest extends TestCase
         ]);
         $signed = fn (string $token): string => URL::temporarySignedRoute('guest-delivery.download', $grant->expires_at, ['grant' => $grant->id, 'token' => $token]);
 
+        $this->get($signed('tampered'))->assertForbidden();
+        $this->assertSame(0, $grant->refresh()->download_count);
+        $this->assertSame(0, $guest->activities()->where('action', 'delivery_downloaded')->count());
+
         $this->get($signed($raw))->assertOk()->assertDownload('report.pdf');
         $this->assertSame(1, $grant->refresh()->download_count);
         $this->get($signed($raw))->assertForbidden();
-        $this->get($signed('tampered'))->assertForbidden();
 
         $grant->update(['download_count' => 0, 'expires_at' => now()->subMinute()]);
         $this->get(URL::temporarySignedRoute('guest-delivery.download', now()->addHour(), ['grant' => $grant->id, 'token' => $raw]))->assertForbidden();

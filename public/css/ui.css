@@ -71,6 +71,8 @@ body{animation:ui-enter .18s ease-out}
    layout breakpoint is 64rem/1024px (nav + sidebar), mirrored in JS via
    matchMedia("(min-width:1024px)"). */
 :root{
+  --uim-v26-border:#bdcdc6;
+  --uim-v26-divider:#dbe3de;
   --fs-body:clamp(.9375rem,.9rem + .35vw,1.0625rem);
   --fs-small:clamp(.8125rem,.79rem + .15vw,.875rem);
   --fs-h1:clamp(1.75rem,1.15rem + 3.5vw,3.5rem);
@@ -268,38 +270,35 @@ body .uim-modal-narrow{max-width:26rem}
 body .uim-modal.is-open .uim-modal-backdrop{opacity:1}
 body .uim-modal.is-open .uim-modal-panel{opacity:1;transform:none}
 body .uim-modal{z-index:1200}
-body .uim-modal-backdrop{background:rgba(18,31,26,.66)}
+body .uim-modal-backdrop{background:#181818a6}
 body .uim-modal-panel{background:var(--card,var(--paper));border-color:var(--line);border-radius:12px;box-shadow:none}
-body .uim-confirm-panel{padding:1.5rem}
+/* Approved confirmation Concept 3: centered summary and stacked action sheet. */
+body .uim-confirm-modal .uim-confirm-panel{width:min(33.75rem,100%);max-width:33.75rem;max-height:calc(100dvh - 1.5rem);margin:0;padding:1.5rem;border-radius:14px 14px 6px 6px;background:var(--surface-raised,#fff);overflow-y:auto;text-align:center}
 body .uim-confirm-panel[hidden],body .uim-confirm-icon[hidden],body #uimConfirmGo[hidden]{display:none}
-body .uim-confirm-heading{min-width:0;display:grid;gap:.65rem}
-body .uim-confirm-eyebrow{display:flex;align-items:center;gap:.6rem;color:var(--ink-soft);font-size:.7rem;font-weight:700;letter-spacing:.13em;line-height:1.2;text-transform:uppercase}
-body .uim-confirm-eyebrow::before{content:"";width:4px;height:1.15rem;flex:none;background:var(--pine);border-radius:1px}
-body .uim-confirm-title-row{display:flex;align-items:flex-start;gap:.65rem;min-width:0}
-body .uim-confirm-title-row .uim-modal-title{overflow-wrap:break-word}
-body .uim-confirm-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.5rem;height:1.5rem;margin-top:.03rem;color:var(--pine)}
+body .uim-confirm-panel .uim-modal-head{position:relative;display:block;flex:none;padding:0;border:0;background:transparent}
+body .uim-confirm-heading{min-width:0;display:grid}
+body .uim-confirm-title-row{display:flex;flex-direction:column;align-items:center;gap:.75rem;min-width:0;padding-top:.25rem}
+body .uim-confirm-title-row .uim-modal-title{max-width:100%;margin:0;font-family:var(--font-body);font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.025em;overflow-wrap:break-word}
+body .uim-confirm-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.5rem;height:2.5rem;margin:0 auto;border-radius:10px;background:var(--status-success-bg,#E6EFE9);color:var(--pine)}
 body .uim-confirm-icon .icon{width:1.35rem;height:1.35rem}
-body .uim-confirm-modal[data-variant=warning] .uim-confirm-icon{color:#8A6500}
-body .uim-confirm-modal[data-variant=danger] .uim-confirm-icon{color:var(--danger)}
-body .uim-confirm-modal[data-variant=warning] .uim-confirm-eyebrow::before{background:#B98A00}
-body .uim-confirm-modal[data-variant=danger] .uim-confirm-eyebrow::before{background:var(--danger)}
-body .uim-confirm-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.25rem;height:2.25rem;border:1px solid transparent;border-radius:5px;color:var(--ink-soft);background:transparent;cursor:pointer}
+body .uim-confirm-modal[data-variant=warning] .uim-confirm-icon{background:var(--status-pending-bg,#FFF5D6);color:#8A6500}
+body .uim-confirm-modal[data-variant=danger] .uim-confirm-icon{background:var(--status-danger-bg,#FBEAE7);color:var(--danger,#952D24)}
+body .uim-confirm-close{position:absolute;top:-.75rem;right:-.75rem;display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;border:1px solid transparent;border-radius:7px;color:var(--ink-soft);background:transparent;cursor:pointer}
 body .uim-confirm-close:hover{border-color:var(--line);background:var(--paper-2);color:var(--ink)}
 body .uim-confirm-close .icon{width:1.1rem;height:1.1rem}
-body .uim-confirm-message{max-width:58ch;overflow-wrap:break-word}
-body .uim-confirm-foot{align-items:center;justify-content:space-between;gap:1rem}
-body .uim-confirm-context{color:var(--ink-soft);font-size:.75rem;font-weight:600;letter-spacing:.04em;overflow-wrap:break-word}
-body .uim-confirm-actions{display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap;margin-left:auto}
-body .uim-confirm-actions .btn{flex:none}
+body .uim-confirm-panel .uim-modal-body{flex:none;margin:0;padding:.75rem 0 0;overflow:visible}
+body .uim-confirm-message{max-width:58ch;margin:0 auto;color:var(--ink-soft);font-size:.875rem;line-height:1.6;overflow-wrap:break-word}
+body .uim-confirm-panel .uim-confirm-foot{display:block;flex:none;margin:0;padding:1.125rem 0 0;border:0;background:transparent}
+body .uim-confirm-actions{display:flex;flex-direction:column-reverse;align-items:stretch;gap:.5rem;flex-wrap:nowrap;width:100%;margin:0}
+body .uim-confirm-actions .btn{flex:none;width:100%;min-height:44px;margin:0;padding:.625rem .9375rem;border-radius:7px;font-size:.875rem;font-weight:650;line-height:1.4;justify-content:center}
+body .uim-confirm-actions #uimConfirmGo{order:0}
+body .uim-confirm-actions #uimConfirmCancel{background:var(--surface-raised,#fff);color:var(--pine);border:1px solid var(--line,#BCCFC2)}
+body .uim-confirm-modal[data-variant=danger] #uimConfirmGo{background:var(--danger,#952D24);border-color:var(--danger,#952D24);color:#fff}
 body .uim-confirm-go-arrow{font-size:1rem;line-height:1}
 body .uim-confirm-go-arrow[hidden]{display:none}
-@media(max-width:639px){
-  body .uim-confirm-panel{width:100%;margin:0;padding:1.25rem;border-radius:12px 12px 0 0}
-  body .uim-confirm-foot{align-items:stretch;flex-direction:column;gap:1rem}
-  body .uim-confirm-context{width:100%}
-  body .uim-confirm-actions{width:100%;align-items:stretch;flex-direction:column;gap:.55rem;margin-left:0}
-  body .uim-confirm-actions .btn{width:100%;justify-content:center}
-  body .uim-confirm-actions #uimConfirmGo{order:-1}
+@media(max-width:560px){
+  body .uim-confirm-modal{align-items:flex-end;padding:.75rem calc(.75rem + var(--sar)) calc(.75rem + var(--sab)) calc(.75rem + var(--sal))}
+  body .uim-confirm-modal .uim-confirm-panel{padding:1.25rem}
 }
 @media(prefers-reduced-motion:reduce){
   body .uim-modal-backdrop,body .uim-modal-panel{transition:none!important}
@@ -567,6 +566,9 @@ body .sidebar{padding-bottom:calc(1.5rem + var(--sab))}
    owned by the shared modal runtime. */
 .workspace-nav{display:grid;gap:1rem;min-width:0}
 .workspace-nav-body{padding:.75rem}
+body #workspaceNavModal{justify-content:flex-start;align-items:stretch;padding:0}
+body #workspaceNavModal>.workspace-nav-panel{width:min(20rem,88vw);max-width:20rem;height:100dvh;max-height:100dvh;border-radius:0;transform:translateX(-100%)}
+body #workspaceNavModal.is-open>.workspace-nav-panel{transform:none}
 .workspace-nav-label{margin:0;color:var(--ink-soft);font-size:.66rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
 .workspace-nav-list{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
 .workspace-nav-link{display:flex;align-items:center;gap:.6rem;min-height:2.75rem;padding:.55rem .65rem;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;line-height:1.3;overflow-wrap:break-word}
@@ -579,3 +581,66 @@ body .sidebar{padding-bottom:calc(1.5rem + var(--sab))}
 /* Breadcrumb crumbs become comfortable touch targets on small phones. */
 @media(max-width:639px){.folder-breadcrumbs a{min-height:2.75rem}}
 @media(prefers-reduced-motion:reduce){.folder-locations-summary .icon{transition:none}}
+
+/* V26 portal chrome. Documents workspace is explicitly excluded. */
+html[data-uim-shell=portal] body .layout .sidebar{background:#fbfcfb;border-right:1.5px solid var(--line)}
+html[data-uim-shell=portal] body .layout .topbar-main{background:#fff;border-bottom:1.5px solid var(--line);backdrop-filter:none}
+html[data-uim-shell=portal] body .layout .topbar-brand .topbar-logo{display:none;flex:none}
+html[data-uim-shell=portal] body .layout .page-head{align-items:center;flex-wrap:wrap;gap:.75rem}
+html[data-uim-shell=portal] body .layout .page-head-copy{flex:1 1 0;min-width:0}
+html[data-uim-shell=portal] body .layout .page-head>.ui-info-popover{margin-left:0;align-self:center}
+html[data-uim-shell=portal] body .layout .page-head-actions{flex-basis:100%;justify-content:flex-end}
+html[data-uim-shell=portal] body .layout .page-title{font-size:clamp(1.5rem,2.3vw,2rem);line-height:1.25;letter-spacing:-.035em}
+html[data-uim-shell=portal] body .layout .ui-info-button{border:1.5px solid var(--line);background:var(--surface-raised);color:var(--pine)}
+html[data-uim-shell=portal] body .layout .btn{border-radius:9px}
+html[data-uim-shell=portal] body .layout :is(input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],input[type=url],select,textarea){border-radius:8px}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible{position:fixed;right:auto;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - var(--topbar-height) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:1rem;border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow-md)}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible-inner{overflow:visible;padding:0}
+html[data-uim-shell=portal] body .layout .filter-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem;font-size:.9rem}
+html[data-uim-shell=portal] body .layout .filter-panel-heading .icon-btn{flex:none}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid{gap:.75rem}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field label{font-size:.75rem}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input:not([type=checkbox]),select){font-size:.8125rem;border-radius:8px}
+@media(max-width:1023px){html[data-uim-shell=portal] body .layout .topbar-brand .topbar-logo{display:inline-flex}}
+@media(max-width:767px){html[data-uim-shell=portal] body .layout .topbar-brand{font-size:.75rem;gap:.3rem}html[data-uim-shell=portal] body .layout .page-head-actions{justify-content:flex-start}}
+
+/* V26 white panels with a continuous outer border and softer inner dividers. */
+html[data-uim-shell=portal] body .layout :is(.card,.card-solid,.stat-card,.analytics-folder-shell,.ui-connected){background:var(--surface-raised);border-width:1.5px;border-color:var(--line)}
+html[data-uim-shell=portal] body .layout .stat-card{padding:.85rem;box-shadow:var(--shadow-sm)}
+html[data-uim-shell=portal] body .layout .stat-card-number{font-size:1.6rem;letter-spacing:-.04em}
+html[data-uim-shell=portal] body .layout .document-card.request-workspace-card.request-structured-card{border:1.5px solid var(--line);border-radius:12px;background:#fff}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-header{background:#f7faf8;border-bottom-color:var(--line-soft)}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-footer{background:#fff}
+html[data-uim-shell=portal] body .layout .dashboard-workload-menu .dashboard-workload-popover{position:fixed;right:auto;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - var(--topbar-height) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:1rem;border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow-md)}
+html[data-uim-shell=portal] body .layout .dashboard-workload-popover fieldset{max-height:none;overflow:visible}
+html[data-uim-shell=portal] body .layout .dashboard-workload-popover .filter-panel-heading{margin:0}
+html[data-uim-shell=portal] body .layout .dashboard-workload-popover .filter-panel-heading button{width:44px;min-height:44px;border-radius:50%}
+html[data-uim-shell=portal] body .layout .dashboard-workload-date-range{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+html[data-uim-shell=portal] body .layout .dashboard-workload-popover input{border-radius:8px}
+@media(max-width:720px){html[data-uim-shell=portal] body .layout .analytics-chart-grid{grid-template-columns:minmax(0,1fr)}}
+
+html[data-uim-shell=portal] body .layout .admin-access-details>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .75rem;border:1.5px solid var(--line);border-radius:9px;color:var(--pine);font-weight:600;cursor:pointer;list-style:none}
+html[data-uim-shell=portal] body .layout .admin-access-details>summary::-webkit-details-marker{display:none}
+html[data-uim-shell=portal] body .layout .admin-access-details[open]>summary{margin-bottom:.75rem;background:var(--paper-2)}
+html[data-uim-shell=portal] body .layout .admin-access-details .admin-scope-form{margin-top:.75rem;min-width:0}
+html[data-uim-shell=portal] body .layout .scope-badge{max-width:100%;white-space:normal;line-height:1.4}
+html[data-uim-shell=portal] body .layout .member-profile-hero{background:#fff;border:1.5px solid var(--line);border-radius:16px}
+html[data-uim-shell=portal] body .layout .member-profile-role-chip{border-radius:999px;border-color:var(--line);white-space:normal}
+@media(max-width:767px){html[data-uim-shell=portal] body .layout .admin-administrators .admin-access-details{width:100%}html[data-uim-shell=portal] body .layout .admin-administrators .admin-scope-form{grid-template-columns:minmax(0,1fr)}html[data-uim-shell=portal] body .layout .admin-administrators td[data-label="Change scope"]{display:block;text-align:left}}
+
+html[data-uim-shell=portal] body .layout .uim-modal-panel{background:#fff;border:1.5px solid var(--line);border-radius:16px}
+html[data-uim-shell=portal] body .layout .uim-modal-head{gap:1rem;padding:1.25rem 1.5rem;border-bottom:1px solid var(--line-soft);background:#fff}
+html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body):not(.guest-request-modal-body){padding:1.5rem}
+html[data-uim-shell=portal] body .layout .uim-modal-foot{padding:1rem 1.5rem;border-top:1px solid var(--line-soft);background:#fff}
+html[data-uim-shell=portal] body .layout .uim-modal-close{width:44px;min-height:44px;flex:none;border:1px solid var(--line);border-radius:9px}
+@media(max-width:767px){
+  html[data-uim-shell=portal] body .layout .topbar-left{flex-shrink:0}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source{flex:0 0 44px;width:44px;max-width:44px}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source input[type=search]{width:44px;padding-right:0;color:transparent;cursor:pointer}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source input[type=search]::placeholder{color:transparent}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within{position:absolute;left:3.5rem;right:8.5rem;max-width:none;width:auto;z-index:2}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within input[type=search]{width:100%;color:var(--ink);padding-right:.5rem;cursor:text}
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within input[type=search]::placeholder{color:var(--ink-soft)}
+  html[data-uim-shell=portal] body .layout .uim-modal-head,html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body):not(.guest-request-modal-body){padding:1rem}
+  html[data-uim-shell=portal] body .layout .uim-modal-foot{padding:.85rem 1rem}
+}

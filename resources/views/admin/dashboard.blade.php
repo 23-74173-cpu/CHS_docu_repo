@@ -4,13 +4,15 @@
 
 @section('content')
 <div class="admin-dashboard admin-redesign ui-stack">
-<x-page-header plain title="Admin workspace" subtitle="Keep the public site, committee records, and shared documents moving in one place." />
+<x-page-header plain title="Admin workspace" subtitle="An overview of your council's work and priorities" />
 
 <details class="explorer-view-menu dashboard-workload-menu dashboard-workload-topbar-filter" data-topbar-control data-workload-menu>
   <summary class="explorer-toolbar-button dashboard-workload-icon-button" aria-label="Workload filters" title="Workload filters" aria-expanded="false" aria-controls="workload-committee-menu">
-    <x-icon name="sliders" /><span class="dashboard-workload-hidden-count" data-workload-hidden-count aria-label="0 committees hidden">0</span>
+    <x-icon name="sliders-horizontal" />
   </summary>
   <div class="explorer-menu-popover explorer-view-popover dashboard-workload-popover" id="workload-committee-menu" aria-label="Workload filters">
+    <div class="filter-panel-heading"><strong>Dashboard filters</strong><x-ui.icon-button icon="x" label="Close filters" data-workload-close /></div>
+    <span class="muted" data-workload-hidden-count aria-label="0 committees hidden">0 committees hidden</span>
     <form method="GET" action="{{ route('admin.dashboard') }}" class="dashboard-workload-range-form" data-workload-range>
       <div class="dashboard-workload-date-range">
         <div class="field"><label for="dashboard-from">From</label><input id="dashboard-from" type="date" name="from" value="{{ $dashboardFrom->toDateString() }}" /></div>
@@ -33,10 +35,13 @@
 </details>
 
 @unless(auth()->user()->isExecutiveAdmin())
-<div class="dashboard-summary-strip" aria-label="Workspace totals">
-  <span><strong>{{ number_format($documentCount) }}</strong> documents</span>
-  <span><strong>{{ number_format($memberCount) }}</strong> member accounts</span>
-  <span><strong>{{ number_format($committeeCount) }}</strong> committees</span>
+<div class="v26-dashboard-overview">
+<span class="section-kicker">Council at a glance</span>
+<x-ui.stat-grid label="Workspace totals">
+  <x-ui.stat-card :value="$documentCount" label="Documents" icon="documents" tone="blue" description="Current document total, not limited by workload dates." />
+  <x-ui.stat-card :value="$memberCount" label="Member accounts" icon="committees" description="Current member account total, not limited by workload dates." />
+  <x-ui.stat-card :value="$committeeCount" label="Committees" icon="grid" description="Committee total reported by the dashboard, not limited by workload dates." />
+</x-ui.stat-grid>
 </div>
 @endunless
 
@@ -54,25 +59,24 @@
 </x-ui.card>
 @endif
 
-<x-ui.card title="Needs your action" subtitle="Current work that may need your next step." id="pending-work">
-  <div class="admin-pending-grid">
+<x-ui.card kicker="Attention" title="Needs your action" subtitle="Prioritized work across requests and access" id="pending-work">
+  <x-ui.stat-grid label="Needs your action">
     @if(auth()->user()->isExecutiveAdmin())
-      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$assignedRequestCount" label="Assigned to you" icon="profile" tone="pending" :soft="true" />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" :soft="true" />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$assignedRequestCount" label="Assigned to you" icon="profile" tone="pending" description="Current requests assigned to your account. Live count, not limited by workload dates." />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests in your dashboard scope. Live count, not limited by workload dates." />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
     @else
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$unassignedCommitteeRequestCount" label="Unassigned requests" icon="user-x" tone="pending" :soft="true" />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$unassignedCommitteeRequestCount" label="Unassigned requests" icon="user-x" tone="pending" description="Current pending requests without a reviewer assignment. Not limited by workload dates." />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests. Not limited by workload dates." />
       @can('manageMembers', \App\Models\User::class)
-      <x-ui.stat-card :href="route('admin.requests', ['status' => 'pending'])" :value="$pendingDocumentRequestCount" label="Pending document access" icon="lock" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.requests', ['status' => 'pending'])" :value="$pendingDocumentRequestCount" label="Pending document access" icon="lock" tone="pending" description="Current pending document requests and offers. Not limited by workload dates." />
       @endcan
-      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" :soft="true" />
+      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
       @can('manageMembers', \App\Models\User::class)
-      <x-ui.stat-card :href="route('admin.documents')" :value="$upcomingShareCount" label="Shares expiring soon" icon="timer" tone="pending" :soft="true" />
+      <x-ui.stat-card :href="route('admin.documents')" :value="$upcomingShareCount" label="Shares expiring soon" icon="timer" tone="pending" description="Share grants expiring in the next seven days. Not limited by workload dates." />
       @endcan
     @endif
-  </div>
-  <p class="muted">Live counts, not limited by date.</p>
+  </x-ui.stat-grid>
   @if(auth()->user()->isExecutiveAdmin())
     @if($assignedRequests->count())
       <ul class="dashboard-queue admin-queue">@foreach($assignedRequests as $request)<li><div><strong>{{ $request->subject }}</strong><span class="muted">Assigned to you · {{ $request->updated_at->diffForHumans() }}</span></div><a class="muted" href="{{ route('admin.committee-requests') }}">Open</a></li>@endforeach</ul>
@@ -152,7 +156,9 @@
   });
 @endphp
 
-<x-ui.card title="Committee workload" subtitle="Requests submitted in the selected period; status counts reflect their current state." data-dashboard-workload data-workload-view="bars">
+<div class="v26-dashboard-columns">
+<x-ui.card kicker="Operations" title="Committee workload" subtitle="Requests by workflow stage, rather than one undifferentiated bar" info="Requests submitted in the selected period; status counts reflect their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests, which are disjoint statuses." data-dashboard-workload data-workload-view="bars">
+  <x-slot:help><p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. Use the workload controls to choose visible committees or switch to the data table.</p></x-slot:help>
   <x-slot:actions>
     <div class="dashboard-workload-controls" aria-label="Workload controls">
       <div class="dashboard-workload-view-toggle" role="group" aria-label="Workload view">
@@ -162,10 +168,14 @@
       <button type="button" class="dashboard-workload-icon-button" data-workload-all-toggle aria-label="Show all committees" title="Show all committees" aria-pressed="false"><x-icon name="committees" /></button>
     </div>
   </x-slot:actions>
-  <p class="muted">Workload reflects committee requests submitted from {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}.</p>
+  <div class="dashboard-workload-summary" role="group" aria-label="Workload summary for the selected period">
+    <div><strong>{{ number_format($allWorkloadRows->sum(fn (array $row): int => (int) $row['pending'] + (int) $row['awaiting_completion'])) }}</strong><span>Open requests</span></div>
+    <div><strong>{{ number_format($activeWorkloadRows->count()) }}</strong><span>{{ \Illuminate\Support\Str::plural('Active committee', $activeWorkloadRows->count()) }}</span></div>
+    <div><strong>{{ number_format($allWorkloadRows->sum('overdue')) }}</strong><span>Overdue</span></div>
+  </div>
   <p class="muted dashboard-workload-hidden-note" data-workload-hidden-note aria-live="polite" hidden></p>
   <div class="dashboard-workload-legend" aria-label="Workload states">
-    @foreach($workloadStates as [$label, $key])<span><i class="is-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>@endforeach
+    @foreach(['pending', 'assigned', 'awaiting_completion', 'overdue'] as $key)<span><i class="is-{{ $workloadStates[$key][1] }}" aria-hidden="true"></i>{{ $workloadStates[$key][0] }}</span>@endforeach
   </div>
   <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in this period.</p>
   <p class="muted dashboard-workload-empty" data-workload-no-selected hidden>No committees selected.</p>
@@ -202,7 +212,7 @@
       && $upcomingShares->count();
 @endphp
 <div class="dashboard-two-column{{ $showExpiringShares ? '' : ' is-single' }}">
-  <x-ui.card title="Recent activity">
+  <x-ui.card kicker="Audit trail" title="Recent activity">
     @if($activityItems->isNotEmpty())
       <div class="dashboard-activity-groups">
         @foreach(['Today', 'Yesterday', 'This week', 'Earlier'] as $groupLabel)
@@ -233,6 +243,7 @@
       </ul>
     </x-ui.card>
   @endif
+</div>
 </div>
 
 @push('quick-actions')

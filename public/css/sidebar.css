@@ -1,0 +1,34 @@
+/* Shared navigation surface; Documents uses the same content inside a modal,
+   without loading portal page styles or changing its folder workspace. */
+body .layout :is(.sidebar,.workspace-nav-body){
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --line:#c4d0c9;--ink:#172822;--ink-soft:#64736d;--pine:#205944;
+  background:#fbfcfb;color:var(--ink);font-family:var(--font-body);
+}
+body .layout :is(.sidebar,.workspace-nav-body) .sidebar-head{height:68px;flex:0 0 68px;padding-inline:22px;border-bottom:1px solid var(--line)}
+body .layout :is(.sidebar,.workspace-nav-body) .brand{gap:11px;font-size:14px;font-weight:800;text-decoration:none}
+body .layout :is(.sidebar,.workspace-nav-body) .brand-role{color:#829188;font-size:10px;font-weight:500;letter-spacing:0;text-transform:none}
+body .layout :is(.sidebar,.workspace-nav-body) .nav-section-label{font-size:10px;font-weight:800;letter-spacing:.11em;color:#87958d}
+body .layout :is(.sidebar,.workspace-nav-body) .side-link{border-radius:9px;font-size:13px;font-weight:550;color:#52635a}
+body .layout :is(.sidebar,.workspace-nav-body) .side-link.active{background:#e7f0e9;color:#1d5a42;font-weight:750}
+body .layout :is(.sidebar,.workspace-nav-body) .side-link .icon{width:18px;height:18px;color:#76877d}
+body #workspaceNavModal>.workspace-nav-panel{width:min(15.5rem,85vw);max-width:15.5rem;padding:0;background:#fbfcfb}
+body #workspaceNavModal .workspace-nav-body{display:flex;flex-direction:column;flex:1;min-height:0;padding:0;overflow:hidden}
+body #workspaceNavModal .side-links{display:flex;flex-direction:column;align-items:stretch;gap:.15rem;flex:1;min-height:0;padding:.25rem .65rem .75rem;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+body #workspaceNavModal .side-link{position:relative;display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.45rem .7rem;line-height:1.25;text-decoration:none}
+body #workspaceNavModal .side-link.active::before{content:"";position:absolute;left:0;top:.55rem;bottom:.55rem;width:2px;border-radius:2px;background:var(--pine)}
+body #workspaceNavModal .side-link:hover{background:rgba(30,78,60,.06);color:var(--pine)}
+body #workspaceNavModal .brand{position:relative;display:flex;align-items:center;min-width:0}
+body #workspaceNavModal .brand .ui-img{width:2.25rem;height:2.25rem;flex:0 0 2.25rem}
+body #workspaceNavModal .brand .ui-img-el{width:100%;height:100%;object-fit:contain}
+body #workspaceNavModal .brand-copy{display:block;min-width:0;line-height:1.15}
+body #workspaceNavModal .brand-full{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.86rem;letter-spacing:.01em}
+body #workspaceNavModal .brand-role{display:block;margin-top:.18rem}
+body #workspaceNavModal .sidebar-close{display:inline-flex;flex:none}
+body #workspaceNavModal .sidebar-bottom{flex:none}
+@media(min-width:1024px){
+  html.sidebar-collapsed body .layout .sidebar .sidebar-head{padding:0}
+  html.sidebar-collapsed body #workspaceNavModal .sidebar-bottom .side-link{width:100%;margin:0}
+  html.sidebar-collapsed body #workspaceNavModal .sidebar-profile-copy{display:grid}
+  html.sidebar-collapsed body #workspaceNavModal .sidebar-profile-link{display:inline-flex}
+}

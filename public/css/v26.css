@@ -1,0 +1,275 @@
+/* V26 fidelity layer. Loaded AFTER the legacy inline stylesheet, portal only.
+   Documents intentionally does not load this file. Values follow the supplied
+   HTML; real content, accessible targets and operational controls remain. */
+html[data-uim-shell=portal] body:has(.layout){
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:var(--font-body);
+  --sidebar-width:15.5rem;--topbar-height:68px;
+  --paper:#f5f7f5;--paper-2:#f3f6f3;--surface:#fff;--surface-raised:#fff;
+  --ink:#172822;--ink-soft:#64736d;--pine:#205944;--pine-hover:#174331;
+  --line:#c4d0c9;--line-soft:#dbe3de;--line-strong:#b6c9bf;
+  --card-bg:#fff;--card-border-color:var(--line);--card-radius:16px;
+  --card-padding:22px;--card-padding-mobile:16px;--card-gap:22px;--card-gap-mobile:18px;
+  --shadow-sm:0 8px 28px rgba(25,48,37,.055),0 1px 3px rgba(25,48,37,.035);
+  font:14px/1.5 var(--font-body);
+}
+html[data-uim-shell=portal] body .layout .wrap{max-width:1530px;margin-inline:auto;padding:33px 34px 65px}
+html[data-uim-shell=portal] body .layout .sidebar{background:#fbfcfb;border-right:1.5px solid var(--line)}
+html[data-uim-shell=portal] body .layout .sidebar-head{border-bottom:1px solid var(--line);padding-inline:22px}
+html[data-uim-shell=portal].sidebar-collapsed body .layout .sidebar-head{padding:0}
+html[data-uim-shell=portal] body .layout .sidebar .brand{text-decoration:none;gap:11px;font-size:14px;font-weight:800}
+html[data-uim-shell=portal] body .layout .sidebar .brand-role{font-size:10px;font-weight:500;color:#829188;text-transform:none;letter-spacing:0}
+html[data-uim-shell=portal] body .layout .nav-section-label{font-size:10px;font-weight:800;letter-spacing:.11em;color:#87958d}
+html[data-uim-shell=portal] body .layout .side-link{border-radius:9px;font-size:13px;font-weight:550;color:#52635a}
+html[data-uim-shell=portal] body .layout .side-link.active{background:#e7f0e9;color:#1d5a42;font-weight:750}
+html[data-uim-shell=portal] body .layout .side-link .icon{width:18px;height:18px;color:#76877d}
+html[data-uim-shell=portal] body .layout .topbar-main{padding-inline:34px}
+html[data-uim-shell=portal] body .layout .topbar-brand{font-size:14px;font-weight:700}
+
+/* The heading's symbol, title/subtitle and help share one row. */
+html[data-uim-shell=portal] body .layout .page-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:22px;padding:4px 0 23px;border-bottom:1px solid #d9e3dc}
+html[data-uim-shell=portal] body .layout .page-head-copy{display:flex;align-items:center;gap:17px;min-width:0}
+html[data-uim-shell=portal] body .layout .page-heading-text{min-width:0}
+html[data-uim-shell=portal] body .layout .page-heading-symbol{display:grid;place-items:center;width:54px;height:54px;flex:none;border:1.5px solid var(--line);border-radius:13px;background:#e5efe8;color:#225d47;box-shadow:0 3px 12px #234d3210}
+html[data-uim-shell=portal] body .layout .page-heading-symbol .icon{width:27px;height:27px}
+html[data-uim-shell=portal] body .layout .page-title{margin:0 0 5px;font:700 clamp(24px,2.3vw,32px)/1.15 var(--font-display);letter-spacing:-.045em}
+html[data-uim-shell=portal] body .layout .page-subtitle{margin:0;font-size:13px;line-height:1.5;color:#647a6e}
+html[data-uim-shell=portal] body .layout .page-head>.ui-info-popover{grid-column:2;grid-row:1;justify-self:end}
+html[data-uim-shell=portal] body .layout .page-head-actions{grid-column:1/-1;justify-content:flex-end}
+html[data-uim-shell=portal] body .layout .ui-info-button{position:relative;border:0;background:transparent;color:#28654e}
+html[data-uim-shell=portal] body .layout .ui-info-button::before{position:absolute;inset:4px;content:"";border:1.5px solid var(--line);border-radius:50%;background:#f5f9f6}
+html[data-uim-shell=portal] body .layout .ui-info-button .icon{position:relative;width:17px;height:17px}
+
+/* Shared white panels: no operations-desk divider under every heading. */
+html[data-uim-shell=portal] body .layout .ui-card{padding:22px;border:1.5px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow-sm)}
+html[data-uim-shell=portal] body .layout .ui-card>.card-header{gap:12px;margin:0 0 20px;padding:0;border:0}
+html[data-uim-shell=portal] body .layout .ui-card>.card-header h2{font:700 16px/1.5 var(--font-display);letter-spacing:-.025em}
+html[data-uim-shell=portal] body .layout .ui-card>.card-header .muted{font-size:12px;line-height:1.5;color:#71817a}
+html[data-uim-shell=portal] body .layout .section-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#81948a}
+
+/* Connected KPI cells. Inset separators avoid doubled edges at every breakpoint. */
+html[data-uim-shell=portal] body .layout .ui-stat-grid{--v26-kpi-columns:3;display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(var(--v26-kpi-columns),minmax(0,1fr));gap:0;overflow:hidden;margin:0;padding:0;border:1.5px solid var(--line);border-radius:13px;background:#fff}
+html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:only-child){--v26-kpi-columns:1}
+html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:nth-child(2):last-child){--v26-kpi-columns:2}
+html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:nth-child(4):last-child){--v26-kpi-columns:4}
+html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:nth-child(5):last-child){--v26-kpi-columns:5}
+html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:nth-child(6):last-child){--v26-kpi-columns:3}
+html[data-uim-shell=portal] body .layout .ui-stat-grid>.stat-card{position:relative;display:flex;align-items:center;gap:15px;min-height:112px;margin:0;padding:19px;border:0;border-radius:0;background:#fff;box-shadow:inset -1px -1px 0 var(--line-soft)}
+html[data-uim-shell=portal] body .layout .stat-card-content{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:15px;row-gap:5px;min-width:0;width:100%;color:var(--ink)}
+html[data-uim-shell=portal] body .layout .stat-card-icon{display:grid;grid-column:1;grid-row:1/3;place-items:center;width:55px;height:55px;border-radius:13px;background:#e6f1ea;color:#235b45}
+html[data-uim-shell=portal] body .layout .stat-card-icon .icon{width:28px;height:28px;stroke-width:1.8}
+html[data-uim-shell=portal] body .layout .stat-card-number{display:block;grid-column:2;grid-row:1;align-self:end;min-height:0;font:780 27px/1.05 var(--font-body);letter-spacing:-.055em;color:var(--ink)}
+html[data-uim-shell=portal] body .layout .stat-card-label{grid-column:2;grid-row:2;align-self:start;font-size:12px;line-height:1.5;color:#69786f}
+html[data-uim-shell=portal] body .layout .stat-card.is-zero .stat-card-icon{background:#eef1f0;color:#60736a}
+html[data-uim-shell=portal] body .layout .stat-card--pending:not(.is-zero) .stat-card-icon{background:#fcf2dd;color:#996715}
+html[data-uim-shell=portal] body .layout .stat-card--danger:not(.is-zero) .stat-card-icon{background:#fae9e9;color:#ad4343}
+html[data-uim-shell=portal] body .layout .stat-card--blue .stat-card-icon{background:#e6eff8;color:#275b86}
+html[data-uim-shell=portal] body .layout .stat-card>.ui-info-popover{position:absolute;top:0;right:0;opacity:0}
+html[data-uim-shell=portal] body .layout .stat-card:hover>.ui-info-popover,
+html[data-uim-shell=portal] body .layout .stat-card:focus-within>.ui-info-popover{opacity:1}
+html[data-uim-shell=portal] body .layout .stat-card .ui-info-button::before{display:none}
+html[data-uim-shell=portal] body .layout .stat-card .ui-info-button .icon{width:14px;height:14px}
+html[data-uim-shell=portal] body .layout .ui-card .ui-stat-grid>.stat-card{min-height:104px;padding:16px 13px}
+html[data-uim-shell=portal] body .layout .ui-card .stat-card-content{column-gap:11px}
+html[data-uim-shell=portal] body .layout .ui-card .stat-card-icon{width:42px;height:42px;border-radius:10px}
+html[data-uim-shell=portal] body .layout .ui-card .stat-card-icon .icon{width:23px;height:23px}
+html[data-uim-shell=portal] body .layout .ui-card .stat-card-number{font-size:25px}
+html[data-uim-shell=portal] body .layout .v26-dashboard-overview{display:grid;gap:11px}
+html[data-uim-shell=portal] body .layout .v26-dashboard-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:start;gap:17px}
+html[data-uim-shell=portal] body .layout .v26-dashboard-columns>.dashboard-two-column{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+html[data-uim-shell=portal] body .layout .dashboard-activity li{font-size:12px;border-color:var(--line-soft)}
+html[data-uim-shell=portal] body .layout .dashboard-activity time{font-size:10px;color:#8d9d94}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:5px 0 23px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div{padding:13px 16px;border-right:1px solid var(--line)}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div:last-child{border-right:0}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary strong{display:block;font-size:29px;line-height:1.15;font-weight:760;letter-spacing:-.055em;color:#1d342a}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary span{display:block;margin-top:5px;font-size:12px;line-height:1.35;color:#6d7c73}
+html[data-uim-shell=portal] body .layout .dashboard-workload-bars{display:grid;gap:0}
+html[data-uim-shell=portal] body .layout .dashboard-workload-row{grid-template-columns:100px minmax(0,1fr) 55px;gap:15px;min-height:0;padding:13px 0;border-bottom:1px solid var(--line-soft)}
+html[data-uim-shell=portal] body .layout .dashboard-workload-row:last-child{border-bottom:0}
+html[data-uim-shell=portal] body .layout .dashboard-workload-name{font-size:12px}
+html[data-uim-shell=portal] body .layout .dashboard-workload-total{font-size:12px;text-align:right}
+html[data-uim-shell=portal] body .layout .dashboard-workload-stack{height:12px;background:#edf2ee;border-radius:20px}
+html[data-uim-shell=portal] body .layout .dashboard-workload-legend{gap:16px;margin:0 0 12px;color:#68766e;font-size:11px}
+html[data-uim-shell=portal] body .layout .dashboard-workload-legend i{width:9px;height:9px;border-radius:3px}
+html[data-uim-shell=portal] body .layout :is(.dashboard-workload-segment,.dashboard-workload-legend i).is-pending{background:#b16a2a}
+html[data-uim-shell=portal] body .layout :is(.dashboard-workload-segment,.dashboard-workload-legend i).is-assigned{background:#216a91}
+html[data-uim-shell=portal] body .layout :is(.dashboard-workload-segment,.dashboard-workload-legend i).is-awaiting_completion{background:#267b59}
+html[data-uim-shell=portal] body .layout :is(.dashboard-workload-segment,.dashboard-workload-legend i).is-overdue{background:#b84242}
+html[data-uim-shell=portal] body .layout .admin-analytics .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child){--v26-kpi-columns:3}
+html[data-uim-shell=portal] body .layout .admin-analytics .ui-stat-grid>.stat-card{padding:19px;min-height:105px}
+html[data-uim-shell=portal] body .layout .admin-analytics .stat-card-icon{width:46px;height:46px}
+
+/* Docked folder-style tabs with their original section-specific accents. */
+html[data-uim-shell=portal] body .layout .ui-connected{border:1px solid #dce5df;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm)}
+html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tabs{gap:5px;padding:11px 18px 0;border:0;border-bottom:1px solid #dce5df;border-radius:16px 16px 0 0;background:#f8faf8;box-shadow:none;overflow-y:hidden;mask-image:none;-webkit-mask-image:none}
+html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tab{--v26-tab-accent:#2d7458;min-height:44px;margin:0 0 -1px;padding:11px 17px;border:1px solid transparent;border-radius:9px 9px 0 0;background:transparent;font:600 13px/1.5 var(--font-body);color:#637168}
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=requests]{--v26-tab-accent:#b67831}
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=documents],
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=navigation],
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=nav]{--v26-tab-accent:#4279a4}
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=guest-cads],
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=leadership]{--v26-tab-accent:#8265a4}
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=access],
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=review]{--v26-tab-accent:#ad5d61}
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=logos],
+html[data-uim-shell=portal] body .layout .ui-connected [data-editor-tab=branding]{--v26-tab-accent:#b67831}
+html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tab:is(.is-active,[aria-selected=true],[aria-current=page]){z-index:1;border-color:#dce5df;border-bottom-color:#fff;background:#fff;color:var(--v26-tab-accent);box-shadow:inset 0 3px var(--v26-tab-accent)}
+html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tab:hover:not(.is-active):not([aria-selected=true]):not([aria-current=page]){background:#edf4ef;color:#264c3b}
+html[data-uim-shell=portal] body .layout .ui-connected__panels{padding:22px;background:#fff}
+html[data-uim-shell=portal] body .layout .ui-connected__panel{padding-top:0}
+html[data-uim-shell=portal] body .layout .admin-analytics .ui-connected__panels .ui-card{border:1px solid #e5ebe6;box-shadow:none}
+
+/* Original horizontal request anatomy, not the prior enlarged Design 2 variant. */
+html[data-uim-shell=portal] body .layout .request-results .request-list,
+html[data-uim-shell=portal] body .layout [data-guest-request-grid]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+html[data-uim-shell=portal] body .layout [data-list-view].is-table-view :is(.request-list,[data-guest-request-grid]){display:none}
+html[data-uim-shell=portal] body .layout .document-card.request-workspace-card.request-structured-card{display:flex;flex-direction:column;align-items:stretch;gap:0;height:100%;margin:0;padding:0;border:1px solid #aebbb4;border-radius:9px;background:#fff;box-shadow:none}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border-bottom:1px solid #aebbb4;background:#f1f4f2}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-card-type{gap:8px;font-size:10px;font-weight:800;line-height:1.5;letter-spacing:.08em;color:#285b47}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-type-icon{width:10px;height:12px;border:0;border-radius:0;background:transparent}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-type-icon .icon{width:10px;height:10px}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-row-state{gap:10px}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .cr-reference{margin:0;padding:0;border:0;border-radius:0;background:transparent;font:800 10px/1.5 monospace;color:#617269;letter-spacing:0}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-row-main{padding:15px}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card :is(.request-card-title,.cr-card-title){display:block;margin:0 0 14px;font:700 16px/1.5 var(--font-body);letter-spacing:0}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .document-meta{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;border:1px solid #b6c1ba;border-radius:5px}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta>div{padding:9px 11px;box-shadow:inset -1px -1px 0 #b6c1ba}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dt{font-size:9px;line-height:1.5;font-weight:800;letter-spacing:.08em;color:#6a7b71}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dd{margin:0;font-size:12px;line-height:1.5;font-weight:700}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta .avatar{display:none}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-card-description{margin:0 0 14px;padding:0;border:0;background:transparent;grid-template-columns:minmax(0,1fr)}
+html[data-uim-shell=portal] body .layout .request-structured-card .status-badge{gap:4px;padding:4px 8px;border-radius:14px;font-size:10px;line-height:1.3;font-weight:600;letter-spacing:0}
+html[data-uim-shell=portal] body .layout .request-structured-card .status-badge>.icon{display:none}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-footer{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:10px 13px;border-top:1px solid #b6c1ba;background:#fff;font-size:11px;color:#64776a}
+html[data-uim-shell=portal] body .layout .request-structured-card .request-card-note{flex:1 1 auto;font-size:11px;line-height:1.5}
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-detail{flex:none;margin-left:auto;align-self:flex-end;width:auto;min-height:44px;padding:7px 11px;border:1px solid #cbdcd0;border-radius:9px;font-size:12px;font-weight:650;white-space:nowrap}
+
+/* One navbar panel: real filters and sort stay together. */
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible,
+html[data-uim-shell=portal] body .layout .dashboard-workload-menu .dashboard-workload-popover{padding:18px;border:1px solid #b8cbc2;border-radius:14px;background:#fff;color:#21362e;box-shadow:0 20px 60px #142b2533}
+html[data-uim-shell=portal] body .layout .filter-panel-heading{margin-bottom:12px;font-size:15px;line-height:1.5}
+html[data-uim-shell=portal] body .layout .filter-panel-heading .icon-btn{border:1px solid #a9beb3;border-radius:8px;background:#fff}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid{gap:0}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field{margin:10px 0}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field label,
+html[data-uim-shell=portal] body .layout .topbar-contextual .topbar-sort-label{margin:0 0 6px;padding:0;font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:#52685f}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input:not([type=checkbox]),select),
+html[data-uim-shell=portal] body .layout .topbar-contextual .topbar-sort-menu select{height:auto;min-height:44px;padding:11px;border:1px solid #b8cbc2;border-radius:8px;background-color:#fff;color:#20382e;font:650 12px/1.5 var(--font-body)}
+html[data-uim-shell=portal] body .layout .topbar-sort-slot{border-top:1px solid #d5e0d9;margin-top:14px;padding-top:14px}
+html[data-uim-shell=portal] body .layout .topbar-sort-slot:empty{display:none}
+html[data-uim-shell=portal] body .layout .filter-check{min-height:44px;font-size:13px;color:#52685f}
+html[data-uim-shell=portal] body .layout .filter-panel-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}
+html[data-uim-shell=portal] body .layout .filter-panel-footer .btn{min-height:44px;padding:9px 12px;border:1px solid #a9beb3;border-radius:8px;font-size:14px;font-weight:650}
+html[data-uim-shell=portal] body .layout .filter-panel-footer .btn-primary{background:#205944;color:#fff}
+
+/* People and settings keep real actions and secondary data, with V26 table chrome. */
+html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table){font-size:12px}
+html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table) th{padding:14px;background:#f7faf8;border-bottom:1px solid #e0e8e1;color:#809188;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table) td{padding:14px;border-bottom:1px solid #e0e8e1}
+html[data-uim-shell=portal] body .layout .ui-table-card{padding:22px;border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
+html[data-uim-shell=portal] body .layout .ui-table-card>.card-header{margin-bottom:18px;padding:0;border:0}
+html[data-uim-shell=portal] body .layout .ui-table-card>.card-header h2{font-size:18px;font-weight:700;line-height:1.5}
+html[data-uim-shell=portal] body .layout :is(input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=date],input[type=url],select,textarea){border-width:1.5px;border-radius:8px;font-family:var(--font-body)}
+html[data-uim-shell=portal] body .layout .btn{font-family:var(--font-body);font-weight:650;border-radius:9px}
+html[data-uim-shell=portal] body .layout .member-table-name{font-size:12px;font-weight:750}
+html[data-uim-shell=portal] body .layout .member-table .member-table-email{font-size:11px;line-height:1.5}
+html[data-uim-shell=portal] body .layout .member-table .avatar{width:36px;height:36px;font-size:12px}
+html[data-uim-shell=portal] body .layout .member-table-edit{border:1px solid #cbdcd0;background:#fff;color:#205943}
+html[data-uim-shell=portal] body .layout .member-table-edit .icon{display:none}
+html[data-uim-shell=portal] body .layout .member-assignment-badge{border:0;border-radius:20px;background:#eef1ef;color:#66746d;font-size:11px;font-weight:650}
+html[data-uim-shell=portal] body .layout .member-unassigned-badge{border:0;border-radius:20px;background:#fff0d9;color:#a4681a;font-size:11px}
+html[data-uim-shell=portal] body .layout .member-table .btn{font-size:12px}
+html[data-uim-shell=portal] body .layout .list-count{font-size:12px;color:#71817a}
+html[data-uim-shell=portal] body .layout .list-context{font-size:11px;color:#71817a}
+html[data-uim-shell=portal] body .layout .list-view-toggle{gap:3px;padding:3px;border:1.5px solid var(--line);border-radius:9px;background:#fff}
+html[data-uim-shell=portal] body .layout .list-view-toggle button{min-height:44px;min-width:44px;padding:7px 11px;border:0;border-radius:6px;background:transparent;color:var(--ink-soft)}
+html[data-uim-shell=portal] body .layout .list-view-toggle button[aria-pressed=true]{background:#e6f1ea;color:var(--pine);font-weight:750}
+html[data-uim-shell=portal] body .layout .committee-mobile-name,
+html[data-uim-shell=portal] body .layout .committee-mobile-details-trigger{display:none}
+html[data-uim-shell=portal] body .layout .committee-detail-fields{display:grid;gap:0}
+html[data-uim-shell=portal] body .layout .committee-detail-fields>div{display:grid;grid-template-columns:125px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+html[data-uim-shell=portal] body .layout .committee-detail-fields dt{color:var(--ink-soft)}
+html[data-uim-shell=portal] body .layout #memberModal .uim-modal-panel{width:min(750px,100%);max-height:92dvh;border-radius:16px}
+html[data-uim-shell=portal] body .layout #memberModal .member-form-section{padding:16px;border-color:#d6e1da;border-radius:12px}
+html[data-uim-shell=portal] body .layout #memberModal .member-form-section-head{display:block}
+html[data-uim-shell=portal] body .layout #memberModal .member-form-section-head>p{margin-top:5px;max-width:none;font-size:12px;text-align:left}
+html[data-uim-shell=portal] body .layout .member-profile-hero{padding:22px 25px;gap:18px;border-radius:17px;background:#fff}
+html[data-uim-shell=portal] body .layout .member-profile-hero>.avatar{width:70px;height:70px;border-radius:20px;font-size:27px}
+html[data-uim-shell=portal] body .layout .member-profile-hero .avatar-photo-img{border-radius:20px}
+html[data-uim-shell=portal] body .layout .member-profile-identity h2{margin:0 0 7px;font-size:23px;font-weight:700}
+html[data-uim-shell=portal] body .layout .member-profile-page .document-detail-grid{padding:0;border:0;background:transparent;gap:16px}
+html[data-uim-shell=portal] body .layout .member-profile-page .document-detail-grid dt{margin-bottom:7px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+html[data-uim-shell=portal] body .layout .member-profile-page .document-detail-grid dd{margin:0;padding:12px;border:1.5px solid #cbd5d0;border-radius:9px;background:#f7faf8;font-size:14px}
+
+@media(max-width:1250px){
+  html[data-uim-shell=portal] body .layout .ui-card .ui-stat-grid:has(>.stat-card:nth-child(5):last-child){--v26-kpi-columns:3}
+}
+@media(max-width:900px){
+  html[data-uim-shell=portal] body .layout .ui-stat-grid,
+  html[data-uim-shell=portal] body .layout .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child),
+  html[data-uim-shell=portal] body .layout .ui-card .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child),
+  html[data-uim-shell=portal] body .layout .admin-analytics .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child){--v26-kpi-columns:2}
+  html[data-uim-shell=portal] body .layout .ui-stat-grid>.stat-card{min-height:100px;padding:14px}
+  html[data-uim-shell=portal] body .layout .stat-card-content{column-gap:10px}
+}
+@media(max-width:1000px){
+  html[data-uim-shell=portal] body .layout .wrap{padding:26px 22px 50px}
+  html[data-uim-shell=portal] body .layout .v26-dashboard-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:800px){
+  html[data-uim-shell=portal] body .layout .request-results .request-list,
+  html[data-uim-shell=portal] body .layout [data-guest-request-grid]{grid-template-columns:minmax(0,1fr)}
+  html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .document-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  html[data-uim-shell=portal] body .layout .dashboard-workload-row{grid-template-columns:70px minmax(0,1fr) 35px;gap:8px}
+  html[data-uim-shell=portal] body .layout .wrap{padding:23px 15px 45px}
+  html[data-uim-shell=portal] body .layout .page-head{gap:8px}
+  html[data-uim-shell=portal] body .layout .page-head-copy{gap:12px}
+  html[data-uim-shell=portal] body .layout .page-heading-symbol{width:44px;height:44px;border-radius:13px}
+  html[data-uim-shell=portal] body .layout .page-heading-symbol .icon{width:23px;height:23px}
+  html[data-uim-shell=portal] body .layout .page-title{font-size:24px}
+  html[data-uim-shell=portal] body .layout .ui-stat-grid>.stat-card{min-height:85px;padding:16px}
+  html[data-uim-shell=portal] body .layout .stat-card-content{column-gap:9px}
+  html[data-uim-shell=portal] body .layout .stat-card-icon{width:43px;height:43px}
+  html[data-uim-shell=portal] body .layout .stat-card-icon .icon{width:23px;height:23px}
+  html[data-uim-shell=portal] body .layout .stat-card-number{font-size:23px}
+  html[data-uim-shell=portal] body .layout .stat-card-label{font-size:11px}
+  html[data-uim-shell=portal] body .layout .ui-card .ui-stat-grid>.stat-card{min-height:95px;padding:13px 10px}
+  html[data-uim-shell=portal] body .layout .ui-card .stat-card-icon{width:37px;height:37px}
+  html[data-uim-shell=portal] body .layout .ui-card .stat-card-icon .icon{width:20px;height:20px}
+  html[data-uim-shell=portal] body .layout .admin-analytics .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child){--v26-kpi-columns:1}
+  html[data-uim-shell=portal] body .layout .admin-analytics .ui-stat-grid>.stat-card{min-height:78px;padding:19px}
+  html[data-uim-shell=portal] body .layout .admin-analytics .stat-card-icon{width:46px;height:46px}
+  html[data-uim-shell=portal] body .layout .admin-analytics .analytics-chart-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tabs{padding:8px 10px 0;border-radius:13px 13px 0 0}
+  html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tab{padding:10px 12px;font-size:12px}
+  html[data-uim-shell=portal] body .layout .ui-connected__panels{padding:13px}
+  html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-row-main{padding:12px}
+  html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-footer{flex-wrap:wrap}
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary{grid-template-columns:minmax(0,1fr)}
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div{border:0;border-bottom:1px solid var(--line)}
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div:last-child{border-bottom:0}
+  html[data-uim-shell=portal] body .layout .committee-table-scroll .committee-table{display:table;width:100%;table-layout:fixed}
+  html[data-uim-shell=portal] body .layout .committee-table tbody{display:table-row-group}
+  html[data-uim-shell=portal] body .layout .committee-table .committee-row{display:table-row}
+  html[data-uim-shell=portal] body .layout .committee-table :is(thead,td[data-label=Logo],td[data-label="Full name"],td[data-label=Status],td[data-label=People],td[data-label="Request form"]){display:none}
+  html[data-uim-shell=portal] body .layout .committee-table :is(td[data-label=Abbreviation],td[data-label=Action]){display:table-cell;text-align:left;vertical-align:middle}
+  html[data-uim-shell=portal] body .layout .committee-table td[data-label=Action]{width:72px;text-align:right}
+  html[data-uim-shell=portal] body .layout .committee-table td::before{display:none}
+  html[data-uim-shell=portal] body .layout .committee-mobile-name{display:block;margin-top:4px;font-size:11px;color:var(--ink-soft)}
+  html[data-uim-shell=portal] body .layout .committee-mobile-details-trigger{display:inline-flex;width:44px;height:44px;border:1.5px solid var(--line);border-radius:9px;color:var(--pine)}
+  html[data-uim-shell=portal] body .layout .committee-desktop-edit{display:none}
+  html[data-uim-shell=portal] body .layout .member-profile-hero{padding:18px;gap:12px}
+  html[data-uim-shell=portal] body .layout .member-profile-hero>.avatar{width:58px;height:58px;font-size:23px}
+  html[data-uim-shell=portal] body .layout .member-profile-identity h2{font-size:20px}
+}
+@media(max-width:540px){
+  html[data-uim-shell=portal] body .layout .wrap{padding-inline:14px}
+  html[data-uim-shell=portal] body .layout .topbar-main{padding-inline:12px}
+  html[data-uim-shell=portal] body .layout .topbar-brand{font-size:12px}
+  html[data-uim-shell=portal] body .layout .ui-card{padding:16px}
+  html[data-uim-shell=portal] body .layout .page-head-actions{justify-content:flex-start}
+}
+@media(hover:none){html[data-uim-shell=portal] body .layout .stat-card>.ui-info-popover{opacity:1}}
