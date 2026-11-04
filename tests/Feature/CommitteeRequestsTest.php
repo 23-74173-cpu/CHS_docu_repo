@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CommitteeRequestsTest extends TestCase
@@ -68,7 +69,7 @@ class CommitteeRequestsTest extends TestCase
         $this->actingAs($member)->get('/member/committee-requests?q=missing')
             ->assertOk()
             ->assertSee('No submissions match your search or filters.', false)
-            ->assertSee('Reset filters', false);
+            ->assertDontSee('Reset filters', false);
     }
 
     public function test_committee_request_detail_exposes_reference_stage_assignees_and_next_step(): void
@@ -94,25 +95,33 @@ class CommitteeRequestsTest extends TestCase
 
     }
 
-    public function test_login_returns_a_member_to_the_intended_request_form(): void
+    #[DataProvider('requestCommittees')]
+    public function test_login_returns_a_member_to_the_intended_request_form(string $committee): void
     {
         $member = $this->member('chear');
 
-        $this->get(route('member.committee-requests.create', 'cfim'))
+        $target = route('member.committee-requests.create', $committee);
+        $this->get(route('guest-forms.redirect', $committee))->assertRedirect($target);
+        $this->get($target)
             ->assertRedirect(route('login'));
 
         $login = $this->post('/login', [
             'email' => $member->email,
             'password' => 'member-pass-1',
         ]);
-        $login->assertRedirect(route('member.committee-requests.create', 'cfim'));
+        $login->assertRedirect($target);
 
         $this->withCookie(config('session.cookie'), $login->getCookie(config('session.cookie'))->getValue())
-            ->get(route('member.committee-requests.create', 'cfim'))
-            ->assertOk();
+            ->get($target)
+            ->assertOk()->assertViewHas('committee', $committee);
     }
 
-    public function test_public_landing_links_to_guest_forms_without_request_login_gates(): void
+    public static function requestCommittees(): array
+    {
+        return ['cfim' => ['cfim'], 'chear' => ['chear'], 'cads' => ['cads']];
+    }
+
+    public function test_public_landing_links_to_authenticated_internal_requests(): void
     {
         $response = $this->get(route('home'));
 
@@ -131,10 +140,12 @@ class CommitteeRequestsTest extends TestCase
         $this->assertStringContainsString('Not now', $confirmScript);
         $this->assertStringContainsString('Log in to continue', $confirmScript);
         // Both public entry templates use ordinary links; internal gates above stay intact.
-        $response->assertSee('GUEST_FORM_ROUTE_TEMPLATE', false)
-            ->assertSee('const GUEST_FORM_ROUTE_TEMPLATE = '.json_encode(route('guest-forms.redirect', '__COMMITTEE__', false)).';', false)
+        $response->assertSee('INTERNAL_REQUEST_TARGETS', false)
+            ->assertSee('Sign in to request', false)
+            ->assertDontSee('GUEST_FORM_ROUTE_TEMPLATE', false)
+            ->assertDontSee('guestFormTarget(', false)
             ->assertDontSee('data-open-request=', false);
-        $this->assertSame(2, substr_count((string) $response->getContent(), 'esc(guestFormTarget('));
+        $this->assertSame(2, substr_count((string) $response->getContent(), 'esc(internalRequestTarget('));
     }
 
     public function test_login_redirect_parameter_returns_a_member_to_the_selected_request_form(): void
@@ -168,7 +179,8 @@ class CommitteeRequestsTest extends TestCase
             ->assertOk();
     }
 
-    public function test_unassigned_members_are_denied_request_creation(): void
+    #[DataProvider('requestCommittees')]
+    public function test_unassigned_members_are_denied_request_creation(string $committee): void
     {
         $member = User::create([
             'name' => 'Unassigned member',
@@ -177,8 +189,9 @@ class CommitteeRequestsTest extends TestCase
             'role' => User::ROLE_MEMBER,
         ]);
 
-        $this->actingAs($member)
-            ->get(route('member.committee-requests.create', 'cfim'))
+        $target = route('member.committee-requests.create', $committee);
+        $this->actingAs($member)->get(route('guest-forms.redirect', $committee))->assertRedirect($target);
+        $this->get($target)
             ->assertForbidden();
     }
 
@@ -614,6 +627,8 @@ class CommitteeRequestsTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
+            ->assertSee('data-topbar-sort', false)
+            ->assertDontSee('title="Sort submissions"', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('memberCrFiltersLabel', false);
@@ -632,9 +647,67 @@ class CommitteeRequestsTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-committee-request-results', false)
+            ->assertSee('data-topbar-sort', false)
+            ->assertDontSee('title="Sort submissions"', false)
             ->assertSee('CFIM activity funds', false)
             ->assertDontSee('CHEAR medical mission', false)
             ->assertDontSee('adminCrFiltersLabel', false);
+    }
+
+    public function test_committee_request_date_filters_are_inclusive_scoped_and_preserved(): void
+    {
+        $cfimMember = $this->member('cfim', '-date-filter');
+        $otherMember = $this->member('chear', '-date-filter');
+        $first = $this->submission($cfimMember, 'cfim', 'Boundary start request');
+        $last = $this->submission($cfimMember, 'cfim', 'Boundary end request');
+        $before = $this->submission($cfimMember, 'cfim', 'Before date request');
+        $outside = $this->submission($cfimMember, 'cfim', 'Outside date request');
+        $other = $this->submission($otherMember, 'chear', 'Other committee private request');
+        $first->forceFill(['created_at' => '2026-03-10 00:00:00'])->save();
+        $last->forceFill(['created_at' => '2026-03-12 23:59:59'])->save();
+        $before->forceFill(['created_at' => '2026-03-09 23:59:59'])->save();
+        $outside->forceFill(['created_at' => '2026-03-13 00:00:00'])->save();
+        $other->forceFill(['created_at' => '2026-03-11 12:00:00'])->save();
+
+        $base = '/member/committee-requests';
+        $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10')
+            ->assertOk()->assertSee('Boundary start request', false)->assertSee('Outside date request', false)
+            ->assertDontSee('Before date request', false)->assertDontSee('Other committee private request', false);
+        $this->actingAs($cfimMember)->get($base.'?date_to=2026-03-12')
+            ->assertOk()->assertSee('Boundary end request', false)->assertDontSee('Outside date request', false);
+        $both = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12');
+        $both->assertOk()->assertSee('Boundary start request', false)->assertSee('Boundary end request', false)
+            ->assertDontSee('Before date request', false)->assertDontSee('Outside date request', false)
+            ->assertDontSee('Other committee private request', false)
+            ->assertSee('date_from=2026-03-10', false);
+
+        for ($index = 0; $index < 11; $index++) {
+            $this->submission($cfimMember, 'cfim', 'In-range pagination request '.$index)
+                ->forceFill(['created_at' => '2026-03-11 12:00:00'])->save();
+        }
+
+        $pageTwo = $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-10&date_to=2026-03-12&page=2');
+        $pageTwo
+            ->assertOk()->assertSee('Boundary start request', false)->assertDontSee('Boundary end request', false)
+            ->assertDontSee('Outside date request', false)->assertDontSee('Other committee private request', false)
+            ->assertSee('date_from=2026-03-10', false)->assertSee('date_to=2026-03-12', false)
+            ->assertSee('13 submissions', false);
+
+        $previous = libxml_use_internal_errors(true);
+        $document = new \DOMDocument;
+        $document->loadHTML($pageTwo->getContent());
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new \DOMXPath($document);
+        $this->assertSame('2', $xpath->evaluate('normalize-space(//*[@id="committeeRequestResults"]//*[@aria-current="page"])'));
+        $this->assertSame(1, (int) $xpath->evaluate('count(//*[@id="committeeRequestResults"]//*[@data-request-card])'));
+
+        $this->actingAs($cfimMember)->withHeader('X-UIM-Fragment', 'committee-request-results')
+            ->get($base.'?date_from=2026-03-10&date_to=2026-03-12')
+            ->assertOk()->assertSee('Boundary end request', false)->assertDontSee('Other committee private request', false);
+        $this->actingAs($cfimMember)->get($base.'?date_from=not-a-date')->assertSessionHasErrors('date_from');
+        $this->actingAs($cfimMember)->get($base.'?date_from=2026-03-13&date_to=2026-03-12')->assertSessionHasErrors();
     }
 
     public function test_member_start_request_uses_a_committee_picker_modal(): void

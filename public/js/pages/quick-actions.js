@@ -138,6 +138,7 @@
       poke();
       if (returnFocus) main.focus();
     }
+    root.__uimClosePopover = close;
 
     main.addEventListener('click', function () {
       if (isOpen()) close(false);

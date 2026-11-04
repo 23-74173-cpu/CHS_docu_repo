@@ -31,6 +31,13 @@ final class PortalIndicators
     /** @var array<int, array<string, mixed>> */
     private array $memo = [];
 
+    public function forgetNotifications(int $userId): void
+    {
+        unset($this->memo[$userId]);
+        Cache::forget('ui.unread-count.'.$userId);
+        Cache::forget('ui.unread-items.'.$userId);
+    }
+
     /**
      * @return array{
      *     shareAlerts: Collection<int, DocumentShare>,

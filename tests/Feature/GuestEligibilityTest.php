@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeWorkflowAuthority;
+use App\Models\CouncilRosterEntry;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
@@ -16,19 +17,63 @@ class GuestEligibilityTest extends TestCase
     public function test_sensitive_admin_manages_roster_without_creating_accounts(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
-        $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'ROSTER@example.test', 'committee_key' => 'cfim', 'active' => 1])->assertRedirect();
+        $this->actingAs($admin)
+            ->from(route('council-roster.index', ['modal' => 'councilRosterModal']))
+            ->post(route('council-roster.store'), ['name' => '', 'email' => 'invalid', 'committee_key' => 'cfim', 'active' => 1])
+            ->assertRedirect(route('council-roster.index', ['modal' => 'councilRosterModal']))
+            ->assertSessionHasErrors(['name', 'email']);
+
+        $this->actingAs($admin)
+            ->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'ROSTER@example.test', 'committee_key' => 'cfim', 'active' => 1])
+            ->assertRedirect(route('council-roster.index'));
         $this->assertDatabaseHas('council_roster_entries', ['email' => 'roster@example.test', 'active' => true]);
         $this->assertDatabaseCount('users', 1);
         $this->actingAs($admin)->get(route('council-roster.index'))
             ->assertOk()
+            ->assertSee('id="councilRosterModal"', false)
+            ->assertSee('id="council-roster-search"', false)
+            ->assertSee('data-roster-filters', false)
+            ->assertSee('modal=councilRosterModal', false)
             ->assertSee('class="roster-table"', false)
             ->assertSee('roster@example.test', false)
-            ->assertSee('CFIM', false);
-        $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => 0])->assertRedirect();
+            ->assertSee('CFIM', false)
+            ->assertDontSee('>Council roster</h2>', false);
+        $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => 0])->assertRedirect(route('council-roster.index'));
         $this->assertDatabaseCount('council_roster_entries', 1);
         $member = User::factory()->create(['role' => 'member', 'committee_key' => 'cfim']);
         $this->actingAs($member)->get(route('council-roster.index'))->assertForbidden();
         $this->actingAs($member)->post(route('council-roster.store'), [])->assertForbidden();
+    }
+
+    public function test_roster_search_and_filters_scope_entries(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
+
+        CouncilRosterEntry::query()->create([
+            'name' => 'River Council Member',
+            'email' => 'river@example.test',
+            'committee_key' => 'cfim',
+            'active' => true,
+        ]);
+        CouncilRosterEntry::query()->create([
+            'name' => 'River Former Member',
+            'email' => 'former@example.test',
+            'committee_key' => 'cfim',
+            'active' => false,
+        ]);
+        CouncilRosterEntry::query()->create([
+            'name' => 'River Other Committee',
+            'email' => 'other@example.test',
+            'committee_key' => 'chear',
+            'active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('council-roster.index', ['q' => 'river', 'committee' => 'cfim', 'status' => 'active']))
+            ->assertOk()
+            ->assertSee('River Council Member', false)
+            ->assertDontSee('River Former Member', false)
+            ->assertDontSee('River Other Committee', false);
     }
 
     public function test_only_authorized_officer_can_confirm_exact_email_with_audit(): void

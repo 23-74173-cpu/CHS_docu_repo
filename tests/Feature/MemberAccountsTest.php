@@ -144,7 +144,7 @@ class MemberAccountsTest extends TestCase
             ->assertSessionHasErrors(['name', 'email']);
     }
 
-    public function test_shell_has_bottom_logout_topbar_and_card_header(): void
+    public function test_shell_has_bottom_logout_topbar_and_plain_page_header(): void
     {
         $this->actingAs($this->admin());
 
@@ -156,8 +156,8 @@ class MemberAccountsTest extends TestCase
             ->assertSee('profile-chip', false);
         // No duplicate user block at the bottom of the sidebar.
         $response->assertDontSee('<div class="sidebar-foot"', false);
-        // Section header rendered inside a card.
-        $response->assertSee('page-head-card', false);
+        // The reviewed Members page opts into the plain page header.
+        $response->assertSee('page-head-plain', false);
         // Logout form sits after the nav (bottom of the sidebar).
         $content = $response->getContent();
         $this->assertGreaterThan(
@@ -325,9 +325,38 @@ class MemberAccountsTest extends TestCase
             ->assertOk()
             ->assertSee('member-table', false)
             ->assertSee('member-table-name', false)
+            ->assertSee('data-open-modal="memberModal"', false)
+            ->assertSee('Add member', false)
             ->assertSee('aria-label="Edit Dana Member"', false)
             ->assertSee('btn btn-quiet', false)
             ->assertDontSee('<table class="docs-table">', false);
+    }
+
+    public function test_member_position_chips_only_filter_real_member_assignments(): void
+    {
+        $admin = $this->admin();
+        $projectHead = $this->member('Project Head Member', 'cfim');
+        $projectHead->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Project Head', 'active' => true]);
+        $facilitatingOfficer = $this->member('Facilitating Officer Member', 'chear');
+        $facilitatingOfficer->committeeAssignments()->create(['committee_key' => 'chear', 'position' => 'Facilitating Officer', 'active' => true]);
+        $secretariat = $this->member('Secretariat Member', 'cads');
+        $secretariat->committeeAssignments()->create(['committee_key' => 'cads', 'position' => 'Secretariat', 'active' => true]);
+        $admin->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Project Head', 'active' => true]);
+
+        $this->actingAs($admin)->get('/admin/members')
+            ->assertOk()
+            ->assertSee('Project Head', false)
+            ->assertSee('Facilitating Officer', false)
+            ->assertSee('Secretariat', false)
+            ->assertSee('member-quick-filters', false)
+            ->assertDontSee('id="member-'.$admin->id.'-name"', false);
+
+        $this->get('/admin/members?position=Project%20Head')
+            ->assertOk()
+            ->assertSee('Project Head Member', false)
+            ->assertDontSee('Facilitating Officer Member', false)
+            ->assertDontSee('Secretariat Member', false)
+            ->assertDontSee('id="member-'.$admin->id.'-name"', false);
     }
 
     public function test_member_avatar_falls_back_to_initials(): void

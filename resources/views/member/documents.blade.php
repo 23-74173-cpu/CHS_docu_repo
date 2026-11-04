@@ -25,7 +25,7 @@
 @if(!$activeCommittee && !$currentFolder)
   <x-ui.empty-state icon="documents" title="Your account is not assigned to a committee yet." description="Document access unlocks after an administrator assigns you to a committee." />
 @else
-<div class="stack ui-stack">
+<div class="stack ui-stack member-documents-page">
 <x-ui.connected label="Documents">
   <x-ui.tabs label="Document tabs" data-link-tabs>
     @foreach($visibleTabs as $tabKey)

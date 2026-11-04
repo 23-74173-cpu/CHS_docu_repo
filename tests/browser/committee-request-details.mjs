@@ -65,7 +65,7 @@ try {
       await page.evaluate(() => document.querySelector('[data-qa-root]')?.remove());
       check(await page.locator('.cr-card details').count() === 0, `${role}/${width}: cards never expand`);
       check(requests.length === 0, `${role}/${width}: hidden dialogs load no previews`);
-      const opener = page.getByRole('button', { name: /^View details for/ }).first();
+      const opener = page.locator('.cr-card-title').first();
       await page.screenshot({ path: `${artifacts}/${role}-${width}-cards.png` });
       await opener.click();
       const modal = page.locator('[data-request-details-modal].is-open');

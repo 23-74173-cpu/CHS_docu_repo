@@ -40,6 +40,10 @@ class ProfilePhotoTest extends TestCase
             ->assertSee('data-image-picker', false)
             ->assertSee('Choose image', false)
             ->assertSee('Upload photo', false)
+            ->assertSee('Your roles', false)
+            ->assertSee('managed by an administrator', false)
+            ->assertSee('data-password-toggle', false)
+            ->assertDontSee('data-editor-tabs', false)
             ->assertDontSee('type="file" name="photo" required', false);
     }
 

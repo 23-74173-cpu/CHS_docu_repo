@@ -107,7 +107,8 @@ class CommitteeRequestDetailsTest extends TestCase
         }
         $response = $this->actingAs($this->viewer())->get(route('member.committee-requests'));
         $response->assertOk()->assertSee('data-request-details-modal', false)
-            ->assertSee('View details')->assertSee($submission->reference())
+            ->assertSee('cr-card-title', false)->assertSee($submission->subject)->assertSee($submission->reference())
+            ->assertSee('Submitted')->assertSee('Unassigned')
             ->assertSee('Fixture Project')->assertSee('Additional remarks without a label')
             ->assertSee('1,234.50')->assertSee('Resolution.pdf')->assertSee('Receipts.txt')->assertSee('Missing.pdf')
             ->assertSee('file-c')->assertSee('role="tablist"', false)
@@ -242,7 +243,7 @@ class CommitteeRequestDetailsTest extends TestCase
                 $submission->update(['workflow_stage' => 'approval', 'assigned_to' => $reviewer->id, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now(), 'approval_assignee_id' => $approver->id, 'approval_assignment_id' => $approver->activeCommitteeAssignments()->sole()->id, 'approval_assigned_at' => now()]);
             }
             $response = $this->actingAs($user)->get(route(($role === 'admin' ? 'admin' : 'member').'.committee-requests'));
-            $response->assertOk()->assertSee('View details');
+            $response->assertOk()->assertSee('cr-card-title', false)->assertSee($submission->subject);
             if ($role === 'member') {
                 $response->assertDontSee('Claim and start review')->assertDontSee('Record final decision');
             }

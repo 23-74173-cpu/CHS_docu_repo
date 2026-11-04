@@ -1,7 +1,8 @@
 {{--
-  Shared KPI grid: consistent gaps for stat cards.
+  Shared KPI group. V26 portal styles use connected responsive cells; the
+  Documents workspace is excluded. Keep per-card help and authorized links.
 --}}
 @props(['label' => 'Metrics'])
-<div class="stat-grid ui-stat-grid" @if($label) aria-label="{{ $label }}" @endif {{ $attributes }}>
+<div {{ $attributes->class(['stat-grid', 'ui-stat-grid']) }} data-kpi-row role="group" tabindex="0" @if($label) aria-label="{{ $label }}" @endif>
   {{ $slot }}
 </div>

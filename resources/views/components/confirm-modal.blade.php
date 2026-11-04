@@ -1,4 +1,4 @@
-@props(['context' => 'CHS SC · UIM'])
+@props(['context' => ''])
 
 {{--
   Site-wide confirmation dialog. Mount ONCE per page (done in layouts/base.blade.php,
@@ -29,12 +29,16 @@
   <div class="uim-modal-panel uim-modal-size-small uim-confirm-panel" role="document">
     <div class="uim-modal-head">
       <div class="uim-confirm-heading">
-        <p class="uim-confirm-eyebrow" id="uimConfirmEyebrow">Confirmation</p>
+        <p class="ui-visually-hidden" id="uimConfirmEyebrow">Confirmation</p>
         <div class="uim-confirm-title-row">
           <span class="uim-confirm-icon" data-confirm-icon="default" aria-hidden="true"><x-icon name="info" /></span>
           <span class="uim-confirm-icon" data-confirm-icon="warning" aria-hidden="true" hidden><x-icon name="alert" /></span>
           <span class="uim-confirm-icon" data-confirm-icon="danger" aria-hidden="true" hidden><x-icon name="alert" /></span>
           <span class="uim-confirm-icon" data-confirm-icon="login" aria-hidden="true" hidden><x-icon name="lock" /></span>
+          <span class="uim-confirm-icon" data-confirm-icon="logout" aria-hidden="true" hidden><x-icon name="logout" /></span>
+          <span class="uim-confirm-icon" data-confirm-icon="archive" aria-hidden="true" hidden><x-icon name="archive" /></span>
+          <span class="uim-confirm-icon" data-confirm-icon="restore" aria-hidden="true" hidden><x-icon name="refresh" /></span>
+          <span class="uim-confirm-icon" data-confirm-icon="delete" aria-hidden="true" hidden><x-icon name="trash" /></span>
           <h2 class="uim-modal-title" id="uimConfirmTitle">Are you sure?</h2>
         </div>
       </div>
@@ -46,7 +50,7 @@
       <p class="uim-confirm-message" id="uimConfirmMessage"></p>
     </div>
     <div class="uim-modal-foot uim-confirm-foot">
-      <span class="uim-confirm-context" id="uimConfirmContext" hidden></span>
+      <span class="ui-visually-hidden" id="uimConfirmContext" hidden></span>
       <div class="uim-confirm-actions">
         <button type="button" class="btn btn-outline" id="uimConfirmCancel" data-close-modal>Cancel</button>
         <button type="button" class="btn btn-primary" id="uimConfirmGo">

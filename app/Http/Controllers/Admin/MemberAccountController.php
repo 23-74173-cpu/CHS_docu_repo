@@ -7,6 +7,7 @@ use App\Models\Folder;
 use App\Models\FolderActivity;
 use App\Models\FolderGrant;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use App\Services\AccountSession;
 use App\Services\CommitteeRegistry;
 use App\Services\UimContent;
@@ -26,6 +27,8 @@ class MemberAccountController extends Controller
     public function index(Request $request): View
     {
         $this->authorize('manageMembers', User::class);
+        $quickPositions = ['Project Head', 'Facilitating Officer', 'Secretariat'];
+        $selectedPosition = in_array($request->query('position'), $quickPositions, true) ? $request->query('position') : null;
 
         $members = User::where('role', User::ROLE_MEMBER)
             ->when($request->filled('q'), function ($query) use ($request) {
@@ -41,7 +44,8 @@ class MemberAccountController extends Controller
                         ->orWhereHas('activeCommitteeAssignments', fn ($assignments) => $assignments->where('committee_key', $request->query('committee')));
                 })
             )
-            ->with('committeeAssignments')
+            ->when($selectedPosition, fn ($query) => $query->whereHas('activeCommitteeAssignments', fn ($assignments) => $assignments->where('position', $selectedPosition)))
+            ->with('activeCommitteeAssignments')
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
@@ -56,6 +60,15 @@ class MemberAccountController extends Controller
         }
 
         $committees = $this->committeeOptions();
+        $positionFilterCounts = UserCommitteeAssignment::query()
+            ->active()
+            ->whereIn('position', $quickPositions)
+            ->whereHas('user', fn ($users) => $users->where('role', User::ROLE_MEMBER))
+            ->select('position')
+            ->selectRaw('COUNT(DISTINCT user_id) as account_count')
+            ->groupBy('position')
+            ->get()
+            ->pluck('account_count', 'position');
 
         return view('admin.members', [
             'members' => $members,
@@ -63,6 +76,7 @@ class MemberAccountController extends Controller
             'modalMode' => $modalMode,
             'committees' => $committees,
             'committeeAbbr' => $this->committeeAbbr(),
+            'positionFilterCounts' => $positionFilterCounts,
         ]);
     }
 

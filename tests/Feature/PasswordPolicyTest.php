@@ -40,6 +40,16 @@ class PasswordPolicyTest extends TestCase
         ])->assertRedirect('/member/profile')->assertSessionHasErrors('password');
     }
 
+    public function test_profile_shows_password_visibility_controls_and_policy_hint(): void
+    {
+        $this->actingAs($this->member())->get('/member/profile')->assertOk()
+            ->assertSee('Enter your current password, then choose a new one.', false)
+            ->assertSee('At least 12 characters', false)
+            ->assertSee('data-password-toggle', false)
+            ->assertSee('Show current password', false)
+            ->assertSee('Show new password', false);
+    }
+
     public function test_compromised_password_is_rejected_with_a_faked_range_response(): void
     {
         $member = $this->member();

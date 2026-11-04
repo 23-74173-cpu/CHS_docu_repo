@@ -109,14 +109,13 @@
     var html = document.documentElement;
     var body = document.body;
     var measured = Math.max(0, window.innerWidth - html.clientWidth);
-    var stableGutter = window.getComputedStyle(html).scrollbarGutter.indexOf('stable') !== -1;
 
     html.classList.add('uim-modal-open');
     body.classList.add('uim-locked');
+    var stableGutter = window.getComputedStyle(html).scrollbarGutter.indexOf('stable') !== -1;
 
-    // Stable gutter keeps the layout viewport fixed in current browsers. Only
-    // compensate browsers without that CSS feature, where hiding body scroll
-    // actually removes the scrollbar and changes the available inline width.
+    // The open-state gutter must not reserve an uncovered viewport strip.
+    // Compensate only the inline space actually released by the scroll lock.
     var afterLock = Math.max(0, window.innerWidth - html.clientWidth);
     var compensation = stableGutter ? 0 : Math.max(0, measured - afterLock);
     body.style.setProperty('--uim-scrollbar-width', compensation + 'px');
@@ -162,6 +161,7 @@
       window.clearTimeout(root._uimCloseTimer);
       root._uimCloseTimer = null;
     }
+    root._uimFinishClose = null;
     root.hidden = false;
     root.setAttribute('aria-hidden', 'false');
     focusBackground(root);
@@ -181,7 +181,8 @@
       window.setTimeout(function () {
         // Do not steal focus if the user already moved into this dialog (for
         // example straight to a tab), or if another dialog opened above it.
-        if (modalStack[modalStack.length - 1] !== root) return;
+        var top = modalStack[modalStack.length - 1];
+        if (!top || top.root !== root) return;
         if (root.contains(document.activeElement)) return;
         target.focus();
       }, reduceMotion ? 0 : 30);
@@ -189,9 +190,15 @@
     root.dispatchEvent(new CustomEvent('uim:modal-open', { bubbles: true }));
   }
 
-  function closeModal(id) {
+  function closeModal(id, options) {
     var root = typeof id === 'string' ? modalEl(id) : id;
     if (!root || !root.classList.contains('uim-modal')) return;
+    if (options && options.immediate && root._uimFinishClose) {
+      window.clearTimeout(root._uimCloseTimer);
+      root._uimCloseTimer = null;
+      root._uimFinishClose();
+      return;
+    }
     var stackIndex = modalStack.findIndex(function (entry) { return entry.root === root; });
     if (stackIndex === -1) return;
     var entry = modalStack[stackIndex];
@@ -216,6 +223,7 @@
     root.classList.remove('is-open');
     root.setAttribute('aria-hidden', 'true');
     var hide = function () {
+      root._uimFinishClose = null;
       root.hidden = true;
       restoreBackground();
       var next = modalStack[modalStack.length - 1];
@@ -224,9 +232,23 @@
       } else {
         unlockPage();
       }
-      if (entry.trigger && document.contains(entry.trigger)) entry.trigger.focus();
+      if (entry.trigger && document.contains(entry.trigger) && (!next || next.root.contains(entry.trigger))) {
+        entry.trigger.focus();
+        // Pointer dismissal may have closed the menu that contained the opener.
+        // Return to its visible controller rather than leaving focus on body.
+        var hiddenOwner = entry.trigger.closest('[hidden]');
+        if (document.activeElement !== entry.trigger && hiddenOwner && hiddenOwner.id) {
+          var controller = Array.from(document.querySelectorAll('[aria-controls]')).find(function (element) {
+            return element.getAttribute('aria-controls').split(/\s+/).includes(hiddenOwner.id)
+              && element.getClientRects().length && !element.matches(':disabled')
+              && (!next || next.root.contains(element));
+          });
+          if (controller) controller.focus();
+        }
+      }
     };
-    if (reduceMotion || !root.isConnected) hide();
+    root._uimFinishClose = hide;
+    if (reduceMotion || !root.isConnected || (options && options.immediate)) hide();
     else root._uimCloseTimer = window.setTimeout(function () {
       root._uimCloseTimer = null;
       hide();
@@ -251,16 +273,28 @@
 
   function textsFrom(el) {
     var ds = el.dataset;
+    var words = (ds.confirmTitle || '') + ' ' + (ds.confirmAction || '');
+    var icon = /sign out|log out/i.test(words) ? 'logout'
+      : /restore/i.test(words) ? 'restore'
+      : /archive/i.test(words) ? 'archive'
+      : /delete|remove/i.test(words) ? 'delete'
+      : /revoke|cancel/i.test(words) ? 'warning' : null;
     return {
       title: ds.confirmTitle || 'Are you sure?',
       message: ds.confirmMessage || ds.confirm || 'This action cannot be undone.',
       action: ds.confirmAction || 'Confirm',
       variant: ds.confirmVariant === 'danger' || ds.confirmVariant === 'warning' ? ds.confirmVariant : 'default',
+      icon: icon,
     };
   }
 
   function setConfirmState(state) {
     confirmRoot.dataset.variant = state.variant || 'default';
+    confirmRoot.dataset.presentation = state.icon === 'logout' ? 'focused-logout' : 'default';
+    // Keep keyboard order consistent with the logout's primary-first stack;
+    // restore the existing order for all other confirmation designs.
+    if (state.icon === 'logout') confirmCancel.parentNode.insertBefore(confirmGo, confirmCancel);
+    else confirmGo.parentNode.insertBefore(confirmCancel, confirmGo);
     confirmEyebrow.textContent = state.eyebrow || 'Confirmation';
     confirmTitle.textContent = state.title || 'Are you sure?';
     confirmMessage.textContent = state.message || 'This action cannot be undone.';
@@ -288,7 +322,7 @@
       message: texts.message,
       action: texts.action,
       variant: texts.variant,
-      icon: texts.variant,
+      icon: texts.icon || texts.variant,
     }, onConfirm);
   }
 

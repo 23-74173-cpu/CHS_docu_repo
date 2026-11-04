@@ -139,6 +139,17 @@
     activate(root, name, focus, 'push');
   }
 
+  document.addEventListener('click', function (event) {
+    var jump = event.target.closest ? event.target.closest('[data-editor-tab-jump]') : null;
+    if (!jump) return;
+    var page = jump.closest('.admin-content') || document;
+    var root = page.querySelector('[data-editor-tabs][data-warn-dirty]');
+    var name = jump.getAttribute('data-editor-tab-jump');
+    if (!root || !name || !root.querySelector('[data-editor-tab="' + name + '"]')) return;
+    event.preventDefault();
+    requestActivate(root, name, true, jump);
+  });
+
   /* ---- root initializers ---- */
 
   function initPanelRoot(root, kind) {
@@ -233,11 +244,28 @@
 
   // In-modal shortcuts (e.g. "Shared with" chips): activate the named
   // panel and move focus to its tab, following the roving-tabindex pattern.
+  function revealDocumentSection(root, name) {
+    if (!root || !root.classList.contains('document-modal-simple')) return false;
+    var section = root.querySelector('[data-doc-section="' + name + '"]');
+    if (!section) return false;
+    if (name === 'details') {
+      root.scrollTop = 0;
+      section.focus({ preventScroll: true });
+      return true;
+    }
+    if (section.tagName === 'DETAILS') section.open = true;
+    section.style.scrollMarginTop = (root.querySelector('.document-modal-head')?.offsetHeight || 0) + 'px';
+    section.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    (section.querySelector('summary') || section).focus({ preventScroll: true });
+    return true;
+  }
+
   document.addEventListener('click', function (event) {
     var jump = event.target.closest ? event.target.closest('[data-doc-goto]') : null;
     if (jump) {
       var host = jump.closest('[data-doc-tabs]');
       var target = jump.getAttribute('data-doc-goto');
+      if (revealDocumentSection(host, target)) return;
       var control = host && host.querySelector('[data-doc-tab="' + target + '"]');
       if (host && control) {
         requestActivate(host, target, false, control);
@@ -252,6 +280,7 @@
     var root = modal && modal.querySelector('[data-doc-tabs]');
     var name = opener.getAttribute('data-doc-open-tab');
     if (!root || !name) return;
+    if (revealDocumentSection(root, name)) return;
     if (!root.dataset.tabsReady) initPanelRoot(root, 'doc');
     activate(root, name, false);
   });

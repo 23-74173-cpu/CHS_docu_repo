@@ -18,6 +18,40 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* One outside-click boundary for transient menus on every portal section.
+     Native content disclosures, table alternatives and modal drawers are not menus. */
+  function closePopoversOutside(target) {
+    document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(function (panel) {
+      if (!panel.contains(target) && window.UIMFilterToggle) window.UIMFilterToggle.close(panel);
+    });
+    document.querySelectorAll('[data-info-popover]').forEach(function (popover) {
+      if (!popover.contains(target) && popover.__uimClosePopover) popover.__uimClosePopover(false);
+    });
+    ['notifPanel', 'profileMenu'].forEach(function (id) {
+      var panel = document.getElementById(id);
+      var trigger = document.getElementById(id === 'notifPanel' ? 'notifBtn' : 'profileBtn');
+      if (panel && trigger && !panel.hidden && !panel.contains(target) && !trigger.contains(target)) {
+        panel.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.querySelectorAll('details.explorer-menu[open], details.explorer-view-menu[open], details.document-item-menu[open]').forEach(function (menu) {
+      if (menu.contains(target)) return;
+      menu.open = false;
+      var summary = menu.querySelector('summary');
+      if (summary && summary.hasAttribute('aria-expanded')) summary.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('[data-qa-root].is-open').forEach(function (dial) {
+      if (!dial.contains(target) && dial.__uimClosePopover) dial.__uimClosePopover(false);
+    });
+  }
+  document.addEventListener('click', function (event) { closePopoversOutside(event.target); }, true);
+  document.addEventListener('toggle', function (event) {
+    var menu = event.target;
+    if (menu instanceof Element && menu.matches('details.explorer-menu[open], details.explorer-view-menu[open], details.document-item-menu[open]')) closePopoversOutside(menu);
+  }, true);
+  window.UIMPopovers = { closeOutside: closePopoversOutside };
+
   /* ---- image fade safety net ---------------------------------------- */
   function paintImages(scope) {
     (scope || document).querySelectorAll('.ui-img img').forEach(function (img) {
@@ -329,6 +363,21 @@
     observeLazySections(document);
   }
 
+  /* ---- transient scrollbar reveal -----------------------------------------
+     Scrollbars stay invisible at rest. A captured scroll event marks the
+     element that actually moved (page root or an inner panel) so CSS can
+     show its thumb briefly, then removes the marker after the gesture. */
+  var scrollbarRevealTimers = new WeakMap();
+  document.addEventListener('scroll', function (event) {
+    var target = event.target === document ? document.documentElement : event.target;
+    if (!target || target.nodeType !== 1) return;
+    target.classList.add('is-scrolling');
+    window.clearTimeout(scrollbarRevealTimers.get(target));
+    scrollbarRevealTimers.set(target, window.setTimeout(function () {
+      target.classList.remove('is-scrolling');
+    }, 700));
+  }, true);
+
   /* ---- content-swap re-initialization -------------------------------------
      portal-nav.js replaces .main .wrap on same-origin navigations. Everything
      delegated (confirm modal, submit guard, toasts, sidebar) keeps working,
@@ -341,6 +390,7 @@
     ['committee-rows.js', 'UIMMemberGrid', '[data-member-grid]'],
     ['navigation-rows.js', 'UIMNavRows', '[data-nav-grid]'],
     ['filter-toggle.js', 'UIMFilterToggle', '[data-filter-panel]'],
+    ['list-view.js', 'UIMListView', '[data-list-view]'],
     ['notifications.js', 'UIMNotify', '[data-notify-root]'],
     ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs],[data-doc-tabs],[data-link-tabs]'],
     ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
@@ -350,6 +400,7 @@
     ['info-popover.js', 'UIMInfoPopover', '[data-info-popover]'],
     ['logo-carousel.js', 'UIMLogoCarousel', '[data-logo-carousel]'],
     ['image-picker.js', 'UIMImagePicker', '[data-image-picker]'],
+    ['profile-password.js', 'UIMProfilePassword', '[data-password-toggle]'],
   ];
 
   function bootScoped(entry, scope) {
@@ -445,6 +496,7 @@
      if (document.querySelector('[data-member-grid]')) loadModule('committee-rows.js');
     if (document.querySelector('[data-nav-grid]')) loadModule('navigation-rows.js');
     if (document.querySelector('[data-filter-panel]')) loadModule('filter-toggle.js');
+    if (document.querySelector('[data-list-view]')) loadModule('list-view.js');
     if (document.querySelector('[data-notify-root]')) loadModule('notifications.js');
     if (document.querySelector('[data-qa-root]')) loadModule('quick-actions.js');
      if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');
@@ -455,6 +507,7 @@
     if (document.querySelector('[data-committee-request-results]')) loadModule('committee-request-details.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
+    if (document.querySelector('[data-password-toggle]')) loadModule('profile-password.js');
   }
 
   paintImages(document);
