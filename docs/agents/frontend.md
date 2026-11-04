@@ -1,10 +1,61 @@
 # Frontend and Design-System Rules
 
+## Selected three designs (current header/login/logout contract)
+- Later client simplification removes portal-header breadcrumbs and decorative
+  bottom-right icons. Use compact title/subtitle with help on the right; keep
+  Documents on its own dedicated workspace header. Roster/member card views share framed identity/footer
+  surfaces and two-column grids above 720px (one column below); table views and
+  actions remain. Workload controls align right on their existing toolbar row; the
+  duplicate date-range pill is gone, with the period still in the card help and
+  dashboard filters.
+- `uim-selected-three-reworks.html` supersedes previous portal header styling:
+  `x-page-header` uses a white Editorial Stack card, breadcrumb/info on top,
+  existing title/subtitle lower-left, contextual Lucide icon lower-right. Props:
+  `title`, `subtitle`, `crumbs` (label/url), `icon`; optional `info` and `actions`.
+  Actions render outside the card; page filters remain in the existing navbar.
+  Documents/folders keep the previous branch and workspace; the later
+  Documents-only skin below restyles that workspace without changing routes,
+  policies or controls.
+- Login is Institutional: real form first, green illustration second, responsive
+  stacking and approved logo. The client's later correction restores test-account
+  buttons only in local/testing when `demo.shortcuts === true`, never production.
+  Autofill stays white; no forced autofocus or green focus glow. Neutral keyboard
+  focus outlines remain. Modal backdrops are neutral charcoal, not green. Real auth
+  fields, CSRF, errors, visibility toggle and Google route stay intact.
+- Only logout uses Focused confirmation (`data-presentation=focused-logout`),
+  primary-first DOM/visual order. Other confirmation states reset skin/order;
+  shared native form callbacks and modal accessibility remain authoritative.
+- `public/css/selected-reworks.css` loads last except for the route-scoped
+  Documents skin and is versioned, as is the updated
+  confirmation runtime. Tests/evidence:
+  [selected-three-reworks-report.md](../selected-three-reworks-report.md).
+
+## Latest V26 corrections
+- Documents app-navigation and the portal sidebar render `x-sidebar-content`
+  with the existing authorized sections, brand, account and logout controls.
+  `public/css/sidebar.css` is shared by both shells; Documents still does not
+  load portal page styles. Modal focus/ESC remains owned by `uim-confirm.js`;
+  folder navigation/content behaviour is unchanged by the dedicated Documents
+  skin, which only restyles the workspace.
+- Request cards stretch within each grid row and pin their footer/action to the
+  bottom/right regardless of body length. Due dates remain; the generic
+  access/receipt sentence was removed from document-request card footers.
+- Operations uses the reference label/bar/right-total layout. The right total is
+  pending plus awaiting completion, never the sum of overlapping signals;
+  signal detail remains available in help and the existing table view.
+
 Part of the [agent guide](../../AGENTS.md) (§8 Frontend and Design-System
 Rules). Read [AGENTS.md](../../AGENTS.md) first.
 
 - Keep important content/forms server-rendered. Do not move core fetching or
   pagination into a new client state layer.
+- Shared primitive contracts and the current-to-target migration map are in
+  [FRONTEND-CONVENTIONS §12](../FRONTEND-CONVENTIONS.md#12-shared-blade-architecture-and-incremental-migration).
+  Reuse `x-ui.button` / `x-ui.icon-button` for equivalent native buttons; keep
+  anchors, existing badges/cards/empty states and JS owners intact. This first
+  batch adds no CSS, scripts, queries or permission logic. `UiPrimitivesTest` and
+  the four other focused selections passed; see the [current handoff](../phase8-ui-progress.md)
+  for dated browser/CSS evidence, remaining gaps and fresh QA approval requirements.
 - Document requests render derived delivery/receipt labels and overdue chips
   using `x-ui.status-badge` (optional escaped `label`). `x-request-workflow-help`
   distinguishes access, operational and external requests. Executive guest
@@ -30,7 +81,13 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   into that page’s existing filter form so its scope, filters, query state, and
   fragment behavior stay authoritative. Never reuse it for cross-module
   search. The topbar's single Options popover owns page-specific filters and
-  sorting; Documents Workspace keeps its explorer toolbar independent.
+   sorting. Documents remains excluded from V26 and keeps its independent explorer
+   toolbar, Locations drawer, search, filter form and grid/list controls. Its
+   Quiet Elevation skin lives in `public/css/documents-workspace.css`, loaded after
+   the shared styles only on member/admin Documents and folder routes. Never clone
+   controls or add a second below-heading filter trigger. Source guards are in
+   `tests/browser/v26-source-contracts.test.mjs` and
+   `tests/browser/documents-workspace-source.test.mjs` (Node, no database).
 - Search and advanced filters on list/report pages use the shared
   `x-ui.explorer-toolbar` shell through `x-ui.filter-card`; preserve the
   existing filter-toggle hooks and form semantics when changing its appearance.
@@ -40,17 +97,53 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   swaps. Pair it with `x-ui.list-context` so active filters, dates, and the current sort
   remain visible. Table alternatives must not force a `min-width` that creates horizontal
   scrolling at mobile widths.
-- Below 1024px the topbar profile chip is hidden; the persistent sidebar shows the
-  signed-in identity above Log out, with the profile (or published-site) link. Workspace
-  pages have no sidebar and therefore keep the topbar chip.
-- Static page descriptions are rendered through the shared
-  `x-ui.info-popover` inside `x-page-header`. Keep page titles, actionable
-  status/warning text, and imminent workflow restrictions visible; move
-  non-critical explanatory prose into the popover. The component owns Escape,
+- The topbar account chip remains available across member/admin and workspace
+  shells, with a circular avatar, first name on desktop and a compact avatar on
+  mobile. Its existing menu owns Profile/Sign out; the sidebar does not duplicate
+  the Profile shortcut. Admin Profile is read-only (no new self-edit contract).
+- Filter panels dismiss on outside clicks without clearing values. Topbar dropdown
+  clicks must bubble so Notifications, Account and existing toolbar popovers close
+  one another; keyboard opening uses the same click path. Keep Escape focus return.
+  `public/js/ui.js` owns the shared outside-click boundary for filter panels,
+  info popovers, topbar menus, explorer/document menus and quick actions so one
+  open menu closes another across full loads and partial navigation. Content
+   disclosures, chart tables and modal drawers are not transient menus.
+   V26 panels have an explicit close control, viewport-clamped fixed positioning
+   and a bounded scrolling body. The solid-white navbar must not reintroduce a
+   backdrop-filter/transform containing block that offsets these fixed panels.
+   Quick Actions/FAB is no longer mounted in the portal shell; keep authorized
+   actions in their existing page toolbars and menus.
+- KPI groups use `x-ui.stat-grid` + `x-ui.stat-card` everywhere, including member
+   and admin dashboards, Analytics and Workflow Authorities. The user's V26
+   fidelity approval supersedes the earlier one-row/hide-mobile-icons contract:
+   use connected bordered cells, two columns through 900px, and single-column
+   phone Analytics groups through 720px. Icons remain visible. Cards retain value,
+   label, authorized links and keyboard/touch-accessible per-metric help. Use the
+   shared components, not page-specific copied KPI markup.
+- Chart and dense-section explanations belong in the `x-ui.card` `info` prop or
+  `help` slot, not in always-visible subtitles. Keep legends, selected periods,
+  actionable status text and the accessible data table visible.
+- `notifications.index` is authenticated and paginated, with all/unread/read
+  filters. Read actions only set read_at on the current user's rows; history is
+  retained. NotificationLinks permits only same-origin destinations; target
+  endpoints still authorize access. Portal partial navigation refreshes the
+  existing bell/menu DOM instead of adding another menu. PortalIndicators retains
+  its existing 45-second cache freshness contract, not push/live updates.
+  Both read actions invalidate the current user's PortalIndicators memo and bell
+  cache keys. Presentation components must never substitute or mutate this state.
+- Filter counts exclude sort/dir/view selectors and render as labelled text
+  inside Options, not unexplained numeric badges beside its icon.
+- V26 portal page headers include the prototype's symbol and visible concise
+   subtitle, with detailed context in `x-ui.info-popover`. Keep page titles,
+   actionable status/warning text and imminent workflow restrictions visible.
+   Documents keeps its own dedicated workspace presentation (see the Documents
+   workspace rules below), not V26. The info component owns Escape,
   outside-click, and focus restoration behavior through
   `public/js/pages/info-popover.js`.
 - `x-page-header` defaults to the plain, unboxed format across portal pages.
-  Keep breadcrumbs, info popovers, and action slots within the shared header;
+  The shared header owns its bottom divider and spacing for both layouts.
+  Suppress redundant Dashboard-prefixed breadcrumbs; preserve useful edit paths
+  and Documents folder paths. Keep info popovers and action slots within the header;
   opt into a card wrapper only for an explicitly approved exception.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
@@ -89,15 +182,77 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   `#workspaceNavModal`. Its links reuse the role-filtered sections payload from
   the existing portal layouts. Keep `public/js/portal-nav.js` full-navigation
   fallback when crossing `data-uim-shell` boundaries; partial swaps cannot
-  replace the persistent shell. Folder Locations uses a native `<details>`
-  disclosure below 900px (the folder grid stack breakpoint), separate from the
-  portal sidebar's 1024px breakpoint; `document-filter.js` owns disclosure
-  state across responsive changes and partial folder refreshes. Keep its
-  server-rendered `open` fallback for no-JS users.
+   replace the persistent shell. The folder workspace stacks through 900px,
+   separate from the portal sidebar's 1024px breakpoint; `document-filter.js`
+   owns Locations state across responsive changes and partial folder refreshes.
+   Exactly 900px uses the native inline `<details>` disclosure. Through 899px,
+  document-filter.js reuses that same Locations DOM as a UIMModal drawer; the
+  modal runtime owns focus, Escape, inert/scroll lock and focus restoration.
+   Desktop (from 901px) restores the existing rail using immediate modal cleanup.
+   `.folder-locations` owns desktop overflow; its auto-height inner sidebar stays
+   overflow-visible to avoid clipped or competing scroll containers. Keep the
+  server-rendered `open` details fallback for no-JS users. Recent/Starred/Network/
+  Trash are explicitly unavailable until their data contracts are approved;
+  existing pinned folders and archive actions are not substitutes for those APIs.
 - Use `data-confirm` / `UIMConfirm` / `UIMModal` for destructive or state-changing
   actions. Never use native `confirm()` or `alert()`.
+- `member.my-requests` is a member-only personal index: both request models must
+  intersect `visibleTo($user)` with `created_by = $user->id`. Document offers and
+  guest records are excluded; never infer ownership from requester email. The
+  mixed SQL index is paginated before hydration and uses the existing authorized
+  detail dialogs. Operational committee/document queues remain separate.
+  `MyRequestsTest` guards ownership, revoked visibility, tabs, filters, pagination,
+  reference search, navigation gates and operational queue preservation.
+- Document and committee cards share `.request-workspace-card` anatomy (header,
+  full-width title/body, metadata, footer). Keep these selectors stronger than the
+  generic `.document-card` file-icon layout and retain the 767px mobile override.
+  Card and table views share modal IDs, not duplicated dialog instances.
+- Approved original prototype Design 2 adds `.request-structured-card` only to DR/CR
+  cards (subsequently extended to Legacy Requests): type/reference/status header,
+  bordered four-column DR / three-column CR and legacy metadata grid,
+  two columns through 760px. Shared confirmations use Concept 3's centered action
+  sheet with stacked primary/Cancel, owned by `public/css/ui.css` (not conflicting
+  portal overrides). Hidden menu openers restore focus to their visible controller.
+  Review evidence and limits: [approved designs](../phase8-approved-designs-report.md).
+- Historical guest review is labelled `Legacy requests` under `Historical work`
+  in both portal layouts, with the unchanged `GuestRequest::viewAny` visibility
+  gate. Existing guest routes, per-record policies and executive metadata-only
+  oversight remain authoritative; this navigation label does not retire intake.
 - The shared modal runtime owns focus, Escape/backdrop, inert backgrounds,
   restoration, nesting, scroll lock, and reduced motion; do not duplicate it.
+- Client correction contracts (3 November): topbar and sidebar brand links use the
+  layout-provided dashboard URL, not inferred permissions. Workspace UIM navigation
+  is a left-side drawer using the same role-filtered links; Locations is a separate
+  labeled toolbar control below 900px. Open modals release the reserved scrollbar
+  gutter to cover the entire viewport; the runtime compensates actual released
+  width. Informational request dialogs retain X/Escape, not redundant footer Close
+  buttons; confirmation Cancel remains and brand context defaults empty.
+- Member document details use `x-document-info-section` native disclosures when
+  the viewer has neither review nor decision authority. Operational reviewers and
+  admins retain tabs. `editor-tabs.js` owns menu/chip jumps into either presentation.
+  File menus remain visible on touch and keyboard, below tile content; the existing
+  file module positions popovers within the viewport and owns menu arrow keys.
+  Folder archive/delete controls moved into Location actions without changing gates.
+- `x-member-assignment-list` shares member card/table presentation; extra assignments
+  use a keyboard-operable disclosure rather than tooltip-only metadata. Member
+   V26 fidelity restores the reference identity summary for member/admin profiles;
+   member identity, committee membership, photo and security controls are retained,
+   and admin profiles stay read-only. This presentation supersedes the earlier
+   client-correction choice to omit the member hero.
+- These presentation contracts have browser/static review evidence in
+  [the client correction report](../phase8-client-corrections-report.md), not a
+  fresh guarded PHPUnit result. Persisted assignment removal and destructive password
+  enforcement remain blocked/pending; see the report before implementing either.
+- Committee and document request detail tabs reuse `data-doc-tabs`. Committee
+  attachments use the existing independently authorized viewer only when its tab
+  is opened; missing previews stay compact. Imported answers/consent evidence
+  remain verbatim escaped content in a secondary disclosure. No-JS renders every
+  request panel. Workflow validation restores the document request's Workflow tab.
+- `Phase8WorkspaceUiTest` covers notification ownership, retention, unsafe links,
+   admin self-profile, member controls and request tabs. The post-extraction run
+   passed nine methods / 66 assertions; any future rerun needs new approval.
+   The current handoff distinguishes completed local browser checks from remaining
+   dataset, focus/stress and broader acceptance gaps; compilation alone is not proof.
 - The sidebar boundary is 1024px in CSS and `public/js/sidebar.js`; do not add
   competing breakpoints without a concrete requirement.
 - Preserve tap targets, labels, focus-visible outlines, keyboard paths, error
