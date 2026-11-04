@@ -56,6 +56,12 @@ Browser tests:
   keyboard focus visibility, and `prefers-reduced-motion`; see
   [QA_ACCESSIBILITY.md](../QA_ACCESSIBILITY.md) for the run command and the
   manual screen-reader/zoom checklist.
+- `tests/browser/metrics-popovers.mjs` is an opt-in read-only audit against an
+  already-running local app. Set `UIM_LOCAL_UI_CHECKS=1`; optional
+  `UIM_BASE_URL` and `UIM_CHROMIUM_PATH` override the defaults. It does not boot,
+  reset or seed, and blocks every non-GET request except demo login. It checks
+  one-row KPI grids, info/help bounds, chart tables, and dropdown exclusion at
+  390/768/899/900/901/1024/1440 px for the demo roles.
 
 Smoke scripts (non-destructive; refuse production):
 

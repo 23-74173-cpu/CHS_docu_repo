@@ -66,7 +66,7 @@ try {
     await page.locator('#appSidebar a[href$="/admin/committee-requests"].active').count() === 1,
     'forward navigation restores active state',
   );
-  ok(new URL(page.url()).pathname === '/admin/committee-requests', 'forward navigation restores Committee Requests');
+  ok(new URL(page.url()).pathname === '/admin/committee-requests', 'forward navigation restores Committee requests');
 
   // 3. Unauthenticated deep links still redirect to login.
   const anon = await browser.newPage();

@@ -13,11 +13,12 @@
   if (request()->filled('q')) $chips[] = ['label' => 'Search: '.request('q'), 'url' => $baseQuery('q')];
   if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
   if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
-  if (request()->filled('committee')) $chips[] = ['label' => $committeeAbbr[request('committee')] ?? strtoupper(request('committee')), 'url' => $baseQuery('committee')];
+   if (request()->filled('committee')) $chips[] = ['label' => $committeeAbbr[request('committee')] ?? strtoupper(request('committee')), 'url' => $baseQuery('committee')];
+   if (request()->filled('date_from') || request()->filled('date_to')) $chips[] = ['label' => trim((request('date_from') ?? '…').' – '.(request('date_to') ?? '…')), 'url' => route('admin.committee-requests', collect(request()->query())->except(['date_from', 'date_to'])->all())];
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
-  <x-page-header title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
+  <x-page-header plain title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
     <x-slot:info><x-request-workflow-help /></x-slot:info>
   </x-page-header>
       <div class="page-search-source" data-page-search-source data-topbar-control>
@@ -51,10 +52,8 @@
           @endforeach
         </select>
       </div>
-      <div class="filter-actions">
-        <a class="btn btn-quiet" href="{{ route('admin.committee-requests') }}" data-async-reset>Reset</a>
-        <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-      </div>
+      <div class="field"><label for="date_from">Submitted from</label><input id="date_from" type="date" name="date_from" value="{{ request('date_from') }}" /></div>
+      <div class="field"><label for="date_to">Submitted to</label><input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" /></div>
     </form>
   </x-ui.filter-card>
 
@@ -66,7 +65,6 @@
   @endfragment
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
-  <a class="qa-item" href="{{ route('admin.committee-requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
   <a class="qa-item" href="{{ route('admin.committee-requests', ['status' => 'pending']) }}"><x-icon name="clock" /><span>Open pending submissions</span></a>
 @endpush
 </div>

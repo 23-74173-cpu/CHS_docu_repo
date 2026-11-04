@@ -18,11 +18,16 @@ class DashboardMetrics
     /** @return array<string, mixed> */
     public static function executive(User $user): array
     {
-        $metrics = self::admin(now()->subDays(30)->startOfDay(), now()->endOfDay());
-        $assignedRequests = CommitteeRequest::visibleTo($user)
-            ->with(['creator', 'assignee'])
+        $metrics = self::admin();
+        $assignedQuery = CommitteeRequest::visibleTo($user)
             ->where('assigned_to', $user->id)
-            ->whereIn('status', [CommitteeRequest::STATUS_PENDING, CommitteeRequest::STATUS_APPROVED])
+            ->where(function (Builder $query): void {
+                $query->where('status', CommitteeRequest::STATUS_PENDING)
+                    ->orWhere(fn (Builder $approved) => $approved->where('status', CommitteeRequest::STATUS_APPROVED)->whereNull('completed_at'));
+            });
+        $assignedRequestCount = (clone $assignedQuery)->count();
+        $assignedRequests = (clone $assignedQuery)
+            ->with(['creator', 'assignee'])
             ->orderByRaw('CASE WHEN due_at IS NULL THEN 1 ELSE 0 END')
             ->orderBy('due_at')
             ->orderByDesc('updated_at')
@@ -39,6 +44,7 @@ class DashboardMetrics
 
         return array_replace($metrics, [
             'assignedRequests' => $assignedRequests,
+            'assignedRequestCount' => $assignedRequestCount,
             'attentionRequests' => $assignedRequests,
             'pendingDocumentRequests' => collect(),
             'pendingCommitteeRequests' => collect(),
@@ -219,6 +225,45 @@ class DashboardMetrics
         return $metrics;
     }
 
+    /** @return array<string, mixed> */
+    public static function adminAnalytics(Carbon $from, Carbon $to, ?string $committeeKey = null): array
+    {
+        $metrics = self::analytics($from, $to, $committeeKey, includeRecentActivity: false);
+        $keys = CommitteeRegistry::keys();
+        $now = now();
+        $pendingRequests = (int) ($metrics['requestStatusDistribution'][CommitteeRequest::STATUS_PENDING] ?? 0);
+        $overdueRequests = $metrics['currentOverdueCount'];
+        $completedRequests = $metrics['completedCount'];
+        $pendingDocuments = (int) ($metrics['documentRequestStatusDistribution'][DocumentRequest::STATUS_PENDING] ?? 0);
+        $viewKeys = [
+            'documentTotal', 'documentsByCommittee', 'documentsByType', 'uploadsByMonth',
+            'requestStatusDistribution', 'requestSourceDistribution', 'requestsByMonth', 'requestWorkloadByCommittee',
+            'documentActivityCount', 'awaitingCompletionCount', 'documentRequestStatusDistribution', 'documentRequestsByMonth',
+            'averageDocumentRequestDecisionSeconds', 'documentRequestShareCount', 'documentRequestTotal', 'guest',
+        ];
+        $metrics = array_intersect_key($metrics, array_flip($viewKeys));
+        $metrics['requestWorkloadByCommittee'] = collect($metrics['requestWorkloadByCommittee'])
+            ->map(fn (array $row): array => array_intersect_key($row, array_flip([
+                'label', 'submitted', 'pending', 'overdue', 'assigned', 'awaiting_completion', 'completed',
+            ])))
+            ->all();
+        $metrics['guest'] = array_intersect_key($metrics['guest'], array_flip([
+            'total', 'byStatus', 'delivered', 'fulfilled', 'awaitingReceipt', 'trackingAssigned', 'rejected', 'receiptRate',
+        ]));
+
+        return array_replace($metrics, [
+            'pendingRequests' => $pendingRequests,
+            'overdueRequests' => $overdueRequests,
+            'completedRequests' => $completedRequests,
+            'pendingDocuments' => $pendingDocuments,
+            'expiringShares' => DocumentShare::query()
+                ->whereNotNull('expires_at')
+                ->whereBetween('expires_at', [$now, $now->copy()->addDays(30)])
+                ->whereHas('document', fn (Builder $document) => $document->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))
+                ->count(),
+        ]);
+    }
+
     /**
      * Analytics definitions: request totals use created_at, completion uses completed_at,
      * decision time ends at decided_at, and completion time starts at decided_at.
@@ -227,7 +272,7 @@ class DashboardMetrics
      *
      * @return array<string, mixed>
      */
-    public static function analytics(Carbon $from, Carbon $to, ?string $committeeKey = null): array
+    public static function analytics(Carbon $from, Carbon $to, ?string $committeeKey = null, bool $includeRecentActivity = true): array
     {
         $keys = CommitteeRegistry::keys();
         $documentQuery = Document::query()->whereIn('committee_key', $keys)->whereBetween('created_at', [$from, $to]);
@@ -278,7 +323,7 @@ class DashboardMetrics
 
         $documentRequestDecisionSeconds = (clone $documentRequestQuery)->whereNotNull('decided_at')->selectRaw('AVG(TIMESTAMPDIFF(SECOND, created_at, decided_at)) as average_seconds')->value('average_seconds');
 
-        return [
+        $metrics = [
             'documentTotal' => (clone $documentQuery)->count(),
             'documentsByCommittee' => (clone $documentQuery)->select('committee_key')->selectRaw('COUNT(*) as total')->groupBy('committee_key')->pluck('total', 'committee_key'),
             'documentsByType' => (clone $documentQuery)->selectRaw("LOWER(SUBSTRING_INDEX(original_name, '.', -1)) as extension, COUNT(*) as total")->groupBy('extension')->orderByDesc('total')->get(),
@@ -301,9 +346,20 @@ class DashboardMetrics
             'documentRequestsByMonth' => (clone $documentRequestQuery)->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as period, COUNT(*) as total")->groupBy('period')->orderBy('period')->get(),
             'averageDocumentRequestDecisionSeconds' => $documentRequestDecisionSeconds !== null ? (float) $documentRequestDecisionSeconds : null,
             'documentRequestShareCount' => (clone $documentRequestQuery)->whereHas('shares')->count(),
-            'recentActivity' => CommitteeRequestActivity::query()->with(['request', 'user'])->whereHas('request', fn (Builder $request) => $request->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))->whereBetween('created_at', [$from, $to])->orderByDesc('created_at')->limit(10)->get(),
             'guest' => self::guestAnalytics($from, $to, $committeeKey),
         ];
+
+        if ($includeRecentActivity) {
+            $metrics['recentActivity'] = CommitteeRequestActivity::query()
+                ->with(['request', 'user'])
+                ->whereHas('request', fn (Builder $request) => $request->whereIn('committee_key', $committeeKey ? [$committeeKey] : $keys))
+                ->whereBetween('created_at', [$from, $to])
+                ->orderByDesc('created_at')
+                ->limit(10)
+                ->get();
+        }
+
+        return $metrics;
     }
 
     /**

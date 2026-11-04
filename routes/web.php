@@ -27,6 +27,7 @@ use App\Http\Controllers\Member\CommitteeContextController;
 use App\Http\Controllers\Member\CommitteeRequestController as MemberCommitteeRequestController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
+use App\Http\Controllers\Member\MyRequestsController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\RequestController as MemberRequestController;
 use App\Http\Controllers\Member\SearchController as MemberSearchController;
@@ -82,6 +83,7 @@ Route::post('/member/logout', [LoginController::class, 'destroy'])->middleware('
 
 // Bell dropdown actions for any signed-in user (members and admins).
 Route::middleware(['auth', 'active.session'])->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
     Route::post('/{id}/read', [NotificationController::class, 'read'])->name('read');
     Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
 });
@@ -123,6 +125,7 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->middleware('throttle:20,1')->name('folders.destroy');
 
     Route::get('/requests', [MemberRequestController::class, 'index'])->name('requests');
+    Route::get('/my-requests', MyRequestsController::class)->name('my-requests');
     Route::post('/requests', [MemberRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
     Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
     Route::post('/requests/{docRequest}/decide', [MemberRequestController::class, 'decide'])->name('requests.decide');
@@ -155,6 +158,7 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
 Route::post('/admin/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('admin.logout');
 
 Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
     Route::get('/content', [ContentController::class, 'edit'])->name('content');

@@ -10,7 +10,7 @@
 </x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('guest-requests.index') }}" class="header-search" role="search" aria-label="Search guest requests" data-page-search data-header-search data-sync-target="[data-guest-filters]">
-      @if(request()->filled('status'))<input type="hidden" name="status" value="{{ request('status') }}" />@endif
+      @foreach(['status', 'date_from', 'date_to'] as $filterKey)@if(request()->filled($filterKey))<input type="hidden" name="{{ $filterKey }}" value="{{ request($filterKey) }}" />@endif @endforeach
       <label class="visually-hidden" for="guest-request-search">Search guest requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="guest-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search guest requests" /></span>
     </form>
@@ -19,10 +19,8 @@
 <form method="GET" action="{{ route('guest-requests.index') }}" class="filter-grid" aria-labelledby="guest-filter-label" data-guest-filters>
 <input type="hidden" name="q" value="{{ request('q') }}" />
 <div class="field"><label for="guest-status">Status</label><select id="guest-status" name="status"><option value="">All statuses</option>@foreach(['pending_review','pending_approval','approved','corrections_requested','rejected'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>@endforeach</select></div>
-<div class="filter-actions">
-<a class="btn btn-quiet" href="{{ route('guest-requests.index') }}">Reset</a>
-<button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-</div>
+<div class="field"><label for="guest-date-from">Submitted from</label><input id="guest-date-from" type="date" name="date_from" value="{{ request('date_from') }}" /></div>
+<div class="field"><label for="guest-date-to">Submitted to</label><input id="guest-date-to" type="date" name="date_to" value="{{ request('date_to') }}" /></div>
 </form>
 </x-ui.filter-card>
 @include('guest-requests._results', [

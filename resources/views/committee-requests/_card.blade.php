@@ -3,36 +3,46 @@
   $modalId = 'committee-request-'.$prefix.'-'.$req->id;
   $statusLabel = $req->isPending() ? $req->stageLabel() : ($req->completed_at ? 'Completed' : ucfirst($req->status));
   $requester = $req->creator?->name ?? $req->requester_name ?? 'Former member';
+  $waitingOn = match ($req->workflow_stage) {
+      \App\Models\CommitteeRequest::STAGE_REVIEW => $req->relationLoaded('assignee') ? $req->assignee?->name : null,
+      \App\Models\CommitteeRequest::STAGE_APPROVAL => $req->relationLoaded('approvalAssignee') ? $req->approvalAssignee?->name : null,
+      default => null,
+  };
+  $unassigned = $req->isInStage(\App\Models\CommitteeRequest::STAGE_SUBMITTED) && $req->assigned_to === null;
 @endphp
-<article class="document-card cr-card" data-request-card="{{ $modalId }}">
-  <div class="document-file" aria-hidden="true">
-    <x-icon name="inbox" />
-    <span>{{ $abbr }}</span>
-  </div>
-
-  <div class="document-summary">
-    <p class="cr-reference">{{ $req->reference() }}</p>
-    <h2 class="document-title"><button type="button" class="cr-card-title" data-open-modal="{{ $modalId }}" aria-haspopup="dialog">{{ $req->subject }}</button></h2>
-    <div class="document-labels">
-      <span class="document-committee">{{ $abbr }}</span>
-      <span class="request-status is-{{ $req->status }}">{{ $statusLabel }}</span>
-      <span class="document-status">{{ ucfirst($req->kind) }} request</span>
-      @if($req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED)<span class="document-status">Imported submission</span>@endif
-      @if($req->isOverdue())<span class="request-overdue">Overdue</span>@endif
+<article class="document-card cr-card request-workspace-card request-structured-card request-structured-card-cr is-{{ $req->status }}" data-request-card="{{ $modalId }}" aria-labelledby="{{ $modalId }}-card-title">
+  <header class="request-card-header">
+    <div class="request-card-type"><span class="request-type-icon" aria-hidden="true"><x-icon name="committees" /></span>Committee request</div>
+    <div class="request-row-state">
+      <span class="cr-reference cr-token">{{ $req->reference() }}</span>
+      <x-ui.status-badge :status="$req->status" :label="$statusLabel" />
+      @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
     </div>
-  </div>
+  </header>
+  <div class="request-row-main">
+    <h2 class="document-title cr-card-title" id="{{ $modalId }}-card-title">{{ $req->subject }}</h2>
 
-  <dl class="document-meta">
+  <dl class="document-meta request-row-meta">
     <div class="document-uploader">
       <dt>Requester</dt>
       <dd>@if($req->creator)<x-avatar :user="$req->creator" size="sm" />@endif<span>{{ $requester }}</span></dd>
     </div>
-    <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->diffForHumans() }}</time></dd></div>
-    <div><dt>Due</dt><dd>{{ $req->due_at ? $req->due_at->timezone(config('app.timezone'))->format('M j, Y') : 'No deadline' }}</dd></div>
+    <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
+    <div><dt>Committee</dt><dd>{{ $abbr }}</dd></div>
+    @if($waitingOn)<div><dt>Waiting on</dt><dd>{{ $waitingOn }}</dd></div>
+    @elseif($unassigned)<div><dt>Assignment</dt><dd>Unassigned</dd></div>
+    @elseif($req->assignee)<div><dt>Assigned to</dt><dd>{{ $req->assignee->name }}</dd></div>
+    @else<div><dt>Assignment</dt><dd>Not recorded</dd></div>@endif
+    <div><dt>Category</dt><dd>{{ ucfirst($req->kind) }} request</dd></div>
+    <div><dt>Source</dt><dd>{{ $req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED ? 'Imported' : 'Internal submission' }}</dd></div>
   </dl>
-
-  <div class="document-actions">
-    <button type="button" class="btn btn-small btn-primary" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="View details for {{ $req->reference() }}"><x-icon name="preview" />View details</button>
   </div>
+
+  <footer class="request-card-footer">
+    <time class="request-card-note" datetime="{{ $req->updated_at->toIso8601String() }}">Updated {{ $req->updated_at->diffForHumans() }}</time>
+    @can('view', $req)
+      <x-ui.button size="sm" class="request-card-detail" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Open details for {{ $req->reference() }}">Open details<x-icon name="chevron-right" /></x-ui.button>
+    @endcan
+  </footer>
 </article>
 @include('committee-requests._details')

@@ -61,7 +61,7 @@ class DocumentsWorkspaceShellTest extends TestCase
         $this->assertStringNotContainsString('No subfolders here yet', $documents);
         $this->assertStringNotContainsString('data-qa-root', $documents);
         $this->assertStringNotContainsString('class="folder-toolbar"', $documents);
-        $this->assertStringContainsString('My Tasks', $documents);
+        $this->assertStringContainsString('My tasks', $documents);
         $this->assertSame(1, substr_count($documents, 'data-open-modal="workspaceNavModal"'));
 
         $this->actingAs($member)->get(route('member.dashboard'))

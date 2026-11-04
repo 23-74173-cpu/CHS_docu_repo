@@ -15,10 +15,11 @@
   $personalRoot = $personalRoot ?? null;
   $currentPersonalFolderId = $currentPersonalFolderId ?? null;
   $personalRootId = $personalRootId ?? $personalRoot?->id;
+  $simpleDetails = $prefix === 'member' && !auth()->user()->can('review', $doc) && !auth()->user()->can('decide', $doc);
 @endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
 <x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
-    <div class="document-modal" data-doc-tabs>
+    <div class="document-modal{{ $simpleDetails ? ' document-modal-simple' : '' }}" data-doc-tabs>
       <header class="document-modal-head">
         <div class="document-file document-file-large" aria-hidden="true"><x-icon name="file" /><span>{{ strtoupper($doc->extension()) }}</span></div>
         <div class="document-modal-titles">
@@ -52,6 +53,7 @@
       @endif
 
       @php($showSharing = ($prefix ?? null) === 'admin' || auth()->user()->can('share', $doc) || auth()->user()->can('revoke', $doc) || (auth()->user()->isMember() && auth()->user()->belongsToCommittee($doc->committee_key) && ! $doc->restricted))
+      @unless($simpleDetails)
       <div class="document-modal-tabs" role="tablist" aria-label="Document information">
         <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-details" aria-selected="true" aria-controls="doc-{{ $doc->id }}-details" data-doc-tab="details">Details</button>
         <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-properties" aria-selected="false" aria-controls="doc-{{ $doc->id }}-properties" tabindex="-1" data-doc-tab="properties">Properties</button>
@@ -71,8 +73,9 @@
           <button type="button" role="tab" id="doc-{{ $doc->id }}-tab-activity" aria-selected="false" aria-controls="doc-{{ $doc->id }}-activity" tabindex="-1" data-doc-tab="activity">Activity</button>
         @endif
       </div>
+      @endunless
 
-      <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-details" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-details" data-doc-panel="details" tabindex="0">
+      <x-document-info-section :document-id="$doc->id" name="details" title="Document details" :simple="$simpleDetails">
         <dl class="document-detail-grid">
           <div><dt>Committee</dt><dd><span class="document-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span></dd></div>
           <div><dt>Folder</dt><dd>@if($doc->folder && auth()->user()->can('view', $doc->folder))<a href="{{ route($prefix.'.documents', ['folder' => $doc->folder_id]) }}">{{ $doc->folder->name }}</a>@elseif($doc->folder)<span class="muted">Restricted</span>@else<span class="muted">Unfiled legacy document</span>@endif</dd></div>
@@ -207,6 +210,7 @@
         </div>
 
         @if($canEdit)
+          @if($simpleDetails)<details class="document-info-disclosure"><summary>Edit document details</summary>@endif
           <form method="POST" action="{{ route($prefix.'.documents.update', $doc) }}" class="document-edit-form"
             data-confirm
             data-confirm-title="Save document details?"
@@ -232,6 +236,7 @@
             @endif
             <div class="document-form-actions"><button class="btn btn-outline" type="submit">Save details</button></div>
           </form>
+          @if($simpleDetails)</details>@endif
         @elseif($doc->description)
           <div class="document-description-block"><span>Description</span><p>{{ $doc->description }}</p></div>
         @endif
@@ -299,9 +304,9 @@
             </div>
           </details>
         @endif
-      </section>
+      </x-document-info-section>
 
-      <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-properties" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-properties" data-doc-panel="properties" tabindex="0" hidden>
+      <x-document-info-section :document-id="$doc->id" name="properties" title="File properties" :simple="$simpleDetails" :initially-hidden="true">
         <dl class="document-detail-grid document-properties-grid">
           <div><dt>Type</dt><dd>{{ $friendlyType }} · {{ strtoupper($doc->extension()) }}</dd></div>
           <div><dt>Size</dt><dd>{{ $doc->formatted_size }}</dd></div>
@@ -312,16 +317,18 @@
           <div><dt>Location</dt><dd>{{ $doc->folder?->name ?? 'Unfiled' }}</dd></div>
           <div><dt>Created</dt><dd>{{ $doc->created_at->format('M j, Y') }}</dd></div>
         </dl>
-      </section>
+      </x-document-info-section>
 
       @if($doc->versions->count() || $canRevise)
-        <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-versions" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-versions" data-doc-panel="versions" tabindex="0">
+        <x-document-info-section :document-id="$doc->id" name="versions" title="Versions" :simple="$simpleDetails">
           <div class="document-version-head">
             <div>
-              <h5>Immutable version history</h5>
+              <h3>Current version</h3>
+              <p>@if($doc->currentVersion)Version {{ $doc->currentVersion->version_number }} · {{ $doc->currentVersion->original_name }} · {{ $doc->currentVersion->approvalLabel() }}@else Legacy file · no separate current version record @endif</p>
               <p class="document-workflow-note">Each upload is stored separately. Approving a revision never changes the bytes, hash, or approval record of an earlier version.</p>
             </div>
           </div>
+          <h3>Version history</h3>
           <ol class="ui-history document-version-list">
             @forelse($doc->versions as $version)
               <li class="document-version-row">
@@ -329,7 +336,10 @@
                   <p>
                     <strong>Version {{ $version->version_number }}</strong>
                     <x-ui.status-badge :status="$version->isApproved() ? 'approved' : 'draft'" :label="$version->isApproved() ? 'Approved' : 'Not approved'" />
-                    @if((int) $doc->currentVersion?->id === (int) $version->id)<span class="document-share-state is-active">Current</span>@endif
+                    @if((int) $doc->currentVersion?->id === (int) $version->id)<span class="document-share-state is-active">Current</span>
+                    @elseif($doc->currentVersion && $version->version_number < $doc->currentVersion->version_number)<span class="document-share-state">Previous</span>
+                    @elseif(!$version->isApproved())<span class="document-share-state">Unapproved revision</span>@endif
+                    @if($version->isApproved() && !$version->approved_by)<span class="document-share-state">Legacy approval</span>@endif
                   </p>
                   <p class="muted">{{ $version->original_name }} · {{ $version->formattedSize() }} · Uploaded by {{ $version->uploaderName() }} · {{ $version->created_at->format('M j, Y') }}</p>
                   @if($version->revision_note)<p class="muted">{{ $version->revision_note }}</p>@endif
@@ -371,7 +381,7 @@
               <div class="document-form-actions"><button class="btn btn-outline" type="submit"><x-icon name="upload" />Upload revision</button></div>
             </form>
           @endif
-        </section>
+        </x-document-info-section>
       @endif
 
       @if($showSharing)
@@ -382,7 +392,7 @@
       @php($activeUserShares = $doc->shares->filter(fn ($s) => $s->isDirect() && $s->isActive())->map(fn ($s) => $s->recipient_user_id)->all())
       @php($expiredUserShares = $doc->shares->filter(fn ($s) => $s->isDirect() && ! $s->isActive())->map(fn ($s) => $s->recipient_user_id)->all())
       @php($revokedUsers = $doc->relationLoaded('activities') ? $doc->activities->where('action', 'unshared')->map(fn ($a) => $a->meta['to_user_id'] ?? null)->filter()->unique()->values()->all() : [])
-      <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-sharing" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-sharing" data-doc-panel="sharing" tabindex="0">
+      <x-document-info-section :document-id="$doc->id" name="sharing" title="Sharing and access" :simple="$simpleDetails">
         @if(! $isApprovedDoc)
           <x-ui.empty-state icon="lock" title="Sharing unlocks after approval." description="Move the document through review and approval first." variant="modal" size="sm">
             <x-slot:meta>Current status: <x-ui.status-badge :status="$doc->status ?? 'draft'" /></x-slot:meta>
@@ -487,11 +497,11 @@
             <div class="document-form-actions is-sticky"><button class="btn btn-primary" type="submit"><x-icon name="share" />Send document</button></div>
           </form>
         @endif
-      </section>
+      </x-document-info-section>
       @endif
 
       @if($showActivity)
-        <section class="document-modal-panel-content" id="doc-{{ $doc->id }}-activity" role="tabpanel" aria-labelledby="doc-{{ $doc->id }}-tab-activity" data-doc-panel="activity" tabindex="0">
+        <x-document-info-section :document-id="$doc->id" name="activity" title="Activity and approval history" :simple="$simpleDetails">
           <ol class="ui-history">
             @if($doc->relationLoaded('statusHistories') && $doc->statusHistories->count())
               @foreach($doc->statusHistories as $history)
@@ -510,7 +520,7 @@
               @endunless
             @endforelse
           </ol>
-        </section>
+        </x-document-info-section>
       @endif
     </div>
 </x-modal>

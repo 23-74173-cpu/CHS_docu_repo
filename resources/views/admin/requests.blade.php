@@ -18,7 +18,7 @@
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
-<x-page-header title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
+<x-page-header plain title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
   <x-slot:info><x-request-workflow-help /></x-slot:info>
 </x-page-header>
 <div class="page-search-source" data-page-search-source data-topbar-control>
@@ -67,10 +67,6 @@
       <input id="date_to" type="date" name="date_to" value="{{ request('date_to') }}" />
     </div>
     <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
-    <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('admin.requests') }}" data-async-reset>Reset</a>
-      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-    </div>
   </form>
 </x-ui.filter-card>
 
@@ -87,14 +83,15 @@
 <x-ui.card>
   <h2>Active cross-committee shares</h2>
   <p class="muted">Grant metadata only. File access requires independent authorization.</p>
-  @foreach($activeShares as $share)
+  @forelse($activeShares as $share)
     <div class="document-share-row"><span>{{ strtoupper($share->committee_key) }} · {{ $share->source }}</span><span>{{ $share->expires_at?->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' ?: 'No expiry' }}</span></div>
-  @endforeach
+  @empty
+    <x-ui.empty-state icon="share" title="No active cross-committee shares." description="Active grant metadata appears here when available." />
+  @endforelse
   {{ $activeShares->links() }}
 </x-ui.card>
 @push('quick-actions')
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
-  <a class="qa-item" href="{{ route('admin.requests') }}"><x-icon name="x" /><span>Reset filters</span></a>
   <button type="button" class="qa-item" data-qa-reload><x-icon name="refresh" /><span>Refresh</span></button>
 @endpush
 </div>

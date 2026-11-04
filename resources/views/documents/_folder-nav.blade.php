@@ -7,23 +7,17 @@
       ? (request('folder') === 'home' || (request('folder') === null && $currentFolder?->isRoot()) || (request('folder') === null && $currentFolder === null))
       : $currentFolder === null && request('folder') === 'all';
   $allHref = $prefix === 'admin'
-      ? route('admin.documents', array_merge($folderState, ['folder' => 'all'], array_filter(['tab' => $linkTab])))
+      ? route('admin.documents', array_merge($folderState, ['folder' => 'all', 'view' => request('view', 'grid')], array_filter(['tab' => $linkTab])))
       : route('member.documents', array_filter(['tab' => $linkTab, 'folder' => 'all', 'q' => request('q'), 'type' => request('type')]));
 @endphp
 <nav class="folder-nav" aria-label="Folder locations">
-  <div class="files-sidebar-title"><x-icon name="documents" /><strong>Files</strong><button type="button" class="explorer-icon-button files-sidebar-search" aria-label="Search this location" title="Search this location" data-open-document-search><x-icon name="search" /></button></div>
+  <div class="files-sidebar-title"><x-icon name="documents" /><strong>Files</strong></div>
   <div class="files-sidebar-shortcuts" aria-label="Places">
-    <a class="folder-root-link{{ $allActive ? ' is-active' : '' }}" href="{{ $prefix === 'member' ? route('member.documents', ['folder' => 'home', 'view' => request('view', 'grid')]) : $allHref }}" @if($allActive) aria-current="page" @endif><x-icon name="home" /><span>Home</span></a>
-    <span class="files-sidebar-link"><x-icon name="clock" /><span>Recent</span></span>
-    <span class="files-sidebar-link"><x-icon name="star" /><span>Starred</span></span>
-    <span class="files-sidebar-link"><x-icon name="network" /><span>Network</span></span>
-    <span class="files-sidebar-link"><x-icon name="trash" /><span>Trash</span></span>
+    <a class="folder-root-link{{ $allActive ? ' is-active' : '' }}" href="{{ $prefix === 'member' ? route('member.documents', array_merge($folderState, ['folder' => 'home', 'view' => request('view', 'grid')], array_filter(['tab' => $linkTab]))) : $allHref }}" @if($allActive) aria-current="page" @endif><x-icon name="home" /><span>Home</span></a>
   </div>
-  <div class="files-sidebar-divider" aria-hidden="true"></div>
-  <a class="folder-root-link{{ $allActive ? ' is-active' : '' }}" href="{{ $prefix === 'member' ? route('member.documents', array_merge($folderState, ['folder' => 'home'], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) : $allHref }}" @if($allActive) aria-current="page" @endif>
-    <x-icon name="documents" />
-    <span>Home</span>
-  </a>
+  @if(collect($folderRoots)->contains(fn ($root) => ! $root->isPersonal()))
+    <div class="files-sidebar-caption">Committee folders</div>
+  @endif
 
   @foreach($folderRoots as $root)
     @continue($root->isPersonal())
@@ -32,18 +26,19 @@
       href="{{ route($prefix.'.documents', array_merge($folderState, ['folder' => $root->id], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) }}"
       @if($rootId === $root->id && $currentFolder && (int) $currentFolder->id === (int) $root->id && !($prefix === 'member' && $root->isCommittee())) aria-current="page" @endif
     >
-      <x-icon name="documents" />
+      <x-icon name="folder" />
       <span title="{{ $root->name }}">{{ $root->name }}</span>
     </a>
   @endforeach
 
   @if($prefix === 'member' && isset($personalRoot))
+    <div class="files-sidebar-caption">Personal</div>
     <a class="folder-root-link folder-root-link-personal{{ $rootId === $personalRoot->id && request('folder') !== 'unfiled' ? ' is-active' : '' }}" href="{{ route($prefix.'.documents', array_merge($folderState, ['folder' => 'personal'], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) }}" @if($rootId === $personalRoot->id && request('folder') !== 'unfiled') aria-current="page" @endif>
-      <x-icon name="documents" />
+      <x-icon name="folder" />
       <span>My folders</span>
     </a>
     <a class="folder-root-link folder-root-link-personal{{ request('folder') === 'unfiled' ? ' is-active' : '' }}" href="{{ route($prefix.'.documents', array_merge($folderState, ['folder' => 'unfiled'], array_filter(['tab' => $linkTab, 'view' => request('view', 'grid')]))) }}" @if(request('folder') === 'unfiled') aria-current="page" @endif>
-      <x-icon name="documents" />
+      <x-icon name="file" />
       <span>Unfiled</span>
     </a>
   @endif

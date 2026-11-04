@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CHS SC · UIM — Request Card Design Exploration</title>
+<style>
+  /* ============================================================
+     CHS SC · UIM — Request card design exploration
+     Standalone prototype. No frameworks, fonts, images or build.
+     ============================================================ */
+
+  :root{
+    --forest:#1E4E3C;
+    --forest-deep:#14382A;
+    --forest-soft:#EAF2EC;
+    --forest-line:#CFE0D5;
+    --ink:#17211D;
+    --ink-2:#25302B;
+    --muted:#5B6661;
+    --muted-2:#646E69;
+    --line:#DDE3DE;
+    --line-soft:#EAEEEB;
+    --page:#F3F5F2;
+    --card:#FFFFFF;
+    --canvas:#F5F7F5;
+    --focus:#0B5B45;
+    --declined-ink:#8A2117;
+    --declined-bg:#FBEAE7;
+    --declined-line:#EAC4BE;
+    --submitted-ink:#6E4300;
+    --submitted-bg:#FCF2DF;
+    --submitted-line:#E6CD9C;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --serif:ui-serif,Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --shadow-sm:0 1px 2px rgba(23,33,29,.05);
+    --shadow-md:0 12px 32px rgba(23,33,29,.08);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+    scroll-behavior:smooth;
+    overflow-x:clip;
+  }
+  body{
+    margin:0;
+    min-height:100dvh;
+    overflow-x:clip;
+    background:var(--page);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  img,svg{display:block;max-width:100%}
+  button{font:inherit}
+  a{color:var(--forest)}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+  .sr-only{
+    position:absolute;
+    width:1px;height:1px;
+    padding:0;margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .skip-link{
+    position:absolute;
+    left:12px;top:0;
+    z-index:200;
+    transform:translateY(-120%);
+    background:#fff;
+    color:var(--forest);
+    border:2px solid var(--forest);
+    border-radius:8px;
+    padding:10px 14px;
+    font-size:14px;
+    font-weight:700;
+    text-decoration:none;
+    transition:transform .15s ease;
+  }
+  .skip-link:focus{transform:translateY(12px)}
+  .icon{
+    width:1em;height:1em;
+    flex:none;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.8;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+
+  /* ---------- hero ------------------------------------------------ */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    background:var(--forest-deep);
+    color:#fff;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      radial-gradient(circle at 82% 8%,rgba(255,255,255,.10),transparent 42%),
+      radial-gradient(circle at 8% 100%,rgba(255,255,255,.05),transparent 48%),
+      linear-gradient(120deg,rgba(255,255,255,.035),transparent 62%);
+    pointer-events:none;
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:linear-gradient(120deg,transparent 35%,#000 100%);
+    pointer-events:none;
+  }
+  .hero-inner{
+    position:relative;
+    z-index:1;
+    max-width:1280px;
+    margin:0 auto;
+    padding:clamp(30px,5.5vw,72px) clamp(16px,4vw,40px) clamp(34px,5vw,60px);
+  }
+  .hero-brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:clamp(22px,4vw,38px);
+  }
+  .brand-mark{
+    width:40px;height:40px;
+    display:grid;place-items:center;
+    border:1px solid rgba(255,255,255,.28);
+    border-radius:10px;
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.06em;
+    color:#fff;
+    background:rgba(255,255,255,.06);
+  }
+  .brand-text{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+  }
+  .brand-text strong{
+    font-size:12px;
+    font-weight:750;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+  }
+  .brand-text span{
+    font-size:11px;
+    color:rgba(255,255,255,.62);
+    letter-spacing:.02em;
+  }
+  .hero-kicker{
+    margin:0 0 12px;
+    color:#BFD8C8;
+    font-size:11px;
+    font-weight:750;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+  }
+  .hero h1{
+    max-width:19ch;
+    margin:0;
+    font-size:clamp(1.9rem,4.6vw,3.65rem);
+    line-height:1.05;
+    letter-spacing:-.035em;
+    font-weight:650;
+    text-wrap:balance;
+  }
+  .hero-lede{
+    max-width:62ch;
+    margin:clamp(16px,2.5vw,24px) 0 0;
+    color:rgba(255,255,255,.78);
+    font-size:clamp(14px,1.3vw,16px);
+    line-height:1.6;
+  }
+  .hero-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:clamp(20px,3vw,28px);
+  }
+  .hero-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    min-height:30px;
+    padding:5px 10px;
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;
+    background:rgba(255,255,255,.055);
+    color:rgba(255,255,255,.86);
+    font-size:11px;
+    font-weight:600;
+    line-height:1.3;
+  }
+  .hero-pill .dot{
+    width:6px;height:6px;
+    border-radius:50%;
+    background:#9AC7AB;
+    flex:none;
+  }
+
+  /* ---------- concept nav ----------------------------------------- */
+  .concept-nav{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(247,248,246,.94);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+  .concept-nav-inner{
+    max-width:1280px;
+    margin:0 auto;
+    padding:7px clamp(16px,4vw,40px);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px;
+  }
+  .concept-nav a{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    min-height:44px;
+    padding:6px 10px;
+    border-radius:999px;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:650;
+    line-height:1.25;
+    text-decoration:none;
+    transition:background .16s ease,color .16s ease;
+  }
+  .concept-nav a:hover{background:#E8EEE9;color:var(--forest)}
+  .concept-nav .nav-num{
+    display:inline-grid;
+    place-items:center;
+    width:20px;height:20px;
+    border:1px solid #D5DED7;
+    border-radius:50%;
+    background:#fff;
+    color:var(--forest);
+    font-family:var(--mono);
+    font-size:9.5px;
+    font-weight:700;
+    flex:none;
+  }
+  .concept-nav a:last-child{margin-left:auto}
+
+  /* ---------- page shell ------------------------------------------ */
+  .page{
+    max-width:1280px;
+    margin:0 auto;
+    padding:clamp(22px,3.5vw,40px) clamp(16px,4vw,40px) 56px;
+  }
+  .page-intro{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:18px;
+    flex-wrap:wrap;
+    margin:0 0 clamp(20px,3vw,30px);
+    padding:14px 16px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:var(--shadow-sm);
+  }
+  .page-intro p{
+    margin:0;
+    max-width:74ch;
+    font-size:12.5px;
+    line-height:1.55;
+    color:var(--muted);
+  }
+  .page-intro strong{color:var(--ink-2);font-weight:700}
+  .legend{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+  }
+  .legend-label{
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted-2);
+  }
+
+  .concept{
+    margin:0 0 clamp(22px,3.2vw,36px);
+    padding:clamp(16px,2.6vw,30px);
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:var(--shadow-sm);
+    scroll-margin-top:86px;
+  }
+  .concept-head{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:14px;
+    align-items:start;
+    padding-bottom:clamp(16px,2.2vw,22px);
+    margin-bottom:clamp(18px,2.4vw,24px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .concept-num{
+    display:grid;
+    place-items:center;
+    width:44px;height:44px;
+    border:1px solid var(--forest-line);
+    border-radius:12px;
+    background:var(--forest-soft);
+    color:var(--forest);
+    font-family:var(--mono);
+    font-size:12px;
+    font-weight:750;
+    letter-spacing:.03em;
+    flex:none;
+  }
+  .concept-title{
+    margin:0;
+    font-size:clamp(1.3rem,2.4vw,1.75rem);
+    line-height:1.15;
+    letter-spacing:-.025em;
+    font-weight:700;
+    color:var(--ink);
+    overflow-wrap:break-word;
+  }
+  .concept-desc{
+    max-width:78ch;
+    margin:7px 0 0;
+    color:var(--muted);
+    font-size:13.5px;
+    line-height:1.55;
+  }
+  .focus-tags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+    margin-top:11px;
+  }
+  .focus-tag{
+    display:inline-flex;
+    align-items:center;
+    min-height:24px;
+    padding:3px 8px;
+    border:1px solid #D7E4DA;
+    border-radius:999px;
+    background:#EEF4EF;
+    color:var(--forest);
+    font-size:10px;
+    font-weight:700;
+    line-height:1.25;
+  }
+
+  /* ---------- preview chrome -------------------------------------- */
+  .preview-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:clamp(18px,2.4vw,26px);
+    align-items:start;
+  }
+  .preview-grid > *,
+  .browser,
+  .browser-bar,
+  .desktop-canvas,
+  .canvas-head,
+  .canvas-cards,
+  .canvas-cards > *,
+  .phone,
+  .phone-screen,
+  .phone-content,
+  .phone-content > *{min-width:0;max-width:100%}
+  .d1-card,.d2-card,.d3-card,.d4-card{min-width:0;max-width:100%}
+  .preview-desktop{min-width:0}
+  .preview-mobile{width:390px;max-width:100%;justify-self:center}
+  .preview-label{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 0 7px;
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    line-height:1.3;
+  }
+  .preview-label .meta{
+    color:#646E69;
+    font-size:9.5px;
+    font-weight:600;
+    letter-spacing:.02em;
+    text-transform:none;
+  }
+  .browser{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:var(--shadow-md);
+  }
+  .browser-bar{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:8px 11px;
+    background:#F1F3F0;
+    border-bottom:1px solid var(--line);
+  }
+  .browser-dots{display:flex;gap:4px;flex:none}
+  .browser-dot{width:7px;height:7px;border-radius:50%;background:#C8D0CA}
+  .browser-url{
+    flex:1;
+    min-width:0;
+    padding:3px 8px;
+    border:1px solid #E2E7E2;
+    border-radius:5px;
+    background:#fff;
+    color:#6A746F;
+    font-family:var(--mono);
+    font-size:9.5px;
+    line-height:1.4;
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .browser-tag{
+    flex:none;
+    color:#646E69;
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .desktop-canvas{
+    display:grid;
+    gap:14px;
+    padding:clamp(12px,2.2vw,24px);
+    background:var(--canvas);
+  }
+  .canvas-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .canvas-title{
+    margin:0;
+    color:#3D4843;
+    font-size:11px;
+    font-weight:750;
+    letter-spacing:.04em;
+  }
+  .canvas-note{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 8px;
+    border:1px solid #E2E7E2;
+    border-radius:999px;
+    background:#fff;
+    color:#6A746F;
+    font-size:9px;
+    font-weight:600;
+    line-height:1.3;
+  }
+  .canvas-cards{display:grid;gap:14px}
+
+  /* ---------- phone frame ----------------------------------------- */
+  .phone{
+    position:relative;
+    width:390px;
+    max-width:100%;
+    margin:0 auto;
+    padding:10px;
+    border-radius:44px;
+    background:#1B241F;
+    box-shadow:
+      0 26px 54px rgba(23,33,29,.18),
+      inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .phone-screen{
+    position:relative;
+    overflow:hidden;
+    border:1px solid rgba(0,0,0,.08);
+    border-radius:34px;
+    background:var(--canvas);
+  }
+  .phone-screen::before{
+    content:"";
+    position:absolute;
+    top:7px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:2;
+    width:70px;height:15px;
+    border-radius:999px;
+    background:#1B241F;
+    pointer-events:none;
+  }
+  .phone-status{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 20px 3px;
+    background:#fff;
+    color:#17211D;
+    font-size:10px;
+    font-weight:750;
+    line-height:1.2;
+  }
+  .phone-status .status-icons{display:flex;align-items:center;gap:5px}
+  .signal{display:flex;align-items:flex-end;gap:1.5px;height:9px}
+  .signal i{display:block;width:2.5px;border-radius:1px;background:#17211D}
+  .signal i:nth-child(1){height:3px}
+  .signal i:nth-child(2){height:5px}
+  .signal i:nth-child(3){height:7px}
+  .signal i:nth-child(4){height:9px}
+  .battery{
+    position:relative;
+    width:16px;height:8px;
+    padding:1px;
+    border:1px solid #17211D;
+    border-radius:2px;
+  }
+  .battery::after{
+    content:"";
+    position:absolute;
+    top:2px;right:-3px;
+    width:2px;height:3px;
+    border-radius:0 1px 1px 0;
+    background:#17211D;
+  }
+  .battery i{display:block;width:75%;height:100%;border-radius:1px;background:#17211D}
+  .phone-appbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:6px 16px 11px;
+    background:#fff;
+    border-bottom:1px solid #E6EAE7;
+  }
+  .phone-appbar strong{
+    font-size:14.5px;
+    font-weight:750;
+    letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .phone-appbar span{
+    padding:3px 7px;
+    border-radius:999px;
+    background:#F1F4F1;
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:650;
+    line-height:1.3;
+  }
+  .phone-content{
+    display:grid;
+    gap:12px;
+    padding:14px 12px 18px;
+    background:var(--canvas);
+  }
+
+  /* ---------- shared card atoms ----------------------------------- */
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    min-height:24px;
+    padding:3px 8px;
+    border:1px solid;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:750;
+    line-height:1.2;
+    letter-spacing:.01em;
+    white-space:nowrap;
+  }
+  .badge .icon{width:12px;height:12px}
+  .badge--declined{color:var(--declined-ink);background:var(--declined-bg);border-color:var(--declined-line)}
+  .badge--submitted{color:var(--submitted-ink);background:var(--submitted-bg);border-color:var(--submitted-line)}
+  .type-icon{
+    display:inline-grid;
+    place-items:center;
+    width:28px;height:28px;
+    flex:none;
+    border:1px solid var(--forest-line);
+    border-radius:8px;
+    background:var(--forest-soft);
+    color:var(--forest);
+  }
+  .type-icon .icon{width:15px;height:15px}
+  .route{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .route-arrow{color:#7D8781;font-weight:600}
+  .btn-open{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    min-height:44px;
+    padding:0 16px;
+    border:1px solid var(--forest);
+    border-radius:8px;
+    background:var(--forest);
+    color:#fff;
+    font-size:12.5px;
+    font-weight:700;
+    line-height:1.2;
+    cursor:pointer;
+    transition:background .16s ease,border-color .16s ease,color .16s ease;
+  }
+  .btn-open .icon{width:15px;height:15px;transition:transform .16s ease}
+  .btn-open:hover{background:var(--forest-deep);border-color:var(--forest-deep)}
+  .btn-open:hover .icon{transform:translateX(2px)}
+  .btn-open--quiet{background:#fff;color:var(--forest);border-color:#BFD2C6}
+  .btn-open--quiet:hover{background:var(--forest);color:#fff;border-color:var(--forest)}
+
+  /* ---------- design 1 · minimal professional --------------------- */
+  .d1-card{
+    padding:18px 20px;
+    border:1px solid #DDE3DE;
+    border-radius:12px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+  }
+  .d1-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:14px;
+  }
+  .d1-heading{min-width:0}
+  .d1-kicker{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+    color:var(--muted);
+    font-size:11px;
+    font-weight:650;
+    line-height:1.3;
+  }
+  .d1-kicker .type-name{
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d1-kicker .ref{
+    color:#3D4843;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .d1-title{
+    margin:7px 0 0;
+    color:var(--ink);
+    font-size:1.125rem;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.015em;
+    overflow-wrap:break-word;
+  }
+  .d1-desc{
+    max-width:72ch;
+    margin:11px 0 0;
+    color:var(--muted);
+    font-size:13.5px;
+    line-height:1.55;
+    overflow-wrap:break-word;
+  }
+  .d1-meta{
+    display:grid;
+    gap:10px 18px;
+    margin:14px 0 0;
+    padding:11px 0;
+    border-top:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .d1-card--dr .d1-meta{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .d1-card--cr .d1-meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .d1-meta-item{min-width:0}
+  .d1-meta dt{
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    line-height:1.2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d1-meta dd{
+    margin:3px 0 0;
+    color:var(--ink-2);
+    font-size:12.5px;
+    font-weight:600;
+    line-height:1.4;
+    overflow-wrap:break-word;
+  }
+  .d1-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:13px;
+  }
+  .d1-foot--end{justify-content:flex-end}
+  .d1-note{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin:0;
+    color:var(--muted);
+    font-size:11.5px;
+    line-height:1.4;
+  }
+  .d1-note .note-label{
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- design 2 · structured information grid -------------- */
+  .d2-card{
+    overflow:hidden;
+    border:1px solid #D8DFD9;
+    border-radius:10px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+  }
+  .d2-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    padding:10px 16px;
+    border-bottom:1px solid #DCE4DE;
+    background:#F1F5F2;
+  }
+  .d2-head-left{display:flex;align-items:center;gap:9px;min-width:0}
+  .d2-type{
+    color:var(--forest);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.09em;
+    line-height:1.3;
+    text-transform:uppercase;
+  }
+  .d2-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .d2-ref{
+    padding:2px 6px;
+    border:1px solid #D5DED7;
+    border-radius:4px;
+    background:#fff;
+    color:#3D4843;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:600;
+    line-height:1.4;
+    white-space:nowrap;
+  }
+  .d2-body{padding:16px}
+  .d2-title{
+    margin:0;
+    color:var(--ink);
+    font-size:1.125rem;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.01em;
+    overflow-wrap:break-word;
+  }
+  .d2-desc{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:10px;
+    align-items:baseline;
+    margin:12px 0 0;
+    padding:9px 11px;
+    border-left:3px solid #C9D6CE;
+    border-radius:0 6px 6px 0;
+    background:#FAFBFA;
+  }
+  .d2-desc-label{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.08em;
+    line-height:1.3;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .d2-desc p{
+    margin:0;
+    color:var(--muted);
+    font-size:12.5px;
+    line-height:1.5;
+    overflow-wrap:break-word;
+  }
+  .d2-grid{
+    display:grid;
+    margin:14px 0 0;
+    padding:0;
+    overflow:hidden;
+    border:1px solid #E2E7E3;
+    border-radius:6px;
+    background:#fff;
+  }
+  .d2-card--dr .d2-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .d2-card--cr .d2-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .d2-cell{
+    min-width:0;
+    padding:9px 11px;
+    box-shadow:inset -1px 0 0 #E7ECE8,inset 0 -1px 0 #E7ECE8;
+  }
+  .d2-cell dt{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d2-cell dd{
+    margin:3px 0 0;
+    color:var(--ink-2);
+    font-size:12px;
+    font-weight:600;
+    line-height:1.4;
+    overflow-wrap:break-word;
+  }
+  .d2-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    padding:11px 16px;
+    border-top:1px solid var(--line-soft);
+    background:#FAFBFA;
+  }
+  .d2-foot--end{justify-content:flex-end}
+  .d2-note{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin:0;
+    color:var(--muted);
+    font-size:11.5px;
+    line-height:1.4;
+  }
+  .d2-note .note-label{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- design 3 · accent rail / status-oriented ------------ */
+  .d3-card{
+    position:relative;
+    overflow:hidden;
+    padding:16px 18px 16px 23px;
+    border:1px solid #DDE3DE;
+    border-radius:12px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+  }
+  .d3-card::before{
+    content:"";
+    position:absolute;
+    inset:0 auto 0 0;
+    width:5px;
+    background:var(--status-rail,#A6362A);
+  }
+  .d3-card--declined{
+    --status-rail:#A6362A;
+    --status-ink:var(--declined-ink);
+    --status-bg:var(--declined-bg);
+    --status-line:var(--declined-line);
+  }
+  .d3-card--submitted{
+    --status-rail:#B7791F;
+    --status-ink:var(--submitted-ink);
+    --status-bg:var(--submitted-bg);
+    --status-line:var(--submitted-line);
+  }
+  .d3-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .d3-kicker{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+    min-width:0;
+  }
+  .d3-kicker .ref{
+    color:#3D4843;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:650;
+    white-space:nowrap;
+  }
+  .d3-kicker .type-name{
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d3-status{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    min-height:28px;
+    padding:4px 9px;
+    border:1px solid var(--status-line);
+    border-radius:6px;
+    background:var(--status-bg);
+    color:var(--status-ink);
+    font-size:11px;
+    font-weight:750;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .d3-status .icon{width:12px;height:12px}
+  .d3-status-dot{
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--status-rail);
+    flex:none;
+  }
+  .d3-title{
+    margin:9px 0 0;
+    color:var(--ink);
+    font-size:1.125rem;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.012em;
+    overflow-wrap:break-word;
+  }
+  .d3-context{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:11px;
+    padding:8px 10px;
+    border:1px solid #E4E9E5;
+    border-radius:7px;
+    background:#F6F8F6;
+    color:#39443E;
+    font-size:12px;
+    line-height:1.4;
+  }
+  .d3-context--split{justify-content:space-between;gap:10px 18px}
+  .d3-context-item{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+  .d3-context-label{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .d3-context-value{color:var(--ink-2);font-weight:700;overflow-wrap:break-word}
+  .d3-route{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    color:var(--ink-2);
+    font-weight:700;
+  }
+  .d3-meta{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:9px 16px;
+    margin:12px 0 0;
+  }
+  .d3-meta > div{min-width:0}
+  .d3-meta dt{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d3-meta dd{
+    margin:3px 0 0;
+    color:var(--ink-2);
+    font-size:12px;
+    font-weight:600;
+    line-height:1.4;
+    overflow-wrap:break-word;
+  }
+  .d3-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:12px;
+    padding-top:11px;
+    border-top:1px solid var(--line-soft);
+  }
+  .d3-foot--end{justify-content:flex-end}
+  .d3-note{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin:0;
+    color:var(--muted);
+    font-size:11.5px;
+    line-height:1.4;
+  }
+  .d3-note .note-label{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- design 4 · editorial / progressive disclosure ------- */
+  .d4-card{
+    padding:20px 22px;
+    border:1px solid #E2E6E3;
+    border-radius:14px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+  }
+  .d4-eyebrow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .d4-eyebrow-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .d4-type{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+  .d4-type .icon{width:13px;height:13px;color:var(--forest)}
+  .d4-ref{
+    color:#4C5752;
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.01em;
+  }
+  .d4-status{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 8px;
+    border:1px solid;
+    border-radius:999px;
+    font-size:10.5px;
+    font-weight:750;
+    line-height:1.3;
+    white-space:nowrap;
+  }
+  .d4-status--declined{color:var(--declined-ink);background:var(--declined-bg);border-color:var(--declined-line)}
+  .d4-status--submitted{color:var(--submitted-ink);background:var(--submitted-bg);border-color:var(--submitted-line)}
+  .d4-status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+  .d4-title{
+    max-width:22ch;
+    margin:10px 0 0;
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:clamp(1.35rem,2.3vw,1.6rem);
+    font-weight:600;
+    line-height:1.18;
+    letter-spacing:-.018em;
+    overflow-wrap:break-word;
+  }
+  .d4-essentials{
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px 0;
+    margin:13px 0 0;
+    padding:0;
+  }
+  .d4-essential{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+    min-width:0;
+    padding:0 14px;
+    border-left:1px solid #E5E9E6;
+  }
+  .d4-essential:first-child{padding-left:0;border-left:0}
+  .d4-essential dt{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d4-essential dd{
+    margin:0;
+    color:var(--ink-2);
+    font-size:12.5px;
+    font-weight:600;
+    line-height:1.4;
+    overflow-wrap:break-word;
+  }
+  .d4-details{margin-top:13px;border-top:1px solid var(--line-soft)}
+  .d4-details summary{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    min-height:44px;
+    padding:0 4px;
+    border-radius:4px;
+    color:var(--forest);
+    font-size:11.5px;
+    font-weight:700;
+    line-height:1.3;
+    cursor:pointer;
+    list-style:none;
+    user-select:none;
+  }
+  .d4-details summary::-webkit-details-marker{display:none}
+  .d4-details summary:hover{color:var(--forest-deep)}
+  .d4-details summary .d4-chev{width:13px;height:13px;transition:transform .18s ease}
+  .d4-details[open] summary .d4-chev{transform:rotate(180deg)}
+  .d4-detail-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:9px 18px;
+    margin:0;
+    padding:2px 4px 8px;
+  }
+  .d4-detail-grid > div{min-width:0}
+  .d4-detail-grid dt{
+    color:var(--muted-2);
+    font-size:9px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .d4-detail-grid dd{
+    margin:2px 0 0;
+    color:var(--ink-2);
+    font-size:12px;
+    line-height:1.5;
+    overflow-wrap:break-word;
+  }
+  .d4-detail-wide{grid-column:1/-1}
+  .d4-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:12px;
+    padding-top:12px;
+    border-top:1px solid var(--line-soft);
+  }
+  .d4-foot--end{justify-content:flex-end}
+
+  /* ---------- phone-scoped mobile card variants ------------------- */
+  .phone .d1-card{padding:14px;border-radius:10px}
+  .phone .d1-kicker{font-size:10.5px;gap:6px}
+  .phone .type-icon{width:24px;height:24px;border-radius:6px}
+  .phone .type-icon .icon{width:13px;height:13px}
+  .phone .d1-kicker .type-name{font-size:8.5px}
+  .phone .d1-kicker .ref{font-size:9.5px}
+  .phone .d1-title{font-size:1rem;line-height:1.28}
+  .phone .d1-desc{margin-top:9px;font-size:12.5px;line-height:1.5}
+  .phone .badge{font-size:10px;padding:2px 7px;min-height:22px}
+  .phone .d1-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin-top:12px;padding:9px 0}
+  .phone .d1-meta dt{font-size:8.5px}
+  .phone .d1-meta dd{font-size:11.5px}
+  .phone .d1-foot{flex-direction:column;align-items:stretch;gap:9px;margin-top:11px}
+  .phone .d1-note{font-size:10.5px}
+  .phone .btn-open{width:100%;justify-content:center;min-height:44px;font-size:12px}
+
+  .phone .d2-head{padding:9px 12px;gap:7px}
+  .phone .d2-type{font-size:8.5px}
+  .phone .d2-ref{font-size:9px;padding:1px 5px}
+  .phone .d2-body{padding:13px 12px}
+  .phone .d2-title{font-size:1rem;line-height:1.28}
+  .phone .d2-desc{grid-template-columns:1fr;gap:3px;margin-top:10px;padding:8px 9px}
+  .phone .d2-desc-label{font-size:8px}
+  .phone .d2-desc p{font-size:11.5px}
+  .phone .d2-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:11px}
+  .phone .d2-cell{padding:8px 9px}
+  .phone .d2-cell dt{font-size:8px}
+  .phone .d2-cell dd{font-size:11px}
+  .phone .d2-foot{flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+  .phone .d2-note{font-size:10.5px}
+
+  .phone .d3-card{padding:13px 12px 13px 17px;border-radius:10px}
+  .phone .d3-card::before{width:4px}
+  .phone .d3-kicker .ref{font-size:9.5px}
+  .phone .d3-kicker .type-name{font-size:8.5px}
+  .phone .d3-status{font-size:10px;padding:3px 7px;min-height:24px}
+  .phone .d3-title{font-size:1rem;line-height:1.28;margin-top:8px}
+  .phone .d3-context{padding:7px 8px;font-size:11px;gap:6px;margin-top:9px}
+  .phone .d3-context-label{font-size:8px}
+  .phone .d3-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:10px}
+  .phone .d3-meta dt{font-size:8px}
+  .phone .d3-meta dd{font-size:11px}
+  .phone .d3-foot{flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;padding-top:9px}
+  .phone .d3-note{font-size:10.5px}
+
+  .phone .d4-card{padding:15px 14px;border-radius:12px}
+  .phone .d4-type{font-size:8.5px}
+  .phone .d4-ref{font-size:9px}
+  .phone .d4-status{font-size:9.5px;padding:2px 7px}
+  .phone .d4-title{max-width:none;margin-top:8px;font-size:1.3rem;line-height:1.16}
+  .phone .d4-essentials{display:grid;grid-template-columns:1fr;gap:0;margin-top:10px}
+  .phone .d4-essential{
+    flex-direction:row;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    padding:5px 0;
+    border-left:0;
+    border-bottom:1px solid #EEF1EE;
+  }
+  .phone .d4-essential:first-child{padding-left:0}
+  .phone .d4-essential:last-child{border-bottom:0}
+  .phone .d4-essential dt{font-size:8px;flex:none}
+  .phone .d4-essential dd{font-size:11.5px;text-align:right}
+  .phone .d4-details{margin-top:8px}
+  .phone .d4-details summary{font-size:11px}
+  .phone .d4-detail-grid{grid-template-columns:1fr;gap:8px;padding-bottom:6px}
+  .phone .d4-detail-grid dt{font-size:8px}
+  .phone .d4-detail-grid dd{font-size:11px}
+  .phone .d4-foot{flex-direction:column;align-items:stretch;gap:8px;margin-top:9px;padding-top:9px}
+
+  /* ---------- HCI rationale --------------------------------------- */
+  .rationale{
+    display:grid;
+    grid-template-columns:minmax(150px,220px) minmax(0,1fr);
+    gap:14px 24px;
+    margin-top:clamp(18px,2.5vw,24px);
+    padding:14px 16px;
+    border:1px solid #DCE6DE;
+    border-radius:10px;
+    background:#F7FAF7;
+  }
+  .rationale-title{
+    margin:0;
+    color:var(--forest);
+    font-size:10px;
+    font-weight:800;
+    line-height:1.4;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+  }
+  .rationale-list{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px 18px;
+    margin:0;
+    padding:0;
+    list-style:none;
+  }
+  .rationale-list li{
+    position:relative;
+    min-width:0;
+    padding-left:12px;
+    color:var(--muted);
+    font-size:11.5px;
+    line-height:1.5;
+  }
+  .rationale-list li::before{
+    content:"";
+    position:absolute;
+    top:.5em;left:0;
+    width:4px;height:4px;
+    border-radius:50%;
+    background:#7FA48C;
+  }
+  .rationale-list strong{color:var(--ink-2);font-weight:700}
+
+  /* ---------- comparison ------------------------------------------ */
+  .comparison{
+    margin-top:clamp(26px,4vw,44px);
+    padding:clamp(18px,3vw,32px);
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+    scroll-margin-top:86px;
+  }
+  .comparison h2{
+    margin:0;
+    font-size:clamp(1.35rem,2.4vw,1.75rem);
+    line-height:1.15;
+    letter-spacing:-.025em;
+  }
+  .comparison-lede{
+    max-width:76ch;
+    margin:7px 0 0;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.55;
+  }
+  .table-wrap{margin-top:18px}
+  .cmp-table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+    font-size:12px;
+    line-height:1.45;
+  }
+  .table-caption{
+    margin:0 0 8px;
+    color:var(--muted-2);
+    font-size:9.5px;
+    font-weight:750;
+    letter-spacing:.08em;
+    line-height:1.4;
+    text-align:left;
+    text-transform:uppercase;
+  }
+  .cmp-table th,
+  .cmp-table td{
+    padding:10px 11px;
+    border-bottom:1px solid var(--line-soft);
+    vertical-align:top;
+    text-align:left;
+  }
+  .cmp-table thead th{
+    background:#F2F6F3;
+    color:var(--forest);
+    font-size:9.5px;
+    font-weight:800;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .cmp-table tbody tr:last-child td{border-bottom:0}
+  .cmp-table tbody th{
+    color:var(--ink);
+    font-size:12px;
+    font-weight:700;
+    min-width:128px;
+  }
+  .cmp-table tbody th span{
+    display:block;
+    margin-top:2px;
+    color:var(--muted-2);
+    font-family:var(--mono);
+    font-size:9px;
+    font-weight:600;
+    letter-spacing:.02em;
+  }
+  .cmp-table td{color:var(--muted)}
+  .cmp-table td strong{color:var(--ink-2);font-weight:700}
+  .cmp-table .is-recommended{background:#F5FAF6}
+  .cmp-table .is-recommended th{color:var(--forest)}
+  .rec-flag{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-top:5px;
+    padding:2px 6px;
+    border:1px solid var(--forest-line);
+    border-radius:999px;
+    background:#fff;
+    color:var(--forest);
+    font-size:8.5px;
+    font-weight:800;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .recommendation{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:12px;
+    margin-top:18px;
+    padding:14px 16px;
+    border:1px solid #C9DCCF;
+    border-left:4px solid var(--forest);
+    border-radius:0 10px 10px 0;
+    background:#F3F8F4;
+  }
+  .rec-mark{
+    display:grid;
+    place-items:center;
+    width:30px;height:30px;
+    border-radius:50%;
+    background:var(--forest);
+    color:#fff;
+    flex:none;
+  }
+  .rec-mark .icon{width:15px;height:15px}
+  .recommendation h3{
+    margin:0;
+    color:var(--forest);
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .recommendation p{
+    margin:5px 0 0;
+    color:#33423A;
+    font-size:12.5px;
+    line-height:1.55;
+  }
+  .recommendation strong{color:var(--ink);font-weight:750}
+
+  /* ---------- footer + toast -------------------------------------- */
+  .page-footer{
+    max-width:1280px;
+    margin:0 auto;
+    padding:0 clamp(16px,4vw,40px) 40px;
+    color:var(--muted-2);
+    font-size:11px;
+    line-height:1.5;
+  }
+  .page-footer p{margin:0}
+  .page-footer strong{color:var(--muted);font-weight:700}
+  .demo-toast{
+    position:fixed;
+    left:50%;
+    bottom:calc(18px + env(safe-area-inset-bottom,0px));
+    z-index:150;
+    width:max-content;
+    max-width:min(92vw,460px);
+    transform:translate(-50%,10px);
+    padding:10px 14px;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:9px;
+    background:var(--ink);
+    color:#fff;
+    box-shadow:0 12px 30px rgba(23,33,29,.22);
+    font-size:12px;
+    line-height:1.45;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;
+  }
+  .demo-toast[hidden]{display:none}
+  .demo-toast.is-visible{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- page responsiveness -------------------------------- */
+  @media (max-width:1120px){
+    .preview-grid{grid-template-columns:minmax(0,1fr)}
+    .preview-mobile{width:390px}
+    .rationale{grid-template-columns:1fr;gap:8px}
+  }
+  @media (max-width:900px){
+    .cmp-table thead{display:none}
+    .cmp-table,
+    .cmp-table tbody,
+    .cmp-table tr,
+    .cmp-table th,
+    .cmp-table td{display:block;width:100%}
+    .cmp-table{border:0;border-radius:0;overflow:visible}
+    .cmp-table tbody tr{
+      margin:0 0 10px;
+      padding:4px 0;
+      border:1px solid var(--line);
+      border-radius:10px;
+      background:#fff;
+      overflow:hidden;
+    }
+    .cmp-table tbody tr.is-recommended{background:#F5FAF6}
+    .cmp-table tbody tr:last-child{margin-bottom:0}
+    .cmp-table tbody th{
+      padding:9px 12px;
+      border-bottom:1px solid var(--line-soft);
+      background:#F7F9F7;
+      font-size:12px;
+    }
+    .cmp-table tbody th span{display:inline;margin:0 0 0 5px}
+    .cmp-table tbody td{
+      display:grid;
+      grid-template-columns:96px minmax(0,1fr);
+      gap:10px;
+      padding:7px 12px;
+      border-bottom:1px solid #F0F3F0;
+    }
+    .cmp-table tbody td:last-child{border-bottom:0}
+    .cmp-table tbody td::before{
+      content:attr(data-label);
+      color:var(--muted-2);
+      font-size:8.5px;
+      font-weight:800;
+      letter-spacing:.06em;
+      line-height:1.5;
+      text-transform:uppercase;
+    }
+  }
+  @media (max-width:760px){
+    .d1-card,.d2-card,.d3-card,.d4-card{max-width:100%}
+    .d1-card--dr .d1-meta,
+    .d1-card--cr .d1-meta,
+    .d2-card--dr .d2-grid,
+    .d2-card--cr .d2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .d1-foot,.d2-foot,.d3-foot,.d4-foot{flex-direction:column;align-items:stretch}
+    .d1-foot--end,.d2-foot--end,.d3-foot--end,.d4-foot--end{align-items:stretch}
+    .btn-open{width:100%}
+    .d2-desc{grid-template-columns:1fr;gap:3px}
+    .d2-desc-label{white-space:normal}
+    .d4-essentials{display:grid;grid-template-columns:1fr;gap:0}
+    .d4-essential{
+      flex-direction:row;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+      padding:5px 0;
+      border-left:0;
+      border-bottom:1px solid #EEF1EE;
+    }
+    .d4-essential:first-child{padding-left:0}
+    .d4-essential:last-child{border-bottom:0}
+    .d4-essential dd{text-align:right}
+    .rationale-list{grid-template-columns:1fr}
+    .d4-detail-grid{grid-template-columns:1fr}
+    .d4-detail-wide{grid-column:auto}
+  }
+  @media (max-width:560px){
+    .concept-nav-inner{
+      flex-wrap:nowrap;
+      overflow-x:auto;
+      scrollbar-width:thin;
+      -webkit-overflow-scrolling:touch;
+    }
+    .concept-nav a{flex:0 0 auto}
+    .concept-nav a:last-child{margin-left:0}
+    .preview-desktop .d1-kicker{gap:5px}
+    .preview-desktop .d1-kicker .type-name{font-size:9px;letter-spacing:.05em}
+    .hero-brand{margin-bottom:20px}
+    .hero h1{max-width:100%}
+    .concept-head{grid-template-columns:1fr;gap:10px}
+    .concept-num{width:36px;height:36px;border-radius:10px;font-size:10.5px}
+    .concept-title{font-size:1.28rem}
+    .page-intro{padding:12px}
+    .browser-tag{display:none}
+    .browser-url{font-size:8.5px}
+    .canvas-note{font-size:8px}
+    .d1-card,.d2-body,.d3-card,.d4-card{padding-left:14px;padding-right:14px}
+    .d1-title,.d2-title,.d3-title{font-size:1.02rem}
+    .d4-title{font-size:1.32rem}
+    .d1-meta,.d2-grid,.d3-meta{gap:9px 12px}
+    .cmp-table tbody td{grid-template-columns:82px minmax(0,1fr);gap:8px;padding:7px 10px}
+    .recommendation{grid-template-columns:1fr;gap:8px}
+    .rec-mark{width:26px;height:26px}
+  }
+  @media (max-width:430px){
+    .preview-mobile{width:100%}
+    .phone{padding:7px;border-radius:34px}
+    .phone-screen{border-radius:26px}
+    .phone-screen::before{top:5px;width:58px;height:13px}
+    .phone-status{padding:7px 14px 2px;font-size:9px}
+    .phone-appbar{padding:5px 13px 9px}
+    .phone-appbar strong{font-size:13px}
+    .phone-appbar span{font-size:8px}
+    .phone-content{padding:12px 10px 16px;gap:10px}
+    .concept{padding:14px}
+    .page{padding-left:12px;padding-right:12px}
+    .hero-inner{padding-left:16px;padding-right:16px}
+  }
+  @media (max-width:360px){
+    .preview-desktop .d1-kicker{gap:4px}
+    .preview-desktop .d1-kicker .type-icon{width:22px;height:22px;border-radius:5px}
+    .preview-desktop .d1-kicker .type-icon .icon{width:12px;height:12px}
+    .preview-desktop .d1-kicker .type-name{font-size:8px;letter-spacing:.04em}
+    .cmp-table tbody td{grid-template-columns:1fr;gap:2px}
+    .concept{padding:12px}
+    .phone{padding:6px;border-radius:30px}
+    .phone-screen{border-radius:23px}
+    .phone-content{padding:10px 8px 14px}
+    .phone .d1-card,.phone .d4-card{padding:12px}
+    .phone .d2-body{padding:11px 10px}
+    .phone .d3-card{padding:11px 10px 11px 15px}
+    .d1-title,.d2-title,.d3-title{font-size:.98rem}
+    .phone .d4-title{font-size:1.2rem}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+  }
+</style>
+<style>
+/* V2 is deliberately isolated: the original exploration stays unchanged. */
+.v2{--v2-panel:#F1F4F2;--v2-tint:#E8F0EB;--v2-text:#4C5D53;scroll-margin-top:90px}
+.v2 *, .v2 *::before,.v2 *::after{min-width:0}
+.v2 :where(p,h2,h3,h4,h5,dt,dd,span){overflow-wrap:break-word}
+.v2-intro{padding:26px;background:var(--forest-deep);color:#fff;border-radius:14px;margin:36px 0 24px}
+.v2-intro h2{font-size:clamp(1.5rem,3vw,2.25rem);letter-spacing:-.025em;line-height:1.15;margin:8px 0 12px}
+.v2-intro p{max-width:75ch;margin:0;color:#DAE8DF;font-size:14px}
+.v2-overline{font:700 11px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.v2-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.v2-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border-radius:7px;background:#fff;color:var(--forest);font-size:12px;font-weight:700;text-decoration:none}
+.v2 .concept-head{border:0;padding-bottom:0}
+.v2 .preview-grid{grid-template-columns:minmax(0,1fr) 390px;gap:22px}
+.v2 .desktop-canvas{padding:18px;background:#EDF1EE}
+.v2 .canvas-cards{gap:16px}
+.v2-card{container-type:inline-size;background:#fff;border:1px solid #D8E2DB;border-radius:12px;box-shadow:0 2px 4px #17211D08;overflow:clip}
+.v2-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:11px 16px;background:var(--v2-tint)}
+.v2-identity{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;font-size:12px;color:var(--forest);font-weight:700}
+.v2-ref{font:650 12px/1.4 var(--mono);color:#324C3E}
+.v2 .badge{font-size:11px;min-height:26px;padding:4px 8px}
+.v2 .badge .icon{width:13px;height:13px;flex:none}
+.v2-body{padding:16px;display:grid;gap:13px}
+.v2-title{margin:0;font-size:19px;line-height:1.3;letter-spacing:-.02em;color:var(--ink);font-weight:750}
+.v2-description{margin:0;font-size:13px;line-height:1.55;color:var(--v2-text)}
+.v2-summary{display:grid;gap:6px}
+.v2-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0}
+.v2-dl>div{display:grid;align-content:start;gap:3px}
+.v2 dt{font-size:11px;font-weight:600;color:var(--muted);line-height:1.35;letter-spacing:0;text-transform:none}
+.v2 dd{margin:0;font-size:13px;line-height:1.45;font-weight:650;color:var(--ink-2)}
+.v2-panel{padding:12px;border:0;background:var(--v2-panel);border-radius:8px}
+.v2-panel h5{margin:0 0 10px;color:var(--forest);font-size:12px;font-weight:750;line-height:1.4}
+.v2-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v2-foot{display:flex;gap:8px 14px;align-items:center;justify-content:flex-end;padding:10px 16px;background:#F4F6F4}
+.v2-foot .v2-updated{margin-right:auto;font-size:11px;color:var(--muted)}
+.v2 .btn-open{min-height:44px;font-size:13px;flex:none}
+.v2-secondary{background:var(--v2-panel);border-radius:7px;padding:0 12px}
+.v2-secondary summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--forest);font-size:12px;font-weight:650;list-style:none}
+.v2-secondary summary::-webkit-details-marker{display:none}
+.v2-secondary summary::after{content:'+';font-size:18px;font-weight:500;flex:none}
+.v2-secondary[open] summary::after{content:'−'}
+.v2-secondary .v2-dl{padding-bottom:12px}
+/* A: a shallow record strip, then one dense metadata panel. */
+.v2-a .v2-head{padding:8px 14px;background:#F0F4F1}
+.v2-a .v2-body{padding:14px;gap:11px}
+.v2-a .v2-title{font-size:18px}
+.v2-a .v2-dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:11px;background:#F1F4F2;border-radius:7px}
+.v2-a .v2-foot{padding:8px 14px}
+.v2-a .v2-description{font-size:12px}
+/* B: content lives in pairs of meaningful, headed information panels. */
+.v2-b .v2-head{background:#E7EFEB;padding:12px 16px}
+.v2-b .v2-summary{background:#FAFBFA;padding:12px;border-radius:8px;gap:8px}
+.v2-b .v2-panels>.v2-panel:first-child{background:#EAF1ED}
+.v2-b .v2-panel .v2-dl{grid-template-columns:1fr;gap:10px}
+.v2-b .v2-foot{background:#EAF1ED}
+/* C: title and content primary; contextual sidecar and disclosed provenance. */
+.v2-c .v2-head{background:#EAF1ED;padding:12px 18px}
+.v2-c .v2-body{padding:18px;gap:15px}
+.v2-c .v2-title{font-size:21px;letter-spacing:-.025em}
+.v2-c-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.75fr);gap:16px;align-items:start}
+.v2-c .v2-panel{background:#EAF1ED}
+.v2-c .v2-panel .v2-dl{grid-template-columns:1fr}
+.v2-c .v2-secondary{background:#F5F7F5}
+.v2-c .v2-foot{background:#fff;padding-top:0}
+.v2-c .v2-foot .btn-open{width:100%}
+.v2-explanation{margin:18px 0 0;padding:14px 16px;background:#F1F5F2;border-radius:9px;font-size:13px;color:var(--v2-text);line-height:1.6}
+.v2-explanation strong{color:var(--forest)}
+.v2 .phone-content{padding:12px 10px;gap:14px}
+.v2 .phone .v2-head{padding:10px 12px}
+.v2 .phone .v2-body{padding:12px;gap:12px}
+.v2 .phone .v2-title{font-size:18px}
+.v2 .phone .v2-identity,.v2 .phone .v2-ref{font-size:11px}
+.v2 .phone .v2-dl{gap:10px 12px}
+.v2 .phone .v2-foot{padding:10px 12px;flex-wrap:wrap}
+.v2 .phone .btn-open{width:100%}
+.v2 .phone .v2-a .v2-dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v2 .phone .v2-c-layout{grid-template-columns:1fr}
+.v2 .phone .v2-c .v2-panel .v2-dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v2 .phone .v2-foot .v2-updated{flex-basis:100%}
+.v2-detail{background:#fff;border:1px solid #D8E2DB;border-radius:12px;overflow:clip}
+.v2-detail-head{padding:18px;background:#E7EFEB;display:grid;gap:8px}
+.v2-detail-head .v2-identity{justify-content:space-between}
+.v2-detail-body{padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#FAFBFA}
+.v2-detail .v2-panel{background:#EDF2EE;padding:14px}
+.v2-detail .v2-panel h5{font-size:13px}
+.v2-detail .v2-panel .v2-dl{grid-template-columns:1fr}
+.v2-detail-wide{grid-column:1/-1}
+.v2-detail-note{padding:12px 16px;margin:0;background:#EEF3EF;color:var(--v2-text);font-size:12px;line-height:1.55}
+.v2 .phone .v2-detail-head{padding:14px}
+.v2 .phone .v2-detail-body{padding:12px;grid-template-columns:1fr;gap:10px}
+.v2 .phone .v2-detail-wide{grid-column:auto}
+.v2-compare{width:100%;table-layout:fixed;border-spacing:0;margin-top:20px;font-size:12px;line-height:1.55}
+.v2-compare th,.v2-compare td{padding:12px;vertical-align:top;text-align:left;overflow-wrap:break-word}
+.v2-compare thead th{background:#E7EFEB;color:var(--forest);font-size:12px}
+.v2-compare tbody tr:nth-child(even){background:#F3F6F3}
+.v2-compare tbody th{font-weight:700;color:var(--forest)}
+.v2-compare p{margin:0 0 5px}
+.v2-compare strong{color:var(--ink)}
+.v2 .v2-approval{padding:16px;border-radius:10px;background:#E7F0E9;color:var(--forest);margin-top:20px;font-size:14px;line-height:1.6}
+.v2 .v2-approval p{margin:6px 0}
+@container (max-width:480px){
+ .v2-a .v2-dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v2-c-layout{grid-template-columns:1fr}
+ .v2-c .v2-panel .v2-dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v2-foot{flex-wrap:wrap}
+ .v2-foot .btn-open{width:100%}
+ .v2-foot .v2-updated{flex-basis:100%}
+}
+@container (max-width:270px){.v2-panels{grid-template-columns:1fr}.v2-title{font-size:17px}}
+@media(max-width:1200px){.v2 .preview-grid{grid-template-columns:minmax(0,1fr)}.v2 .preview-mobile{width:390px}}
+@media(max-width:760px){
+ .v2-detail-body{grid-template-columns:1fr}.v2-detail-wide{grid-column:auto}
+ .v2-compare,.v2-compare tbody,.v2-compare tr,.v2-compare td,.v2-compare th{display:block;width:100%}
+ .v2-compare thead{display:none}
+ .v2-compare tr{border:1px solid #D8E2DB;border-radius:9px;margin-bottom:12px;overflow:clip;background:#fff}
+ .v2-compare tbody th{background:#E7EFEB}
+ .v2-compare td{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}
+ .v2-compare td::before{content:attr(data-label);font-weight:700;color:var(--forest)}
+}
+@media(max-width:430px){.v2 .preview-mobile{width:100%}.v2-intro{padding:20px}.v2 .desktop-canvas{padding:10px}.v2-compare td{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
+  <symbol id="i-doc" viewBox="0 0 24 24">
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+    <path d="M14 3v5h5M9 13h6M9 17h4"></path>
+  </symbol>
+  <symbol id="i-committee" viewBox="0 0 24 24">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"></path>
+    <circle cx="10" cy="7" r="4"></circle>
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="M12 7v5l3 2"></path>
+  </symbol>
+  <symbol id="i-x-circle" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="m15 9-6 6M9 9l6 6"></path>
+  </symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24">
+    <path d="M5 12h14M13 6l6 6-6 6"></path>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24">
+    <path d="m6 9 6 6 6-6"></path>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12 4 4L19 6"></path>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to the design concepts</a>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-brand">
+      <div class="brand-mark" aria-hidden="true">SC</div>
+      <div class="brand-text">
+        <strong>CHS SC · UIM</strong>
+        <span>Interface design exploration</span>
+      </div>
+    </div>
+    <p class="hero-kicker">Request cards · Prototype 01</p>
+    <h1>CHS SC · UIM — Request Card Design Exploration</h1>
+    <p class="hero-lede">
+      Four alternative card systems for the same two request workflows. The goal is faster
+      scanning, clearer status, and calmer mobile reading — without changing data, permissions,
+      or process.
+    </p>
+    <div class="hero-meta">
+      <span class="hero-pill"><span class="dot" aria-hidden="true"></span>4 concepts</span>
+      <span class="hero-pill"><span class="dot" aria-hidden="true"></span>2 request workflows</span>
+      <span class="hero-pill"><span class="dot" aria-hidden="true"></span>Desktop + 390px mobile</span>
+      <span class="hero-pill">Prototype only · No app code changed</span>
+    </div>
+  </div>
+</header>
+
+<nav class="concept-nav" aria-label="Design concepts">
+  <div class="concept-nav-inner">
+    <a href="#design-1"><span class="nav-num">01</span>Minimal Professional</a>
+    <a href="#design-2"><span class="nav-num">02</span>Structured Grid</a>
+    <a href="#design-3"><span class="nav-num">03</span>Accent Rail</a>
+    <a href="#design-4"><span class="nav-num">04</span>Editorial</a>
+    <a href="#comparison"><span class="nav-num">05</span>Comparison</a>
+  </div>
+</nav>
+
+<main id="main" class="page">
+ <aside class="v2 page-intro" aria-label="Current design review">
+  <p><strong>Current review: Structured Interface V2.</strong> Design 2 is selected. The four original concepts below remain available as history.</p>
+  <nav class="v2-links" style="margin:0" aria-label="Jump to current review"><a href="#v2-exploration" style="background:var(--forest);color:#fff">Review V2 refinements →</a></nav>
+ </aside>
+  <section class="page-intro" aria-label="Prototype notes">
+    <p>
+      <strong>Same records, four information hierarchies.</strong>
+      Every concept shows the identical DR-1 document request and CR-34 committee request,
+      on a wide desktop canvas and inside a 390px mobile frame. Demo actions do not navigate.
+    </p>
+    <div class="legend" aria-label="Status key">
+      <span class="legend-label">Status key</span>
+      <span class="badge badge--declined">
+        <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+        Declined
+      </span>
+      <span class="badge badge--submitted">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+        Submitted
+      </span>
+    </div>
+  </section>
+
+  <section class="concept" id="design-1" aria-labelledby="design-1-title">
+    <div class="concept-head">
+      <div class="concept-num" aria-hidden="true">01</div>
+      <div>
+        <h2 class="concept-title" id="design-1-title">Minimal Professional</h2>
+        <p class="concept-desc">
+          A clean institutional dashboard card. Compact height, a single strong action, and a
+          restrained metadata row keep the request list calm and quick to scan.
+        </p>
+        <div class="focus-tags" aria-label="Design focus">
+          <span class="focus-tag">Efficiency</span>
+          <span class="focus-tag">Readability</span>
+          <span class="focus-tag">Consistency</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-grid">
+      <div class="preview-desktop">
+        <h3 class="preview-label"><span>Desktop preview</span><span class="meta">Wide canvas</span></h3>
+        <div class="browser">
+          <div class="browser-bar" aria-hidden="true">
+            <div class="browser-dots"><span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span></div>
+            <div class="browser-url">uim.example / requests</div>
+            <span class="browser-tag">Preview</span>
+          </div>
+          <div class="desktop-canvas">
+            <div class="canvas-head">
+              <p class="canvas-title">Request queue</p>
+              <span class="canvas-note">Sample data</span>
+            </div>
+            <div class="canvas-cards">
+
+              <article class="d1-card d1-card--dr" aria-labelledby="d1-dr-desk-title">
+                <div class="d1-top">
+                  <div class="d1-heading">
+                    <div class="d1-kicker">
+                      <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                      <span class="type-name">Document request</span>
+                      <span class="ref">DR-1</span>
+                    </div>
+                    <h4 class="d1-title" id="d1-dr-desk-title">asdasdasdasd</h4>
+                  </div>
+                  <span class="badge badge--declined">
+                    <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                    <span class="sr-only">Status: </span>Declined
+                  </span>
+                </div>
+                <p class="d1-desc">sdfsdfsdfsdfsdf</p>
+                <dl class="d1-meta">
+                  <div class="d1-meta-item"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div class="d1-meta-item"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div class="d1-meta-item"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                  <div class="d1-meta-item"><dt>Category</dt><dd>General document access</dd></div>
+                </dl>
+                <div class="d1-foot d1-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </div>
+              </article>
+
+              <article class="d1-card d1-card--cr" aria-labelledby="d1-cr-desk-title">
+                <div class="d1-top">
+                  <div class="d1-heading">
+                    <div class="d1-kicker">
+                      <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                      <span class="type-name">Committee request</span>
+                      <span class="ref">CR-34</span>
+                    </div>
+                    <h4 class="d1-title" id="d1-cr-desk-title">Budget request / reimbursement</h4>
+                  </div>
+                  <span class="badge badge--submitted">
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    <span class="sr-only">Status: </span>Submitted
+                  </span>
+                </div>
+                <dl class="d1-meta">
+                  <div class="d1-meta-item"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div class="d1-meta-item"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div class="d1-meta-item"><dt>Committee</dt><dd>CFIM</dd></div>
+                  <div class="d1-meta-item"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                  <div class="d1-meta-item"><dt>Category</dt><dd>Funds request</dd></div>
+                  <div class="d1-meta-item"><dt>Source</dt><dd>Imported</dd></div>
+                </dl>
+                <div class="d1-foot">
+                  <p class="d1-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </div>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-mobile">
+        <h3 class="preview-label"><span>Mobile preview</span><span class="meta">390px</span></h3>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-status" aria-hidden="true">
+              <span>9:41</span>
+              <span class="status-icons">
+                <span class="signal"><i></i><i></i><i></i><i></i></span>
+                <span class="battery"><i></i></span>
+              </span>
+            </div>
+            <div class="phone-appbar" aria-hidden="true">
+              <strong>Requests</strong>
+              <span>Sample</span>
+            </div>
+            <div class="phone-content">
+
+              <article class="d1-card d1-card--dr" aria-labelledby="d1-dr-mob-title">
+                <div class="d1-top">
+                  <div class="d1-heading">
+                    <div class="d1-kicker">
+                      <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                      <span class="type-name">Document request</span>
+                      <span class="ref">DR-1</span>
+                    </div>
+                    <h4 class="d1-title" id="d1-dr-mob-title">asdasdasdasd</h4>
+                  </div>
+                  <span class="badge badge--declined">
+                    <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                    <span class="sr-only">Status: </span>Declined
+                  </span>
+                </div>
+                <p class="d1-desc">sdfsdfsdfsdfsdf</p>
+                <dl class="d1-meta">
+                  <div class="d1-meta-item"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div class="d1-meta-item"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div class="d1-meta-item"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                  <div class="d1-meta-item"><dt>Category</dt><dd>General document access</dd></div>
+                </dl>
+                <div class="d1-foot d1-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </div>
+              </article>
+
+              <article class="d1-card d1-card--cr" aria-labelledby="d1-cr-mob-title">
+                <div class="d1-top">
+                  <div class="d1-heading">
+                    <div class="d1-kicker">
+                      <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                      <span class="type-name">Committee request</span>
+                      <span class="ref">CR-34</span>
+                    </div>
+                    <h4 class="d1-title" id="d1-cr-mob-title">Budget request / reimbursement</h4>
+                  </div>
+                  <span class="badge badge--submitted">
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    <span class="sr-only">Status: </span>Submitted
+                  </span>
+                </div>
+                <dl class="d1-meta">
+                  <div class="d1-meta-item"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div class="d1-meta-item"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div class="d1-meta-item"><dt>Committee</dt><dd>CFIM</dd></div>
+                  <div class="d1-meta-item"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                  <div class="d1-meta-item"><dt>Category</dt><dd>Funds request</dd></div>
+                  <div class="d1-meta-item"><dt>Source</dt><dd>Imported</dd></div>
+                </dl>
+                <div class="d1-foot">
+                  <p class="d1-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </div>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="rationale" aria-labelledby="d1-hci">
+      <h3 class="rationale-title" id="d1-hci">HCI principles used</h3>
+      <ul class="rationale-list">
+        <li><strong>Aesthetic and minimalist design.</strong> One status, one primary action, and only the fields needed to identify the request.</li>
+        <li><strong>Consistency and standards.</strong> Title, badge, metadata, and action always occupy the same positions across both workflows.</li>
+        <li><strong>Recognition rather than recall.</strong> Plain labels sit beside every value, so users do not need to remember field order.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="concept" id="design-2" aria-labelledby="design-2-title">
+    <div class="concept-head">
+      <div class="concept-num" aria-hidden="true">02</div>
+      <div>
+        <h2 class="concept-title" id="design-2-title">Structured Information Grid</h2>
+        <p class="concept-desc">
+          An information-dense enterprise layout. A distinct header, labeled values, and aligned
+          columns make records easy to compare without opening each one.
+        </p>
+        <div class="focus-tags" aria-label="Design focus">
+          <span class="focus-tag">Recognition</span>
+          <span class="focus-tag">Grouping</span>
+          <span class="focus-tag">Scanning</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-grid">
+      <div class="preview-desktop">
+        <h3 class="preview-label"><span>Desktop preview</span><span class="meta">Wide canvas</span></h3>
+        <div class="browser">
+          <div class="browser-bar" aria-hidden="true">
+            <div class="browser-dots"><span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span></div>
+            <div class="browser-url">uim.example / requests</div>
+            <span class="browser-tag">Preview</span>
+          </div>
+          <div class="desktop-canvas">
+            <div class="canvas-head">
+              <p class="canvas-title">Request queue</p>
+              <span class="canvas-note">Sample data</span>
+            </div>
+            <div class="canvas-cards">
+
+              <article class="d2-card d2-card--dr" aria-labelledby="d2-dr-desk-title">
+                <header class="d2-head">
+                  <div class="d2-head-left">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                    <span class="d2-type">Document request</span>
+                  </div>
+                  <div class="d2-head-right">
+                    <span class="d2-ref">DR-1</span>
+                    <span class="badge badge--declined">
+                      <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                      <span class="sr-only">Status: </span>Declined
+                    </span>
+                  </div>
+                </header>
+                <div class="d2-body">
+                  <h4 class="d2-title" id="d2-dr-desk-title">asdasdasdasd</h4>
+                  <div class="d2-desc">
+                    <span class="d2-desc-label">Description</span>
+                    <p>sdfsdfsdfsdfsdf</p>
+                  </div>
+                  <dl class="d2-grid">
+                    <div class="d2-cell"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                    <div class="d2-cell"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                    <div class="d2-cell"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                    <div class="d2-cell"><dt>Category</dt><dd>General document access</dd></div>
+                  </dl>
+                </div>
+                <footer class="d2-foot d2-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d2-card d2-card--cr" aria-labelledby="d2-cr-desk-title">
+                <header class="d2-head">
+                  <div class="d2-head-left">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                    <span class="d2-type">Committee request</span>
+                  </div>
+                  <div class="d2-head-right">
+                    <span class="d2-ref">CR-34</span>
+                    <span class="badge badge--submitted">
+                      <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                      <span class="sr-only">Status: </span>Submitted
+                    </span>
+                  </div>
+                </header>
+                <div class="d2-body">
+                  <h4 class="d2-title" id="d2-cr-desk-title">Budget request / reimbursement</h4>
+                  <dl class="d2-grid">
+                    <div class="d2-cell"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                    <div class="d2-cell"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                    <div class="d2-cell"><dt>Committee</dt><dd>CFIM</dd></div>
+                    <div class="d2-cell"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                    <div class="d2-cell"><dt>Category</dt><dd>Funds request</dd></div>
+                    <div class="d2-cell"><dt>Source</dt><dd>Imported</dd></div>
+                  </dl>
+                </div>
+                <footer class="d2-foot">
+                  <p class="d2-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-mobile">
+        <h3 class="preview-label"><span>Mobile preview</span><span class="meta">390px</span></h3>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-status" aria-hidden="true">
+              <span>9:41</span>
+              <span class="status-icons">
+                <span class="signal"><i></i><i></i><i></i><i></i></span>
+                <span class="battery"><i></i></span>
+              </span>
+            </div>
+            <div class="phone-appbar" aria-hidden="true">
+              <strong>Requests</strong>
+              <span>Sample</span>
+            </div>
+            <div class="phone-content">
+
+              <article class="d2-card d2-card--dr" aria-labelledby="d2-dr-mob-title">
+                <header class="d2-head">
+                  <div class="d2-head-left">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                    <span class="d2-type">Document request</span>
+                  </div>
+                  <div class="d2-head-right">
+                    <span class="d2-ref">DR-1</span>
+                    <span class="badge badge--declined">
+                      <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                      <span class="sr-only">Status: </span>Declined
+                    </span>
+                  </div>
+                </header>
+                <div class="d2-body">
+                  <h4 class="d2-title" id="d2-dr-mob-title">asdasdasdasd</h4>
+                  <div class="d2-desc">
+                    <span class="d2-desc-label">Description</span>
+                    <p>sdfsdfsdfsdfsdf</p>
+                  </div>
+                  <dl class="d2-grid">
+                    <div class="d2-cell"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                    <div class="d2-cell"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                    <div class="d2-cell"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                    <div class="d2-cell"><dt>Category</dt><dd>General document access</dd></div>
+                  </dl>
+                </div>
+                <footer class="d2-foot d2-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d2-card d2-card--cr" aria-labelledby="d2-cr-mob-title">
+                <header class="d2-head">
+                  <div class="d2-head-left">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                    <span class="d2-type">Committee request</span>
+                  </div>
+                  <div class="d2-head-right">
+                    <span class="d2-ref">CR-34</span>
+                    <span class="badge badge--submitted">
+                      <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                      <span class="sr-only">Status: </span>Submitted
+                    </span>
+                  </div>
+                </header>
+                <div class="d2-body">
+                  <h4 class="d2-title" id="d2-cr-mob-title">Budget request / reimbursement</h4>
+                  <dl class="d2-grid">
+                    <div class="d2-cell"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                    <div class="d2-cell"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                    <div class="d2-cell"><dt>Committee</dt><dd>CFIM</dd></div>
+                    <div class="d2-cell"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                    <div class="d2-cell"><dt>Category</dt><dd>Funds request</dd></div>
+                    <div class="d2-cell"><dt>Source</dt><dd>Imported</dd></div>
+                  </dl>
+                </div>
+                <footer class="d2-foot">
+                  <p class="d2-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="rationale" aria-labelledby="d2-hci">
+      <h3 class="rationale-title" id="d2-hci">HCI principles used</h3>
+      <ul class="rationale-list">
+        <li><strong>Recognition rather than recall.</strong> Every value has a visible label, and related fields share one aligned grid.</li>
+        <li><strong>Proximity and grouping.</strong> Header, description, record fields, and actions are separated into predictable zones.</li>
+        <li><strong>Consistency and error prevention.</strong> Column order is stable between cards, reducing misreads during comparison.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="concept" id="design-3" aria-labelledby="design-3-title">
+    <div class="concept-head">
+      <div class="concept-num" aria-hidden="true">03</div>
+      <div>
+        <h2 class="concept-title" id="design-3-title">Accent Rail / Status-Oriented</h2>
+        <p class="concept-desc">
+          A workflow-tracking card built around status. A thin status rail, a strong status block,
+          and a compact context row answer “where is this request?” before anything else.
+        </p>
+        <div class="focus-tags" aria-label="Design focus">
+          <span class="focus-tag">System status</span>
+          <span class="focus-tag">Quick recognition</span>
+          <span class="focus-tag">Workflow context</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-grid">
+      <div class="preview-desktop">
+        <h3 class="preview-label"><span>Desktop preview</span><span class="meta">Wide canvas</span></h3>
+        <div class="browser">
+          <div class="browser-bar" aria-hidden="true">
+            <div class="browser-dots"><span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span></div>
+            <div class="browser-url">uim.example / requests</div>
+            <span class="browser-tag">Preview</span>
+          </div>
+          <div class="desktop-canvas">
+            <div class="canvas-head">
+              <p class="canvas-title">Request queue</p>
+              <span class="canvas-note">Sample data</span>
+            </div>
+            <div class="canvas-cards">
+
+              <article class="d3-card d3-card--declined" aria-labelledby="d3-dr-desk-title">
+                <div class="d3-top">
+                  <div class="d3-kicker">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                    <span class="ref">DR-1</span>
+                    <span class="type-name">Document request</span>
+                  </div>
+                  <div class="d3-status">
+                    <span class="d3-status-dot" aria-hidden="true"></span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                    <span class="sr-only">Status: </span>Declined
+                  </div>
+                </div>
+                <h4 class="d3-title" id="d3-dr-desk-title">asdasdasdasd</h4>
+                <div class="d3-context">
+                  <span class="d3-context-label">Access direction</span>
+                  <span class="d3-route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</span>
+                </div>
+                <dl class="d3-meta">
+                  <div><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div><dt>Category</dt><dd>General document access</dd></div>
+                </dl>
+                <footer class="d3-foot d3-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d3-card d3-card--submitted" aria-labelledby="d3-cr-desk-title">
+                <div class="d3-top">
+                  <div class="d3-kicker">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                    <span class="ref">CR-34</span>
+                    <span class="type-name">Committee request</span>
+                  </div>
+                  <div class="d3-status">
+                    <span class="d3-status-dot" aria-hidden="true"></span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    <span class="sr-only">Status: </span>Submitted
+                  </div>
+                </div>
+                <h4 class="d3-title" id="d3-cr-desk-title">Budget request / reimbursement</h4>
+                <div class="d3-context d3-context--split">
+                  <div class="d3-context-item">
+                    <span class="d3-context-label">Committee</span>
+                    <span class="d3-context-value">CFIM</span>
+                  </div>
+                  <div class="d3-context-item">
+                    <span class="d3-context-label">Assignment</span>
+                    <span class="d3-context-value">Unassigned</span>
+                  </div>
+                </div>
+                <dl class="d3-meta">
+                  <div><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div><dt>Category</dt><dd>Funds request</dd></div>
+                  <div><dt>Source</dt><dd>Imported</dd></div>
+                </dl>
+                <footer class="d3-foot">
+                  <p class="d3-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-mobile">
+        <h3 class="preview-label"><span>Mobile preview</span><span class="meta">390px</span></h3>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-status" aria-hidden="true">
+              <span>9:41</span>
+              <span class="status-icons">
+                <span class="signal"><i></i><i></i><i></i><i></i></span>
+                <span class="battery"><i></i></span>
+              </span>
+            </div>
+            <div class="phone-appbar" aria-hidden="true">
+              <strong>Requests</strong>
+              <span>Sample</span>
+            </div>
+            <div class="phone-content">
+
+              <article class="d3-card d3-card--declined" aria-labelledby="d3-dr-mob-title">
+                <div class="d3-top">
+                  <div class="d3-kicker">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+                    <span class="ref">DR-1</span>
+                    <span class="type-name">Document request</span>
+                  </div>
+                  <div class="d3-status">
+                    <span class="d3-status-dot" aria-hidden="true"></span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>
+                    <span class="sr-only">Status: </span>Declined
+                  </div>
+                </div>
+                <h4 class="d3-title" id="d3-dr-mob-title">asdasdasdasd</h4>
+                <div class="d3-context">
+                  <span class="d3-context-label">Access direction</span>
+                  <span class="d3-route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</span>
+                </div>
+                <dl class="d3-meta">
+                  <div><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div><dt>Category</dt><dd>General document access</dd></div>
+                </dl>
+                <footer class="d3-foot d3-foot--end">
+                  <button class="btn-open js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d3-card d3-card--submitted" aria-labelledby="d3-cr-mob-title">
+                <div class="d3-top">
+                  <div class="d3-kicker">
+                    <span class="type-icon" aria-hidden="true"><svg class="icon"><use href="#i-committee"></use></svg></span>
+                    <span class="ref">CR-34</span>
+                    <span class="type-name">Committee request</span>
+                  </div>
+                  <div class="d3-status">
+                    <span class="d3-status-dot" aria-hidden="true"></span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    <span class="sr-only">Status: </span>Submitted
+                  </div>
+                </div>
+                <h4 class="d3-title" id="d3-cr-mob-title">Budget request / reimbursement</h4>
+                <div class="d3-context d3-context--split">
+                  <div class="d3-context-item">
+                    <span class="d3-context-label">Committee</span>
+                    <span class="d3-context-value">CFIM</span>
+                  </div>
+                  <div class="d3-context-item">
+                    <span class="d3-context-label">Assignment</span>
+                    <span class="d3-context-value">Unassigned</span>
+                  </div>
+                </div>
+                <dl class="d3-meta">
+                  <div><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div><dt>Category</dt><dd>Funds request</dd></div>
+                  <div><dt>Source</dt><dd>Imported</dd></div>
+                </dl>
+                <footer class="d3-foot">
+                  <p class="d3-note"><span class="note-label">Updated</span> 2 weeks ago</p>
+                  <button class="btn-open js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="rationale" aria-labelledby="d3-hci">
+      <h3 class="rationale-title" id="d3-hci">HCI principles used</h3>
+      <ul class="rationale-list">
+        <li><strong>Visibility of system status.</strong> The rail, icon, and text badge repeat the status so color is never the only cue.</li>
+        <li><strong>Match with the workflow.</strong> Direction, committee, and assignment are shown as context rather than generic metadata.</li>
+        <li><strong>Consistency and predictability.</strong> Status stays top-right and the action stays bottom-right on every card.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="concept" id="design-4" aria-labelledby="design-4-title">
+    <div class="concept-head">
+      <div class="concept-num" aria-hidden="true">04</div>
+      <div>
+        <h2 class="concept-title" id="design-4-title">Editorial / Progressive Disclosure</h2>
+        <p class="concept-desc">
+          A quieter productivity layout. The title and status own the first glance, essentials stay
+          visible, and secondary fields wait inside a keyboard-accessible disclosure.
+        </p>
+        <div class="focus-tags" aria-label="Design focus">
+          <span class="focus-tag">Progressive disclosure</span>
+          <span class="focus-tag">Low cognitive load</span>
+          <span class="focus-tag">Mobile-first</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-grid">
+      <div class="preview-desktop">
+        <h3 class="preview-label"><span>Desktop preview</span><span class="meta">Wide canvas</span></h3>
+        <div class="browser">
+          <div class="browser-bar" aria-hidden="true">
+            <div class="browser-dots"><span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span></div>
+            <div class="browser-url">uim.example / requests</div>
+            <span class="browser-tag">Preview</span>
+          </div>
+          <div class="desktop-canvas">
+            <div class="canvas-head">
+              <p class="canvas-title">Request queue</p>
+              <span class="canvas-note">Sample data</span>
+            </div>
+            <div class="canvas-cards">
+
+              <article class="d4-card" aria-labelledby="d4-dr-desk-title">
+                <div class="d4-eyebrow">
+                  <div class="d4-eyebrow-left">
+                    <span class="d4-type"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg>Document request</span>
+                    <span class="d4-ref">DR-1</span>
+                  </div>
+                  <span class="d4-status d4-status--declined">
+                    <span class="d4-status-dot" aria-hidden="true"></span>
+                    <span class="sr-only">Status: </span>Declined
+                  </span>
+                </div>
+                <h4 class="d4-title" id="d4-dr-desk-title">asdasdasdasd</h4>
+                <dl class="d4-essentials">
+                  <div class="d4-essential"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div class="d4-essential"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div class="d4-essential"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                </dl>
+                <details class="d4-details">
+                  <summary>
+                    <span>View request details</span>
+                    <svg class="icon d4-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <dl class="d4-detail-grid">
+                    <div><dt>Category</dt><dd>General document access</dd></div>
+                    <div class="d4-detail-wide"><dt>Description</dt><dd>sdfsdfsdfsdfsdf</dd></div>
+                  </dl>
+                </details>
+                <footer class="d4-foot d4-foot--end">
+                  <button class="btn-open btn-open--quiet js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d4-card" aria-labelledby="d4-cr-desk-title">
+                <div class="d4-eyebrow">
+                  <div class="d4-eyebrow-left">
+                    <span class="d4-type"><svg class="icon" aria-hidden="true"><use href="#i-committee"></use></svg>Committee request</span>
+                    <span class="d4-ref">CR-34</span>
+                  </div>
+                  <span class="d4-status d4-status--submitted">
+                    <span class="d4-status-dot" aria-hidden="true"></span>
+                    <span class="sr-only">Status: </span>Submitted
+                  </span>
+                </div>
+                <h4 class="d4-title" id="d4-cr-desk-title">Budget request / reimbursement</h4>
+                <dl class="d4-essentials">
+                  <div class="d4-essential"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div class="d4-essential"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div class="d4-essential"><dt>Committee</dt><dd>CFIM</dd></div>
+                  <div class="d4-essential"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                  <div class="d4-essential"><dt>Updated</dt><dd>2 weeks ago</dd></div>
+                </dl>
+                <details class="d4-details">
+                  <summary>
+                    <span>View request details</span>
+                    <svg class="icon d4-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <dl class="d4-detail-grid">
+                    <div><dt>Category</dt><dd>Funds request</dd></div>
+                    <div><dt>Source</dt><dd>Imported</dd></div>
+                  </dl>
+                </details>
+                <footer class="d4-foot d4-foot--end">
+                  <button class="btn-open btn-open--quiet js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-mobile">
+        <h3 class="preview-label"><span>Mobile preview</span><span class="meta">390px</span></h3>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-status" aria-hidden="true">
+              <span>9:41</span>
+              <span class="status-icons">
+                <span class="signal"><i></i><i></i><i></i><i></i></span>
+                <span class="battery"><i></i></span>
+              </span>
+            </div>
+            <div class="phone-appbar" aria-hidden="true">
+              <strong>Requests</strong>
+              <span>Sample</span>
+            </div>
+            <div class="phone-content">
+
+              <article class="d4-card" aria-labelledby="d4-dr-mob-title">
+                <div class="d4-eyebrow">
+                  <div class="d4-eyebrow-left">
+                    <span class="d4-type"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg>Document request</span>
+                    <span class="d4-ref">DR-1</span>
+                  </div>
+                  <span class="d4-status d4-status--declined">
+                    <span class="d4-status-dot" aria-hidden="true"></span>
+                    <span class="sr-only">Status: </span>Declined
+                  </span>
+                </div>
+                <h4 class="d4-title" id="d4-dr-mob-title">asdasdasdasd</h4>
+                <dl class="d4-essentials">
+                  <div class="d4-essential"><dt>Requester</dt><dd>John Eduard De Villa</dd></div>
+                  <div class="d4-essential"><dt>Submitted</dt><dd>Oct 12, 2026</dd></div>
+                  <div class="d4-essential"><dt>Direction</dt><dd class="route">CFIM <span class="route-arrow" aria-hidden="true">→</span> CHEAR</dd></div>
+                </dl>
+                <details class="d4-details">
+                  <summary>
+                    <span>View request details</span>
+                    <svg class="icon d4-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <dl class="d4-detail-grid">
+                    <div><dt>Category</dt><dd>General document access</dd></div>
+                    <div class="d4-detail-wide"><dt>Description</dt><dd>sdfsdfsdfsdfsdf</dd></div>
+                  </dl>
+                </details>
+                <footer class="d4-foot d4-foot--end">
+                  <button class="btn-open btn-open--quiet js-open-details" type="button" data-ref="DR-1" aria-label="Open details for document request DR-1 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+              <article class="d4-card" aria-labelledby="d4-cr-mob-title">
+                <div class="d4-eyebrow">
+                  <div class="d4-eyebrow-left">
+                    <span class="d4-type"><svg class="icon" aria-hidden="true"><use href="#i-committee"></use></svg>Committee request</span>
+                    <span class="d4-ref">CR-34</span>
+                  </div>
+                  <span class="d4-status d4-status--submitted">
+                    <span class="d4-status-dot" aria-hidden="true"></span>
+                    <span class="sr-only">Status: </span>Submitted
+                  </span>
+                </div>
+                <h4 class="d4-title" id="d4-cr-mob-title">Budget request / reimbursement</h4>
+                <dl class="d4-essentials">
+                  <div class="d4-essential"><dt>Requester</dt><dd>sdfsdf</dd></div>
+                  <div class="d4-essential"><dt>Submitted</dt><dd>Oct 16, 2026</dd></div>
+                  <div class="d4-essential"><dt>Committee</dt><dd>CFIM</dd></div>
+                  <div class="d4-essential"><dt>Assignment</dt><dd>Unassigned</dd></div>
+                  <div class="d4-essential"><dt>Updated</dt><dd>2 weeks ago</dd></div>
+                </dl>
+                <details class="d4-details">
+                  <summary>
+                    <span>View request details</span>
+                    <svg class="icon d4-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <dl class="d4-detail-grid">
+                    <div><dt>Category</dt><dd>Funds request</dd></div>
+                    <div><dt>Source</dt><dd>Imported</dd></div>
+                  </dl>
+                </details>
+                <footer class="d4-foot d4-foot--end">
+                  <button class="btn-open btn-open--quiet js-open-details" type="button" data-ref="CR-34" aria-label="Open details for committee request CR-34 in mobile preview">
+                    Open details
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="rationale" aria-labelledby="d4-hci">
+      <h3 class="rationale-title" id="d4-hci">HCI principles used</h3>
+      <ul class="rationale-list">
+        <li><strong>Progressive disclosure.</strong> Secondary fields are one deliberate step away, keeping the first glance focused.</li>
+        <li><strong>Reduced cognitive load.</strong> Large titles and short essential rows lower the effort needed to identify a request.</li>
+        <li><strong>User control and accessibility.</strong> A native disclosure works with keyboard and screen readers and keeps focus visible.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="comparison" id="comparison" aria-labelledby="comparison-title">
+    <h2 id="comparison-title">Comparison summary</h2>
+    <p class="comparison-lede">
+      All four concepts preserve the same DR-1 and CR-34 fields. The difference is how quickly
+      each layout answers: what is this, what state is it in, and what should I do next?
+    </p>
+    <div class="table-wrap">
+      <p class="table-caption" id="cmp-caption">Usability comparison of the four request card concepts</p>
+      <table class="cmp-table" aria-labelledby="cmp-caption">
+        <thead>
+          <tr>
+            <th scope="col">Design</th>
+            <th scope="col">Visual density</th>
+            <th scope="col">Mobile readability</th>
+            <th scope="col">Information hierarchy</th>
+            <th scope="col">Best use case</th>
+            <th scope="col">Main tradeoff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="is-recommended">
+            <th scope="row">Minimal Professional <span>01</span><span class="rec-flag">Recommended</span></th>
+            <td data-label="Visual density"><strong>Low–medium.</strong> Compact, with one restrained metadata band.</td>
+            <td data-label="Mobile readability"><strong>Strong.</strong> Two-column metadata and a full-width action stay calm at 390px.</td>
+            <td data-label="Hierarchy">Title + status → description → labeled metadata → action.</td>
+            <td data-label="Best use case">High-volume admin and member request lists that need a dependable default.</td>
+            <td data-label="Main tradeoff">Quiet hierarchy can feel repetitive in long queues and gives status less emphasis than Design 3.</td>
+          </tr>
+          <tr>
+            <th scope="row">Structured Grid <span>02</span></th>
+            <td data-label="Visual density"><strong>High.</strong> Header band plus a fully labeled field grid.</td>
+            <td data-label="Mobile readability"><strong>Good.</strong> The grid collapses to two columns, but the card remains dense.</td>
+            <td data-label="Hierarchy">Type/ref header → title → labeled grid → separated action bar.</td>
+            <td data-label="Best use case">Enterprise queues where staff compare many records and audit field completeness.</td>
+            <td data-label="Main tradeoff">Dense rules and labels slow casual reading; less suitable for a public-facing member portal.</td>
+          </tr>
+          <tr>
+            <th scope="row">Accent Rail <span>03</span></th>
+            <td data-label="Visual density"><strong>Medium.</strong> Compact metadata with a dedicated status and context zone.</td>
+            <td data-label="Mobile readability"><strong>Strong.</strong> Status and workflow context remain visible without horizontal pressure.</td>
+            <td data-label="Hierarchy">Status/type → title → workflow context → supporting metadata → action.</td>
+            <td data-label="Best use case">Triage and workflow tracking where “where is this?” is the first question.</td>
+            <td data-label="Main tradeoff">Status color can over-signal as more states are added; redundant icons and labels are essential.</td>
+          </tr>
+          <tr>
+            <th scope="row">Editorial <span>04</span></th>
+            <td data-label="Visual density"><strong>Low.</strong> Fewer visible fields and a native disclosure for the rest.</td>
+            <td data-label="Mobile readability"><strong>Excellent.</strong> Large title, stacked essentials, and a full-width disclosure target.</td>
+            <td data-label="Hierarchy">Title + status → essentials → optional details → quiet action.</td>
+            <td data-label="Best use case">Mobile-first member portal and detail-oriented reading where speed matters less than clarity.</td>
+            <td data-label="Main tradeoff">Hides secondary fields, so bulk comparison requires extra expansion and is slower for power users.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="recommendation">
+      <div class="rec-mark" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></div>
+      <div>
+        <h3>Recommendation</h3>
+        <p>
+          <strong>Design 1 — Minimal Professional</strong> is the strongest default for the existing
+          request lists. It balances density, consistent field placement, and mobile readability
+          without relying on color for status. If triage speed becomes the primary task, borrow
+          Design 3’s redundant status rail and icon as an enhancement. This is a usability
+          recommendation only; the final choice remains with the client.
+        </p>
+      </div>
+    </div>
+  </section>
+
+<!-- V2 insertion point: original four concepts and comparison above are preserved. -->
+<section class="v2 v2-intro" id="v2-exploration" aria-labelledby="v2-title">
+ <span class="v2-overline">Selected direction · Design 2</span>
+ <h2 id="v2-title">Structured Request Cards — V2 Exploration</h2>
+ <p>One selected direction, three refinements. Compare compact queue handling, explicit information panels, and an institutional summary. The original exploration above is retained as history; its Design 1 recommendation is superseded by the client’s selection of Design 2.</p>
+ <nav class="v2-links" aria-label="V2 exploration"><a href="#v2-a">V2-A · Compact</a><a href="#v2-b">V2-B · Panels</a><a href="#v2-c">V2-C · Institutional</a><a href="#v2-details">Expanded details</a><a href="#v2-comparison">V2 comparison</a></nav>
+ <p style="margin-top:14px">Visual prototypes only. Same sample records; no application integration, decisions, file access, or data changes.</p>
+</section>
+<section class="concept v2" id="v2-a" aria-labelledby="v2-a-title">
+ <header class="concept-head"><div class="concept-num" aria-hidden="true">A</div><div><h2 class="concept-title" id="v2-a-title">V2-A — Structured Compact</h2><p class="concept-desc">For officer and admin queues. A shallow identity strip and one compact metadata panel keep the record short without hiding operational context.</p></div></header>
+ <div class="preview-grid">
+  <div class="preview-desktop"><h3 class="preview-label">Desktop · Queue records</h3><div class="browser"><div class="desktop-canvas"><div class="canvas-cards" id="v2-a-cards">
+   <article class="v2-card v2-a" aria-label="Document request DR-1">
+    <header class="v2-head"><div class="v2-identity"><span>Document request</span><span class="v2-ref">DR-1</span></div><span class="badge badge--declined"><svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>Declined</span></header>
+    <div class="v2-body"><div class="v2-summary"><h4 class="v2-title">asdasdasdasd</h4><p class="v2-description"><strong>Description</strong> · sdfsdfsdfsdfsdf</p></div>
+     <dl class="v2-dl"><div><dt>Requester</dt><dd>John Eduard De Villa</dd></div><div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div><div><dt>Direction</dt><dd>CFIM → CHEAR</dd></div><div><dt>Category</dt><dd>General document access</dd></div></dl>
+    </div><footer class="v2-foot"><button type="button" class="btn-open js-open-details" data-ref="DR-1" aria-label="Open details for document request DR-1">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+   <article class="v2-card v2-a" aria-label="Committee request CR-34">
+    <header class="v2-head"><div class="v2-identity"><span>Committee request</span><span class="v2-ref">CR-34</span></div><span class="badge badge--submitted"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Submitted</span></header>
+    <div class="v2-body"><h4 class="v2-title">Budget request / reimbursement</h4>
+     <dl class="v2-dl"><div><dt>Requester</dt><dd>sdfsdf</dd></div><div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div><div><dt>Committee</dt><dd>CFIM</dd></div><div><dt>Category</dt><dd>Funds request</dd></div><div><dt>Assignment</dt><dd>Unassigned</dd></div><div><dt>Source</dt><dd>Imported</dd></div></dl>
+    </div><footer class="v2-foot"><span class="v2-updated">Updated · 2 weeks ago</span><button type="button" class="btn-open js-open-details" data-ref="CR-34" aria-label="Open details for committee request CR-34">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+  </div></div></div></div>
+  <div class="preview-mobile"><h3 class="preview-label"><span>Mobile · Same records</span><span class="meta">390px frame · adapts below</span></h3><div class="phone"><div class="phone-screen"><div class="phone-status" aria-hidden="true"><span>9:41</span><span>UIM</span></div><div class="phone-appbar" aria-hidden="true"><strong>Requests</strong><span>Compact</span></div><div class="phone-content" data-v2-copy="v2-a-cards"></div></div></div></div>
+ </div>
+ <p class="v2-explanation"><strong>HCI rationale.</strong> Consistent identity → title → labeled metadata → action supports learned scanning. One background panel chunks fields without a lattice of rules. Status pairs an icon with text. All operational fields stay visible; the tradeoff is less explicit grouping than V2-B.</p>
+</section>
+<section class="concept v2" id="v2-b" aria-labelledby="v2-b-title">
+ <header class="concept-head"><div class="concept-num" aria-hidden="true">B</div><div><h2 class="concept-title" id="v2-b-title">V2-B — Grouped Information Panels</h2><p class="concept-desc">For clear reading across both workflows. A summary block leads into two purpose-built panels: who submitted the request and where it belongs.</p></div></header>
+ <div class="preview-grid">
+  <div class="preview-desktop"><h3 class="preview-label">Desktop · Grouped records</h3><div class="browser"><div class="desktop-canvas"><div class="canvas-cards" id="v2-b-cards">
+   <article class="v2-card v2-b" aria-label="Document request DR-1">
+    <header class="v2-head"><div class="v2-identity"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg><span>Document request</span><span class="v2-ref">DR-1</span></div><span class="badge badge--declined"><svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>Declined</span></header>
+    <div class="v2-body"><div class="v2-summary"><h4 class="v2-title">asdasdasdasd</h4><p class="v2-description"><strong>Description</strong><br>sdfsdfsdfsdfsdf</p></div>
+     <div class="v2-panels"><section class="v2-panel" aria-label="Requester and submission"><h5>Requester &amp; submission</h5><dl class="v2-dl"><div><dt>Requester</dt><dd>John Eduard De Villa</dd></div><div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div></dl></section><section class="v2-panel" aria-label="Document access"><h5>Document access</h5><dl class="v2-dl"><div><dt>Direction</dt><dd>CFIM → CHEAR</dd></div><div><dt>Category</dt><dd>General document access</dd></div></dl></section></div>
+    </div><footer class="v2-foot"><button type="button" class="btn-open js-open-details" data-ref="DR-1" aria-label="Open details for document request DR-1">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+   <article class="v2-card v2-b" aria-label="Committee request CR-34">
+    <header class="v2-head"><div class="v2-identity"><svg class="icon" aria-hidden="true"><use href="#i-committee"></use></svg><span>Committee request</span><span class="v2-ref">CR-34</span></div><span class="badge badge--submitted"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Submitted</span></header>
+    <div class="v2-body"><div class="v2-summary"><h4 class="v2-title">Budget request / reimbursement</h4></div>
+     <div class="v2-panels"><section class="v2-panel" aria-label="Requester and submission"><h5>Requester &amp; submission</h5><dl class="v2-dl"><div><dt>Requester</dt><dd>sdfsdf</dd></div><div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div></dl></section><section class="v2-panel" aria-label="Committee and assignment"><h5>Committee &amp; assignment</h5><dl class="v2-dl"><div><dt>Committee</dt><dd>CFIM</dd></div><div><dt>Assignment</dt><dd>Unassigned</dd></div><div><dt>Category</dt><dd>Funds request</dd></div></dl></section></div>
+     <details class="v2-secondary"><summary>Submission source</summary><dl class="v2-dl"><div><dt>Source</dt><dd>Imported</dd></div></dl></details>
+    </div><footer class="v2-foot"><span class="v2-updated">Updated · 2 weeks ago</span><button type="button" class="btn-open js-open-details" data-ref="CR-34" aria-label="Open details for committee request CR-34">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+  </div></div></div></div>
+  <div class="preview-mobile"><h3 class="preview-label"><span>Mobile · Same records</span><span class="meta">390px frame · adapts below</span></h3><div class="phone"><div class="phone-screen"><div class="phone-status" aria-hidden="true"><span>9:41</span><span>UIM</span></div><div class="phone-appbar" aria-hidden="true"><strong>Requests</strong><span>Panels</span></div><div class="phone-content" data-v2-copy="v2-b-cards"></div></div></div></div>
+ </div>
+ <p class="v2-explanation"><strong>HCI rationale.</strong> Gestalt proximity and similarity make each panel a recognizable information chunk. Consistent labels reduce recall, while headings distinguish access direction from committee responsibility. Only source provenance is disclosed; core routing and assignment stay visible. More structure costs some card height.</p>
+</section>
+<section class="concept v2" id="v2-c" aria-labelledby="v2-c-title">
+ <header class="concept-head"><div class="concept-num" aria-hidden="true">C</div><div><h2 class="concept-title" id="v2-c-title">V2-C — Modern Institutional</h2><p class="concept-desc">For a polished member-facing workspace. A generous title anchors the content, a green-tinted context panel holds routing, and secondary metadata stays one accessible disclosure away.</p></div></header>
+ <div class="preview-grid">
+  <div class="preview-desktop"><h3 class="preview-label">Desktop · Institutional summaries</h3><div class="browser"><div class="desktop-canvas"><div class="canvas-cards" id="v2-c-cards">
+   <article class="v2-card v2-c" aria-label="Document request DR-1">
+    <header class="v2-head"><div class="v2-identity"><span>Document request</span><span class="v2-ref">DR-1</span></div><span class="badge badge--declined"><svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>Declined</span></header>
+    <div class="v2-body"><div class="v2-c-layout"><div class="v2-summary"><h4 class="v2-title">asdasdasdasd</h4><p class="v2-description"><strong>Description</strong><br>sdfsdfsdfsdfsdf</p></div><section class="v2-panel" aria-label="Document access"><h5>Document access</h5><dl class="v2-dl"><div><dt>Direction</dt><dd>CFIM → CHEAR</dd></div><div><dt>Category</dt><dd>General document access</dd></div></dl></section></div>
+     <dl class="v2-dl"><div><dt>Requester</dt><dd>John Eduard De Villa</dd></div><div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div></dl>
+    </div><footer class="v2-foot"><button type="button" class="btn-open js-open-details" data-ref="DR-1" aria-label="Open details for document request DR-1">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+   <article class="v2-card v2-c" aria-label="Committee request CR-34">
+    <header class="v2-head"><div class="v2-identity"><span>Committee request</span><span class="v2-ref">CR-34</span></div><span class="badge badge--submitted"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Submitted</span></header>
+    <div class="v2-body"><div class="v2-c-layout"><div class="v2-summary"><h4 class="v2-title">Budget request / reimbursement</h4><dl class="v2-dl"><div><dt>Category</dt><dd>Funds request</dd></div></dl></div><section class="v2-panel" aria-label="Committee and assignment"><h5>Responsibility</h5><dl class="v2-dl"><div><dt>Committee</dt><dd>CFIM</dd></div><div><dt>Assignment</dt><dd>Unassigned</dd></div></dl></section></div>
+     <dl class="v2-dl"><div><dt>Requester</dt><dd>sdfsdf</dd></div><div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div></dl>
+     <details class="v2-secondary"><summary>Source &amp; last update</summary><dl class="v2-dl"><div><dt>Source</dt><dd>Imported</dd></div><div><dt>Updated</dt><dd>2 weeks ago</dd></div></dl></details>
+    </div><footer class="v2-foot"><button type="button" class="btn-open js-open-details" data-ref="CR-34" aria-label="Open details for committee request CR-34">Open details<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></footer>
+   </article>
+  </div></div></div></div>
+  <div class="preview-mobile"><h3 class="preview-label"><span>Mobile · Same records</span><span class="meta">390px frame · adapts below</span></h3><div class="phone"><div class="phone-screen"><div class="phone-status" aria-hidden="true"><span>9:41</span><span>UIM</span></div><div class="phone-appbar" aria-hidden="true"><strong>Requests</strong><span>Institutional</span></div><div class="phone-content" data-v2-copy="v2-c-cards"></div></div></div></div>
+ </div>
+ <p class="v2-explanation"><strong>HCI rationale.</strong> A title-led layout and a distinct routing sidecar create a clear first glance. On mobile, context follows the title before requester metadata. Progressive disclosure reduces visual noise without hiding status or assignment. The cost is one extra interaction to compare provenance and recency.</p>
+</section>
+<section class="concept v2" id="v2-details" aria-labelledby="v2-details-title">
+ <header class="concept-head"><div class="concept-num" aria-hidden="true">↗</div><div><h2 class="concept-title" id="v2-details-title">Structured Request Details — V2</h2><p class="concept-desc">An expanded overview using V2-B’s grouping language. These are inline presentation studies, not live dialogs. Existing Overview, Workflow, conditional Attachments and Activity tabs, and policy-gated workflow actions remain unchanged in production.</p></div></header>
+ <div class="preview-grid">
+  <div class="preview-desktop"><h3 class="preview-label">Desktop · Expanded overview studies</h3><div class="browser"><div class="desktop-canvas"><div class="canvas-cards" id="v2-detail-records">
+   <article class="v2-detail" aria-label="Expanded document request DR-1">
+    <header class="v2-detail-head"><div class="v2-identity"><span>Document request · <span class="v2-ref">DR-1</span></span><span>Overview concept</span></div><h4 class="v2-title">asdasdasdasd</h4></header>
+    <div class="v2-detail-body">
+     <section class="v2-panel v2-detail-wide" aria-label="Request summary"><h5>Request summary</h5><dl class="v2-dl"><div><dt>Description</dt><dd>sdfsdfsdfsdfsdf</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Requester information"><h5>Requester information</h5><dl class="v2-dl"><div><dt>Requester</dt><dd>John Eduard De Villa</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Document access details"><h5>Document access details</h5><dl class="v2-dl"><div><dt>Direction</dt><dd>CFIM → CHEAR</dd></div><div><dt>Category</dt><dd>General document access</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Submission information"><h5>Submission information</h5><dl class="v2-dl"><div><dt>Submitted</dt><dd>Oct 12, 2026</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Workflow status"><h5>Workflow status</h5><dl class="v2-dl"><div><dt>Status</dt><dd><span class="badge badge--declined"><svg class="icon" aria-hidden="true"><use href="#i-x-circle"></use></svg>Declined</span></dd></div></dl></section>
+    </div><p class="v2-detail-note">Visual overview only. No document names, decline reasons, access grants, or receipt events are inferred from this sample. Document access and receipt remain separate.</p>
+   </article>
+   <article class="v2-detail" aria-label="Expanded committee request CR-34">
+    <header class="v2-detail-head"><div class="v2-identity"><span>Committee request · <span class="v2-ref">CR-34</span></span><span>Overview concept</span></div><h4 class="v2-title">Budget request / reimbursement</h4></header>
+    <div class="v2-detail-body">
+     <section class="v2-panel v2-detail-wide" aria-label="Request summary"><h5>Request summary</h5><dl class="v2-dl"><div><dt>Category</dt><dd>Funds request</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Requester information"><h5>Requester information</h5><dl class="v2-dl"><div><dt>Requester</dt><dd>sdfsdf</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Committee and assignment"><h5>Committee &amp; assignment</h5><dl class="v2-dl"><div><dt>Committee</dt><dd>CFIM</dd></div><div><dt>Assignment</dt><dd>Unassigned</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Submission information"><h5>Submission information</h5><dl class="v2-dl"><div><dt>Submitted</dt><dd>Oct 16, 2026</dd></div><div><dt>Source</dt><dd>Imported</dd></div><div><dt>Updated</dt><dd>2 weeks ago</dd></div></dl></section>
+     <section class="v2-panel" aria-label="Workflow status"><h5>Workflow status</h5><dl class="v2-dl"><div><dt>Status</dt><dd><span class="badge badge--submitted"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Submitted</span></dd></div></dl></section>
+    </div><p class="v2-detail-note">Visual overview only. No reviewer, approver, decision, amount, attachment, or completion event is invented. Existing imported answers and privacy evidence must remain accessible in the real interface.</p>
+   </article>
+  </div></div></div></div>
+  <div class="preview-mobile"><h3 class="preview-label"><span>Mobile · Expanded overviews</span><span class="meta">390px frame · adapts below</span></h3><div class="phone"><div class="phone-screen"><div class="phone-status" aria-hidden="true"><span>9:41</span><span>UIM</span></div><div class="phone-appbar" aria-hidden="true"><strong>Request details</strong><span>Overview</span></div><div class="phone-content" data-v2-copy="v2-detail-records"></div></div></div></div>
+ </div>
+ <p class="v2-explanation"><strong>HCI rationale.</strong> Headed information cards replace long separator-led sections. Reading order remains summary → requester → workflow-specific context → submission → status, with one column on mobile. Only supplied sample fields are shown; no live tabs or actions are simulated. Review this grouping independently of the card choice.</p>
+</section>
+<section class="comparison v2" id="v2-comparison" aria-labelledby="v2-comparison-title">
+ <h2 id="v2-comparison-title">Design 2 → V2 comparison</h2>
+ <p class="comparison-lede">Design 2 is already selected. The recommendation below concerns its refinements, not a return to the original four-way selection. Ratings are design judgments, not results from user research or a full accessibility audit.</p>
+ <table class="v2-compare"><caption class="sr-only">Original Design 2 and its three V2 refinements</caption>
+  <thead><tr><th scope="col">Criterion</th><th scope="col">Original Design 2</th><th scope="col">V2-A · Compact</th><th scope="col">V2-B · Panels</th><th scope="col">V2-C · Institutional</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">Readability</th><td data-label="Original Design 2">Good; many grid rules compete with content.</td><td data-label="V2-A">Fast to scan; dense metadata needs attention.</td><td data-label="V2-B">Strong; headed panels explain relationships.</td><td data-label="V2-C">Strong; title and routing dominate.</td></tr>
+   <tr><th scope="row">Visual density</th><td data-label="Original Design 2">High; all fields visible in a cell grid.</td><td data-label="V2-A">Medium–high; shortest V2 record.</td><td data-label="V2-B">Medium; extra structure costs height.</td><td data-label="V2-C">Low–medium; secondary provenance disclosed.</td></tr>
+   <tr><th scope="row">Information hierarchy</th><td data-label="Original Design 2">Header → title → cell grid → action.</td><td data-label="V2-A">Identity → summary → compact field band.</td><td data-label="V2-B">Summary → submission and routing panels → action.</td><td data-label="V2-C">Title and context sidecar → essentials → secondary details.</td></tr>
+   <tr><th scope="row">Mobile usability</th><td data-label="Original Design 2">Two-column grid; visually busy at narrow widths.</td><td data-label="V2-A">Two-column metadata; full-width action.</td><td data-label="V2-B">Paired panels become stacked on very narrow cards.</td><td data-label="V2-C">Context stacks below title; clear full-width action.</td></tr>
+   <tr><th scope="row">Accessibility</th><td data-label="Original Design 2">Labeled values, text/icon statuses, focus rings.</td><td data-label="V2-A">Same foundations; dense reading order.</td><td data-label="V2-B">Headings improve navigation; native source disclosure.</td><td data-label="V2-C">Native disclosure, visible focus, no hover-only information.</td></tr>
+   <tr><th scope="row">For members</th><td data-label="Original Design 2">Acceptable; enterprise-heavy presentation.</td><td data-label="V2-A">Useful for frequent request submitters.</td><td data-label="V2-B">Strong; explains where information belongs.</td><td data-label="V2-C">Strong; most approachable first glance.</td></tr>
+   <tr><th scope="row">For officers/admins</th><td data-label="Original Design 2">Good field-by-field comparison.</td><td data-label="V2-A">Strongest throughput; all metadata exposed.</td><td data-label="V2-B">Strong clarity; fewer records per viewport.</td><td data-label="V2-C">Less efficient recency comparison when collapsed.</td></tr>
+   <tr><th scope="row">Implementation complexity</th><td data-label="Original Design 2">Low–medium; markup/grid styling.</td><td data-label="V2-A">Low–medium; one compact grouped field layout.</td><td data-label="V2-B">Medium; semantic panel composition in both partials and overviews.</td><td data-label="V2-C">Medium; sidecar reflow and disclosure placement.</td></tr>
+  </tbody>
+ </table>
+ <aside class="v2-approval" aria-label="V2 recommendation"><strong>Recommendation for review: V2-B — Grouped Information Panels</strong><p>It best addresses the client’s stated problem: loosely grouped information and separator-led reading. Purposeful panels make the two workflows understandable without turning every value into a badge. The same grouping language extends naturally into request details. V2-A is preferable only if queue throughput outweighs clarity; V2-C favors member-facing polish.</p><p><strong>No V2 option is selected or implemented.</strong> Client approval is still required. Also confirm whether source provenance should be collapsed by default and whether the expanded overview grouping is approved separately.</p></aside>
+ <p class="v2-explanation"><strong>Approval scope.</strong> A future implementation would touch the two owning request-card partials, the two overview sections, and narrowly scoped styles. Keep real fields, status derivation, permissions, modal IDs, tabs, filters, list/table preferences, private file access, workflow forms, and runtime owners intact. Backend password and assignment gates remain outside this prototype.</p>
+ <noscript><p class="v2-explanation">JavaScript is disabled. Desktop examples and native disclosures remain available; embedded mobile copies require JavaScript. Resize this page to review responsive cards.</p></noscript>
+</section>
+<section class="concept v2" id="confirmation-redesign" aria-labelledby="confirmation-title">
+ <header><h2 class="concept-title" id="confirmation-title">Confirmation Modal Redesign</h2><p class="concept-desc">Three visual directions. Choose any example to test its consequences, mobile layout, focus handling, and Escape dismissal. No action is sent anywhere. The sign-out reference image was not available as an attachment in this session; these concepts use the inspected confirmation component and the written brief.</p></header>
+ <p class="v2-explanation"><strong>Security boundary:</strong> persisted-record removal requires a password in the proposed design, but production enforcement is not implemented. Archive password policy is undecided. Sign out needs no password. Never enter a real password here.</p>
+ <div class="cm-grid">
+  <article class="cm-study"><span class="v2-overline">Concept 1 · Focused</span><div class="cm-sample cm-one"><span class="cm-icon" aria-hidden="true">↗</span><h3>Sign out?</h3><p>End this session. Sign in again to return to your workspace.</p><div class="cm-actions"><span>Cancel</span><strong>Sign out</strong></div></div><p>Left-aligned icon and title. Short consequences and balanced actions for routine decisions.</p><div class="cm-triggers" data-cm-style="one"></div></article>
+  <article class="cm-study"><span class="v2-overline">Concept 2 · Consequence panel</span><div class="cm-sample cm-two"><div><span class="cm-icon" aria-hidden="true">↗</span><h3>Sign out?</h3></div><p>End this session. Sign in again to return to your workspace.</p><div class="cm-actions"><span>Cancel</span><strong>Sign out</strong></div></div><p>Identity and consequence sit in separate zones. Strongest for higher-impact decisions.</p><div class="cm-triggers" data-cm-style="two"></div></article>
+  <article class="cm-study"><span class="v2-overline">Concept 3 · Action sheet</span><div class="cm-sample cm-three"><span class="cm-icon" aria-hidden="true">↗</span><h3>Sign out?</h3><p>End this session. Sign in again to return to your workspace.</p><div class="cm-actions"><strong>Sign out</strong><span>Cancel</span></div></div><p>Centered summary and stacked actions. Touch-first sheet without a branded footer.</p><div class="cm-triggers" data-cm-style="three"></div></article>
+ </div>
+ <p class="v2-explanation"><strong>HCI:</strong> explicit action verbs, readable consequences and cancel-first keyboard focus support error prevention and user control. Destructive styling is reserved for deletion and decline; status is never color-only. Password fields are disabled visual placeholders. Request approval and document receipt are never conflated.</p>
+</section>
+</main>
+
+<footer class="page-footer">
+  <p><strong>CHS SC · UIM request card exploration.</strong> Standalone design prototype — sample data only, no application source, database, or workflow was modified.</p>
+</footer>
+
+<div class="demo-toast" id="demo-toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+  (function () {
+    var toast = document.getElementById('demo-toast');
+    var timer = null;
+
+    function hideToast() {
+      toast.classList.remove('is-visible');
+      window.setTimeout(function () {
+        toast.hidden = true;
+      }, 180);
+    }
+
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('.js-open-details');
+      if (!button) return;
+      var ref = button.getAttribute('data-ref') || 'this request';
+      toast.textContent = 'Prototype only — details for ' + ref + ' would open in the full request workspace.';
+      toast.hidden = false;
+      toast.classList.remove('is-visible');
+      void toast.offsetWidth;
+      toast.classList.add('is-visible');
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(hideToast, 4200);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !toast.hidden) {
+        if (timer) window.clearTimeout(timer);
+        hideToast();
+      }
+    });
+  })();
+</script>
+<script>
+// Reuse the exact static sample markup for embedded phone comparisons.
+// Sources intentionally contain no IDs, so cloning cannot duplicate labels.
+document.querySelectorAll('[data-v2-copy]').forEach(function (target) {
+  var source = document.getElementById(target.getAttribute('data-v2-copy'));
+  Array.from(source.children).forEach(function (record) {
+    target.appendChild(record.cloneNode(true));
+  });
+});
+</script>
+<style>
+.cm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.cm-study{background:#F1F4F2;padding:16px;border-radius:12px;min-width:0}
+.cm-study>p{font-size:13px;color:#4C5D53;line-height:1.6}
+.cm-sample{background:white;border:1px solid #D6E0D9;border-radius:12px;padding:20px;margin-top:12px;box-shadow:0 8px 20px #17211D0A}
+.cm-sample h3{font-size:20px;line-height:1.25;margin:10px 0}
+.cm-sample p{font-size:13px;color:#4C5D53;line-height:1.6;margin:0}
+.cm-icon{display:grid;place-items:center;background:#E6EFE9;color:#1E4E3C;width:40px;height:40px;border-radius:10px;font-size:22px;flex:none}
+.cm-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap}
+.cm-sample .cm-actions>*{padding:10px 13px;border-radius:7px;font-size:12px;background:#F0F4F1;color:#1E4E3C}
+.cm-sample .cm-actions>strong{background:#1E4E3C;color:#fff}
+.cm-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.cm-two>p{background:#EDF2EE;padding:12px;border-radius:8px}
+.cm-two>.cm-actions{grid-column:1/-1;margin-top:5px}
+.cm-three{text-align:center;border-radius:14px 14px 6px 6px}
+.cm-three .cm-icon{margin:auto}
+.cm-three .cm-actions{display:flex;flex-direction:column;align-items:stretch}
+.cm-triggers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:14px}
+.cm-triggers button{min-height:44px;padding:8px;border:1px solid #C8D8CD;border-radius:7px;background:#fff;color:#1E4E3C;font:650 12px/1.4 var(--sans);cursor:pointer;overflow-wrap:break-word}
+.cm-dialog{width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:24px;border:1px solid #D6E0D9;border-radius:14px;background:#fff;color:#17211D;overflow-y:auto;box-shadow:0 30px 80px #17211D44}
+.cm-dialog::backdrop{background:#142C22AA}
+.cm-dialog h2{font-size:24px;line-height:1.2;letter-spacing:-.025em;margin:12px 0}
+.cm-dialog p{font-size:14px;line-height:1.6;color:#4C5D53;overflow-wrap:break-word}
+.cm-dialog .cm-note{font-size:12px;background:#F1F4F2;border-radius:8px;padding:12px}
+.cm-dialog label{display:block;font-size:13px;font-weight:700;margin:15px 0 6px}
+.cm-dialog input{width:100%;min-height:44px;padding:10px;background:#F1F4F2;border:1px solid #CBD9CE;border-radius:7px;font:inherit}
+.cm-dialog button{min-height:44px;padding:10px 15px;border:1px solid #BCCFC2;border-radius:7px;background:#fff;color:#1E4E3C;font:650 14px/1.4 var(--sans);cursor:pointer}
+.cm-dialog button[data-cm-confirm]{background:#1E4E3C;color:#fff;border-color:#1E4E3C}
+.cm-dialog.is-danger button[data-cm-confirm]{background:#952D24;border-color:#952D24}
+.cm-dialog.is-danger .cm-icon{background:#FBEAE7;color:#8A2117}
+.cm-dialog.cm-two{display:block}
+.cm-dialog.cm-two .cm-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cm-dialog.cm-two .cm-layout>p{padding:14px;margin:0;background:#EDF2EE;border-radius:9px}
+.cm-dialog.cm-three{text-align:center}
+.cm-dialog.cm-three .cm-actions{display:flex;flex-direction:column-reverse;align-items:stretch}
+.cm-dialog.cm-three label{text-align:left}
+@media(max-width:1050px){.cm-grid{grid-template-columns:1fr}.cm-study{display:block}.cm-sample{max-width:520px}.cm-triggers{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+@media(max-width:560px){.cm-dialog{padding:20px}.cm-dialog.cm-two .cm-layout{grid-template-columns:1fr;gap:8px}.cm-dialog .cm-actions{display:flex;flex-direction:column-reverse;align-items:stretch}.cm-dialog.cm-three{margin-bottom:12px}.cm-sample.cm-two{grid-template-columns:1fr}}
+</style>
+<dialog class="cm-dialog" id="cm-dialog" aria-labelledby="cm-dialog-title" aria-describedby="cm-dialog-message cm-dialog-note"><div id="cm-dialog-content"></div></dialog>
+<script>
+(function(){
+ var examples={
+  logout:{label:'Sign out',title:'Sign out?',icon:'↗',message:'End this session. Sign in again to return to your workspace.',note:'No password required. Prototype only: this does not end your real session.'},
+  delete:{label:'Delete / remove',title:'Remove this persisted record?',icon:'!',message:'This is a destructive record change. Review the exact record and its consequences before continuing; deletion and assignment removal must not be treated as interchangeable operations.',note:'Proposed requirement: verify the acting user’s password on the server. NOT enforced in production or by this demo. Google-only recovery and failure handling need a separately approved security design.',danger:true,password:true},
+  archive:{label:'Archive',title:'Archive this document?',icon:'▣',message:'Archiving hides the document from committees while retaining file bytes, versions, shares and audit history. Authorized restoration remains a separate action.',note:'Password requirement pending policy decision. This is not deletion. Prototype only; no archive action occurs.'},
+  approve:{label:'Approve request',title:'Approve this committee request?',icon:'✓',message:'The assigned final approver records the committee decision after review. Approval does not mark the work complete and does not grant document access.',note:'Example: committee workflow only. Real eligibility, stage checks and notifications remain owned by the existing application.'},
+  decline:{label:'Decline request',title:'Decline this document request?',icon:'!',message:'The requesting committee sees Declined and the response reason. Do not reveal which documents exist. No document access is granted.',note:'The real workflow requires a reason. No decision or reason is submitted by this visual example.',danger:true}
+ };
+ var dialog=document.getElementById('cm-dialog'),opener=null,previousOverflow='';
+ document.querySelectorAll('[data-cm-style]').forEach(function(group){Object.keys(examples).forEach(function(key){var button=document.createElement('button');button.type='button';button.textContent=examples[key].label;button.addEventListener('click',function(){open(group.dataset.cmStyle,key,button)});group.appendChild(button)})});
+ function open(style,key,button){
+  var data=examples[key];opener=button;dialog.className='cm-dialog cm-'+style+(data.danger?' is-danger':'');
+  document.getElementById('cm-dialog-content').innerHTML='<div class="cm-layout"><div><span class="cm-icon" aria-hidden="true"></span><h2 id="cm-dialog-title"></h2></div><p id="cm-dialog-message"></p></div><p class="cm-note" id="cm-dialog-note"></p>'+(data.password?'<label for="cm-password">Your password · required in proposed design</label><input id="cm-password" type="password" disabled placeholder="Disabled prototype field — do not enter credentials" aria-describedby="cm-dialog-note">':'')+'<div class="cm-actions"><button type="button" data-cm-cancel>Cancel</button><button type="button" data-cm-confirm></button></div>';
+  dialog.querySelector('.cm-icon').textContent=data.icon;dialog.querySelector('h2').textContent=data.title;dialog.querySelector('#cm-dialog-message').textContent=data.message;dialog.querySelector('#cm-dialog-note').textContent=data.note;dialog.querySelector('[data-cm-confirm]').textContent=data.label+' · demo';
+  dialog.querySelector('[data-cm-cancel]').onclick=function(){dialog.close()};dialog.querySelector('[data-cm-confirm]').onclick=function(){dialog.close();var toast=document.getElementById('demo-toast');toast.textContent='Visual demonstration only. No session, record, request or permission changed.';toast.hidden=false;toast.classList.add('is-visible');setTimeout(function(){toast.hidden=true;toast.classList.remove('is-visible')},3500)};
+  previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();dialog.querySelector('[data-cm-cancel]').focus();
+ }
+ dialog.addEventListener('close',function(){document.body.style.overflow=previousOverflow;if(opener)opener.focus()});
+ dialog.addEventListener('keydown',function(event){if(event.key!=='Tab')return;var controls=dialog.querySelectorAll('button:not(:disabled),input:not(:disabled)'),first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}});
+})();
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ async function confirm(page, label) {
 async function openCard(page, subject) {
   await page.goto(`${base}/member/committee-requests`);
   const card = page.locator('.cr-card', { hasText: subject }).first();
-  await card.getByRole('button', { name: /View details for/ }).click();
+  await card.locator('.cr-card-title').click();
   const modal = page.locator('[data-request-details-modal].is-open');
   await modal.waitFor();
   return { card, modal };

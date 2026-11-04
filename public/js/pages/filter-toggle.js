@@ -1,10 +1,5 @@
-/* Shared collapsible filter panels (all filter-card instances).
-   An eye-icon toggle in the card corner collapses/expands the panel on
-   every viewport: expanded by default on desktop, collapsed by default
-   below 768px. A badge counts active filters and a Reset shortcut appears
-   when any are active. Real <button> with aria-expanded + aria-controls;
-   height transition respects prefers-reduced-motion via CSS. Active =
-   non-empty text/search/date/select or checked box, ignoring hidden inputs. */
+/* Page filters keep their real forms inside the single navbar Options panel.
+   Non-navbar consumers retain the expanded desktop/no-JS fallback. */
 (function () {
   'use strict';
 
@@ -19,6 +14,7 @@
     var n = 0;
     Array.prototype.forEach.call(form.querySelectorAll('input, select, textarea'), function (el) {
       if (el.type === 'hidden') return;
+      if (['sort', 'dir', 'view'].indexOf(el.name) !== -1 || el.hasAttribute('data-topbar-sort')) return;
       if (el.type === 'checkbox' || el.type === 'radio') {
         if (el.checked) n++;
         return;
@@ -45,7 +41,25 @@
     toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     if (expanded) panel.removeAttribute('data-collapsed');
     else panel.setAttribute('data-collapsed', '');
+    var body = panel.querySelector('[data-filter-body]');
+    if (body) body.inert = !expanded;
+    if (expanded) positionPanel(panel);
     paintToggle(panel);
+  }
+
+  function positionPanel(panel) {
+    if (!panel.closest('[data-topbar-contextual]')) return;
+    var toggle = panel.querySelector('[data-filter-toggle]');
+    var body = panel.querySelector('[data-filter-body]');
+    if (!toggle || !body) return;
+    var anchor = toggle.getBoundingClientRect();
+    var width = Math.min(380, window.innerWidth - 24);
+    var top = Math.max(12, anchor.bottom + 8);
+    body.style.width = width + 'px';
+    body.style.left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12)) + 'px';
+    body.style.top = top + 'px';
+    var referenceHeight = window.innerWidth <= 600 ? window.innerHeight * 0.75 : Math.min(window.innerHeight * 0.72, 650);
+    body.style.maxHeight = Math.max(0, Math.min(window.innerHeight - top - 12, referenceHeight)) + 'px';
   }
 
   function closeOtherPopovers(current) {
@@ -61,7 +75,7 @@
     var active = countActive(form);
     if (badge) {
       badge.hidden = active === 0;
-      badge.textContent = active > 0 ? String(active > 99 ? '99+' : active) : '';
+      badge.textContent = active > 0 ? active + ' active filter' + (active === 1 ? '' : 's') : '';
     }
     paintToggle(panel);
   }
@@ -82,6 +96,18 @@
       setExpanded(panel, expanded);
     });
 
+    panel.querySelector('[data-filter-close]')?.addEventListener('click', function () {
+      setExpanded(panel, false);
+      toggle.focus();
+    });
+
+    panel.querySelector('[data-filter-apply]')?.addEventListener('click', function () {
+      var form = panel.querySelector('form');
+      if (!form) return;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
+    });
+
     var form = panel.querySelector('form');
     if (form) {
       form.addEventListener('input', function () { sync(panel); });
@@ -100,6 +126,12 @@
     (scope || document).querySelectorAll('[data-filter-panel]').forEach(initPanel);
   }
 
+  document.addEventListener('click', function (event) {
+    document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(function (panel) {
+      if (!panel.contains(event.target)) setExpanded(panel, false);
+    });
+  }, true);
+
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
     var panel = document.querySelector('[data-filter-panel]:not([data-collapsed])');
@@ -108,6 +140,15 @@
       panel.querySelector('[data-filter-toggle]')?.focus();
       return;
     }
+  });
+
+  document.addEventListener('change', function (event) {
+    var sort = event.target.closest('[data-topbar-sort]');
+    if (sort && sort.value) window.location.assign(sort.value);
+  });
+
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(positionPanel);
   });
 
   if (window.matchMedia) {
@@ -123,5 +164,5 @@
   }
 
   init(document);
-  window.UIMFilterToggle = { init: init, sync: sync };
+  window.UIMFilterToggle = { init: init, sync: sync, close: function (panel) { setExpanded(panel, false); } };
 })();

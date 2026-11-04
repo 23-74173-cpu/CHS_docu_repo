@@ -34,11 +34,12 @@
 <x-ui.connected label="Requests">
 <x-ui.tabs label="Request tabs" data-link-tabs>
   <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'" :badge="$tab === 'incoming' ? $requests->total() : null">Incoming</x-ui.tab>
-  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'" :badge="$tab === 'outgoing' ? $requests->total() : null">My requests (Outgoing)</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'" :badge="$tab === 'outgoing' ? $requests->total() : null">Outgoing</x-ui.tab>
   <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'" :badge="$tab === 'offers' ? $requests->total() : null">Offers</x-ui.tab>
 </x-ui.tabs>
 <x-ui.tab-panels>
-<x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. My requests shows the requests submitted by your committee." />
+<x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. Outgoing shows document requests submitted by your committee." />
+<p class="muted">For your own submissions across both workflows, open <a href="{{ route('member.my-requests') }}">My requests</a>.</p>
 <p class="muted">What happens next: the receiving committee reviews the request and may approve, decline, or ask for clarification. Approval shares only the selected documents; receipt confirmation remains a separate step when delivery requires it.</p>
 
 <x-ui.filter-card label="Filters" label-id="reqFiltersLabel" data-topbar-control>
@@ -77,10 +78,6 @@
       </label>
     </div>
     <label class="filter-check"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue')) /> Overdue only</label>
-    <div class="filter-actions">
-      <a class="btn btn-quiet" href="{{ route('member.requests', ['tab' => $tab]) }}" data-async-reset>Reset</a>
-      <button class="btn btn-primary" type="submit"><x-icon name="search" />Filter</button>
-    </div>
   </form>
 </x-ui.filter-card>
 

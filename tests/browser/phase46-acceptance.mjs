@@ -32,9 +32,9 @@ try {
   ok(await status(member, '/member/search') === 200, 'Phase 5 member unified search is reachable');
   ok(await member.getByRole('heading', { level: 1, name: /Search/i }).count() === 1,
     'Phase 5 search page renders its heading');
-  ok(await status(member, '/member/tasks') === 200, 'Phase 5 My Tasks is reachable');
+  ok(await status(member, '/member/tasks') === 200, 'Phase 5 My tasks is reachable');
   ok(await member.getByText('Open actions', { exact: true }).count() === 1,
-    'Phase 5 My Tasks renders the open-actions count');
+    'Phase 5 My tasks renders the open-actions count');
 
   const forbiddenExport = await status(member, '/admin/documents/export');
   ok(forbiddenExport === 403, 'Phase 6 member is denied the admin CSV export');

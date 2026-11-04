@@ -19,11 +19,10 @@
     <x-icon :name="match(strtolower($doc->extension())) { 'pdf' => 'file-pdf', 'doc', 'docx' => 'file-word', 'xls', 'xlsx', 'csv' => 'file-sheet', 'png', 'jpg', 'jpeg', 'webp' => 'file-image', 'txt' => 'file-text', default => 'file' }" />
     <span>{{ strtoupper($doc->extension()) }}</span>
   </div>
-  @include('documents._info-button', ['folder' => false, 'modalId' => 'docModal-'.$doc->id])
 
   <div class="document-summary">
     <h2 class="document-title">{{ $doc->title }}</h2>
-    <span class="document-grid-type">{{ strtoupper($doc->extension()) }}</span>
+    <span class="document-grid-type">{{ strtoupper($doc->extension()) }} · {{ $doc->formatted_size }}</span>
     @if($doc->description)
       <p class="document-description">{{ \Illuminate\Support\Str::limit($doc->description, 120) }}</p>
     @endif
@@ -63,6 +62,9 @@
       <div class="document-item-menu-popover" role="menu" aria-label="Actions for {{ $doc->title }}">
         <a role="menuitem" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
         <button type="button" role="menuitem" data-explorer-open-details data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="details"><x-icon name="info" />Details</button>
+        @if($doc->versions->isNotEmpty() || auth()->user()->can('revise', $doc))
+          <button type="button" role="menuitem" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="versions"><x-icon name="clock" />Versions</button>
+        @endif
         @if($canShare)
           <button type="button" role="menuitem" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
         @endif

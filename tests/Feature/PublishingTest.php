@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CommitteeWorkflowAuthority;
 use App\Models\SiteContent;
 use App\Models\User;
 use App\Services\UimContent;
@@ -185,13 +186,19 @@ class PublishingTest extends TestCase
         // No per-member tabstrip remains; the head lives in the Members panel.
         $this->assertSame(0, substr_count($rendered, 'data-member-tab="'));
         $this->assertSame(0, substr_count($rendered, 'data-member-panel="'));
-        $response->assertSee('Display Order', false)
+        $response->assertSee('Move up', false)
+            ->assertSee('Move down', false)
+            ->assertSee('data-member-drag-handle', false)
+            ->assertSee('data-member-order-live', false)
+            ->assertDontSee('>Display Order</label>', false)
+            ->assertDontSee('Duplicate Display Order', false)
+            ->assertDontSee('data-rank-warning', false)
             ->assertDontSee('>Rank<', false)
             ->assertDontSee('Executive officer</h2>', false)
             ->assertSee('data-member-grid', false)
             ->assertSee('data-image-picker', false)
             ->assertSee('member:cfim:', false)
-            ->assertSee('Lower numbers appear earlier in the member directory', false);
+            ->assertSee('Display order changes directory position only', false);
     }
 
     public function test_content_page_groups_logos_and_branding(): void
@@ -201,23 +208,37 @@ class PublishingTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/content')->assertOk()
             ->assertSee('Logos &amp; branding', false)
+            ->assertSee('data-nav-target-select', false)
+            ->assertSee('Custom URL', false)
+            ->assertSee('aria-label="Remove link"', false)
+            ->assertDontSee('type="text" name="navigation[0][href]"', false)
+            ->assertSee('Identity', false)
+            ->assertSee('Welcome line', false)
+            ->assertDontSee('hero eyebrow', false)
+            ->assertSee('Photos save to the draft immediately. Text changes save when you press Save draft.', false)
+            ->assertSee('branding-logo-council', false)
+            ->assertSee('Edit on committee page', false)
+            ->assertDontSee('value="logo:cfim"', false)
+            ->assertDontSee('branding-logo-cfim', false)
             ->assertDontSee('Hero carousel', false)
             ->assertSee('leader-grid-4', false)
             ->assertDontSee('data-member-tab="leader-0"', false)
-            ->assertSee('value="hero"', false)
-            ->assertSee('value="logo:cfim"', false);
+            ->assertDontSee('branding-hero', false);
     }
 
-    public function test_committee_directory_renders_cards_without_tables(): void
+    public function test_committee_directory_renders_a_responsive_table(): void
     {
         $admin = $this->admin();
         UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
 
         $this->actingAs($admin)->get('/admin/committees')->assertOk()
-            ->assertSee('committee-grid', false)
-            ->assertSee('Open committee', false)
+            ->assertSee('Public directory entries and request forms shown on the public site.', false)
+            ->assertSee('committee-table', false)
+            ->assertSeeInOrder(['Logo', 'Abbreviation', 'Full name', 'Status', 'People', 'Request form', 'Action'])
+            ->assertSee('Edit', false)
             ->assertSee('Committee on Financial Integrity and Management', false)
-            ->assertDontSee('<table', false);
+            ->assertDontSee('committee-grid', false)
+            ->assertSee('committee-row', false);
     }
 
     public function test_committee_editor_uses_section_tabs_and_sticky_savebar(): void
@@ -229,13 +250,18 @@ class PublishingTest extends TestCase
         $response->assertSee('data-editor-tabs', false)
             ->assertSee('data-editor-tab="overview"', false)
             ->assertSee('data-editor-tab="members"', false)
-            ->assertSee('data-editor-tab="branding"', false)
+            ->assertDontSee('data-editor-tab="branding"', false)
+            ->assertSeeInOrder(['data-editor-panel="overview"', 'id="branding-logo-cfim"', 'data-editor-panel="members"'])
+            ->assertSee('value="logo:cfim"', false)
             ->assertSee('data-track-dirty', false)
             ->assertSee('data-unsaved-indicator', false)
             ->assertSee('data-discard-guard', false)
             ->assertSee('editor-savebar', false)
             ->assertSee('id="add-member"', false)
-            ->assertDontSee('<table', false);
+            ->assertDontSee('<table', false)
+            ->assertSeeInOrder(['Full name', 'Abbreviation', 'One-line description', 'Request form', 'Public request form link (Google Forms)', 'Display order'])
+            ->assertSee('Saved as draft. Publish from Site content.', false)
+            ->assertSee('Photos save to the draft immediately. Text changes save when you press Save draft.', false);
     }
 
     public function test_preview_renders_the_logo_carousel(): void
@@ -290,6 +316,145 @@ class PublishingTest extends TestCase
         $members = UimContent::draftOf(UimContent::KEY_COMMITTEES)[0]['members'];
         $this->assertSame('/storage/uim/member-b.webp', $members[0]['photo']);
         $this->assertSame('/storage/uim/member-a.webp', $members[1]['photo']);
+        $this->assertSame(['Member B', 'Member A'], array_column($members, 'name'));
+        $this->assertSame([1, 2], array_column($members, 'rank'));
+
+        $this->actingAs($admin)->get('/admin/committees/cfim')->assertOk()
+            ->assertSeeInOrder(['Member B', 'Member A']);
+    }
+
+    public function test_legacy_duplicate_member_ranks_normalize_by_rank_then_submitted_position(): void
+    {
+        $admin = $this->admin();
+        $committee = UimContent::defaultCommittees()[0];
+        $committee['members'] = [
+            ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'First tie', 'position' => 'Member', 'rank' => 1, 'photo' => '/storage/uim/a.webp'],
+            ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Second tie', 'position' => 'Member', 'rank' => 1, 'photo' => '/storage/uim/b.webp'],
+            ['member_id' => 'cccccccccccccccc', 'name' => 'Last rank', 'position' => 'Member', 'rank' => 5, 'photo' => '/storage/uim/c.webp'],
+        ];
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, [$committee], $admin);
+
+        $this->actingAs($admin)->put('/admin/committees/cfim', [
+            'abbr' => 'CFIM',
+            'name' => $committee['name'],
+            'blurb' => $committee['blurb'],
+            'form' => 'funds',
+            'head' => $committee['head'],
+            'members' => [
+                ['member_id' => 'cccccccccccccccc', 'name' => 'Last rank', 'position' => 'Member', 'rank' => 5],
+                ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'First tie', 'position' => 'Member', 'rank' => 1],
+                ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Second tie', 'position' => 'Member', 'rank' => 1],
+            ],
+        ])->assertRedirect();
+
+        $members = UimContent::draftOf(UimContent::KEY_COMMITTEES)[0]['members'];
+        $this->assertSame(['First tie', 'Second tie', 'Last rank'], array_column($members, 'name'));
+        $this->assertSame([1, 2, 3], array_column($members, 'rank'));
+    }
+
+    public function test_removing_then_adding_member_preserves_photos_for_stable_member_ids(): void
+    {
+        $admin = $this->admin();
+        $committee = UimContent::defaultCommittees()[0];
+        $committee['members'] = [
+            ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Remove me', 'position' => 'Member', 'rank' => 1, 'photo' => '/storage/uim/remove.webp'],
+            ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Keep me', 'position' => 'Member', 'rank' => 2, 'photo' => '/storage/uim/keep.webp'],
+        ];
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, [$committee], $admin);
+
+        $this->actingAs($admin)->put('/admin/committees/cfim', [
+            'abbr' => 'CFIM',
+            'name' => $committee['name'],
+            'blurb' => $committee['blurb'],
+            'form' => 'funds',
+            'head' => $committee['head'],
+            'members' => [
+                ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Keep me', 'position' => 'Member', 'rank' => 1],
+                ['member_id' => 'dddddddddddddddd', 'name' => 'New member', 'position' => 'Member', 'rank' => 2],
+            ],
+        ])->assertRedirect();
+
+        $members = UimContent::draftOf(UimContent::KEY_COMMITTEES)[0]['members'];
+        $this->assertSame(['bbbbbbbbbbbbbbbb', 'dddddddddddddddd'], array_column($members, 'member_id'));
+        $this->assertSame(['/storage/uim/keep.webp', ''], array_column($members, 'photo'));
+        $this->assertSame([1, 2], array_column($members, 'rank'));
+    }
+
+    public function test_validation_retry_keeps_reordered_member_photos_with_stable_ids(): void
+    {
+        $admin = $this->admin();
+        $committee = UimContent::defaultCommittees()[0];
+        $committee['members'] = [
+            ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Member A', 'position' => 'Member', 'rank' => 1, 'photo' => '/storage/uim/member-a.webp'],
+            ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Member B', 'position' => 'Member', 'rank' => 2, 'photo' => '/storage/uim/member-b.webp'],
+        ];
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, [$committee], $admin);
+
+        $this->actingAs($admin)->from('/admin/committees/cfim')->put('/admin/committees/cfim', [
+            'abbr' => 'CFIM',
+            'name' => '',
+            'blurb' => $committee['blurb'],
+            'display_order' => $committee['display_order'],
+            'form' => 'funds',
+            'google_form_url' => $committee['google_form_url'],
+            'head' => $committee['head'],
+            'members' => [
+                ['member_id' => 'bbbbbbbbbbbbbbbb', 'name' => 'Member B', 'position' => 'Member', 'rank' => 1],
+                ['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Member A', 'position' => 'Member', 'rank' => 2],
+            ],
+        ])->assertRedirect('/admin/committees/cfim')->assertSessionHasErrors('name');
+
+        $response = $this->get('/admin/committees/cfim')->assertOk();
+        $response->assertSeeInOrder(['data-member-id="bbbbbbbbbbbbbbbb"', 'src="/storage/uim/member-b.webp"', 'data-member-id="aaaaaaaaaaaaaaaa"', 'src="/storage/uim/member-a.webp"']);
+    }
+
+    public function test_member_ranks_do_not_change_user_roles_assignments_or_workflow_authorities(): void
+    {
+        $admin = $this->admin();
+        $member = User::create([
+            'name' => 'Workflow Reviewer',
+            'email' => 'workflow-reviewer@example.test',
+            'password' => 'member-pass-1',
+            'role' => User::ROLE_MEMBER,
+        ]);
+        $assignment = $member->committeeAssignments()->create(['committee_key' => 'cfim', 'position' => 'Project Head', 'active' => true]);
+        $authority = CommitteeWorkflowAuthority::create(['user_id' => $member->id, 'committee_key' => 'cfim', 'stage' => 'review', 'active' => true]);
+        $committee = UimContent::defaultCommittees()[0];
+        $committee['members'] = [['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Directory member', 'position' => 'Member', 'rank' => 8, 'photo' => '']];
+        UimContent::saveDraft(UimContent::KEY_COMMITTEES, [$committee], $admin);
+
+        $this->actingAs($admin)->put('/admin/committees/cfim', [
+            'abbr' => 'CFIM',
+            'name' => $committee['name'],
+            'blurb' => $committee['blurb'],
+            'form' => 'funds',
+            'head' => $committee['head'],
+            'members' => [['member_id' => 'aaaaaaaaaaaaaaaa', 'name' => 'Directory member', 'position' => 'Member', 'rank' => 1]],
+        ])->assertRedirect();
+
+        $member->refresh();
+        $this->assertSame(User::ROLE_MEMBER, $member->role);
+        $this->assertSame($assignment->id, $member->activeCommitteeAssignments()->sole()->id);
+        $this->assertDatabaseHas('committee_workflow_authorities', ['id' => $authority->id, 'user_id' => $member->id, 'active' => true]);
+    }
+
+    public function test_navigation_rows_save_in_submitted_visual_order(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->put('/admin/content', [
+            'council' => UimContent::defaultFor(UimContent::KEY_COUNCIL),
+            'leaders' => UimContent::defaultFor(UimContent::KEY_LEADERS),
+            'footer' => UimContent::defaultFor(UimContent::KEY_FOOTER),
+            'navigation' => [
+                ['label' => 'Contact', 'href' => '#contact'],
+                ['label' => 'Leadership', 'href' => '#leadership'],
+                ['label' => 'Committees', 'href' => '#committees'],
+            ],
+        ])->assertRedirect();
+
+        $navigation = UimContent::draftOf(UimContent::KEY_NAVIGATION);
+        $this->assertSame(['Contact', 'Leadership', 'Committees'], array_column($navigation, 'label'));
+        $this->assertSame(['#contact', '#leadership', '#committees'], array_column($navigation, 'href'));
     }
 
     public function test_uim_content_contains_ten_unique_committees_with_verified_and_demo_operational_keys(): void
@@ -382,7 +547,7 @@ class PublishingTest extends TestCase
 
         // Exactly one panel visible server-side: no flash of all sections.
         $panels = $xpath->query('//section[@data-editor-panel]');
-        $expectedTabs = ['hero', 'nav', 'leadership', 'branding'];
+        $expectedTabs = ['hero', 'nav', 'leadership', 'branding', 'review'];
         $this->assertSame(count($expectedTabs), $panels->length);
         $this->assertSame($expectedTabs, array_map(fn ($panel) => $panel->getAttribute('data-editor-panel'), iterator_to_array($panels)));
         $visible = [];
@@ -428,14 +593,28 @@ class PublishingTest extends TestCase
         $draft = $row->draft;
         $draft['logo'] = '/storage/uim/changed-logo.webp';
         $row->update(['draft' => $draft]);
+        $committeeRow = SiteContent::where('key', UimContent::KEY_COMMITTEES)->firstOrFail();
+        $committeeDraft = $committeeRow->draft;
+        $committeeDraft[0]['name'] .= ' draft';
+        $committeeRow->update(['draft' => $committeeDraft]);
 
         $this->actingAs($admin)->get('/admin/content')
             ->assertOk()
-            ->assertSee('Draft changes to review', false)
+            ->assertSee('data-editor-tab="review"', false)
+            ->assertSee('Draft review', false)
             ->assertSee('Council and hero', false)
+            ->assertSee('2 sections have unpublished changes', false)
+            ->assertSee('Review changes', false)
+            ->assertSee('data-editor-tab-jump="review"', false)
+            ->assertSee('admin/committees', false)
+            ->assertSee('data-confirm-message="The following sections will go live together: Council and hero, Committees."', false)
             ->assertSee('Last published', false)
             ->assertSee($admin->name, false)
             ->assertSee('Publish', false);
+
+        SiteContent::query()->each(fn (SiteContent $content) => $content->update(['draft' => $content->published]));
+        $this->get('/admin/content')->assertOk()
+            ->assertSee('There are no unpublished changes. Nothing new will go live.', false);
     }
 
     public function test_save_draft_preserves_uploaded_council_and_portrait_images(): void

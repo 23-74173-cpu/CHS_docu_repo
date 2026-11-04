@@ -25,7 +25,7 @@ class AnalyticsController extends Controller
         $fromInput = $request->string('from')->value();
         $toInput = $request->string('to')->value();
         $timezone = config('app.timezone');
-        $from = Carbon::parse($fromInput ?: now()->subDays($range)->toDateString(), $timezone)->startOfDay();
+        $from = Carbon::parse($fromInput ?: now()->subDays($range - 1)->toDateString(), $timezone)->startOfDay();
         $to = Carbon::parse($toInput ?: now()->toDateString(), $timezone)->endOfDay();
 
         if ($from->greaterThan($to)) {
@@ -36,11 +36,7 @@ class AnalyticsController extends Controller
             throw ValidationException::withMessages(['to' => 'Analytics ranges cannot exceed 365 days.']);
         }
 
-        $metrics = DashboardMetrics::admin($from, $to, $committeeKey);
-        if ($request->user()->isExecutiveAdmin()) {
-            $metrics['pendingCommitteeRequests'] = collect();
-            $metrics['recentActivity'] = collect();
-        }
+        $metrics = DashboardMetrics::adminAnalytics($from, $to, $committeeKey);
 
         return view('admin.analytics', [
             ...$metrics,

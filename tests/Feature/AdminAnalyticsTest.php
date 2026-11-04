@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CommitteeRequest;
+use App\Models\CommitteeRequestActivity;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentShare;
@@ -65,6 +66,21 @@ class AdminAnalyticsTest extends TestCase
         ]);
     }
 
+    /** @return array<int, string> */
+    private function analyticsPanelHeadings(string $html, string $panelId): array
+    {
+        $document = new \DOMDocument;
+        $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $panel = $xpath->query('//*[@id="'.$panelId.'"]')->item(0);
+
+        $this->assertNotNull($panel, 'Expected Analytics panel '.$panelId.' to exist.');
+
+        $headings = $xpath->query('.//h2', $panel);
+
+        return array_map(static fn (\DOMNode $heading): string => trim($heading->textContent), iterator_to_array($headings));
+    }
+
     public function test_admin_dashboard_and_analytics_use_real_operational_metrics(): void
     {
         $admin = $this->admin();
@@ -89,17 +105,223 @@ class AdminAnalyticsTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/dashboard')
             ->assertOk()
+            ->assertSee('Needs your action', false)
             ->assertSee('Pending committee requests', false)
+            ->assertSee('Committee workload', false)
+            ->assertSee('data-workload-view-button="bars"', false)
+            ->assertSee('data-workload-view-button="table"', false)
+            ->assertSee('aria-label="Show all committees"', false)
+            ->assertSee('data-workload-menu', false)
+            ->assertSee('data-topbar-control', false)
+            ->assertSee('data-workload-no-selected', false)
+            ->assertSee('Live counts, not limited by date.', false)
+            ->assertDontSee('View as table', false)
+            ->assertDontSee('<summary>Show all committees</summary>', false)
+            ->assertDontSee('No pending document requests.', false)
+            ->assertSee('Open analytics', false)
             ->assertDontSee('kicker="Shortcuts"', false)
             ->assertDontSee('Site content</a>', false)
             ->assertSee('1', false);
 
-        $this->get('/admin/analytics?range=30&committee=cfim')
+        $analytics = $this->get('/admin/analytics?range=30&committee=cfim');
+        $analytics
             ->assertOk()
             ->assertSee('Analytics', false)
-            ->assertSee('CFIM pending', false)
-            ->assertSee('Documents by committee', false)
+            ->assertSee('Overview', false)
+            ->assertSee('Requests', false)
+            ->assertSee('Documents', false)
+            ->assertSee('Guest &amp; CADS', false)
+            ->assertSee('Access', false)
+            ->assertSee('Selected period', false)
+            ->assertSee('Counts cover requests created in the selected period, using their current status.', false)
+            ->assertSee('Completed (requests created in this period)', false)
+            ->assertSee('Overdue (current status)', false)
+            ->assertSee('Awaiting completion (current status)', false)
+            ->assertDontSee('Completed in period', false)
+            ->assertDontSee('unpublished CMS sections', false)
+            ->assertDontSee('CFIM pending', false)
             ->assertSee('1', false);
+
+        $this->assertSame(
+            ['Performance at a glance', 'Requests submitted by month', 'Monthly uploads'],
+            $this->analyticsPanelHeadings($analytics->getContent(), 'analytics-panel-overview'),
+        );
+    }
+
+    public function test_admin_dashboard_workload_filters_by_submitted_date_range(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-03 12:00:00'));
+        $admin = $this->admin();
+        $inside = $this->committeeRequest($this->member('cfim', '-inside-range'), 'cfim', 'Inside dashboard date range', CommitteeRequest::STATUS_PENDING);
+        $outside = $this->committeeRequest($this->member('cfim', '-outside-range'), 'cfim', 'Outside dashboard date range', CommitteeRequest::STATUS_PENDING);
+        $inside->update(['created_at' => '2026-11-02 12:00:00']);
+        $outside->update(['created_at' => '2026-10-01 12:00:00']);
+
+        $this->actingAs($admin)->get('/admin/dashboard?from=2026-11-01&to=2026-11-03')
+            ->assertOk()
+            ->assertSee('id="dashboard-from" type="date" name="from" value="2026-11-01"', false)
+            ->assertSee('id="dashboard-to" type="date" name="to" value="2026-11-03"', false)
+            ->assertSee('data-workload-open="true"', false)
+            ->assertSee('Requests submitted in the selected period', false);
+
+        $this->actingAs($admin)->get('/admin/dashboard?from=2026-11-04&to=2026-11-03')
+            ->assertSessionHasErrors('from');
+        $this->travelBack();
+    }
+
+    public function test_analytics_chart_and_block_headings_render_exactly_once(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics');
+        $response->assertOk();
+
+        $document = new \DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $headings = $xpath->query('//*[@id="analytics-panels"]//h2');
+        $counts = [];
+        foreach ($headings as $heading) {
+            $text = trim($heading->textContent);
+            $counts[$text] = ($counts[$text] ?? 0) + 1;
+        }
+
+        foreach ([
+            'Performance at a glance',
+            'Requests submitted by month',
+            'Monthly uploads',
+            'Request status distribution',
+            'Workload by committee',
+            'Documents by committee',
+            'Document types',
+            'Guest and CADS requests',
+            'Guest queue by status',
+            'Document access outcomes',
+            'Document access requests by month',
+        ] as $heading) {
+            $this->assertSame(1, $counts[$heading] ?? 0, $heading.' should appear once across Analytics panels.');
+        }
+    }
+
+    public function test_analytics_tabs_keep_blocks_in_their_assigned_panels(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics');
+        $response->assertOk();
+
+        foreach ([
+            'analytics-panel-overview' => ['Performance at a glance', 'Requests submitted by month', 'Monthly uploads'],
+            'analytics-panel-requests' => ['Request status distribution', 'Workload by committee'],
+            'analytics-panel-documents' => ['Documents by committee', 'Document types'],
+            'analytics-panel-guest-cads' => ['Guest and CADS requests', 'Guest queue by status'],
+            'analytics-panel-access' => ['Document access outcomes', 'Document access requests by month'],
+        ] as $panelId => $expectedHeadings) {
+            $this->assertSame($expectedHeadings, $this->analyticsPanelHeadings($response->getContent(), $panelId));
+        }
+    }
+
+    public function test_unknown_analytics_tab_falls_back_to_overview(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=unknown');
+        $response->assertOk();
+
+        $document = new \DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $overviewTab = $xpath->query('//*[@id="analytics-tab-overview"]')->item(0);
+        $overviewPanel = $xpath->query('//*[@id="analytics-panel-overview"]')->item(0);
+        $requestsPanel = $xpath->query('//*[@id="analytics-panel-requests"]')->item(0);
+
+        $this->assertNotNull($overviewTab);
+        $this->assertNotNull($overviewPanel);
+        $this->assertNotNull($requestsPanel);
+        $this->assertSame('true', $overviewTab->getAttribute('aria-selected'));
+        $this->assertFalse($overviewPanel->hasAttribute('hidden'));
+        $this->assertTrue($requestsPanel->hasAttribute('hidden'));
+    }
+
+    public function test_analytics_filter_form_and_presets_preserve_selected_tab(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-03 12:00:00'));
+
+        $response = $this->actingAs($this->admin())->get('/admin/analytics?tab=documents&from=2026-10-01&to=2026-10-07&committee=cfim');
+        $response->assertOk()->assertSee('name="tab" value="documents"', false);
+
+        $document = new \DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $form = $xpath->query('//*[@id="analytics-filters"]//form')->item(0);
+        $presets = $xpath->query('//nav[@aria-label="Date range presets"]/a');
+
+        $this->assertNotNull($form);
+        $this->assertSame('GET', strtoupper($form->getAttribute('method')));
+        $this->assertSame(route('admin.analytics'), $form->getAttribute('action'));
+        $this->assertSame('documents', $xpath->evaluate('string(.//input[@type="hidden" and @name="tab"]/@value)', $form));
+        $this->assertSame('true', $xpath->evaluate('string(//*[@id="analytics-tab-documents"]/@aria-selected)'));
+        $this->assertSame(0, $xpath->query('//*[@id="analytics-panel-documents"]/@hidden')->length);
+
+        $this->assertSame(3, $presets->length);
+        $presetStarts = ['2026-10-28', '2026-10-05', '2026-08-06'];
+        foreach ($presets as $index => $preset) {
+            parse_str((string) parse_url($preset->getAttribute('href'), PHP_URL_QUERY), $presetQuery);
+            $this->assertSame('documents', $presetQuery['tab'] ?? null);
+            $this->assertSame('cfim', $presetQuery['committee'] ?? null);
+            $this->assertSame($presetStarts[$index], $presetQuery['from'] ?? null);
+            $this->assertSame('2026-11-03', $presetQuery['to'] ?? null);
+        }
+
+        $this->get(route('admin.analytics', ['tab' => 'documents']))
+            ->assertOk()
+            ->assertViewHas('committeeKey', fn ($committeeKey): bool => $committeeKey === null)
+            ->assertSee('name="tab" value="documents"', false)
+            ->assertSee('id="analytics-from" type="date" name="from" value="2026-10-05"', false)
+            ->assertSee('id="analytics-to" type="date" name="to" value="2026-11-03"', false);
+
+        $this->travelBack();
+    }
+
+    public function test_analytics_renders_for_each_admin_variant_and_selected_filters(): void
+    {
+        $adviser = User::create([
+            'name' => 'Adviser Analytics',
+            'email' => 'adviser-analytics@g.batstate-u.edu.ph',
+            'password' => 'adviser-pass-1',
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+        $legacyAdmin = $this->admin();
+        $executive = $this->executive('-analytics-page');
+
+        foreach ([$adviser, $legacyAdmin, $executive] as $admin) {
+            $this->actingAs($admin)
+                ->get('/admin/analytics')
+                ->assertOk()
+                ->assertSee('Performance at a glance', false);
+        }
+
+        $this->actingAs($adviser)
+            ->get('/admin/analytics?from='.now()->subDays(29)->toDateString().'&to='.now()->toDateString().'&committee=cfim')
+            ->assertOk()
+            ->assertSee('Performance at a glance', false);
+    }
+
+    public function test_dashboard_workload_shows_current_states_for_selected_submission_period(): void
+    {
+        $admin = $this->admin();
+        $creator = $this->member('cfim', '-dashboard-live');
+        $oldPending = $this->committeeRequest($creator, 'cfim', 'Old pending work', CommitteeRequest::STATUS_PENDING);
+        $oldPending->update(['created_at' => now()->subDays(45), 'due_at' => now()->addDays(2)]);
+        $overdue = $this->committeeRequest($creator, 'cfim', 'Overdue work', CommitteeRequest::STATUS_PENDING);
+        $overdue->update(['assigned_to' => $creator->id, 'due_at' => now()->subDay()]);
+        $awaiting = $this->committeeRequest($creator, 'cfim', 'Awaiting completion', CommitteeRequest::STATUS_APPROVED);
+        $awaiting->update(['decided_at' => now()->subDays(2)]);
+
+        $this->actingAs($admin)->get('/admin/dashboard')->assertOk()
+            ->assertSee('data-workload-row="CFIM"', false)
+            ->assertSee('data-workload-state="pending"', false)
+            ->assertSee('data-workload-state="overdue"', false)
+            ->assertSee('data-workload-state="assigned"', false)
+            ->assertSee('data-workload-state="awaiting_completion"', false)
+            ->assertSee('Requests submitted in the selected period', false)
+            ->assertSee('data-workload-value="1"', false)
+            ->assertDontSee('Completed</th>', false);
     }
 
     public function test_admin_analytics_rejects_directory_only_committee_filters(): void
@@ -222,7 +444,7 @@ class AdminAnalyticsTest extends TestCase
         $this->assertSame(2, $metrics['requestTotal']);
 
         $this->actingAs($this->admin())
-            ->get('/admin/analytics?range=30&committee=cfim')
+            ->get('/admin/analytics?range=30&committee=cfim&tab=requests')
             ->assertOk()
             ->assertSee('internal submissions')
             ->assertSee('imported submissions');
@@ -287,16 +509,28 @@ class AdminAnalyticsTest extends TestCase
             ->assertSessionHasErrors('to');
     }
 
-    public function test_analytics_filter_bar_uses_the_shared_pattern_with_reset(): void
+    public function test_analytics_filters_are_visible_and_auto_apply_with_period_presets(): void
     {
+        $expectedFrom = now()->subDays(29)->toDateString();
+        $expectedTo = now()->toDateString();
+
         $this->actingAs($this->admin())
             ->get('/admin/analytics')
             ->assertOk()
             ->assertSee('role="search"', false)
+            ->assertSee('analytics-filter-form', false)
+            ->assertSee('data-topbar-control', false)
             ->assertSee('id="analytics-from"', false)
             ->assertSee('id="analytics-committee"', false)
-            ->assertSee('>Reset<', false)
-            ->assertSee('Apply filters', false)
+            ->assertDontSee('>Reset<', false)
+            ->assertDontSee('Apply filters', false)
+            ->assertSee('Last 7 days', false)
+            ->assertSee('Last 30 days', false)
+            ->assertSee('Last 90 days', false)
+            ->assertSee('id="analytics-from" type="date" name="from" value="'.$expectedFrom.'"', false)
+            ->assertSee('id="analytics-to" type="date" name="to" value="'.$expectedTo.'"', false)
+            ->assertSee('Selected period:', false)
+            ->assertSee('data-filter-toggle', false)
             ->assertDontSee('filter-bar', false);
     }
 
@@ -354,6 +588,11 @@ class AdminAnalyticsTest extends TestCase
         ]);
 
         $this->assertSame(1, $range()['expiringShares']);
+
+        $this->actingAs($this->admin())
+            ->get('/admin/analytics?from=2020-01-01&to=2020-01-30')
+            ->assertOk()
+            ->assertSee('Shares expiring in the next 30 days (not affected by the selected dates)', false);
     }
 
     public function test_guest_analytics_counts_each_state_and_respects_committee_scope(): void
@@ -461,7 +700,7 @@ class AdminAnalyticsTest extends TestCase
             'submitted_at' => now()->subDay(),
         ]);
 
-        $this->actingAs($admin)->get('/admin/analytics?range=30')
+        $this->actingAs($admin)->get('/admin/analytics?range=30&tab=guest-cads')
             ->assertOk()
             ->assertSee('Guest and CADS requests', false)
             ->assertSee('Confirmed fulfilled', false)
@@ -485,13 +724,37 @@ class AdminAnalyticsTest extends TestCase
             'submitted_at' => now()->subDay(),
         ]);
 
-        $this->actingAs($executive)->get('/admin/analytics?range=30')
+        $this->actingAs($executive)->get('/admin/analytics?range=30&tab=guest-cads')
             ->assertOk()
             ->assertSee('Guest and CADS requests', false)
             ->assertSee('no requester identity', false)
             ->assertDontSee('Hidden Guest', false)
             ->assertDontSee('hidden.guest@example.test', false)
             ->assertDontSee('UIM-HIDDEN01', false);
+    }
+
+    public function test_executive_analytics_does_not_receive_recent_activity_or_requester_details(): void
+    {
+        $executive = $this->executive('-analytics-privacy');
+        $creator = $this->member('cfim', '-analytics-privacy');
+        $request = $this->committeeRequest($creator, 'cfim', 'Private analytics activity marker', CommitteeRequest::STATUS_PENDING);
+        $request->update([
+            'requester_name' => 'Private analytics requester',
+            'requester_email' => 'private.analytics.requester@example.test',
+        ]);
+        CommitteeRequestActivity::create([
+            'committee_request_id' => $request->id,
+            'user_id' => $creator->id,
+            'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
+        ]);
+
+        $this->actingAs($executive)->get('/admin/analytics?range=30')
+            ->assertOk()
+            ->assertViewMissing('recentActivity')
+            ->assertViewMissing('pendingCommitteeRequests')
+            ->assertDontSee('Private analytics requester', false)
+            ->assertDontSee('private.analytics.requester@example.test', false)
+            ->assertDontSee('Private analytics activity marker', false);
     }
 
     public function test_portal_uses_neutral_surfaces_but_sidebar_keeps_tan(): void

@@ -57,10 +57,17 @@ class CommitteeController extends Controller
             fn (array $member): string => UimContent::memberPhotoId($id, $member),
         );
         $members = [];
-        foreach (array_values($data['members'] ?? []) as $i => $m) {
-            if (! filled($m['name'] ?? null) && ! filled($m['position'] ?? null)) {
-                continue;
-            }
+        $submittedMembers = collect(array_values($data['members'] ?? []))
+            ->map(fn (array $member, int $position): array => ['member' => $member, 'position' => $position])
+            ->filter(fn (array $entry): bool => filled($entry['member']['name'] ?? null) || filled($entry['member']['position'] ?? null))
+            ->sort(function (array $left, array $right): int {
+                $rankOrder = (int) $left['member']['rank'] <=> (int) $right['member']['rank'];
+
+                return $rankOrder !== 0 ? $rankOrder : $left['position'] <=> $right['position'];
+            })
+            ->values();
+        foreach ($submittedMembers as $rankIndex => $entry) {
+            $m = $entry['member'];
 
             $memberId = $m['member_id'] ?? bin2hex(random_bytes(8));
             $existing = $existingMembers->get($memberId, []);
@@ -68,7 +75,7 @@ class CommitteeController extends Controller
                 'member_id' => $memberId,
                 'name' => $m['name'] ?? '',
                 'position' => $m['position'] ?? '',
-                'rank' => (int) ($m['rank'] ?? 5),
+                'rank' => $rankIndex + 1,
                 'photo' => $existing['photo'] ?? '',
             ];
         }

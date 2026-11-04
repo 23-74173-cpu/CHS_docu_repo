@@ -197,8 +197,21 @@
         var page = parsed.querySelector('.topbar-title');
         var liveSection = document.querySelector('.topbar-section');
         var livePage = document.querySelector('.topbar-title');
-        if (section && liveSection) liveSection.textContent = section.textContent;
+        if (liveSection && !section) liveSection.remove();
+        else if (section && liveSection) liveSection.textContent = section.textContent;
+        else if (section && livePage) livePage.before(section.cloneNode(true));
         if (page && livePage) livePage.textContent = page.textContent;
+        // Refresh persistent account indicators from the authorized response.
+        // Keep the existing buttons/panels so their menu handlers stay attached.
+        ['notifBtn', 'notifPanel', 'profileBtn', 'profileMenu'].forEach(function (id) {
+          var source = parsed.getElementById(id);
+          var target = document.getElementById(id);
+          if (!source || !target) return;
+          target.innerHTML = source.innerHTML;
+          if (source.hasAttribute('aria-label')) target.setAttribute('aria-label', source.getAttribute('aria-label'));
+          if (target.hasAttribute('aria-expanded')) target.setAttribute('aria-expanded', 'false');
+          if (id === 'notifPanel' || id === 'profileMenu') target.hidden = true;
+        });
         setActiveLink(url);
 
         if (options.history === 'push' && normalizedUrl(url) !== normalizedUrl(window.location.href)) {
