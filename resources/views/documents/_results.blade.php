@@ -15,18 +15,21 @@
   $folderCounts = $folderCounts ?? [];
   $explorerFolders = $explorerFolders ?? collect();
   $archivedFolders = $archivedFolders ?? collect();
+  $gridFolders = $explorerFolders->sortBy('name');
+  $gridArchivedFolders = $archivedFolders;
+  $gridDocumentCount = $documents->total();
   $canManageFolder = $canManageFolder ?? false;
-  $showSectionHeadings = ! empty($inExplorerWorkspace);
   $canUploadHere = ! $archived && (($prefix === 'admin' && $currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
       || ($prefix === 'member' && $currentFolder && auth()->user()->can('acceptDocument', $currentFolder))
       || ($prefix === 'member' && ! $folderScoped && !($isUnfiled ?? false) && ($activeCommittee ?? null) !== null && auth()->user()->can('upload', [\App\Models\Document::class, $activeCommittee])));
 @endphp
-<section class="document-results{{ !empty($inExplorerWorkspace) ? ' explorer-entries' : '' }}" id="documentResults" data-document-results aria-busy="false" tabindex="-1" data-filtered="{{ $hasFilters ? 'true' : 'false' }}">
+<section class="document-results docs-results" id="documentResults" data-document-results aria-busy="false" tabindex="-1" data-filtered="{{ $hasFilters ? 'true' : 'false' }}">
   <div class="document-results-progress" data-document-progress aria-hidden="true"><span></span></div>
 
-  <div class="document-list-shell" data-explorer-items>
-      <div class="document-list-head">
-        <h3 class="explorer-section-title" id="documents-heading"><span class="visually-hidden">Documents</span></h3>
+  <div class="docs-content" data-explorer-items>
+      <div class="docs-content-header">
+        <h2 class="explorer-section-title" id="documents-heading">{{ $archived ? 'Archived items' : 'Files and folders' }}</h2>
+        <span class="docs-result-count">{{ $explorerFolders->count() + $archivedFolders->count() }} folders · {{ number_format($documents->total()) }} documents</span>
       </div>
 
     @if(request()->query('view', 'grid') === 'list')
@@ -34,25 +37,16 @@
       $listFolders = collect($explorerFolders ?? [])->sortBy('name');
       $listArchivedFolders = collect($archivedFolders ?? []);
       $listDocuments = $documents->getCollection();
-      $listFolderCount = $listFolders->count() + $listArchivedFolders->count();
     @endphp
-    <div class="document-list docList" data-document-grid data-document-view="list" aria-labelledby="documents-heading">
-      <div class="docList__header" aria-hidden="true"><span>Name</span><span>Type</span><span>Size</span><span>Modified</span><span></span></div>
-      @if($listFolderCount)
-        @if($showSectionHeadings)
-          <div class="document-list-section"><h2>Folders</h2><span>{{ $listFolderCount }} {{ \Illuminate\Support\Str::plural('folder', $listFolderCount) }}</span></div>
-        @endif
+    <div class="docs-list" data-document-grid data-document-view="list" aria-labelledby="documents-heading">
+      <div class="docs-list__header" aria-hidden="true"><span>Name</span><span>Type</span><span>Size</span><span>Modified</span><span></span></div>
         @foreach($listFolders as $child)
           @include('documents._list-row', ['kind' => 'folder', 'item' => $child])
         @endforeach
         @foreach($listArchivedFolders as $child)
           @include('documents._list-row', ['kind' => 'archived-folder', 'item' => $child])
         @endforeach
-      @endif
       @if($listDocuments->count())
-        @if($showSectionHeadings)
-          <div class="document-list-section"><h2>Documents</h2><span>{{ $documents->total() }} {{ \Illuminate\Support\Str::plural('document', $documents->total()) }}</span></div>
-        @endif
         @foreach($listDocuments as $doc)
           @php($myShare = $prefix === 'member' && $tab === 'shared' ? $doc->shares->firstWhere('committee_key', $activeCommittee) : null)
           @include('documents._list-row', ['kind' => 'document', 'item' => $doc, 'canShare' => $prefix === 'admin' || auth()->user()->can('share', $doc)])
@@ -60,32 +54,29 @@
       @endif
     </div>
     @else
-    @php
-      $gridFolders = ($explorerFolders ?? collect())->sortBy('name');
-      $gridArchivedFolders = $archivedFolders ?? collect();
-      $gridFolderCount = $gridFolders->count() + $gridArchivedFolders->count();
-      $gridDocumentCount = $documents->total();
-    @endphp
-    <div class="document-list docGrid" data-document-grid data-document-view="grid" aria-labelledby="documents-heading">
-      @if($gridFolderCount)
-        @if($showSectionHeadings)
-          <div class="document-list-section"><h2>Folders</h2><span>{{ $gridFolderCount }} {{ \Illuminate\Support\Str::plural('folder', $gridFolderCount) }}</span></div>
+    <div class="docs-grid" data-document-grid data-document-view="grid" aria-labelledby="documents-heading">
+        @if($gridFolders->isNotEmpty() || $gridArchivedFolders->isNotEmpty())
+          <h3 class="docs-group-heading">Folders <span>{{ $gridFolders->count() + $gridArchivedFolders->count() }} {{ \Illuminate\Support\Str::plural('folder', $gridFolders->count() + $gridArchivedFolders->count()) }}</span></h3>
         @endif
         @foreach($gridFolders as $child)
-          @php($folderMoveAllowed = $prefix === 'member' && $currentFolder && !$currentFolder->isPersonal() && auth()->user()->can('manage', $child) && $child->scope === $currentFolder->scope && $child->committee_key === $currentFolder->committee_key && $child->owner_id === $currentFolder->owner_id && !$child->isRoot())
-          @php($folderDropAllowed = $prefix === 'member' && auth()->user()->can('createIn', $child))
-          @php($folderDragAllowed = $prefix === 'member' && $folderMoveAllowed)
-          @php($folderMeta = $child->isPersonal() ? 'My folders' : ($child->isShared() ? 'Council Shared' : ($committeeAbbr[$child->committee_key] ?? 'Committee')))
-          <a class="folder-card docGrid__card explorer-entry" href="{{ route($prefix.'.documents', array_merge(request()->query(), ['folder' => $child->id, 'view' => request('view', 'grid')])) }}" aria-label="Open folder {{ $child->name }}" data-explorer-folder data-explorer-entry data-entry-kind="folder" data-folder-id="{{ $child->id }}" data-folder-name="{{ $child->name }}" data-folder-type="Folder" data-folder-count="{{ $folderCounts[$child->id] ?? 0 }}" data-folder-scope="{{ $child->isPersonal() ? 'My folders' : ($child->isShared() ? 'Council Shared' : ($committeeAbbr[$child->committee_key] ?? 'Committee')) }}" data-folder-created="{{ $child->created_at?->toIso8601String() }}" data-folder-updated-at="{{ $child->updated_at?->toIso8601String() }}" data-folder-location="{{ $currentFolder?->name ?? 'Home' }}" data-pin-url="{{ $prefix === 'member' ? route('member.folders.pin', $child) : '' }}" data-unpin-url="{{ $prefix === 'member' ? route('member.folders.unpin', $child) : '' }}" data-folder-move-url="{{ $folderMoveAllowed ? route('member.folders.move', $child) : '' }}" data-drop-target="{{ $folderDropAllowed ? $child->id : '' }}" draggable="{{ $folderDragAllowed ? 'true' : 'false' }}" data-is-pinned="{{ in_array((int) $child->id, $pinnedFolderIdValues, true) ? 'true' : 'false' }}" data-selected="false" tabindex="0"><span class="folder-card-icon" aria-hidden="true"><x-icon name="folder" /></span><span class="folder-card-copy"><span class="folder-card-name">{{ $child->name }}</span><span class="folder-card-meta">{{ $folderMeta }}</span></span>@include('documents._info-button', ['folder' => true, 'infoUrl' => route($prefix.'.folders.info', $child)])</a>
+          <x-documents.folder-card :folder="$child" :prefix="$prefix" :current-folder="$currentFolder" :committee-abbr="$committeeAbbr" :count="$folderCounts[$child->id] ?? 0" :pinned-ids="$pinnedFolderIdValues" />
         @endforeach
         @foreach($gridArchivedFolders as $child)
-          <div class="folder-card is-archived explorer-entry" data-explorer-entry data-entry-kind="archived-folder"><span class="folder-card-icon" aria-hidden="true"><x-icon name="folder" /></span><span class="folder-card-copy"><span class="folder-card-name">{{ $child->name }}</span><span class="folder-card-meta">Archived</span></span>@if($canManageFolder ?? false)<form method="POST" action="{{ route($prefix.'.folders.restore', $child) }}" data-confirm data-confirm-title="Restore folder?" data-confirm-message="The folder and its contents become visible again." data-confirm-action="Restore folder" data-confirm-variant="default">@csrf<input type="hidden" name="tab" value="{{ $tab ?? '' }}" /><button type="submit" class="btn btn-small btn-outline">Restore</button></form>@endif</div>
+          <div class="docs-card docs-card--folder is-archived explorer-entry" data-explorer-entry data-entry-kind="archived-folder">
+            <x-documents.file-icon folder />
+            <span class="docs-card-name" title="{{ $child->name }}">{{ $child->name }}</span>
+            <span class="docs-folder-meta">Archived</span>
+            @if($canManageFolder ?? false)
+              <form method="POST" action="{{ route($prefix.'.folders.restore', $child) }}" data-confirm data-confirm-title="Restore folder?" data-confirm-message="The folder and its contents become visible again." data-confirm-action="Restore folder" data-confirm-variant="default">
+                @csrf
+                <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
+                <button type="submit" class="btn btn-small btn-outline">Restore</button>
+              </form>
+            @endif
+          </div>
         @endforeach
-      @endif
       @if($gridDocumentCount)
-        @if($showSectionHeadings)
-          <div class="document-list-section"><h2>Documents</h2><span>{{ $gridDocumentCount }} {{ \Illuminate\Support\Str::plural('document', $gridDocumentCount) }}</span></div>
-        @endif
+        <h3 class="docs-group-heading">Documents <span>{{ number_format($gridDocumentCount) }} {{ \Illuminate\Support\Str::plural('file', $gridDocumentCount) }}</span></h3>
         @foreach($documents as $doc)
           @php($myShare = $prefix === 'member' && $tab === 'shared' ? $doc->shares->firstWhere('committee_key', $activeCommittee) : null)
           @include('documents._card', [
@@ -149,7 +140,7 @@
         @php($emptyTitle = 'No '.strtolower(str_replace('_', ' ', $tab)).' documents yet.')
         @php($emptyDescription = 'Upload the first one.')
       @endif
-       <div class="document-empty-compact{{ $hasFilters ? ' is-filtered-empty' : ' is-folder-empty' }}" role="status">
+       <div class="docs-empty{{ $hasFilters ? ' is-filtered-empty' : ' is-folder-empty' }}" role="status">
         <x-icon name="{{ $hasFilters ? 'search' : ($folderScoped ? 'folder' : 'documents') }}" />
         <div><strong>{{ $emptyTitle }}</strong><p>{{ $emptyDescription }}</p></div>
         @if($emptyAction === 'upload')

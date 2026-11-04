@@ -1,7 +1,46 @@
 # Phase 8 — current OpenCode session handoff
 
-Updated 2026-11-04. Resume here before implementing or running QA. This document
+Updated 2026-11-05. Resume here before implementing or running QA. This document
 supersedes earlier Phase 8 runtime-pending statements only for the named scope.
+
+## Documents full redesign V2 — latest
+
+Files sidebar restoration: Home, Recent, Starred, Network / Shared and Trash are
+restored in that order above committee folders. Recent/Starred have no supporting
+listing and remain clearly unavailable. Network reuses member Shared With Us or
+the accessible admin Council Shared root; Trash reuses admin archived documents
+(unavailable for members). Member Shared With Us now reuses the existing browser's
+shared-results branch to retain Files/navigation. No backend/routes/policies changed.
+See the newest section of the shared-style audit for scope and fresh verification.
+
+Latest toolbar correction restores the bordered search/address bar, moves the
+icon-only filter trigger beside the notification bell (same real View options/form),
+and reduces document-icon strokes to 1.35px. Search/filter Escape behavior and menu
+anchoring remain owned by document-filter.js. Portal styling stays unchanged.
+
+Final narrow refinement: card padding is now 12px, folder/file minimum heights
+118/172px with natural expansion for real metadata. Three-dot triggers share
+Documents-only transparent/green/open/focus states with pointer-gated hover to
+avoid sticky touch backgrounds. See the latest section of the shared-style audit
+for reproduction, fresh checks and remaining verification limits.
+
+The subsequent [shared-style audit](phase8-documents-style-audit.md) supersedes
+fixture-only verification below. Documents now uses an explicit app-shell variant
+and independent `docs-*` card/content/list classes, not shared portal card geometry.
+The legacy CSS remains unchanged for other consumers. See that audit for actual
+authenticated local admin/member/reference rendering and verification boundaries.
+Latest checks: 27 source tests, 28 live Documents Grid/List views, four empty
+Shared/Queue views and eight portal regression views. Populated Shared/Queue
+menus, content-changing workflows and security acceptance remain unverified.
+
+The user's full V2 brief supersedes the Quiet Elevation rollback below. Documents
+now loads `public/css/documents-workspace-v2.css` only, preserves Files/search,
+breadcrumb/location ellipsis and far-right Grid/List/settings, and uses shared
+file-icon/folder-card/folder-menu components. Existing server authorization,
+routes, record scopes, actions and distinct information dialogs remain authoritative.
+25 source tests and 32 isolated Chromium fixture combinations pass; there was no
+live authenticated/data-changing QA. See [the V2 report](phase8-documents-v2-report.md)
+for files, action inventory, screenshots and remaining verification boundaries.
 
 ## Selected three reworks — current header/login/logout checkpoint
 
@@ -15,6 +54,12 @@ regression evidence. Real-password/Google authentication, server logout invalida
 and guarded PHPUnit remain unverified; no database reset or security acceptance.
 
 ## Documents workspace skin — 4 November 2026
+
+**Superseded by the user's rollback:** Quiet Elevation is no longer loaded.
+Documents uses the earlier explorer CSS, sidebar search and View options filters.
+The Files brand tag, new captions, section headings and card type line were removed.
+The separate workspace, routes, records, actions and the `_results.blade.php`
+compilation fix remain. See the rollback note in the report below.
 
 Documents now uses a dedicated, route-scoped `public/css/documents-workspace.css`
 skin over the existing explorer controls, routes, policies and records. The Files

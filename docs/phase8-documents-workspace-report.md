@@ -4,6 +4,28 @@ Updated 4 November 2026. This report covers the presentation layer only. Routes,
 controllers, policies, validation, storage, database records and workflow
 transitions were not changed.
 
+**Current status:** the subsequent full V2 redesign supersedes both this original
+skin and its rollback. See [the V2 report](phase8-documents-v2-report.md).
+
+## Subsequent approved rollback
+
+The user requested restoration of the appearance before Quiet Elevation.
+The dedicated stylesheet is no longer loaded (the asset/reference files remain).
+Removed the workspace Files brand tag, member skin wrapper, rail captions,
+Folders/Documents section headers and added card type/size line. Restored sidebar
+search and the real filters inside View options, removing the extra toolbar
+search/filter triggers. Kept the separate workspace shell, navigation dialogs,
+all routes, permission checks, data hooks and real filter form parameters.
+The subsequent Blade compilation fix is retained: grid variables live in the
+opening PHP block, not a multiline block after inline PHP directives.
+
+Historical implementation/evidence below describes the now-inactive skin.
+
+Rollback verification: 23 focused Node source tests pass (Documents, V26 and
+selected reworks); all seven changed Blade templates compile/PHP-parse in memory;
+`vendor/bin/pint --dirty` passes. No browser, build, database-backed tests,
+migrations, seeds or content-changing actions were run for the rollback.
+
 ## Implemented
 
 - Added `public/css/documents-workspace.css`, loaded only on

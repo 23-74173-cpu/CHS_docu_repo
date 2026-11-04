@@ -2608,7 +2608,7 @@ body:has(.layout) .wrap{max-width:none}
 <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v={{ filemtime(public_path('css/sidebar.css')) }}" />
 <link rel="stylesheet" href="{{ asset('css/selected-reworks.css') }}?v={{ filemtime(public_path('css/selected-reworks.css')) }}" />
 @if(request()->routeIs('member.documents*', 'member.folders*', 'admin.documents*', 'admin.folders*'))
-<link rel="stylesheet" href="{{ asset('css/documents-workspace.css') }}?v={{ filemtime(public_path('css/documents-workspace.css')) }}" />
+<link rel="stylesheet" href="{{ asset('css/documents-workspace-v2.css') }}?v={{ filemtime(public_path('css/documents-workspace-v2.css')) }}" />
 @endif
 <noscript><style>.request-detail-tabs>[data-doc-panel][hidden]{display:block!important}.request-detail-tabs>.document-modal-tabs{display:none}</style></noscript>
 </head>

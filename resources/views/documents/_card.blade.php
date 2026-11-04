@@ -14,37 +14,32 @@
 @if(request()->query('view', 'grid') === 'list')
 @include('documents._list-row', ['kind' => 'document', 'item' => $doc])
 @else
-<article class="document-card docGrid__card explorer-entry" data-explorer-item data-explorer-entry data-entry-kind="document" data-document-id="{{ $doc->id }}" data-document-move-url="{{ route($prefix.'.documents.move', $doc) }}" data-from-folder-id="{{ $doc->folder_id }}" data-document-drop-allowed="{{ $currentFolder && !$currentFolder->isPersonal() && auth()->user()->can('update', $doc) && auth()->user()->can('acceptDocument', $currentFolder) && $doc->committee_key === $currentFolder->committee_key ? 'true' : 'false' }}" draggable="{{ $canEdit ? 'true' : 'false' }}" tabindex="0" data-selected="false" aria-haspopup="menu" aria-label="{{ $doc->title }}, {{ strtoupper($doc->extension()) }}, {{ $doc->formatted_size }}" data-document-title="{{ $doc->title }}" data-document-type="{{ strtoupper($doc->extension()) }}" data-document-size="{{ $doc->formatted_size }}" data-document-status="{{ $doc->status }}" data-document-created="{{ $doc->created_at?->toIso8601String() }}" data-document-modified="{{ $doc->updated_at?->diffForHumans() }}" data-document-committee="{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}" data-document-owner="{{ $doc->uploaderName() }}" data-document-version="{{ $doc->currentVersion?->version_number ?? 1 }}" data-document-location="{{ $doc->folder?->name ?? 'Unfiled' }}">
-  <div class="document-file document-file-{{ strtolower($doc->extension()) }}" aria-hidden="true" data-file-type="{{ strtoupper($doc->extension()) }}">
-    <x-icon :name="match(strtolower($doc->extension())) { 'pdf' => 'file-pdf', 'doc', 'docx' => 'file-word', 'xls', 'xlsx', 'csv' => 'file-sheet', 'png', 'jpg', 'jpeg', 'webp' => 'file-image', 'txt' => 'file-text', default => 'file' }" />
-    <span>{{ strtoupper($doc->extension()) }}</span>
+<article class="docs-card docs-card--file explorer-entry" data-explorer-item data-explorer-entry data-entry-kind="document" data-document-id="{{ $doc->id }}" data-document-move-url="{{ route($prefix.'.documents.move', $doc) }}" data-from-folder-id="{{ $doc->folder_id }}" data-document-drop-allowed="{{ $currentFolder && !$currentFolder->isPersonal() && auth()->user()->can('update', $doc) && auth()->user()->can('acceptDocument', $currentFolder) && $doc->committee_key === $currentFolder->committee_key ? 'true' : 'false' }}" draggable="{{ $canEdit ? 'true' : 'false' }}" tabindex="0" data-selected="false" aria-haspopup="menu" aria-label="{{ $doc->title }}, {{ strtoupper($doc->extension()) }}, {{ $doc->formatted_size }}" data-document-title="{{ $doc->title }}" data-document-type="{{ strtoupper($doc->extension()) }}" data-document-size="{{ $doc->formatted_size }}" data-document-status="{{ $doc->status }}" data-document-created="{{ $doc->created_at?->toIso8601String() }}" data-document-modified="{{ $doc->updated_at?->diffForHumans() }}" data-document-committee="{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}" data-document-owner="{{ $doc->uploaderName() }}" data-document-version="{{ $doc->currentVersion?->version_number ?? 1 }}" data-document-location="{{ $doc->folder?->name ?? 'Unfiled' }}">
+  <div class="docs-card-icon" aria-hidden="true" data-file-type="{{ strtoupper($doc->extension()) }}">
+    <x-documents.file-icon :extension="$doc->extension()" />
   </div>
 
-  <div class="document-summary">
-    <h2 class="document-title">{{ $doc->title }}</h2>
-    <span class="document-grid-type">{{ strtoupper($doc->extension()) }} · {{ $doc->formatted_size }}</span>
+  <div class="docs-card-body">
+    <h3 class="docs-card-name" title="{{ $doc->title }}">{{ $doc->title }}</h3>
+    <span class="docs-file-summary">{{ strtoupper($doc->extension()) }} · {{ $doc->formatted_size }}</span>
     @if($doc->description)
-      <p class="document-description">{{ \Illuminate\Support\Str::limit($doc->description, 120) }}</p>
+      <p class="docs-card-description">{{ \Illuminate\Support\Str::limit($doc->description, 120) }}</p>
     @endif
-    <div class="document-labels">
-      <span class="document-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span>
+    <div class="docs-card-badges">
+      <span class="docs-card-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span>
       <x-ui.status-badge :status="$doc->status ?? 'draft'" />
-      @if($doc->restricted)<span class="document-status">Restricted</span>@endif
-      @if($doc->shares->count())<span class="document-status">Shared with {{ $doc->shares->count() }}</span>@endif
+      @if($doc->restricted)<span class="docs-card-tag">Restricted</span>@endif
+      @if($doc->shares->count())<span class="docs-card-tag">Shared with {{ $doc->shares->count() }}</span>@endif
     </div>
     @if($share)
-      <p class="document-share-note">
+      <p class="docs-share-note">
         {{ $shareSources[$share->source] ?? 'Shared' }} from {{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}
         @if($share->note) · “{{ $share->note }}”@endif
       </p>
     @endif
   </div>
 
-  <span class="document-list-type">{{ strtoupper($doc->extension()) }}</span>
-  <span class="document-list-size">{{ $doc->formatted_size }}</span>
-  <span class="document-list-modified">{{ $doc->created_at->diffForHumans() }}</span>
-
-  <dl class="document-meta">
+  <dl class="docs-card-details">
     <div class="document-uploader">
       <dt>Uploader</dt>
       <dd>@if($doc->uploader)<x-avatar :user="$doc->uploader" size="sm" />@endif<span>{{ $doc->uploaderName() }}</span></dd>
@@ -56,9 +51,9 @@
     @endif
   </dl>
 
-  <div class="document-actions" aria-label="Actions for {{ $doc->title }}">
+  <div class="docs-card-actions" aria-label="Actions for {{ $doc->title }}">
     <details class="document-item-menu">
-      <summary aria-label="Actions for {{ $doc->title }}" title="Actions"><x-icon name="more" /></summary>
+      <summary aria-label="Actions for {{ $doc->title }}" title="Actions"><x-icon name="more-vertical" /></summary>
       <div class="document-item-menu-popover" role="menu" aria-label="Actions for {{ $doc->title }}">
         <a role="menuitem" href="{{ route($prefix.'.documents.download', $doc) }}"><x-icon name="download" />Download</a>
         <button type="button" role="menuitem" data-explorer-open-details data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="details"><x-icon name="info" />Details</button>
