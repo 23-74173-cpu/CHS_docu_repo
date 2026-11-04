@@ -1,5 +1,21 @@
 # Frontend conventions
 
+Latest client correction: portal page headers no longer show breadcrumbs or corner
+icons; keep title/subtitle and accessible help in a compact card. Roster/member
+card views share framed identity/footer styling, two columns above 720px and one
+below. Workload controls align right without removing their existing behavior.
+
+Current header/login/logout approval: [selected three reworks](selected-three-reworks-report.md).
+Later client correction: neutral modal backdrops, white login autofill, and restored
+test-user buttons only in local/testing with the existing demo flag; no production
+shortcuts. This supersedes the initial blanket demo-UI exclusion below.
+
+Portal headers use the shared Editorial Stack component (configurable crumbs/icon,
+info, actions outside card); login uses Institutional without demo UI; logout only
+uses Focused through the existing CSRF form/modal runtime. Documents keeps its
+workspace/header branch; page filters stay in the top navbar. This supersedes
+earlier header/confirmation presentation choices, not backend or accessibility rules.
+
 Every new section/component inherits the lazy-loading convention. The guardrail
 test (`tests/Feature/FrontendConventionsTest.php`) scans Blade sources and
 fails the suite when these are skipped.
@@ -201,7 +217,7 @@ only *consume* these tokens — never re-declare competing scales.
 | `--section-y` | `clamp(40px→72px)` | vertical section rhythm |
 | `--container / --wide` | `72rem / 80rem` | content max-widths |
 | `--sat/--sab/--sal/--sar` | `env(safe-area-inset-*)` | notched phones |
-| `--bp-nav: 64rem` | **the only layout breakpoint** (1024px) | nav + sidebar, mirrored in JS `matchMedia("(min-width:1024px)")` |
+| `--bp-nav: 64rem` | portal navigation boundary (1024px) | nav + sidebar; Documents Locations has a separate 900px boundary |
 
 Global safeguards (also in `ui.css`): `text-size-adjust:100%`,
 `overflow-x:clip` on `html`/`body` (clip, not hidden, so sticky keeps
@@ -217,8 +233,8 @@ enforces the allowlist), `max-width:100%;height:auto` on media,
 1. Size text with the `--fs-*` tokens and spacing with `--space-*`; use
    `rem`, never `px`, so 200% text zoom works.
 2. Grids: `repeat(auto-fit, minmax(<card-min>, 1fr))` so columns reflow with
-   no per-breakpoint hacks. One-off switches use only the `--bp-nav`
-   breakpoint (and match it in JS when behavior must follow).
+   no per-breakpoint hacks. Reuse the owning feature's documented breakpoint;
+   portal navigation is 1024px, Documents Locations is 900px. Match CSS and JS.
 3. Tap targets ≥ 44px; form fields `font-size ≥ 16px` on mobile (iOS zoom),
    `min-height 44px`, labels above inputs.
 4. Tables: contained `overflow-x:auto` scroll region (never the page) or
@@ -239,4 +255,198 @@ enforces the allowlist), `max-width:100%;height:auto` on media,
       variables inside JS.
 - [ ] New async actions reuse the submit guard / XHR-with-fallback pattern
       and surface progress + errors inline, never a full page for partial
-      failures.
+       failures.
+
+## 12. Shared Blade architecture and incremental migration
+
+### Audit and implementation gate
+
+Priority 1 passed its five separately authorized focused selections; subsequent
+authenticated browser work and two Documents CSS corrections are recorded in the
+[current Phase 8 handoff](phase8-ui-progress.md). That evidence is local and
+scope-limited, not whole-release or CI acceptance. Priority 2 remains unapproved.
+
+**3 November client correction addendum:** the subsequent client request authorized
+scoped header/navigation, request presentation, Documents and profile corrections.
+See [the correction report](phase8-client-corrections-report.md) and
+[frontend rules](agents/frontend.md) for the superseding presentation contracts,
+new `document-info-section` / `member-assignment-list` components and browser
+review evidence. The Priority 1 inventory below is historical, not an assertion
+that these later files are unchanged. Backend password enforcement and persisted
+assignment removal are not covered by that authorization's browser-only evidence.
+
+Keep existing names and asset locations. The target is a small presentation
+interface at demonstrated reuse sites, not a parallel component tree. Components
+must not query models, infer permissions, choose routes or change workflows.
+
+### Current inventory and ownership
+
+Counts below are static Blade tag sites before this batch, not rendered instance
+counts; loops, includes and dynamic components can multiply or obscure consumers.
+All components remain under `resources/views/components/` at their current paths.
+
+| Existing component(s) | Principal consumers / owner | Decision |
+| --- | --- | --- |
+| `app-shell` (2 sites) | member/admin layouts; role-filtered sections and workspace flag | Retain name, slots and DOM IDs |
+| `topbar` (1) | app-shell; account/bell controls and persistent menu wiring | Retain; only two native toggles adopt the new icon primitive |
+| `page-header` (22) | member/admin collection, profile, task and notification pages | Retain title/subtitle/crumbs/actions/info interface |
+| `avatar` (11), `brand-logo` (5) | shell, profile, roster, request/CMS/login/error views | Retain existing photo source and fallback behavior |
+| `modal` (14), `confirm-modal` (2) | document/request/account dialogs; base/landing confirmation host | Retain sizing, slots, IDs and shared runtime; no extraction now |
+| `icon` (197) | 55 templates, including actions, badges and navigation | Retain decorative inline SVG owner |
+| `toast` (1), `notifications` (1) | app-shell/base flash and notify host | Retain; these are transient feedback, not notification history |
+| `quick-actions` (not mounted) | legacy component/source stacks remain unused | V26 excludes launcher/FAB; retain natural page actions |
+| `image-picker` (8) | CMS, member editor, profile | Retain field validation/upload/consent wiring |
+| `logo-carousel` (1), `logo-placeholder` (2) | public landing/carousel | Retain public-specific presentation |
+| `request-workflow-help` (6) | request queues | Retain workflow-specific guidance |
+| `ui.card` (42) | 14 templates; cards/sections for all portal roles | Reuse, do not add another card |
+| `ui.empty-state` (44) | 25 templates; lists, tables, dialogs | Reuse section/modal/table and sm/md contracts |
+| `ui.status-badge` (21) | 13 document/request/guest/task templates | Reuse status mapping and caller-derived escaped label |
+| `ui.badge` (3) | member dashboard | Retain; generic badge is not a workflow-status replacement |
+| `ui.connected` (8), `ui.tabs` (8), `ui.tab` (20), `ui.tab-panels` (7), `ui.tab-panel` (10) | CMS, analytics, request/document lists and history | Retain link-vs-panel semantics and tab engine markers |
+| `ui.filter-card` (10), `ui.explorer-toolbar` (1) | portal filter forms; explorer-toolbar owned by filter-card | Retain single Options interaction and labelled filter count |
+| `ui.list-context` (6), `ui.list-view-toggle` (6) | request/member/roster results | Retain stored view preference and fragment hooks |
+| `ui.history-entry` (8) | request, guest and document timelines | Retain authorized caller-supplied events |
+| `ui.info-popover` (11) | headers, cards, KPI cards and CMS | Retain Escape/outside-click/focus behavior; card/stat consumers pass descriptions |
+| `ui.img` (6), `ui.lazy-section` (9), `ui.skeleton` (3) | public/CMS/dashboard/document lists | Retain dimensions, reserved space and optional enhancement |
+| `ui.metric-chart` (9) | admin analytics | Retain CSS chart plus accessible data-table presentation |
+| `ui.stat-card`, `ui.stat-grid` | dashboards, Analytics, tasks and workflow authorities | V26 connected responsive grids with visible mobile icons (explicit user approval supersedes one-row standard); retain scoped counts/links and per-card help |
+| `ui.table-card` (2), `ui.toolbar` (6) | administration, roster and member actions | Retain established wrappers |
+| `ui.stat` (0 static sites) | No static tag consumer found | Kept as a thin alias of `ui.stat-card`; absence of static use is not deletion approval |
+| `documents.document-grid-card`, `documents.document-grid-view` | Empty files, no static consumers found | Leave untouched; do not mistake these for functioning file-tile modules |
+
+### Current-to-target migration map
+
+| Current presentation | Target / this batch | Later work, separately approved |
+| --- | --- | --- |
+| Repeated `button.btn` with size/variant/native state | New `x-ui.button`; three request-card detail buttons migrated | Gradually migrate equivalent controls after checking submitter names/values |
+| Repeated navigation `button.icon-btn` and decorative icon | New `x-ui.icon-button`; two topbar navigation toggles migrated | Adopt other native icon buttons without changing focus or menu ownership |
+| Existing status badges, cards, empty states | Existing `x-ui.status-badge`, `x-ui.card`, `x-ui.empty-state` | Normalize attribute-bag contracts only with dedicated consumer coverage |
+| Root shell/header/avatar/menu files | Keep existing paths/names; no `layout/*` duplicates | Priority 2 only after approval |
+| Existing modal/confirm/tab owners | Keep existing paths/names; no `ui/modal` or `feedback/confirm-dialog` duplicate | Priority 3 only after approval |
+| Raw form fields, filters, validation | Retain current feature views and existing filter-card | Priority 4: first design an explicit field/error interface |
+| Committee/document/legacy cards and metadata | Keep feature partials and shared CSS; migrate only leaf detail controls | Priority 5: presentation composition, never a merged business workflow |
+| Document/folder tiles, action menus and navigation | Keep real `documents/_*.blade.php` owners | Priority 5 after private-file/folder scope and action interfaces are proven |
+
+No files, CSS or JS are moved. No backend, authentication, notification-state,
+storage, role or committee-policy logic changes in this batch.
+
+### New primitive contracts
+
+**`x-ui.button`** renders exactly one native `<button>`, no wrapper, link mode or
+event listener. Props:
+
+- `type`: `button` (default), `submit`, `reset`. Forms explicitly opt into submit.
+- `variant`: `plain` (default), `primary`, `outline`, `quiet`, `ghost`, `danger`,
+  `danger-solid`, mapped only to existing `.btn-*` classes.
+- `size`: `md` (default) or `sm` (existing `.btn-small`); no new CSS scale.
+- `disabled`, `loading`: bound booleans. Loading adds existing `is-loading`,
+  `aria-busy=true`, and native disabled. The slot remains labelled; no automatic
+  text replacement or new spinner/runtime. Existing form JS still owns live state.
+- Default slot: caller-owned label and decorative icons. Escape dynamic text with
+  `{{ }}`; never pass unsanitized raw HTML.
+- Attribute bag: merges classes and forwards IDs, name/value, form attributes,
+  ARIA and `data-*`. Type/disabled/busy are owned by their props.
+
+**`x-ui.icon-button`** renders one native `.icon-btn` button and the existing
+decorative `x-icon`. Required nonempty string props: `icon`, `label`. Optional
+`type`, `disabled`, `loading` behave as above. `label` owns `aria-label`; an
+optional `title` passes through when a tooltip is useful. No extra slot or link
+mode. Existing 44px CSS/focus/reduced-motion rules remain authoritative.
+
+Unknown variants/types/sizes and missing icon labels fail explicitly, not via
+invented CSS or silent fallbacks. Neither primitive decides authorization; keep
+`@can` and route selection at its feature caller. Native anchors remain anchors.
+
+```blade
+@can('view', $req)
+  <x-ui.button size="sm" class="request-card-detail"
+    data-open-modal="reqModal-{{ $req->id }}" aria-haspopup="dialog"
+    aria-label="Open details for DR-{{ $req->id }}">
+    Open details<x-icon name="chevron-right" />
+  </x-ui.button>
+@endcan
+
+<x-ui.button type="submit" variant="primary" :disabled="$cannotSave">Save</x-ui.button>
+<x-ui.icon-button icon="menu" label="Collapse sidebar" id="sidebarToggle"
+  aria-expanded="true" aria-controls="appSidebar" />
+```
+
+### Shared interface conventions and remaining duplication
+
+- Public Blade tags use existing kebab-case names; named props use Laravel's
+  kebab-case attribute syntax. Use one multiline PHP initialization block before
+  markup; mixing inline PHP directives before a later block caused the prior
+  topbar initialization failure.
+- Use slots for caller-owned content/actions; avoid booleans selecting unrelated
+  workflows. Preserve existing component compatibility rather than adding aliases
+  for the proposed folder taxonomy.
+- New primitives use one merged class attribute. Existing `ui.card`, `ui.badge`
+  and `ui.empty-state` mix fixed attributes with raw bags; `ui.status-badge` does
+  not currently forward attributes. These differences are documented, not changed
+  globally here. `ui.badge` currently implements muted/default only despite its
+  older comment mentioning other tones; do not assume those variants exist.
+- Request-card headers/metadata/footers, modal tab markup, field/error markup,
+  document/folder actions and role-filtered layout arrays still repeat. They are
+  deliberate deferred seams until their data and authorization inputs are explicit.
+- CSS remains in `public/css/ui.css` plus the existing base-layout overrides.
+  Tokens/scales overlap in these historical layers. Moving/consolidating them is
+  not part of primitive extraction and requires visual comparison first.
+- No new listener or initializer: `public/js/ui.js` owns marker-based modules and
+  `UIMPage.init(scope)` after swaps; module ready flags prevent duplicate binding.
+  `portal-nav.js` keeps the persistent shell and refreshes existing bell/menu DOM;
+  full navigation is required across shell boundaries. `uim-confirm.js` owns all
+  modal stacks/focus/inert/scroll cleanup; `editor-tabs.js` owns tab keyboard state;
+  `document-filter.js` owns the one Locations navigation/drawer and file context.
+  Layout is single-column through 900px and two-column from 901px; drawer CSS/JS
+  activates through 899px, leaving inline Locations at exactly 900px. Desktop
+  `.folder-locations` owns scrolling; its inner sidebar is not another scroller.
+- Notification history/read-state invalidation remains in NotificationController
+  and PortalIndicators, never in a notification-item primitive. Guest redirects
+  remain `/login` for member/admin paths and `/` for other protected paths.
+
+### Database-free verification for this batch
+
+- Scoped Pint check and PHP syntax passed for `UiPrimitivesTest.php`.
+- In-memory Blade compilation and compiled-PHP syntax passed for both new
+  primitives and all four modified consumer templates. Compilation did not
+  clear or rebuild the application's view cache.
+- Isolated presentation renders checked native controls, forwarded submitter and
+  navigation attributes, escaped labels, disabled/loading states and rejected
+  invalid contracts, without application bootstrap, HTTP, database or PHPUnit.
+- Exact consumer-diff inspection confirmed only five leaf controls changed;
+  their original surrounding markup, authorization and initialization remain.
+- Whitespace checks and duplicate primitive inspection passed. No CSS/JS files
+  changed. The recorded worktree baseline confirmed the exact ten-file scope,
+  unrelated-file preservation and an unchanged PHPUnit result-cache hash.
+- These are static/presentation checks, not browser or application runtime
+  acceptance. No existing knowledge graph was present to refresh.
+
+### Regression selections — completed focused scope; reruns require approval
+
+The new `UiPrimitivesTest` has **8 methods**, covering native type, attribute and
+submitter forwarding, loading/disabled state, escaping, icon labels/navigation
+hooks and invalid contracts. It inherits the existing guarded Feature test base.
+Even these rendering tests require the disposable runner; do not run PHPUnit
+directly or infer permission from their presentation-only contents.
+
+The selections below passed in separate authorized successful runs (the My
+Requests pair required a separately authorized rerun after a test-only fixture
+length correction). Every future command requires a new approval and fresh
+independent safety checks for **127.0.0.1:3313/test_uim_qa_phpunit**, the private
+handoff, container/live identity, grants, uncached configuration and mandatory
+nonblocking exclusive lock. Execute sequentially; stop on failure, no retries.
+
+```bash
+UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 scripts/qa/test-phpunit.sh tests/Feature/UiPrimitivesTest.php
+UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 scripts/qa/test-phpunit.sh tests/Feature/Phase8WorkspaceUiTest.php
+UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 scripts/qa/test-phpunit.sh tests/Feature/MyRequestsTest.php --filter '::(test_all_requests_contains_only_owned_visible_records_and_their_real_dialogs|test_cards_share_readable_structure_and_keep_existing_view_hooks)(\s|$)'
+UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 scripts/qa/test-phpunit.sh tests/Feature/GuestReviewTest.php --filter '::test_index_filter_bar_and_scannable_cards(\s|$)'
+UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 scripts/qa/test-phpunit.sh tests/Feature/DocumentsWorkspaceShellTest.php --filter '::test_workspace_shell_contract_keeps_navigation_bound_to_existing_sections(\s|$)'
+```
+
+Successful selections total **21 methods / 148 assertions**; see the handoff for
+the assertion breakdown, failed fixture-run history and browser evidence/gaps.
+`DocumentsWorkspaceShellTest`'s selected method checks source contracts, not
+rendered responsiveness. Future browser/fixture/server/reset operations need
+their own explicit authorization; existing demo-login approval is historical,
+not standing permission to mutate data. Compilation never proves interaction.

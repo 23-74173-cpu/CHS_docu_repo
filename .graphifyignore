@@ -1,0 +1,13 @@
+# Keep private files and runtime artifacts out of Graphify indexes and reports.
+.env*
+**/.env*
+storage/**
+private/**
+**/private/**
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+vendor/**
+node_modules/**
