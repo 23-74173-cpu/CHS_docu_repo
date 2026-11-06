@@ -1,8 +1,9 @@
 (function () {
   'use strict';
 
-  var root = document.querySelector('[data-dashboard-workload]');
-  if (!root) return;
+  function initRoot(root) {
+  if (root.dataset.dashboardWorkloadReady) return;
+  var scope = root.closest('.wrap') || document;
 
   var storageKey = 'uim-dashboard-workload';
   var rows = Array.prototype.slice.call(root.querySelectorAll('[data-workload-entry]'));
@@ -10,16 +11,25 @@
   var table = root.querySelector('[data-workload-view-panel="table"]');
   var viewButtons = root.querySelectorAll('[data-workload-view-button]');
   var allButton = root.querySelector('[data-workload-all-toggle]');
-  var menu = document.querySelector('[data-workload-menu]');
+  var menu = scope.querySelector('[data-workload-menu]');
   var menuButton = menu && menu.querySelector('summary');
-  var rangeForm = document.querySelector('[data-workload-range]');
-  var filters = Array.prototype.slice.call(document.querySelectorAll('[data-workload-filter]'));
-  var hiddenCount = document.querySelector('[data-workload-hidden-count]');
+  var rangeForm = scope.querySelector('[data-workload-range]');
+  var filters = Array.prototype.slice.call(scope.querySelectorAll('[data-workload-filter]'));
+  var hiddenCount = scope.querySelector('[data-workload-hidden-count]');
   var hiddenNote = root.querySelector('[data-workload-hidden-note]');
   var noOpenNote = root.querySelector('[data-workload-no-open]');
   var noSelectedNote = root.querySelector('[data-workload-no-selected]');
   var committeeKeys = filters.map(function (input) { return input.value; });
   var settings = { view: 'bars', showAll: false, hidden: [] };
+  if (!bars || !table || !allButton || !menu || !hiddenCount) return;
+  root.dataset.dashboardWorkloadReady = '1';
+  var listeners = new AbortController();
+  var listenerOptions = { signal: listeners.signal };
+  root.__uimDestroyWorkload = function () {
+    listeners.abort();
+    delete root.dataset.dashboardWorkloadReady;
+    delete root.__uimDestroyWorkload;
+  };
 
   try {
     var stored = window.localStorage.getItem(storageKey);
@@ -86,19 +96,19 @@
       settings.view = button.dataset.workloadViewButton;
       save();
       render();
-    });
+    }, listenerOptions);
   });
 
   allButton.addEventListener('click', function () {
     settings.showAll = !settings.showAll;
     save();
     render();
-  });
+  }, listenerOptions);
 
   menu.addEventListener('toggle', function () {
     menuButton.setAttribute('aria-expanded', menu.open ? 'true' : 'false');
     if (menu.open) positionMenu();
-  });
+  }, listenerOptions);
 
   function positionMenu() {
     var panel = menu.querySelector('.dashboard-workload-popover');
@@ -112,15 +122,15 @@
     panel.style.maxHeight = Math.max(0, Math.min(window.innerHeight - top - 12, referenceHeight)) + 'px';
   }
 
-  menu.querySelector('[data-workload-close]')?.addEventListener('click', function () { closeMenu(true); });
-  window.addEventListener('resize', function () { if (menu.isConnected && menu.open) positionMenu(); });
+  menu.querySelector('[data-workload-close]')?.addEventListener('click', function () { closeMenu(true); }, listenerOptions);
+  window.addEventListener('resize', function () { if (menu.isConnected && menu.open) positionMenu(); }, listenerOptions);
 
   if (rangeForm) {
     rangeForm.addEventListener('change', function (event) {
       if (!event.target.matches('input[type="date"]')) return;
       if (typeof rangeForm.requestSubmit === 'function') rangeForm.requestSubmit();
       else rangeForm.submit();
-    });
+    }, listenerOptions);
   }
 
   filters.forEach(function (input) {
@@ -128,19 +138,28 @@
       settings.hidden = filters.filter(function (filter) { return !filter.checked; }).map(function (filter) { return filter.value; });
       save();
       render();
-    });
+    }, listenerOptions);
   });
 
   document.addEventListener('click', function (event) {
     if (menu.open && !menu.contains(event.target)) closeMenu(false);
-  });
+  }, listenerOptions);
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && menu.open) {
       event.preventDefault();
       closeMenu(true);
     }
-  });
+  }, listenerOptions);
 
   render();
+  }
+
+  function roots(scope) {
+    return [...(scope?.matches?.('[data-dashboard-workload]') ? [scope] : []), ...(scope || document).querySelectorAll('[data-dashboard-workload]')];
+  }
+  function init(scope) { roots(scope).forEach(initRoot); }
+  function destroy(scope) { roots(scope).forEach(function (root) { root.__uimDestroyWorkload?.(); }); }
+  window.UIMDashboardWorkload = { init: init, destroy: destroy };
+  init(document);
 })();

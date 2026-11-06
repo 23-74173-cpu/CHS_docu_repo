@@ -9,11 +9,12 @@
 @section('title', $portalHeading)
 
 @section('body')
+<div class="institutional-login-stage">
 <main id="main" class="institutional-login">
   <section class="institutional-form-side" aria-labelledby="login-title">
   <div class="institutional-form">
-    <a class="institutional-back" href="{{ route('home') }}">← Back to site</a>
-    <a class="institutional-brand" href="{{ route('home') }}"><x-brand-logo size="md" :priority="true" /><span>CHS SC · UIM</span></a>
+    <a class="institutional-back" href="{{ route('home') }}"><span aria-hidden="true">←</span> Back to site</a>
+    <a class="institutional-brand" href="{{ route('home') }}"><x-brand-logo size="lg" :priority="true" /><span>CHS SC · UIM</span></a>
     <h1 id="login-title">Welcome back.</h1>
     <p class="institutional-subtitle">Sign in to your Student Council workspace.</p>
     @if($errors->any())
@@ -37,12 +38,14 @@
       <div class="field">
         <label for="email">Email address</label>
         <div class="institutional-input">
+          <span class="institutional-input-icon" aria-hidden="true"><x-icon name="mail" /></span>
           <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="name@school.edu" required autocomplete="username" @if($errors->has('email')) aria-invalid="true" @endif />
         </div>
       </div>
       <div class="field">
         <label for="password">Password</label>
         <div class="institutional-input">
+          <span class="institutional-input-icon" aria-hidden="true"><x-icon name="lock" /></span>
           <input id="password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" @if($errors->has('password')) aria-invalid="true" @endif />
           <button id="toggle-password" class="institutional-password-toggle" type="button" aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
         </div>
@@ -65,6 +68,7 @@
       <p>Organize documents, coordinate committees, and keep council work moving in one secure place.</p>
     </div>
   </aside>
+</main>
   @if(in_array(app()->environment(), ['local', 'testing'], true) && config('demo.shortcuts') === true)
     <section class="institutional-test-accounts" aria-labelledby="test-accounts-title">
       <h2 id="test-accounts-title">Local test accounts</h2>
@@ -92,7 +96,7 @@
       </div>
     </section>
   @endif
-</main>
+</div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
   document.getElementById('toggle-password')?.addEventListener('click', (event) => {
     const button = event.currentTarget;

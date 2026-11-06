@@ -14,6 +14,7 @@ use App\Notifications\DocumentWorkflowUpdated;
 use App\Services\DocumentRequests;
 use App\Services\DocumentWorkflow;
 use App\Services\FolderService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -253,6 +254,93 @@ class DocumentWorkflowTest extends TestCase
             DocumentActivity::where('document_id', $copy->id)->where('action', 'copied')
                 ->where('meta->copied_from', $doc->id)->exists()
         );
+        $this->assertSame(1, $copy->versions()->count());
+        $this->assertSame(1, $copy->statusHistories()->where('meta->copied_from', $doc->id)->count());
+        $this->assertSame(1, $copy->activities()->where('action', DocumentActivity::COPIED)->count());
+        Storage::disk('documents')->assertExists($copy->stored_path);
+    }
+
+    public function test_cross_committee_copy_rejects_before_creating_draft_or_file(): void
+    {
+        $uploader = $this->member('copy-cross@x.test', 'cfim');
+        UserCommitteeAssignment::create([
+            'user_id' => $uploader->id,
+            'committee_key' => 'chear',
+            'position' => 'Member',
+            'active' => true,
+        ]);
+        $original = $this->uploadAs($uploader, 'Original');
+        $original->update(['status' => 'rejected']);
+        $count = Document::query()->count();
+        $files = Storage::disk('documents')->allFiles();
+
+        $this->actingAs($uploader)->withSession(['active_committee_key' => 'chear'])
+            ->postJson('/member/documents', [
+                'title' => 'Cross committee copy',
+                'file' => $this->pdfUpload(),
+                'copy_from' => $original->id,
+            ])->assertStatus(422);
+
+        $this->assertSame($count, Document::query()->count());
+        $this->assertSame($files, Storage::disk('documents')->allFiles());
+    }
+
+    public function test_non_rejected_copy_source_rejects_before_creating_draft_or_file(): void
+    {
+        $uploader = $this->member('copy-draft@x.test', 'cfim');
+        $original = $this->uploadAs($uploader, 'Still a draft');
+        $count = Document::query()->count();
+        $files = Storage::disk('documents')->allFiles();
+
+        $this->actingAs($uploader)->postJson('/member/documents', [
+            'title' => 'Copy of a draft',
+            'file' => $this->pdfUpload(),
+            'copy_from' => $original->id,
+        ])->assertForbidden();
+
+        $this->assertSame($count, Document::query()->count());
+        $this->assertSame($files, Storage::disk('documents')->allFiles());
+        $this->assertFalse(
+            DocumentActivity::where('action', DocumentActivity::COPIED)
+                ->where('meta->copied_from', $original->id)->exists()
+        );
+    }
+
+    public function test_upload_rechecks_stale_copy_source_before_storage(): void
+    {
+        $uploader = $this->member('copy-stale@x.test', 'cfim');
+        $original = $this->uploadAs($uploader, 'Stale source');
+        $original->update(['status' => 'rejected']);
+        $staleSource = $original->fresh();
+        $original->update(['status' => 'draft']);
+        $count = Document::query()->count();
+        $files = Storage::disk('documents')->allFiles();
+
+        try {
+            DocumentWorkflow::uploadDraft($uploader, 'cfim', $this->pdfUpload(), ['title' => 'Stale copy'], copySource: $staleSource);
+            $this->fail('A stale rejected source was accepted.');
+        } catch (AuthorizationException) {
+            $this->assertSame($count, Document::query()->count());
+            $this->assertSame($files, Storage::disk('documents')->allFiles());
+        }
+    }
+
+    public function test_intentional_second_copy_is_not_deduplicated_by_content(): void
+    {
+        $uploader = $this->member('copy-second@x.test', 'cfim');
+        $original = $this->uploadAs($uploader, 'Rejected source');
+        $original->update(['status' => 'rejected']);
+        $copies = [];
+        foreach ([1, 2] as $attempt) {
+            $copies[] = DocumentWorkflow::uploadDraft($uploader, 'cfim', $this->pdfUpload(), ['title' => 'Intentional copy'], copySource: $original);
+        }
+
+        $this->assertNotSame($copies[0]->id, $copies[1]->id);
+        $this->assertNotSame($copies[0]->stored_path, $copies[1]->stored_path);
+        foreach ($copies as $copy) {
+            $this->assertSame(1, $copy->activities()->where('action', DocumentActivity::COPIED)->count());
+            $this->assertSame(1, $copy->statusHistories()->where('meta->copied_from', $original->id)->count());
+        }
     }
 
     public function test_unauthorized_self_approval_and_stage_skipping_blocked(): void

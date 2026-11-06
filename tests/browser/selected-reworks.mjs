@@ -45,10 +45,13 @@ try {
         await page.setViewportSize({ width, height: 900 });
         await reference.setViewportSize({ width, height: 900 });
         await reference.locator('[data-tab="login"]').click();
-        await compare(`login/${width}/title`, page.locator('#login-title'), reference.locator('.form-shell h2'), ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight']);
-        await compare(`login/${width}/panel`, page.locator('.institutional-visual'), reference.locator('.visual-side'), ['backgroundImage', 'padding', 'minHeight']);
-        await compare(`login/${width}/submit`, page.locator('.institutional-primary'), reference.locator('.primary'), ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'backgroundColor', 'color']);
-        await compare(`login/${width}/google`, page.locator('.institutional-google'), reference.locator('.google'), ['fontSize', 'fontWeight', 'lineHeight', 'padding', 'borderRadius', 'color']);
+        // The later supplied login image supersedes the old gallery's login skin.
+        // Header/logout comparisons below still use that original gallery.
+        const loginCard = page.locator('.institutional-login');
+        assert.equal(await loginCard.evaluate(node => getComputedStyle(node).borderRadius), width <= 580 ? '24px' : width <= 800 ? '28px' : '36px');
+        assert.ok((await loginCard.boundingBox()).width <= 1300);
+        assert.equal(await page.locator('#password').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)');
+        assert.match(await page.locator('.institutional-visual').evaluate(node => getComputedStyle(node).backgroundImage), /radial-gradient/);
         const columns = await page.locator('.institutional-login').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
         assert.equal(columns, width <= 800 ? 1 : 2);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

@@ -5,12 +5,12 @@ use App\Http\Middleware\BackupWriteGuard;
 use App\Http\Middleware\CaptureActorPassword;
 use App\Http\Middleware\EnsureActiveSession;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\RestoreFormContext;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Log;
@@ -35,7 +35,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(BackupWriteGuard::class);
         $middleware->prepend(CaptureActorPassword::class);
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(append: [AuditProtectedDenials::class]);
+        $middleware->web(append: [RestoreFormContext::class, AuditProtectedDenials::class]);
 
         // Trusted reverse proxies. Laravel's default (`*`) is kept when
         // TRUSTED_PROXIES is unset so the single-edge deployment keeps working,
@@ -94,10 +94,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 401 => ['Sign in required', 'You need to sign in to see this page.'],
                 403 => ['Not allowed here', "You don't have access to this page. If you think you should, ask an administrator."],
                 404 => ['Page not found', "We can't find that page or file. It may have been moved or deleted."],
+                409 => ['Item changed', 'This item changed. Reload it before trying again.'],
+                413 => ['File too large', 'The file exceeds this server’s upload limit. Choose a smaller file.'],
                 419 => ['Your session expired', 'Your session expired while you were away. Sign in again to continue.'],
                 429 => ['Too many requests', "You've sent a lot of requests in a short time. Wait a moment, then try again."],
                 500 => ['Something went wrong', "Sorry — something broke on our side. We've logged the problem and will look into it."],
-                503 => ['Back soon', "We're doing brief maintenance. Nothing is lost — try again in a few minutes."],
+                503 => ['Service unavailable', $request->isMethod('get')
+                    ? 'This service is temporarily unavailable. Reload this page later.'
+                    : 'We couldn’t confirm whether the change completed. Check the current state before trying again. Do not repeat this change.'],
             ];
             // Generic fallback that reveals nothing: unmapped 4xx borrow the
             // "not found" page, unmapped 5xx the server-error page — while the
@@ -105,7 +109,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             $known = isset($titles[$code]);
             $display = $known ? $code : ($code >= 500 ? 500 : 404);
             [$title, $explanation] = $titles[$display];
-            $view = "errors.{$display}";
+            $view = in_array($display, [409, 413], true) ? 'errors.layout' : "errors.{$display}";
 
             // Short reference shown on the page and logged server-side (5xx)
             // so support can correlate reports. Logging must never break
@@ -133,13 +137,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
+            $retryAfter = $e instanceof HttpExceptionInterface ? ($e->getHeaders()['Retry-After'] ?? null) : null;
+            $headers = is_scalar($retryAfter) && ctype_digit((string) $retryAfter)
+                ? ['Retry-After' => (string) $retryAfter] : [];
+
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => $explanation,
                     'ref' => $ref,
                     'section' => $section,
                     'process' => $process,
-                ], $code);
+                ], $code, $headers);
             }
 
             // Role-aware primary action. Auth/session/cache may all be down;
@@ -158,10 +166,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
             } catch (Throwable) {
                 [$homeUrl, $homeLabel] = ['/', 'Back to home'];
             }
-
-            $retryAfter = $e instanceof ThrottleRequestsException
-                ? $e->getHeaders()['Retry-After'] ?? null
-                : null;
 
             $intendedPreserved = false;
             if ($code === 419 && $request->isMethod('get')) {
@@ -192,12 +196,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 },
                 'primaryLabel' => match ($code) {
                     401, 419 => 'Sign in again',
-                    429, 503 => 'Try again',
+                    429 => $request->isMethod('get') ? 'Reload page' : $homeLabel,
+                    503 => $request->isMethod('get') ? 'Reload page' : 'Check current state',
                     default => $homeLabel,
                 },
                 'retryAfter' => is_numeric($retryAfter) ? (int) $retryAfter : null,
                 'intendedPreserved' => $intendedPreserved,
-            ], $code);
+            ], $code, $headers);
         });
     })->create();
 

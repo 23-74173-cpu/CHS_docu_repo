@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * Single source of truth for the internal document approval state machine.
@@ -31,44 +32,97 @@ use Illuminate\Support\Str;
  */
 class DocumentWorkflow
 {
-    public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data, ?Folder $folder = null): Document
+    public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data, ?Folder $folder = null, ?Document $copySource = null): Document
     {
+        $connection = DB::connection();
+        $pdo = $connection->getPdo();
         $stored = null;
+        $callbackFailure = null;
         try {
-            return DB::transaction(function () use ($actor, $committee, $file, $data, $folder, &$stored): Document {
-                $actor = $actor->fresh();
-                Gate::forUser($actor)->authorize('upload', [Document::class, $committee]);
+            return $connection->transaction(function () use ($actor, $committee, $file, $data, $folder, $copySource, $connection, &$stored, &$callbackFailure): Document {
+                try {
+                    $actor = $actor->fresh();
+                    Gate::forUser($actor)->authorize('upload', [Document::class, $committee]);
 
-                if ($folder !== null) {
-                    // Re-read under a row lock so a concurrent archive cannot
-                    // turn a previously resolved destination into a hidden one.
-                    $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
-                    Gate::forUser($actor)->authorize('acceptDocument', $folder);
-                    if ($folder->isCommittee() && $folder->committee_key !== $committee) {
-                        abort(422, 'The destination folder belongs to another committee.');
+                    $copiedFrom = null;
+                    if ($copySource !== null) {
+                        // Lock and recheck before any file or draft write.
+                        $source = Document::visibleTo($actor)->lockForUpdate()->findOrFail($copySource->getKey());
+                        Gate::forUser($actor)->authorize('copyFromRejected', $source);
+                        abort_unless($source->committee_key === $committee, 422, 'Copies stay in the same committee.');
+                        $copiedFrom = $source;
+                    }
+
+                    if ($folder !== null) {
+                        // Re-read under a row lock so a concurrent archive cannot
+                        // turn a previously resolved destination into a hidden one.
+                        $folder = Folder::query()->lockForUpdate()->findOrFail($folder->id);
+                        Gate::forUser($actor)->authorize('acceptDocument', $folder);
+                        if ($folder->isCommittee() && $folder->committee_key !== $committee) {
+                            abort(422, 'The destination folder belongs to another committee.');
+                        }
+                    }
+                    $request = null;
+                    if (! empty($data['fulfillment_request_id'])) {
+                        $request = DocumentRequest::visibleTo($actor)->lockForUpdate()->findOrFail($data['fulfillment_request_id']);
+                        Gate::forUser($actor)->authorize('prepare', $request);
+                        abort_if($request->fulfillment_document_id !== null, 409, 'A document is already being prepared for this request.');
+                    }
+                    // Remember the candidate even if storage writes partially and throws.
+                    $stored = (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
+                    if ($file->storeAs('', $stored, 'documents') !== $stored) {
+                        throw new \RuntimeException('The document upload could not be stored.');
+                    }
+                    $doc = Document::create(['committee_key' => $committee, 'folder_id' => $folder?->id, 'uploaded_by' => $actor->id,
+                        'title' => $data['title'], 'description' => $data['description'] ?? null,
+                        'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'stored_path' => $stored,
+                        'mime_type' => (string) $file->getMimeType(), 'size' => $file->getSize(), 'hash' => hash_file('sha256', $file->getRealPath())]);
+                    $request?->update(['fulfillment_document_id' => $doc->id]);
+                    DocumentVersions::createInitial($doc, $actor);
+                    DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id, 'action' => DocumentActivity::UPLOADED,
+                        'meta' => array_filter(['title' => $doc->title, 'size' => $doc->size, 'request_id' => $request?->id])]);
+
+                    if ($copiedFrom !== null) {
+                        self::writeCopyAudit($actor, $doc, $copiedFrom);
+                        $connection->afterCommit(static function () use ($doc): void {
+                            try {
+                                $doc->uploader?->notify(new DocumentWorkflowUpdated($doc->id, $doc->title, 'copied'));
+                            } catch (\Throwable $e) {
+                                try {
+                                    report($e);
+                                } catch (\Throwable) {
+                                    // Reporting failure cannot undo a committed upload.
+                                }
+                            }
+                        });
+                    }
+
+                    return $doc;
+                } catch (\Throwable $e) {
+                    $callbackFailure = $e;
+                    throw $e;
+                }
+            }, 1);
+        } catch (\Throwable $e) {
+            if ($stored !== null) {
+                $rolledBack = false;
+                try {
+                    $rolledBack = $callbackFailure === $e
+                        && $connection->transactionLevel() === 0
+                        && $connection->getRawPdo() === $pdo
+                        && ! $pdo->inTransaction();
+                } catch (\Throwable) {
+                    // Unknown DB outcome: preserve bytes for reconciliation.
+                }
+                if ($rolledBack) {
+                    try {
+                        if (! Storage::disk('documents')->delete($stored)) {
+                            throw new \RuntimeException('Candidate cleanup failed.');
+                        }
+                    } catch (\Throwable) {
+                        throw new ServiceUnavailableHttpException(null, 'Upload cleanup needs attention. Reload Documents before trying again.');
                     }
                 }
-                $request = null;
-                if (! empty($data['fulfillment_request_id'])) {
-                    $request = DocumentRequest::visibleTo($actor)->lockForUpdate()->findOrFail($data['fulfillment_request_id']);
-                    Gate::forUser($actor)->authorize('prepare', $request);
-                    abort_if($request->fulfillment_document_id !== null, 409, 'A document is already being prepared for this request.');
-                }
-                $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
-                $doc = Document::create(['committee_key' => $committee, 'folder_id' => $folder?->id, 'uploaded_by' => $actor->id,
-                    'title' => $data['title'], 'description' => $data['description'] ?? null,
-                    'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'stored_path' => $stored,
-                    'mime_type' => (string) $file->getMimeType(), 'size' => $file->getSize(), 'hash' => hash_file('sha256', $file->getRealPath())]);
-                $request?->update(['fulfillment_document_id' => $doc->id]);
-                DocumentVersions::createInitial($doc, $actor);
-                DocumentActivity::create(['document_id' => $doc->id, 'user_id' => $actor->id, 'action' => DocumentActivity::UPLOADED,
-                    'meta' => array_filter(['title' => $doc->title, 'size' => $doc->size, 'request_id' => $request?->id])]);
-
-                return $doc;
-            });
-        } catch (\Throwable $e) {
-            if ($stored) {
-                Storage::disk('documents')->delete($stored);
             }
             throw $e;
         }
@@ -134,11 +188,11 @@ class DocumentWorkflow
     }
 
     /**
-     * Record a "new draft from rejected" link. The new draft itself is created
-     * through the normal upload flow (fresh file bytes); this only writes the
-     * audit link so the approval on the changed file is never silent.
+     * Write the "new draft from rejected" audit link inside the upload
+     * transaction. The new draft itself uses fresh file bytes; this only
+     * records provenance so the approval on the changed file is never silent.
      */
-    public static function recordCopy(User $user, Document $newDraft, Document $original): void
+    private static function writeCopyAudit(User $user, Document $newDraft, Document $original): void
     {
         DocumentActivity::create([
             'document_id' => $newDraft->id,
@@ -155,10 +209,6 @@ class DocumentWorkflow
             'is_override' => false,
             'meta' => ['copied_from' => $original->id],
         ]);
-        $uploader = $newDraft->uploader;
-        if ($uploader) {
-            $uploader->notify(new DocumentWorkflowUpdated($newDraft->id, $newDraft->title, 'copied'));
-        }
     }
 
     public static function transition(User $actor, Document $document, DocumentStatus $to, ?string $feedback, bool $isOverride): Document

@@ -30,6 +30,8 @@ class ContactController extends Controller
             recipientName: $contact->name,
         ));
 
-        return response()->json(['message' => 'Your message was sent.']);
+        return response()->json([
+            'message' => 'Your message is queued for delivery to the council. Queuing is not a guarantee of delivery or a reply.',
+        ]);
     }
 }

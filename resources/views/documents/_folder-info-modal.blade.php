@@ -23,6 +23,17 @@
       <section class="folder-info-section" aria-labelledby="folder-info-actions-title">
         <h3 id="folder-info-actions-title">Actions</h3>
         <div class="folder-info-actions" data-folder-info-actions></div>
+        <p class="muted" role="status" data-folder-info-copy-status></p>
+        <form method="POST" data-folder-info-delete hidden
+          data-confirm data-confirm-review="fields" data-confirm-risk="high" data-confirm-title="Delete folder permanently?"
+          data-confirm-message="Delete this folder permanently. It must have no child folders or documents, including archived documents. This cannot be undone."
+          data-confirm-action="Delete folder" data-confirm-variant="danger">
+          <fieldset disabled>
+            @csrf @method('DELETE')
+            <x-actor-password />
+            <button type="submit" class="btn btn-danger">Delete folder</button>
+          </fieldset>
+        </form>
       </section>
     </div>
   </div>

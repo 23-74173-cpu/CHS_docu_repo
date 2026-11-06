@@ -167,6 +167,13 @@ html.uim-modal-open{scrollbar-gutter:auto}
 .toast .icon{margin-top:.15rem}
 .toast-ok{background:#E6F0E9;border:1px solid var(--pine);color:var(--pine-hover)}
 .toast-err{background:#FDECEA;border:1px solid var(--danger);color:#7A1A14}
+.toast-warning{background:var(--warning-bg,#fff8df);border:1px solid currentColor;color:#705000}
+.toast>div,.toast>span{min-width:0;overflow-wrap:break-word}
+.toast .errors a{display:block;min-height:44px;padding:.5rem 0;text-decoration:underline;text-underline-offset:.2em}
+.toast-x{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.field-error{color:var(--danger);font-size:.875rem;overflow-wrap:break-word}
+.uim-confirm-message{white-space:pre-line;overflow-wrap:break-word}
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger)}
 .toast-x{margin-left:auto;flex:none;color:inherit;opacity:.7;display:inline-flex;padding:.15rem}
 .toast-x:hover{opacity:1}
 .toast-x .icon{width:1rem;height:1rem}

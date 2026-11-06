@@ -497,7 +497,7 @@ class UimContent
         return $old;
     }
 
-    /** Delete a stored upload. Only paths inside the uim/ prefix qualify. */
+    /** Delete an unreferenced stored upload. Only paths inside uim/ qualify. */
     public static function deleteStoredFile(?string $path): void
     {
         // Stored slots may hold either a root-relative path (/storage/uim/…)
@@ -511,9 +511,41 @@ class UimContent
             return;
         }
         $relative = self::IMAGE_DIR.'/'.basename($path);
+        foreach (SiteContent::query()->get(['draft', 'published']) as $content) {
+            if (self::referencesMediaPath($content->draft, $path)
+                || self::referencesMediaPath($content->published, $path)) {
+                return;
+            }
+        }
+
         if (Storage::disk('public')->exists($relative)) {
             Storage::disk('public')->delete($relative);
         }
+    }
+
+    public static function referencesMediaPath(mixed $value, string $path): bool
+    {
+        if (is_string($value)) {
+            if (str_contains($value, '://')) {
+                $value = parse_url($value, PHP_URL_PATH) ?: '';
+            }
+            if (str_contains($path, '://')) {
+                $path = parse_url($path, PHP_URL_PATH) ?: '';
+            }
+
+            return $value === $path;
+        }
+        if (! is_array($value)) {
+            return false;
+        }
+
+        foreach ($value as $item) {
+            if (self::referencesMediaPath($item, $path)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function memberPhotoId(string $committeeId, array $member): string

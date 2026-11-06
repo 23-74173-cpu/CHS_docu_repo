@@ -64,6 +64,7 @@ class AdministratorController extends Controller
 
         $pending = app(ProtectedAdministration::class)->scope($request, $administrator, $adminRole, $adminPosition);
 
-        return back()->with('status', $pending ? 'Administrative scope updated and session revoked. Cache cleanup or its outcome logging needs attention; do not repeat the change.' : 'Administrative account scope updated. The account must sign in again.');
+        return back()->with('status', $pending ? 'Administrative scope updated and session revoked. Cache cleanup or its outcome logging needs attention; do not repeat the change.' : 'Administrative account scope updated. The account must sign in again.')
+            ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 }

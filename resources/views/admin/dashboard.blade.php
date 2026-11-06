@@ -261,5 +261,4 @@
   @endif
 @endpush
   </div>
-<script src="{{ asset('js/pages/dashboard-workload.js') }}" defer></script>
 @endsection

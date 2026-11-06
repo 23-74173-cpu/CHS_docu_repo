@@ -52,7 +52,8 @@ class ProfileController extends Controller
 
         $pending = app(ProtectedProfileChanges::class)->photo($request, false);
 
-        return back()->with('status', $pending ? 'Profile photo updated. Old-photo cleanup or its outcome logging needs attention; do not repeat the upload.' : 'Profile photo updated.');
+        return back()->with('status', $pending ? 'Profile photo updated. Old-photo cleanup or its outcome logging needs attention; do not repeat the upload.' : 'Profile photo updated.')
+            ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 
     /** Profile photo section: remove the current photo. */
@@ -60,7 +61,8 @@ class ProfileController extends Controller
     {
         $pending = app(ProtectedProfileChanges::class)->photo($request, true);
 
-        return back()->with('status', $pending ? 'Profile photo removed. File cleanup or its outcome logging needs attention; do not repeat the removal.' : 'Profile photo removed.');
+        return back()->with('status', $pending ? 'Profile photo removed. File cleanup or its outcome logging needs attention; do not repeat the removal.' : 'Profile photo removed.')
+            ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 
     /** Password section: change password (password accounts only). */

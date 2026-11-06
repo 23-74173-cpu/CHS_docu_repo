@@ -1,12 +1,7 @@
 @php($personalMode = $currentFolder?->isPersonal() ?? false)
 @if($currentFolder && $canManage)
-  <x-modal id="folderCreateModal" title="New folder" size="small">
-    <form method="POST" action="{{ route($prefix.'.folders.store') }}"
-      data-confirm
-      data-confirm-title="Create folder?"
-      data-confirm-message="{{ $personalMode ? 'This folder is private to your view and starts empty.' : 'The folder is private to this workspace and starts empty.' }}"
-      data-confirm-action="Create folder"
-      data-confirm-variant="default">
+  <x-modal id="folderCreateModal" title="New folder" size="small" data-form-recovery-scope>
+    <form method="POST" action="{{ route($prefix.'.folders.store') }}">
       @csrf
       <input type="hidden" name="parent_id" value="{{ $currentFolder->id }}" />
       <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
@@ -21,9 +16,9 @@
     </form>
   </x-modal>
   @if(!$currentFolder->isRoot())
-    <x-modal id="folderRenameModal" title="Rename folder" size="small">
+    <x-modal id="folderRenameModal" title="Rename folder" size="small" data-form-recovery-scope>
       <form method="POST" action="{{ route($prefix.'.folders.update', $currentFolder) }}"
-        data-confirm
+        @unless($personalMode) data-confirm @endunless data-confirm-review="fields" data-confirm-record="{{ $currentFolder->name }}"
         data-confirm-title="Rename folder?"
         data-confirm-message="{{ $personalMode ? 'This changes only how the document is organized in your personal view.' : 'The folder name changes for everyone who can see this workspace.' }}"
         data-confirm-action="Save name"
@@ -44,9 +39,9 @@
     </x-modal>
 
     @if($folderMoveTargets !== [])
-      <x-modal id="folderMoveModal" title="Move folder" size="small">
+      <x-modal id="folderMoveModal" title="Move folder" size="small" data-form-recovery-scope>
         <form method="POST" action="{{ route($prefix.'.folders.move', $currentFolder) }}"
-          data-confirm
+          data-confirm data-confirm-review="fields" data-confirm-record="{{ $currentFolder->name }}"
           data-confirm-title="Move folder?"
           data-confirm-message="The folder and its contents move under the selected parent. Document access does not change."
           data-confirm-action="Move folder"

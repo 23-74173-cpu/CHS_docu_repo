@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const editor = read('resources/views/admin/member-modal.blade.php').match(/<script[^\n]*>\n([\s\S]*?)<\/script>/)[1];
+const editor = read('public/js/pages/member-editor.js');
 const clearing = read('resources/views/components/actor-password.blade.php').match(/<script[^\n]*>\n([\s\S]*?)<\/script>/)[1];
 const row = (index, persisted) => `<div data-assignment-row data-assignment-index="${index}" data-assignment-persisted="${persisted}" data-assignment-removed="false">
   <select id="assignment-${index}-committee" name="assignments[${index}][committee_key]"><option value="cfim">Synthetic committee</option></select>
@@ -22,7 +22,7 @@ try {
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const template = Buffer.from(row('__INDEX__', false)).toString('base64');
-    await page.setContent(`<form id="memberModalForm"><input type="hidden" name="assignments_present" value="1"><div id="memberAssignments" data-assignment-template="${template}">${row(0, true)}</div><button id="addMemberAssignment" type="button">Add assignment</button><label>Your current UIM password<input data-actor-password name="actor_password" type="password" autocomplete="current-password"></label></form>`);
+    await page.setContent(`<form id="memberModalForm" data-member-editor><input type="hidden" name="assignments_present" value="1"><div id="memberAssignments" data-assignment-template="${template}">${row(0, true)}</div><button id="addMemberAssignment" type="button">Add assignment</button><label>Your current UIM password<input data-actor-password name="actor_password" type="password" autocomplete="current-password"></label></form>`);
     await page.addScriptTag({ content: editor });
     await page.addScriptTag({ content: clearing });
     const first = page.locator('[data-assignment-row]').first();

@@ -145,7 +145,8 @@ class MemberAccountController extends Controller
         $assignments = $this->validatedAssignments($request, $data);
         $pending = app(MemberAccountChanges::class)->update($request, $member, $data, $assignments);
 
-        return redirect()->route('admin.members')->with('status', $pending ? 'Member account updated. Photo cleanup or its outcome logging needs attention; do not repeat the save.' : 'Member account updated.');
+        return redirect()->route('admin.members')->with('status', $pending ? 'Member account updated. Photo cleanup or its outcome logging needs attention; do not repeat the save.' : 'Member account updated.')
+            ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 
     public function destroy(Request $request, User $member): RedirectResponse
@@ -154,7 +155,8 @@ class MemberAccountController extends Controller
         abort_if($member->isAdmin(), 403);
         $pending = app(ProtectedAdministration::class)->deleteMember($request, $member);
 
-        return redirect()->route('admin.members')->with('status', $pending ? 'Member account removed. Cleanup or its outcome logging needs attention; do not repeat the deletion.' : 'Member account removed.');
+        return redirect()->route('admin.members')->with('status', $pending ? 'Member account removed. Cleanup or its outcome logging needs attention; do not repeat the deletion.' : 'Member account removed.')
+            ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 
     /** @return array<int, array{committee_key: string, position: string, active: bool}> */

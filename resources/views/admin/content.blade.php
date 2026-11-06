@@ -68,12 +68,7 @@
   </x-ui.tabs>
 
   <x-ui.tab-panels id="cms-panels" class="cms-content-panels">
-  <form id="cms-form" method="POST" action="{{ route('admin.content.update') }}" data-track-dirty
-    data-confirm
-    data-confirm-title="Save site content?"
-    data-confirm-message="Changes stay in the draft. The live site updates only after Publish."
-    data-confirm-action="Save draft"
-    data-confirm-variant="default">
+  <form id="cms-form" method="POST" action="{{ route('admin.content.update') }}" data-track-dirty>
     @csrf
     @method('PUT')
 

@@ -40,7 +40,9 @@ class ContactTest extends TestCase
             'email' => 'student@example.com',
             'subject' => 'Question about the council',
             'message' => 'Please let me know which committee handles this question.',
-        ])->assertOk()->assertJson(['message' => 'Your message was sent.']);
+        ])->assertOk()->assertJson([
+            'message' => 'Your message is queued for delivery to the council. Queuing is not a guarantee of delivery or a reply.',
+        ]);
 
         // The request must not touch a mail transport: the message is queued
         // (see ContactMessage implements ShouldQueue) and delivered out of band.

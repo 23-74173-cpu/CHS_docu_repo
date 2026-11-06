@@ -35,9 +35,9 @@ class ImageController extends Controller
             if ($crop !== null) {
                 $request->file('image')->store(UimContent::IMAGE_DIR.'/originals', 'public');
                 $old = $this->writeSlot($key, $segments, $crop['path'], $request);
-                UimContent::deleteStoredFile($old);
+                $cleanupPending = ! $this->cleanupOldMedia($old);
 
-                return back()->with('status', 'Portrait cropped to 3:4. Save is already in the draft; Publish to go live.');
+                return back()->with('status', 'Portrait cropped to 3:4 and saved to the draft. Publish separately to update the live site.'.($cleanupPending ? ' The previous file could not be cleaned up; do not repeat this upload.' : ''));
             }
         }
 
@@ -45,9 +45,9 @@ class ImageController extends Controller
         $publicPath = Storage::disk('public')->url($stored);
 
         $old = $this->writeSlot($key, $segments, $publicPath, $request);
-        UimContent::deleteStoredFile($old);
+        $cleanupPending = ! $this->cleanupOldMedia($old);
 
-        return back()->with('status', 'Image uploaded. Save is already in the draft; Publish to go live.');
+        return back()->with('status', 'Image uploaded to the draft. Publish separately to update the live site.'.($cleanupPending ? ' The previous file could not be cleaned up; do not repeat this upload.' : ''));
     }
 
     /**
@@ -74,8 +74,21 @@ class ImageController extends Controller
 
         [$key, $segments] = $resolved;
         $old = UimContent::writeSlotPath($key, $segments, '', $request->user());
-        UimContent::deleteStoredFile($old);
+        $cleanupPending = ! $this->cleanupOldMedia($old);
 
-        return back()->with('status', 'Image removed from the draft.');
+        return back()->with('status', 'Image removed from the draft. Publish separately to update the live site.'.($cleanupPending ? ' The previous file could not be cleaned up; do not repeat this change.' : ''));
+    }
+
+    private function cleanupOldMedia(?string $path): bool
+    {
+        try {
+            UimContent::deleteStoredFile($path);
+
+            return true;
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
     }
 }

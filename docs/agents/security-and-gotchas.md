@@ -6,6 +6,18 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 
 ## Security and data handling
 
+- B6 `DocumentWorkflow::uploadDraft` rechecks visible rejected-source eligibility
+  under lock before storage and writes draft/version/upload/copy provenance in
+  the same transaction. Cleanup requires the original callback failure, a closed
+  transaction and the same inactive PDO; commit/rollback/inspection uncertainty
+  preserves bytes. Partial storage candidates are remembered before writing.
+  Nested rollback candidates need owner reconciliation; no crash/orphan-free or
+  DB/filesystem atomicity guarantee. Copy notifications run on the outermost
+  commit, with notification/report failures contained. Enforcement:
+  `DocumentUploadFailureTest` (pure vendor-autoload/`--no-configuration`) and
+  `b6-effect-order-source.test.mjs`; Feature/HTTP/storage acceptance is pending.
+  A5 provisioning, DR/contact operation keys and migrations remain separately gated.
+
 - Latest approved Batch C source covers 22 existing routes; [results](../phase8-b4-implementation-results.md)
   supersede historical partial/mixed-photo-blocked notes below. ProtectedCommand/Scope
   own DB-only writes and explicit one-shot post-commit effects. ProfilePhotoChange

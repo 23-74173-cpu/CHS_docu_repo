@@ -14,6 +14,13 @@
     $isCads = $guest->committee_key === 'cads';
     $user = auth()->user();
     $reviewActions = ['claim' => 'Claim review', 'forward' => 'Forward for approval', 'approve' => 'Approve', 'corrections' => 'Request corrections', 'reject' => 'Reject'];
+    $reviewCopy = [
+        'claim' => ['Claim guest review?', 'Assign this guest review to you. No approval or delivery will be recorded.', 'Claim review'],
+        'forward' => ['Forward guest request?', 'Send this request to the selected approver with your notes. It is not approved or delivered by this action.', 'Forward for approval'],
+        'approve' => ['Approve guest request?', 'Approve this request. Delivery and guest-confirmed receipt must still be recorded separately.', 'Approve request'],
+        'corrections' => ['Request corrections?', 'Record required corrections with your notes. This does not approve or fulfill the request.', 'Request corrections'],
+        'reject' => ['Reject guest request?', 'Reject this request with your reason. This does not deliver a document or confirm receipt.', 'Reject request'],
+    ];
     $reviewHistory = $guest->activities->whereIn('action', ['forward', 'approve', 'reject', 'corrections']);
     // A tab is only rendered when it can show at least one action (compare the
     // conditional tabs in documents/_detail-modal.blade.php). This mirrors the
@@ -26,7 +33,7 @@
     );
     $canDeliver = ! $isCads && $user?->can('deliver', $guest) === true;
 @endphp
-<div class="guest-request-modal-shell" data-doc-tabs>
+<div class="guest-request-modal-shell" data-doc-tabs data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $guest->reference }}">
   <div class="guest-request-modal-tabs" role="tablist" aria-label="Guest request information">
     <button type="button" role="tab" id="guest-{{ $guest->id }}-tab-summary" aria-controls="guest-{{ $guest->id }}-panel-summary" aria-selected="true" data-doc-tab="summary">Summary</button>
     <button type="button" role="tab" id="guest-{{ $guest->id }}-tab-request" aria-controls="guest-{{ $guest->id }}-panel-request" aria-selected="false" tabindex="-1" data-doc-tab="request">Request info</button>
@@ -115,7 +122,7 @@
           <h3 id="guest-review-{{ $guest->id }}">Review and approval</h3>
           @foreach($reviewActions as $action => $label)
             @can($action, $guest)
-              <form method="POST" action="{{ route('guest-requests.transition', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="{{ $label }}?" data-confirm-action="{{ $label }}" data-confirm-variant="{{ $action === 'reject' ? 'danger' : ($action === 'corrections' ? 'warning' : 'default') }}">
+              <form method="POST" action="{{ route('guest-requests.transition', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="{{ $reviewCopy[$action][0] }}" data-confirm-message="{{ $reviewCopy[$action][1] }}" data-confirm-action="{{ $reviewCopy[$action][2] }}" data-confirm-variant="{{ $action === 'reject' ? 'danger' : ($action === 'corrections' ? 'warning' : 'default') }}">
                 @csrf <input type="hidden" name="action" value="{{ $action }}" />
                 @if($action !== 'claim')<div class="field"><label for="notes-{{ $guest->id }}-{{ $action }}">Decision notes (required)</label><textarea id="notes-{{ $guest->id }}-{{ $action }}" name="notes" required maxlength="5000"></textarea></div>@endif
                 @if($action === 'forward')<div class="field"><label for="approver-{{ $guest->id }}">Facilitating Officer</label><select id="approver-{{ $guest->id }}" name="approval_assignee_id" required><option value="">Select an approver</option>@foreach($approvers[$guest->committee_key] ?? [] as $approver)<option value="{{ $approver['id'] }}">{{ $approver['name'] }}</option>@endforeach</select></div>@endif
@@ -125,7 +132,7 @@
           @endforeach
           @if($isCads)
             @can('assignTrackingNumber', $guest)
-              <form method="POST" action="{{ route('guest-requests.transition', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Assign this tracking number?" data-confirm-message="This value can only be assigned once and will be emailed to the requester." data-confirm-action="Assign tracking number">
+              <form method="POST" action="{{ route('guest-requests.transition', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Assign tracking number?" data-confirm-message="Assign the selected tracking number once. A notification will be queued for the requester; receipt confirmation remains separate." data-confirm-action="Assign tracking number" data-confirm-variant="warning">
                 @csrf <input type="hidden" name="action" value="assign_tracking_number" />
                 <div class="field"><label for="tracking-number-{{ $guest->id }}">Tracking number</label><input id="tracking-number-{{ $guest->id }}" name="tracking_number" type="text" required maxlength="120" autocomplete="off" /></div>
                 <div class="field"><label for="tracking-note-{{ $guest->id }}">Secretariat note (optional)</label><textarea id="tracking-note-{{ $guest->id }}" name="tracking_note" maxlength="5000"></textarea></div>
@@ -155,7 +162,7 @@
           @if(! $guest->deliveryEligible())
             <section class="guest-detail-section" aria-labelledby="guest-verification-{{ $guest->id }}">
               <h3 id="guest-verification-{{ $guest->id }}">Verification and recipient confirmation</h3>
-              <form method="POST" action="{{ route('guest-requests.confirm-email', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Confirm requester email?" data-confirm-action="Record confirmation" data-confirm-variant="warning">
+              <form method="POST" action="{{ route('guest-requests.confirm-email', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Record recipient verification?" data-confirm-message="Record verification of {{ $guest->requester_email }} using your notes. This does not send a file or confirm receipt." data-confirm-action="Record verification" data-confirm-variant="warning">
                 @csrf
                 <div class="field"><label for="confirm-email-{{ $guest->id }}">Re-enter the requester email</label><input id="confirm-email-{{ $guest->id }}" type="email" name="email" required /></div>
                 <div class="field"><label for="confirm-notes-{{ $guest->id }}">How was the recipient verified?</label><textarea id="confirm-notes-{{ $guest->id }}" name="notes" required maxlength="5000"></textarea></div>
@@ -178,7 +185,7 @@
               @php($committeeDocuments = $documents[$guest->committee_key] ?? [])
               @if(count($committeeDocuments))
                 <p class="muted">Select an approved committee document. The verified requester receives a private, expiring download link by email and confirms receipt separately.</p>
-                <form method="POST" action="{{ route('guest-requests.deliver', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Queue document delivery?" data-confirm-message="A private expiring link is emailed to the verified requester address." data-confirm-action="Queue delivery" data-confirm-variant="default">
+                <form method="POST" action="{{ route('guest-requests.deliver', $guest) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Queue document delivery?" data-confirm-message="Queue a private, server-expiring link for the selected approved document to {{ $guest->requester_email }}. Queuing is not delivery or receipt confirmation. Check the authoritative delivery result for the exact expiry." data-confirm-action="Queue delivery" data-confirm-variant="default">
                   @csrf
                   <div class="field"><label for="deliver-doc-{{ $guest->id }}">Approved committee document</label><select id="deliver-doc-{{ $guest->id }}" name="document_id" required><option value="">Select a document</option>@foreach($committeeDocuments as $document)<option value="{{ $document->id }}">{{ $document->title }}</option>@endforeach</select></div>
                   <button type="submit" class="btn btn-primary">Queue delivery</button>
@@ -197,7 +204,7 @@
                 <x-ui.empty-state icon="timer" title="No delivery attempts yet." description="Attempts appear here after you queue a document." variant="modal" size="sm" />
               @endif
               @foreach($guest->deliveryAttempts->where('status', 'failed') as $failed)
-                <form method="POST" action="{{ route('guest-requests.deliver', $guest) }}" class="guest-workflow-form" data-confirm data-confirm-title="Retry failed delivery?" data-confirm-action="Retry delivery" data-confirm-variant="warning">
+                <form method="POST" action="{{ route('guest-requests.deliver', $guest) }}" class="guest-workflow-form" data-confirm data-confirm-title="Retry failed delivery?" data-confirm-message="Retry failed attempt {{ $failed->id }}. Its previous link will be revoked and a new private link queued for {{ $guest->requester_email }}. Check the new attempt for its outcome; this is not a retry of an uncertain submission." data-confirm-action="Retry delivery" data-confirm-variant="warning">
                   @csrf <input type="hidden" name="document_id" value="{{ $failed->grant->document_id }}" /><input type="hidden" name="retry_attempt_id" value="{{ $failed->id }}" />
                   <button type="submit" class="btn btn-outline">Retry failed delivery (attempt {{ $failed->id }})</button>
                 </form>

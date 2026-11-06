@@ -36,6 +36,11 @@
       return input && input.value.trim() ? input.value.trim() : 'Member';
     }
 
+    function markDirty() {
+      var form = grid.closest('form[data-track-dirty]');
+      if (form) form.dispatchEvent(new Event('uim:dirty', { bubbles: true }));
+    }
+
     function announce(card) {
       var live = scope.querySelector('[data-member-order-live]');
       var position = cards().indexOf(card) + 1;
@@ -86,6 +91,7 @@
       card.classList.remove('is-dragging');
       if (moved) {
         reindex();
+        markDirty();
         announce(card);
       }
     }
@@ -129,6 +135,7 @@
           grid.insertBefore(movingCard, orderedCards[index + 1].nextSibling);
         }
         reindex();
+        markDirty();
         announce(movingCard);
         (moveUp || moveDown).focus();
         return;
@@ -144,11 +151,30 @@
           return;
         }
         var card = remove.closest('[data-member-card]');
-        if (card) card.remove();
+        if (card) {
+          var next = card.nextSibling;
+          var undo = document.createElement('button');
+          undo.type = 'button';
+          undo.className = 'btn btn-small btn-outline';
+          undo.textContent = 'Undo removal of ' + memberName(card);
+          undo.setAttribute('aria-label', undo.textContent);
+          card.remove();
+          grid.insertBefore(undo, next);
+          undo.addEventListener('click', function () {
+            undo.replaceWith(card);
+            reindex();
+            markDirty();
+            var empty = grid.querySelector('[data-member-empty-state]');
+            if (empty) empty.hidden = true;
+            var restoreControl = card.querySelector('[data-remove-row]');
+            if (restoreControl) restoreControl.focus();
+          }, { once: true });
+        }
         reindex();
+        markDirty();
         var emptyState = grid.querySelector('[data-member-empty-state]');
         if (emptyState) emptyState.hidden = grid.querySelector('[data-member-card="member"]') !== null;
-        if (window.notify) window.notify.info('Member removed', { message: 'Save the draft to keep this change.' });
+        if (window.notify) window.notify.info('Member removed from unsaved draft', { message: 'Save draft to apply this change. Undo restores the unsaved row.' });
         return;
       }
       // Any other click disarms a pending removal.
@@ -215,7 +241,8 @@
         var emptyState = grid.querySelector('[data-member-empty-state]');
         if (emptyState) emptyState.hidden = true;
         reindex();
-        if (window.notify) window.notify.success('Member added', { message: 'Save the draft to keep the new member.' });
+        markDirty();
+        if (window.notify) window.notify.info('Member added to unsaved draft', { message: 'Save draft to apply this change.' });
         if (window.UIMImagePicker) window.UIMImagePicker.init(card);
         var firstField = card.querySelector('input[type="text"], select');
         if (firstField) firstField.focus();

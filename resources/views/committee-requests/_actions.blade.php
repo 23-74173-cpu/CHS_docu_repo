@@ -34,7 +34,7 @@
       </form>
     @endif
     @if($canApprove || $canDecline)
-      <form method="POST" action="{{ route($prefix.'.committee-requests.decide', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Record final decision?" data-confirm-message="This records your decision and notifies the requester. Review supporting files first." data-confirm-action="Record decision">
+      <form method="POST" action="{{ route($prefix.'.committee-requests.decide', $req) }}" class="request-workflow-form" data-confirm data-confirm-review="decision" data-confirm-title="Record final decision?" data-confirm-message="This records your decision and notifies the requester. Review supporting files first." data-confirm-action="Record decision">
         @csrf
         <label for="{{ $modalId }}-decision">Final decision</label>
         <select id="{{ $modalId }}-decision" name="status" required>
@@ -61,7 +61,7 @@
         </select>
         <button class="btn btn-outline" type="submit">Save officer</button>
       </form>
-      <form method="POST" action="{{ route($prefix.'.committee-requests.deadline.update', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Update due date?" data-confirm-message="The deadline change is recorded in the request history." data-confirm-action="Save due date">
+      <form method="POST" action="{{ route($prefix.'.committee-requests.deadline.update', $req) }}" class="request-workflow-form">
         @csrf @method('PUT')
         <label for="{{ $modalId }}-due">Due date</label>
         <input id="{{ $modalId }}-due" type="datetime-local" name="due_at" value="{{ $req->due_at?->timezone(config('app.timezone'))->format('Y-m-d\TH:i') }}" />
@@ -69,7 +69,7 @@
       </form>
     @endif
     @can('comment', $req)
-      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form cr-comment-wide" data-confirm data-confirm-title="Post comment?" data-confirm-message="The comment becomes part of the request history." data-confirm-action="Post comment">
+      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form cr-comment-wide">
         @csrf <input type="hidden" name="kind" value="comment" />
         <label for="{{ $modalId }}-comment">Add comment</label>
         <textarea id="{{ $modalId }}-comment" name="body" rows="3" maxlength="5000" required placeholder="Add a relevant update"></textarea>
@@ -77,7 +77,7 @@
       </form>
     @endcan
     @if($canClarify)
-      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Request clarification?" data-confirm-message="The requested information is recorded in the request history." data-confirm-action="Request clarification">
+      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form">
         @csrf <input type="hidden" name="kind" value="clarification" />
         <label for="{{ $modalId }}-clarification">Request clarification</label>
         <textarea id="{{ $modalId }}-clarification" name="body" rows="3" maxlength="5000" required placeholder="Describe the information needed"></textarea>
@@ -107,7 +107,7 @@
       </form>
     @endcan
     @can('emergencyOverride', $req)
-      <form method="POST" action="{{ route('admin.committee-requests.override', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Record emergency override?" data-confirm-message="This exceptional Adviser decision bypasses the normal review sequence and is recorded in the audit history." data-confirm-action="Record override" data-confirm-variant="danger">
+      <form method="POST" action="{{ route('admin.committee-requests.override', $req) }}" class="request-workflow-form" data-confirm data-confirm-review="decision" data-confirm-title="Record emergency override?" data-confirm-message="This exceptional Adviser decision bypasses the normal review sequence and is recorded in the audit history." data-confirm-action="Record override" data-confirm-variant="danger">
         @csrf
         <label for="{{ $modalId }}-override-reason">Emergency override reason</label>
         <textarea id="{{ $modalId }}-override-reason" name="reason" rows="3" minlength="10" maxlength="5000" required placeholder="Exceptional recovery reason"></textarea>
@@ -118,7 +118,7 @@
       </form>
     @endcan
     @if($prefix === 'admin' && auth()->user()->can('updateRemarks', $req))
-      <form method="POST" action="{{ route($prefix.'.committee-requests.remarks.update', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Save secretariat remarks?" data-confirm-message="These remarks remain restricted to the existing secretariat permission." data-confirm-action="Save remarks">
+      <form method="POST" action="{{ route($prefix.'.committee-requests.remarks.update', $req) }}" class="request-workflow-form">
         @csrf @method('PUT')
         <label for="{{ $modalId }}-remarks">Secretariat-only remarks</label>
         <textarea id="{{ $modalId }}-remarks" name="secretariat_remarks" rows="3" maxlength="5000">{{ $req->secretariat_remarks }}</textarea>

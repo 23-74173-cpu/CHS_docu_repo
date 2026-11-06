@@ -1,7 +1,6 @@
 /* Document upload dropzone + XHR upload with real progress. Loaded via
-   dynamic import() only on pages that render #dropzone. Falls back to a
-   normal form submit whenever XHR cannot complete (network error, 419, 5xx)
-   so server-rendered errors and confirm flows behave exactly as before. */
+   dynamic import() only on pages that render #dropzone. Never automatically
+   replay an upload whose server outcome might be unknown. */
 (function () {
   'use strict';
   function initZone(zone) {
@@ -21,9 +20,12 @@
     zone.dataset.uploadReady = '1';
   var MAX_KB = parseInt(zone.getAttribute('data-max-kb') || '0', 10);
   var form = zone.closest('form');
+  var uploading = false;
+  var outcomeUnknown = false;
 
   function setButtonsEnabled(on) {
     if (submit) {
+      if (on && (uploading || outcomeUnknown)) return;
       submit.disabled = !on;
       if (on) {
         submit.removeAttribute('aria-busy');
@@ -69,30 +71,15 @@
   /* ---- XHR submit with progress -----------------------------------------
      Runs on the confirmed pass only: the shared confirm modal holds the
      first submit (defaultPrevented), then re-fires it after confirmation. */
-  function fallbackSubmit() {
-    if (!form) return;
-    delete form.dataset.uiBusy;
+  function finishUpload(message, safeToRetry, attempt) {
+    uploading = false;
+    if (safeToRetry) {
+      if (typeof form.dispatchEvent === 'function') form.dispatchEvent(new CustomEvent('uim:submit-safe-to-retry', { bubbles: true, detail: { attempt: attempt } }));
+    }
     setButtonsEnabled(true);
     if (track) track.hidden = true;
-    if (typeof form.requestSubmit === 'function') form.requestSubmit();
-    else form.submit();
-  }
-
-  function showValidationErrors(xhr) {
-    var message = 'Upload failed. Check the file and try again.';
-    try {
-      var data = JSON.parse(xhr.responseText || '{}');
-      var errors = data.errors || {};
-      var first = Object.keys(errors)[0];
-      if (first && errors[first] && errors[first][0]) message = errors[first][0];
-      else if (data.message) message = data.message;
-    } catch (err) { /* keep the generic message */ }
     hint.textContent = message;
     hint.style.color = 'var(--danger)';
-    if (track) track.hidden = true;
-    delete form.dataset.uiBusy;
-    setButtonsEnabled(true);
-    if (window.notify) window.notify.error('Upload failed', { message: message });
   }
 
   if (form && 'XMLHttpRequest' in window && 'FormData' in window) {
@@ -100,10 +87,26 @@
       // Let the confirm modal hold the first pass; no file = browser blocks.
       if (e.defaultPrevented || !input.files.length) return;
       e.preventDefault();
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', form.action, true);
-      xhr.setRequestHeader('Accept', 'application/json');
-      xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      if (uploading || outcomeUnknown) return;
+      uploading = true;
+      var attempt = form._uimSubmitAttempt;
+      var settle;
+      form._uimUploadOperation = new Promise(function (resolve) { settle = resolve; });
+      var xhr;
+      var data;
+      try {
+        data = new FormData(form);
+        xhr = new XMLHttpRequest();
+        xhr.open('POST', form.action, true);
+        xhr.setRequestHeader('Accept', 'application/json');
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      } catch (err) {
+        finishUpload('The upload could not start. Check your file and try again.', true, attempt);
+        settle('failed');
+        return;
+      }
+      setButtonsEnabled(false);
+      hint.textContent = 'Uploading…';
       xhr.upload.addEventListener('progress', function (ev) {
         if (!ev.lengthComputable) return;
         var pct = Math.round((ev.loaded / ev.total) * 100);
@@ -115,21 +118,31 @@
           fill.style.width = pct + '%';
         }
       });
+      xhr.upload.addEventListener('load', function () {
+        hint.textContent = 'Upload transferred. Waiting for the server…';
+      });
       xhr.addEventListener('load', function () {
         if (xhr.status >= 200 && xhr.status < 300) {
           hint.textContent = 'Upload complete.';
+          settle('success');
           window.location.href = xhr.responseURL || window.location.href;
           return;
         }
-        if (xhr.status === 422) {
-          showValidationErrors(xhr);
-          return;
-        }
-        fallbackSubmit();
+        unknownOutcome();
       });
-      xhr.addEventListener('error', fallbackSubmit);
-      xhr.addEventListener('timeout', fallbackSubmit);
-      xhr.send(new FormData(form));
+      function unknownOutcome() {
+        outcomeUnknown = true;
+        finishUpload('The upload result is unknown. Check Documents before trying again.');
+        settle('unknown');
+      }
+      xhr.addEventListener('error', unknownOutcome);
+      xhr.addEventListener('timeout', unknownOutcome);
+      xhr.addEventListener('abort', unknownOutcome);
+      try {
+        xhr.send(data);
+      } catch (err) {
+        unknownOutcome();
+      }
     });
   }
   }

@@ -56,6 +56,7 @@ class DocumentController extends Controller
 
         return response()->json([
             'name' => $folder->name,
+            'personal' => $folder->isPersonal(),
             'path' => $path ?: $folder->name,
             'location' => $parent !== null ? $parent->name : 'Home',
             'owner' => ($owner !== null ? $owner->name : null) ?? ($creator !== null ? $creator->name : null) ?? '—',
@@ -70,7 +71,7 @@ class DocumentController extends Controller
                 'rename' => $request->user()->can('update', $folder) ? route($request->user()->isAdmin() ? 'admin.folders.update' : 'member.folders.update', $folder) : null,
                 'move' => $request->user()->can('manage', $folder) && ! $folder->isRoot() ? route($request->user()->isAdmin() ? 'admin.folders.move' : 'member.folders.move', $folder) : null,
                 'share' => $request->user()->can('grant', $folder) ? route($request->user()->isAdmin() ? 'admin.documents' : 'member.documents', ['folder' => $folder->id, 'view' => 'grid']) : null,
-                'delete' => $request->user()->can('delete', $folder) ? route($request->user()->isAdmin() ? 'admin.folders.destroy' : 'member.folders.destroy', $folder) : null,
+                'delete' => $request->user()->can('manage', $folder) && ! $folder->isRoot() ? route($request->user()->isAdmin() ? 'admin.folders.destroy' : 'member.folders.destroy', $folder) : null,
             ],
             'activity' => $activities->map(function (FolderActivity $activity): array {
                 /** @var User|null $actor */
@@ -346,18 +347,20 @@ class DocumentController extends Controller
         $this->authorize('upload', [Document::class, $committeeKey]);
         $folder = $this->resolveUploadFolder($request, $user, $committeeKey);
 
-        $document = DocumentWorkflow::uploadDraft($user, $committeeKey, $request->file('file'), $request->validated(), $folder);
-
         // New draft from a rejected document: fresh file bytes are required,
         // so the copy keeps metadata plus an audit link to the original.
         // Approval is never silently carried to the changed file.
+        $original = null;
         $copyFromId = $request->input('copy_from');
         if ($copyFromId !== null && $copyFromId !== '') {
             $original = Document::visibleTo($user)->findOrFail((int) $copyFromId);
             $this->authorize('copyFromRejected', $original);
-            abort_unless($original->committee_key === $document->committee_key, 422, 'Copies stay in the same committee.');
-            DocumentWorkflow::recordCopy($user, $document, $original);
+            abort_unless($original->committee_key === $committeeKey, 422, 'Copies stay in the same committee.');
+        }
 
+        DocumentWorkflow::uploadDraft($user, $committeeKey, $request->file('file'), $request->validated(), $folder, $original);
+
+        if ($original !== null) {
             return redirect()->route('member.documents', array_filter([
                 'tab' => DocumentStatus::Draft->value,
                 'folder' => $folder?->id,

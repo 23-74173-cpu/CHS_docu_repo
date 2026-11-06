@@ -151,6 +151,7 @@
       signal: activeController.signal,
     })
       .then(function (response) {
+        if (mySequence !== sequence || !current.isConnected) return null;
         // Auth redirects, session expiry, downloads, and error pages all
         // render correctly as full navigations — never injected.
         if (response.redirected) {
@@ -169,7 +170,7 @@
         return response.text();
       })
       .then(function (html) {
-        if (mySequence !== sequence) return;
+        if (html === null || mySequence !== sequence) return;
         var parsed = new DOMParser().parseFromString(html, 'text/html');
         var next = parsed.querySelector(CONTENT_SELECTOR);
         if (!next) {
@@ -189,7 +190,9 @@
           return;
         }
         next.setAttribute('aria-busy', 'false');
+        if (window.UIMPage && window.UIMPage.destroy) window.UIMPage.destroy(live);
         live.replaceWith(next);
+        document.dispatchEvent(new CustomEvent('uim:results-updated', { detail: { region: next } }));
 
         var title = parsed.querySelector('title');
         if (title) document.title = title.textContent;
@@ -230,7 +233,7 @@
 
         window.scrollTo(0, 0);
         if (!next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
-        if (next.focus) next.focus({ preventScroll: true });
+        if (next.focus && !next.contains(document.activeElement)) next.focus({ preventScroll: true });
         pendingUrl = null;
       })
       .catch(function (error) {

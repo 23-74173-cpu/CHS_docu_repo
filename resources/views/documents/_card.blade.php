@@ -64,10 +64,10 @@
           <button type="button" role="menuitem" data-open-modal="docModal-{{ $doc->id }}" data-doc-open-tab="sharing"><x-icon name="share" />Share</button>
         @endif
         @if($canDelete ?? false)
-          <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}" data-confirm data-confirm-title="Delete document?" data-confirm-message="This archives the document and keeps its history." data-confirm-action="Delete document" data-confirm-variant="danger">
+          <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}" data-confirm data-confirm-review="fields" data-confirm-record="{{ $doc->title }}" data-confirm-title="Archive document?" data-confirm-message="Hide this document from committees. File bytes, versions, shares and history will be retained. An authorized administrator can restore it; revoked access will not be recreated." data-confirm-action="Archive document" data-confirm-variant="warning" data-confirm-pending="Archiving…">
             <x-actor-password />
             @csrf @method('DELETE')
-            <button type="submit" role="menuitem"><x-icon name="trash" />Delete</button>
+            <button type="submit" role="menuitem"><x-icon name="archive" />Archive</button>
           </form>
         @endif
       </div>

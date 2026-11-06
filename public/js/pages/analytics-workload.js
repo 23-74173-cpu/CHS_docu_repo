@@ -1,8 +1,11 @@
 (function () {
   'use strict';
 
-  document.querySelectorAll('[data-analytics-workload]').forEach(function (root) {
+  function initRoot(root) {
+    if (root.dataset.analyticsWorkloadReady) return;
     var toggle = root.querySelector('[data-workload-show-all]');
+    if (!toggle) return;
+    root.dataset.analyticsWorkloadReady = '1';
     var rows = Array.prototype.slice.call(root.querySelectorAll('[data-workload-row]'));
     var activeCount = rows.filter(function (row) { return row.dataset.workloadActive === 'true'; }).length;
     var showAll = false;
@@ -21,5 +24,11 @@
     });
 
     render();
-  });
+  }
+  function init(scope) {
+    if (scope?.matches?.('[data-analytics-workload]')) initRoot(scope);
+    (scope || document).querySelectorAll('[data-analytics-workload]').forEach(initRoot);
+  }
+  window.UIMAnalyticsWorkload = { init: init };
+  init(document);
 })();

@@ -3,7 +3,7 @@
 @section('title', 'Profile')
 
 @section('content')
-<div class="ui-stack member-profile-page">
+<div class="ui-stack member-profile-page" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $member->name }}">
 <x-page-header title="Profile" subtitle="Your account identity, committee assignments, and sign-in security." :crumbs="[['label' => 'Dashboard', 'url' => route($member->isAdmin() ? 'admin.dashboard' : 'member.dashboard')], ['label' => 'Profile']]" />
 
 <section class="member-profile-hero" aria-label="Profile summary">
@@ -22,7 +22,7 @@
 @if($member->isMember())
 <x-ui.card title="Personal information" subtitle="Your name and sign-in email are visible to your committee.">
   <form id="profile-info-form" method="POST" action="{{ route('member.profile.update') }}" data-track-dirty
-    data-confirm
+    data-confirm-if-changed="email" data-confirm-review="email" data-confirm-email="{{ $member->email }}"
     data-confirm-title="Save personal information?"
     data-confirm-message="Your name and email are updated immediately."
     data-confirm-action="Save changes"

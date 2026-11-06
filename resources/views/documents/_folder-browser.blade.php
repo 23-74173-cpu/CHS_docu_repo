@@ -110,13 +110,13 @@
             @if($folderMoveTargets !== [])
               <button type="button" data-open-modal="folderMoveModal"><x-icon name="folder" />Move folder</button>
             @endif
-            <form method="POST" action="{{ route($prefix.'.folders.archive', $currentFolder) }}" data-confirm data-confirm-title="Archive folder?" data-confirm-message="The folder and its contents are hidden until restored. Documents and approval states are not changed." data-confirm-action="Archive folder" data-confirm-variant="warning">
+            <form method="POST" action="{{ route($prefix.'.folders.archive', $currentFolder) }}" data-confirm data-confirm-review="fields" data-confirm-record="{{ $currentFolder->name }}" data-confirm-title="Archive folder?" data-confirm-message="Hide this folder and its contents from normal browsing. This does not delete document bytes or change approval states. {{ $personalMode ? 'Personal-folder restoration is not currently available.' : 'Restoration remains subject to current authorization and folder-name rules.' }}" data-confirm-action="Archive folder" data-confirm-variant="warning">
               <x-actor-password />
               @csrf
               <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
               <button type="submit" class="btn btn-small btn-outline"><x-icon name="archive" />Archive folder</button>
             </form>
-            <form method="POST" action="{{ route($prefix.'.folders.destroy', $currentFolder) }}" data-confirm data-confirm-title="Delete empty folder?" data-confirm-message="Only an empty folder can be deleted. This cannot be undone." data-confirm-action="Delete folder" data-confirm-variant="danger">
+            <form method="POST" action="{{ route($prefix.'.folders.destroy', $currentFolder) }}" data-confirm data-confirm-review="fields" data-confirm-record="{{ $currentFolder->name }}" data-confirm-risk="high" data-confirm-title="Delete folder permanently?" data-confirm-message="{{ $personalMode ? 'Delete this folder and remove its personal document placements. The document files and other people’s access remain unchanged. This organization cannot be restored.' : 'Delete this folder permanently. It must have no child folders or documents, including archived documents. This cannot be undone.' }}" data-confirm-action="Delete folder" data-confirm-variant="danger">
               <x-actor-password />
               @csrf @method('DELETE')
               <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
@@ -239,7 +239,7 @@
         <div class="folder-archived-banner" role="status">
           <div>
             <strong>This folder is archived.</strong>
-            <p>Its contents are hidden from normal browsing until it is restored.</p>
+              <p>{{ $personalMode ? 'Personal-folder restoration is not currently available.' : 'Its contents are hidden from normal browsing until an authorized restoration.' }}</p>
           </div>
           @if($canManage)
             <form method="POST" action="{{ route($prefix.'.folders.restore', $currentFolder) }}"
@@ -306,8 +306,9 @@
                 </div>
                 <form method="POST" action="{{ route($prefix.'.folders.grants.destroy', [$currentFolder, $grant]) }}"
                   data-confirm
-                  data-confirm-title="Revoke shared access?"
-                  data-confirm-message="The recipient loses access to Council Shared immediately. Document access is unchanged."
+                  data-confirm-review="fields" data-confirm-record="Council Shared / {{ $grant->user?->name ?? ($committeeAbbr[$grant->committee_key] ?? $grant->committee_key) }}"
+                  data-confirm-title="Revoke Council Shared access?"
+                  data-confirm-message="Remove this Council Shared grant. Document permissions and any independent folder grants remain unchanged."
                   data-confirm-action="Revoke access"
                   data-confirm-variant="danger">
                   @csrf
@@ -323,6 +324,7 @@
           <div class="folder-grant-forms">
             <form method="POST" action="{{ route($prefix.'.folders.grants.store', $currentFolder) }}" class="folder-grant-form"
               data-confirm
+              data-confirm-review="fields" data-confirm-record="Council Shared" data-confirm-default-expiry="until revoked"
               data-confirm-title="Grant user access?"
               data-confirm-message="This user can see Council Shared. It does not grant access to any document."
               data-confirm-action="Grant access"
@@ -338,6 +340,7 @@
             </form>
             <form method="POST" action="{{ route($prefix.'.folders.grants.store', $currentFolder) }}" class="folder-grant-form"
               data-confirm
+              data-confirm-review="fields" data-confirm-record="Council Shared" data-confirm-default-expiry="until revoked"
               data-confirm-title="Grant committee access?"
               data-confirm-message="Active members of this committee can see Council Shared. It does not grant access to any document."
               data-confirm-action="Grant access"

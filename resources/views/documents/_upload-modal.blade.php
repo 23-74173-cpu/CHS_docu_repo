@@ -14,7 +14,7 @@
   $currentFolder = $currentFolder ?? null;
   $folderOptions = $folderOptions ?? [];
 @endphp
-<x-modal id="uploadModal" title="Upload document" size="large">
+<x-modal id="uploadModal" title="Upload document" size="large" data-form-recovery-scope>
   <form id="uploadForm" method="POST" action="{{ $uploadAction }}" enctype="multipart/form-data"
     data-confirm
     data-confirm-title="Upload document?"
@@ -35,7 +35,7 @@
         <select id="up-committee" name="committee_key" required>
           <option value="">Select a committee</option>
           @foreach($committees as $id => $label)
-            <option value="{{ $id }}" {{ old('committee_key') === $id ? 'selected' : '' }}>{{ $label }}</option>
+            <option value="{{ $id }}">{{ $label }}</option>
           @endforeach
         </select>
       </div>
@@ -46,7 +46,7 @@
         <select id="up-folder" name="folder_id">
           <option value="">Committee root (default)</option>
           @foreach($folderOptions as $id => $label)
-            <option value="{{ $id }}" {{ (string) old('folder_id', $currentFolder?->id) === (string) $id ? 'selected' : '' }}>{{ $label }}</option>
+            <option value="{{ $id }}" {{ (string) $currentFolder?->id === (string) $id ? 'selected' : '' }}>{{ $label }}</option>
           @endforeach
         </select>
         <p class="field-hint">A folder does not grant document access; the owning committee and approval state still control who can open the file.</p>
@@ -56,11 +56,11 @@
     @endif
     <div class="field">
       <label for="up-title">Title</label>
-      <input id="up-title" type="text" name="title" value="{{ old('title', !empty($copyFrom ?? null) ? $copyFrom->title : '') }}" required maxlength="160" placeholder="Q3 budget report" />
+      <input id="up-title" type="text" name="title" value="{{ !empty($copyFrom ?? null) ? $copyFrom->title : '' }}" required maxlength="160" placeholder="Q3 budget report" />
     </div>
     <div class="field">
       <label for="up-description">Description (optional)</label>
-      <textarea id="up-description" name="description" maxlength="2000" placeholder="What is this file about?">{{ old('description', !empty($copyFrom ?? null) ? $copyFrom->description : '') }}</textarea>
+      <textarea id="up-description" name="description" maxlength="2000" placeholder="What is this file about?">{{ !empty($copyFrom ?? null) ? $copyFrom->description : '' }}</textarea>
     </div>
     <div class="field">
       <label for="up-file">File ({{ $acceptHint }}, up to {{ $maxMb }} MB)</label>
