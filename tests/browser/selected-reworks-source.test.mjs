@@ -57,6 +57,19 @@ test('login autofill stays white and modal backdrops are neutral', () => {
     assert.doesNotMatch(source('resources/views/auth/login.blade.php'), /autofocus/);
 });
 
+test('login image reference uses a bounded split card and decorative glass without changing auth', () => {
+    const view = source('resources/views/auth/login.blade.php');
+    const css = source('public/css/selected-reworks.css');
+    assert.match(view, /class="institutional-login-stage"/);
+    assert.match(view, /class="institutional-input-icon" aria-hidden="true"/);
+    assert.match(view, /institutional-window" aria-hidden="true"/);
+    assert.match(css, /body \.institutional-login\{[^}]*max-width:1300px[^}]*border-radius:36px/);
+    assert.match(css, /body \.institutional-login-stage\{[^}]*radial-gradient/);
+    assert.match(css, /body \.institutional-window\{[^}]*aspect-ratio/);
+    assert.doesNotMatch(view, /name="password"[^>]*value=/);
+    assert.doesNotMatch(view, /admin@test\.com/);
+});
+
 test('Focused logout is a state-specific skin and retains native form confirmation', () => {
     const runtime = source('public/js/uim-confirm.js');
     assert.match(runtime, /confirmRoot\.dataset\.presentation = state\.icon === 'logout' \? 'focused-logout' : 'default'/);

@@ -44,12 +44,13 @@ class LoadingEffectsTest extends TestCase
         $this->assertStringContainsString('.btn.is-loading::after', $this->uiCss());
     }
 
-    public function test_upload_reports_progress_with_server_fallback(): void
+    public function test_upload_reports_progress_without_automatic_replay(): void
     {
         $upload = file_get_contents(public_path('js/pages/upload.js'));
         $this->assertStringContainsString('XMLHttpRequest', $upload);
         $this->assertStringContainsString('upload.addEventListener(\'progress\'', $upload);
-        $this->assertStringContainsString('fallbackSubmit', $upload);
+        $this->assertStringNotContainsString('fallbackSubmit', $upload);
+        $this->assertStringContainsString('Check Documents before trying again', $upload);
         $this->assertStringContainsString('responseURL', $upload);
 
         $modal = file_get_contents(resource_path('views/documents/_upload-modal.blade.php'));

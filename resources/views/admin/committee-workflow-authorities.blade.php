@@ -43,7 +43,7 @@
         <p class="muted">Public directory mapping: <span class="cr-token">{{ $committee['directoryId'] }}</span> (presentation only; the public card stays provisional).</p>
       @endif
 
-      <form method="POST" action="{{ route('admin.committee-workflow-authorities.update') }}" class="stack">
+      <form method="POST" action="{{ route('admin.committee-workflow-authorities.update') }}" class="stack" data-confirm data-confirm-review="authorities" data-confirm-record="{{ $committee['abbr'] }}" data-confirm-pending="Saving authorities…">
         @csrf @method('PUT')
         <input type="hidden" name="committee_key" value="{{ $committee['key'] }}" />
         <div class="filter-grid filter-grid-2">

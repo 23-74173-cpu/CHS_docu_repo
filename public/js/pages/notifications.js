@@ -288,6 +288,8 @@
   function migrateServerMessages() {
     var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-toast]'));
     nodes.forEach(function (node) {
+      // Keep the complete server validation summary available until dismissed.
+      if (node.classList.contains('toast-err') || node.hasAttribute('data-toast-persistent')) return;
       var isErr = node.classList.contains('toast-err') || node.getAttribute('role') === 'alert';
       var text = (node.textContent || '').trim().replace(/\s+/g, ' ');
       if (!text) { node.remove(); return; }

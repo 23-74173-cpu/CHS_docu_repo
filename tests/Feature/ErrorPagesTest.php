@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class ErrorPagesTest extends TestCase
@@ -275,8 +276,8 @@ class ErrorPagesTest extends TestCase
 
             $this->get('/')
                 ->assertStatus(503)
-                ->assertSee('Back soon', false)
-                ->assertSee('Try again', false)
+                ->assertSee('Service unavailable', false)
+                ->assertSee('Reload page', false)
                 ->assertSee('Reference: <code>', false);
         } finally {
             Artisan::call('up');
@@ -321,6 +322,27 @@ class ErrorPagesTest extends TestCase
             $this->assertStringContainsString('Back soon', $html503);
         } finally {
             config(['database.default' => $previous]);
+        }
+    }
+
+    public function test_conflict_oversize_and_unknown_write_responses_keep_safe_html_and_json_status(): void
+    {
+        config(['app.debug' => false]);
+        foreach ([409 => 'This item changed.', 413 => 'The file exceeds', 503 => 'We couldn’t confirm whether the change completed.'] as $code => $message) {
+            foreach ([false, true] as $json) {
+                $request = Request::create('/member/documents/17', 'POST');
+                if ($json) {
+                    $request->headers->set('Accept', 'application/json');
+                }
+                $response = $this->renderViaHandler(new HttpException($code, 'PRIVATE backend detail', null, ['Retry-After' => '30']), $request);
+                $response->assertStatus($code)->assertHeader('Retry-After', '30')->assertDontSee('PRIVATE backend detail');
+                if ($json) {
+                    $response->assertJsonStructure(['message', 'ref']);
+                    $this->assertStringContainsString($message, $response->json('message'));
+                } else {
+                    $response->assertSee($message)->assertSee('Reference: <code>', false)->assertDontSee('Nothing is lost');
+                }
+            }
         }
     }
 

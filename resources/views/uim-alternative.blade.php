@@ -73,7 +73,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .panel::-webkit-scrollbar-track{background:var(--paper)}
 .panel::-webkit-scrollbar-thumb{border-color:var(--paper)}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip-link{position:absolute;top:-48px;left:1rem;z-index:200;background:var(--ink);color:var(--paper);padding:.6rem 1rem;font-size:.875rem;border-radius:var(--radius);transition:top .15s}
+.skip-link{position:absolute;top:-48px;left:1rem;z-index:200;display:inline-flex;align-items:center;min-height:44px;background:var(--ink);color:var(--paper);padding:.6rem 1rem;font-size:.875rem;border-radius:var(--radius);transition:top .15s}
 .skip-link:focus{top:.75rem;color:var(--paper)}
 .preview-bar{background:var(--pine);color:var(--paper);font-size:.82rem;text-align:center;padding:.55rem 1rem}
 .preview-bar a{color:var(--paper);font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -87,7 +87,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 /* Header */
 .site-header{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line)}
 .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.8rem}
-.brand{display:flex;align-items:center;gap:.75rem;min-width:0}
+.brand{display:flex;align-items:center;gap:.75rem;min-width:0;min-height:44px}
 .brand-text{line-height:1.25;min-width:0}
 .brand-text strong{display:block;font-size:.95rem;font-weight:600;letter-spacing:.01em}
 .brand-text span{display:block;font-size:.78rem;color:var(--ink-soft)}
@@ -110,7 +110,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .nav-drawer:focus{outline:none}
 @media(max-width:359px){.nav-drawer{width:100%}}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
-.drawer-brand{display:flex;align-items:center;gap:.65rem;min-width:0;text-decoration:none}
+.drawer-brand{display:flex;align-items:center;gap:.65rem;min-width:0;min-height:44px;text-decoration:none}
 .drawer-brand .brand-text{line-height:1.25;min-width:0}
 .drawer-brand .brand-text strong{display:block;font-size:.9rem;font-weight:600}
 .drawer-brand .brand-text span{display:block;font-size:.75rem;color:var(--ink-soft)}
@@ -130,7 +130,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .drawer-foot .btn{width:100%;justify-content:center;min-height:3rem}
 .drawer-contact-link{background:none;border:0;padding:0;color:var(--pine);text-decoration:underline;text-underline-offset:3px;font-size:.9rem;cursor:pointer;text-align:left;min-height:2.75rem;display:inline-flex;align-items:center}
 .drawer-meta{font-size:.8rem;color:var(--ink-soft);display:grid;gap:.15rem}
-.drawer-meta a{color:inherit;overflow-wrap:anywhere;text-decoration:none}
+.drawer-meta a{display:inline-flex;align-items:center;min-height:44px;color:inherit;overflow-wrap:anywhere;text-decoration:none}
 .drawer-meta a:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 @media(min-width:1024px){.nav-backdrop,.nav-drawer{display:none!important}}
 @media(prefers-reduced-motion:reduce){.nav-backdrop,.nav-drawer,.drawer-nav a.menu-link{transition:none!important}.drawer-nav a.menu-link{opacity:1;transform:none}}
@@ -385,16 +385,16 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .footer-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem 1rem}
 .footer-bar>span{flex:1 1 auto;min-width:0}
 .to-top{flex:none}
-.to-top{display:inline-flex;align-items:center;gap:.35rem;color:var(--pine);font-weight:600;text-decoration:none;white-space:nowrap;min-height:2.25rem}
+.to-top{display:inline-flex;align-items:center;gap:.35rem;color:var(--pine);font-weight:600;text-decoration:none;white-space:nowrap;min-height:44px}
 .to-top:hover{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:639px){.site-footer{padding-block:.9rem;font-size:.75rem}.to-top{min-height:2rem}}
+@media(max-width:639px){.site-footer{padding-block:.9rem;font-size:.75rem}.to-top{min-height:44px}}
 /* Reveal is a structural hook retained for CMS-rendered content, not a scroll state. */
 .reveal{opacity:1;transform:none}
 /* Overlays */
 .overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:1rem}
 .overlay.open{display:flex}
 .backdrop{position:absolute;inset:0;background:rgba(18,31,26,.66)}
-.panel{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;max-width:32rem;width:100%;padding:1.75rem;max-height:90svh;overflow:auto}
+.panel{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;max-width:32rem;width:100%;padding:1.75rem;max-height:90svh;overflow:auto;overscroll-behavior:contain}
 @media(min-width:640px){.panel{padding:2.25rem}}
 .panel h3{font-family:var(--font-display);font-size:1.45rem;font-weight:500;margin:.6rem 0 1.1rem;line-height:1.2}
 .panel .btn{max-width:100%}
@@ -404,15 +404,87 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 .field textarea{min-height:6rem;resize:vertical}
 .field input[readonly]{background:var(--paper-2);color:var(--ink-soft)}
 .form-error{color:#9B2C2C;font-size:.85rem;margin:-.25rem 0 1rem}
+.field-error{color:#9B2C2C;font-size:.82rem;margin:.1rem 0 0}
 .btn:disabled{cursor:wait;opacity:.65}
 .form-note{font-size:.78rem;color:var(--ink-soft);margin-top:.75rem}
 .success{display:none;text-align:center;padding:1rem 0}
 .success.show{display:block}
 .success .check{width:3rem;height:3rem;border-radius:50%;background:var(--pine);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin:0 auto 1rem}
+/* Contact visual refresh: isolated from the dormant request overlay. */
+#contactModal{display:flex;visibility:hidden;opacity:0;pointer-events:none;background:transparent;transition:opacity .18s ease,visibility .18s ease}
+#contactModal.open{visibility:visible;opacity:1;pointer-events:auto}
+#contactModal .backdrop{background:rgba(24,30,28,.68)}
+#contactModal .contact-panel{max-width:58rem;max-height:calc(100dvh - 2rem);padding:2rem;border:1px solid #e3e8e2;border-radius:24px;background:#fbfcf8;box-shadow:0 24px 80px rgba(14,30,23,.25);transform:translateY(8px);transition:transform .18s ease;overflow-x:hidden;scroll-padding-block:1.5rem}
+#contactModal.open .contact-panel{transform:translateY(0)}
+#contactModal .contact-header{position:relative;isolation:isolate;min-height:10rem;padding:.5rem 13rem 1.75rem 1.25rem}
+#contactModal .kicker{font-size:.8rem;letter-spacing:.15em}
+#contactModal #contactTitle{font-size:clamp(1.65rem,3vw,2.2rem);font-weight:700;letter-spacing:-.035em;line-height:1.2;margin:.8rem 0 .6rem;color:#10231b}
+#contactModal .contact-subtitle{font-size:1rem;line-height:1.5;color:var(--ink-soft)}
+#contactModal .contact-illustration{position:absolute;z-index:-1;right:.75rem;bottom:-.5rem;width:17rem;height:11rem;pointer-events:none}
+#contactModal .contact-fields{position:relative;padding:1.75rem;border:1px solid #e4e8e2;border-radius:20px;background:#fff;box-shadow:0 2px 14px rgba(25,53,39,.025)}
+#contactModal .field{grid-template-columns:9rem minmax(0,1fr);align-items:start;gap:.5rem 1.25rem;margin-bottom:1.35rem;min-width:0}
+#contactModal .field:last-child{margin-bottom:0}
+#contactModal .field label{display:flex;align-items:center;gap:.8rem;min-height:3.1rem;font-size:.95rem;line-height:1.4;color:#122c21}
+#contactModal .icon{width:1.35rem;height:1.35rem;flex:none;color:var(--pine)}
+#contactModal .contact-required{color:#ae2929;margin-left:-.45rem}
+#contactModal .contact-control{min-width:0}
+#contactModal .field input,#contactModal .field textarea{min-height:3.1rem;border:1px solid #8b9f95;border-radius:12px;background:#fff;padding:.85rem 1rem;font-size:1rem;line-height:1.4;transition:border-color .15s ease,background-color .15s ease}
+#contactModal .field input::placeholder,#contactModal .field textarea::placeholder{color:#66716b;opacity:1}
+#contactModal .field input:focus-visible,#contactModal .field textarea:focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-color:var(--pine)}
+#contactModal .field input[readonly]{background:#eaf0eb;border-color:#cdd9d0;color:var(--pine);font-weight:600;padding-right:2.8rem}
+#contactModal .contact-recipient{position:relative}
+#contactModal .contact-recipient>.icon{position:absolute;right:1rem;top:.9rem;width:1.15rem;height:1.15rem;pointer-events:none}
+#contactModal .field textarea{min-height:8rem;resize:vertical}
+#contactModal .contact-message-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin-top:.5rem;color:var(--ink-soft);font-size:.78rem;font-variant-numeric:tabular-nums}
+#contactModal .field>.field-error{grid-column:2;margin:0;overflow-wrap:break-word}
+#contactModal [aria-invalid="true"]{border-color:#9b2c2c}
+#contactModal .contact-delivery{display:flex;align-items:center;gap:1rem;margin-top:1rem;padding:1rem 1.4rem;border-radius:14px;background:#e9f1e9;color:var(--pine);font-size:.9rem;line-height:1.5}
+#contactModal .contact-delivery>.icon{width:1.6rem;height:1.6rem}
+#contactModal .contact-delivery strong{display:block;font-weight:600}
+#contactModal .contact-delivery p{color:var(--ink-soft);margin-top:.1rem}
+#contactModal .contact-actions{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.75rem}
+#contactModal .btn{justify-content:center;min-height:3.25rem;border-radius:14px;font-size:1rem;font-weight:600;padding:.9rem 1.6rem}
+#contactModal .btn-primary{min-width:12rem}
+#contactModal .btn-primary .icon{color:inherit}
+#contactModal .btn-secondary{border-color:#8b9f95;color:var(--pine);background:transparent}
+#contactModal .btn-secondary:hover{background:#edf3ed;border-color:var(--pine)}
+#contactModal .btn:focus-visible,#contactModal .contact-close:focus-visible{outline:2px solid var(--pine);outline-offset:3px}
+#contactModal .contact-close{position:absolute;top:1rem;right:1rem;display:grid;place-items:center;width:44px;height:44px;border:1px solid #e0e6dd;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(22,43,31,.08);transition:background-color .15s ease,border-color .15s ease}
+#contactModal .contact-close:hover{background:#edf3ed;border-color:#8b9f95}
+#contactModal .contact-close .icon{width:1.1rem;height:1.1rem;color:var(--ink)}
+#contactModal .form-error{margin:1rem 0 0;overflow-wrap:break-word}
+#contactModal .form-error a{text-decoration:underline;text-underline-offset:3px}
+#contactModal .success{padding:3.5rem 1rem 2rem;max-width:36rem;margin:auto}
+#contactModal .success h3{font-size:1.8rem;font-weight:700}
+@media(max-width:767px){
+  #contactModal .contact-panel{padding:1.5rem}
+  #contactModal .contact-header{padding:.75rem 2.5rem 1.5rem .25rem;min-height:0}
+  #contactModal .contact-illustration{display:none}
+  #contactModal .contact-fields{padding:1.25rem}
+  #contactModal .field{grid-template-columns:7.5rem minmax(0,1fr);column-gap:.75rem}
+}
+@media(max-width:539px){
+  #contactModal{padding:.5rem}
+  #contactModal .contact-panel{padding:1rem;border-radius:20px}
+  #contactModal .contact-header{padding:.5rem 2.4rem 1.25rem .1rem}
+  #contactModal .contact-subtitle{font-size:.9rem}
+  #contactModal .contact-fields{padding:1rem;border-radius:16px}
+  #contactModal .field{grid-template-columns:minmax(0,1fr);gap:.4rem;margin-bottom:1.1rem}
+  #contactModal .field label{min-height:1.5rem;font-size:.9rem;gap:.6rem}
+  #contactModal .field input,#contactModal .field textarea{font-size:1rem;padding:.75rem;min-height:3rem}
+  #contactModal .field>.field-error{grid-column:1}
+  #contactModal .contact-delivery{align-items:flex-start;gap:.7rem;padding:1rem;font-size:.82rem}
+  #contactModal .contact-actions{flex-direction:column;gap:.6rem;margin-top:1.25rem}
+  #contactModal .contact-actions .btn{width:100%;min-width:0;min-height:3rem}
+  #contactModal .contact-close{top:.65rem;right:.65rem}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   .reveal{opacity:1;transform:none}
+  #contactModal{transition:opacity .1s ease,visibility .1s ease;transition-duration:.1s!important}
+  #contactModal.open .contact-panel,#contactModal .contact-panel{transform:none;transition:none}
+  #contactModal .btn,#contactModal .contact-close{transition:background-color .1s ease,border-color .1s ease;transition-duration:.1s!important}
 }
 </style>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
@@ -426,6 +498,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
     window.addEventListener('hashchange', redirectMalformedLoginHash);
   })();
 </script>
+<link rel="stylesheet" href="{{ asset('css/landing-reference.css') }}?v={{ filemtime(public_path('css/landing-reference.css')) }}" />
 </head>
 <body>
 @if(($preview ?? false))
@@ -444,15 +517,17 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   <div class="wrap">
     <a class="brand" href="#top">
       <x-brand-logo size="md" />
-      <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
+      <span class="brand-text"><strong>CHS SC · UIM</strong><span>College of Health Sciences Student Council</span></span>
     </a>
     <nav class="nav-desktop" aria-label="Primary">
       <a href="#top">Home</a>
+      <a href="#about">About</a>
        <a href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Committees</a>
-      <a href="#leadership">Leadership</a>
+      <a href="#contact">Requests</a>
       <a href="#contact">Contact</a>
     </nav>
     <div class="header-actions">
+      <button class="btn btn-primary header-contact" data-open-contact type="button"><x-icon name="send" /> Contact the Council</button>
       @if(config('site.show_login_link', false))
         @if(Route::has('login'))
           <a class="login-btn" href="{{ route('login') }}">Log in</a>
@@ -498,17 +573,17 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <section class="hero" aria-labelledby="heroTitle">
   <div class="wrap hero-grid">
     <div>
-      <p class="kicker" id="heroKicker">Student Council · Internal platform</p>
+      <p class="kicker" id="heroKicker">Student Council</p>
       <h1 id="heroTitle">Unified Internal Mechanism</h1>
       <p class="lede" id="heroLede"></p>
       <div class="hero-ctas">
-         <a class="btn btn-primary" href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Explore Committees <span aria-hidden="true">→</span></a>
-        <button class="btn btn-secondary" data-open-contact type="button">Contact the council</button>
+        <button class="btn btn-primary" data-open-contact type="button"><x-icon name="send" /> Contact the Council</button>
+        <a class="btn btn-secondary" href="#about">Learn More About UIM</a>
       </div>
       <div class="hero-meta" aria-label="Council at a glance">
         <div><strong id="metaCommittees">3</strong><span>Committees</span></div>
         <div><strong id="metaLeaders">3</strong><span>Adviser and executives</span></div>
-        <div><strong>BatStateU</strong><span>Nasugbu campus</span></div>
+        <div><strong>1</strong><span>Student Council</span></div>
       </div>
     </div>
     <figure class="hero-figure">
@@ -521,20 +596,17 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <!-- About -->
 <section class="section" id="about" aria-labelledby="aboutH">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div><p class="kicker">About UIM</p><h2 id="aboutH">One place to find the right committee</h2></div>
-      <p class="standfirst">The Unified Internal Mechanism is the CHS Student Council internal document repository. It brings committee information together so students can find who does what and send the right request the first time.</p>
-    </div>
     <div class="about-grid">
       <div class="about-prose reveal">
+        <p class="kicker">About UIM</p><h2 id="aboutH">One place to find the<br />right committee.</h2>
         <p id="aboutP1"></p>
         <p id="aboutP2"></p>
       </div>
       <div class="reveal">
         <ul class="purpose-list">
-          <li><span class="n" aria-hidden="true">a.</span><div><h3>Committee coordination</h3><p>Browse all committees, see each executive officer and roster, and open the committee responsible for your concern.</p></div></li>
-          <li><span class="n" aria-hidden="true">b.</span><div><h3>Information access</h3><p>Read what each committee handles before you write. Fund documents, assistance, and academic records each have a named owner.</p></div></li>
-          <li><span class="n" aria-hidden="true">c.</span><div><h3>Requests</h3><p>Send fund, assistance, or document-tracking requests through the matching form. Each form states who receives it.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="members" /></span><div><h3>Centralized representation</h3><p>A unified student council that amplifies the voices of CHS students and coordinates college-wide initiatives.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="documents" /></span><div><h3>Information and resources</h3><p>Find the right committee, learn about their programs, and get the support you need.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="send" /></span><div><h3>Requests and assistance</h3><p>Submit requests, concerns, and proposals to the appropriate committee — all in one place.</p></div></li>
         </ul>
       </div>
     </div>
@@ -547,13 +619,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   <div class="wrap">
   <x-ui.lazy-section label="Leadership" minHeight="20rem">
     <div class="section-head reveal">
-      <div><p class="kicker">Leadership</p><h2 id="leadershipH">Adviser and higher executives</h2></div>
-      <p class="standfirst">The people accountable for the council.</p>
+      <div><p class="kicker">Leadership</p><h2 id="leadershipH">Advisers and<br />Higher Executives</h2></div>
+      <p class="standfirst">The advisers and higher executives of CHS SC · UIM provide guidance, leadership, and overall direction for the council.</p>
     </div>
      <div class="leader-grid">
        <div class="adviser reveal" id="adviserBlock"></div>
        <ul class="exec-list" id="execList"></ul>
-       <p class="leader-note">For committee-level contacts, open the committee below. Member email addresses appear only when the council enables them. Otherwise use the Contact button on each roster row.</p>
     </div>
   </x-ui.lazy-section>
   </div>
@@ -587,21 +658,29 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   <div class="wrap">
   <x-ui.lazy-section label="Requests and contact" minHeight="18rem">
     <div class="section-head reveal">
-      <div><p class="kicker">Requests and contact</p><h2 id="contactH">Reach the correct committee</h2></div>
+      <div><p class="kicker">Get started</p><h2 id="contactH">Reach the<br />correct committee.</h2><p class="standfirst">Not sure where to go? Here are quick ways to get the support you need from CHS SC · UIM.</p></div>
       <div>
-        <p class="standfirst">Three request types are currently supported. Each one names its recipients so you know where your message goes. For anything else, write to the council directly.</p>
         <ol class="howto">
-          <li><span class="n" aria-hidden="true">1</span><div><h3>Find your committee</h3><p>Use the directory search above, then read the committee blurb and roster.</p></div></li>
+          <li><span class="n" aria-hidden="true">1</span><div><h3>Find your committee</h3><p>Explore the council’s committees and their areas of work above.</p></div></li>
           <li><span class="n" aria-hidden="true">2</span><div><h3>Open the matching request</h3><p>Funds, assistance, and document tracking each open a different form.</p></div></li>
-          <li><span class="n" aria-hidden="true">3</span><div><h3>Send and wait for reply</h3><p>Forms state their recipients. The council replies by email.</p></div></li>
+          <li><span class="n" aria-hidden="true">3</span><div><h3>Know what to expect</h3><p>Each form explains its recipients and the next steps for your request.</p></div></li>
         </ol>
       </div>
     </div>
-    <div class="request-rows reveal" id="requestRows"></div>
+    <details class="request-options"><summary>Request forms <span aria-hidden="true">↗</span></summary><div class="request-rows reveal" id="requestRows"></div></details>
     <div class="contact-band reveal">
-      <div><h3>Not sure where to start?</h3><p id="contactBandMail"></p></div>
+      <svg class="contact-band-art" aria-hidden="true" focusable="false" viewBox="0 0 300 195" fill="none">
+        <path d="M6 185c21-32 8-81 48-106 53-34 86 30 133 20 45-10 75-39 113-12v108H6Z" fill="#dfebdd" fill-opacity=".55"/>
+        <path d="m73 117 64-45 75 36-6 78H66Z" fill="#6b9c76"/>
+        <g transform="rotate(12 144 127)"><rect x="100" y="69" width="107" height="113" rx="8" fill="#fbfdf9"/><path d="M117 92h33M117 106h71M117 119h71M117 132h48" stroke="#acb9ae" stroke-width="4" stroke-linecap="round"/></g>
+        <path d="m73 117 65 45 74-54-6 78H66Z" fill="#538c65"/>
+        <path d="m66 186 72-48 68 48" fill="#386c4d"/>
+        <path d="M219 110c-10-28 2-53 30-58" stroke="#5b8568" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+        <path d="m238 41 54-13-33 40-4-18Z" fill="#689d77"/><path d="m255 50 37-22-32 30" fill="#3a7753"/>
+      </svg>
+      <div><p class="kicker">Contact</p><h3>Contact the Council</h3><p id="contactBandMail"></p></div>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-        <button class="btn btn-paper" data-open-contact type="button">Contact the council <span aria-hidden="true">→</span></button>
+        <button class="btn btn-paper" data-open-contact type="button"><x-icon name="send" /> Send a Message</button>
       </div>
     </div>
   </x-ui.lazy-section>
@@ -618,28 +697,71 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 </footer>
 
 <!-- Contact modal -->
-<div class="overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
+<div class="overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactDialogLabel" aria-hidden="true" inert>
   <div class="backdrop" data-close></div>
-  <div class="panel">
+  <div class="panel contact-panel">
+    <span class="visually-hidden" id="contactDialogLabel">Contact the council</span>
     <div id="contactFormWrap">
-      <p class="kicker">Contact</p>
-      <h3 id="contactTitle">Contact the council</h3>
-        <form data-endpoint="{{ route('contact.store') }}" data-form-type="contact" id="contactForm" novalidate>
-         <div class="field"><label for="cName">Full name</label><input id="cName" name="name" type="text" autocomplete="name" required /></div>
-         <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required /></div>
-         <div class="field"><label for="cSubject">Subject</label><input id="cSubject" name="subject" type="text" required maxlength="160" /></div>
-         <div class="field"><label for="cTo">To</label><input id="cTo" type="text" readonly value="CHS Student Council" /><input id="cRecipient" name="recipient_id" type="hidden" /></div>
-         <div class="field"><label for="cMsg">Message</label><textarea id="cMsg" name="message" required></textarea></div>
-         <p class="form-error" id="contactError" role="alert" hidden></p>
-         <button class="btn btn-primary" type="submit">Send message <span aria-hidden="true">→</span></button>
+      <div class="contact-header">
+        <p class="kicker">Contact</p>
+        <h3 id="contactTitle">Contact the Council</h3>
+        <p class="contact-subtitle">Send a message to the CHS Student Council · UIM.</p>
+        <svg class="contact-illustration" data-contact-illustration aria-hidden="true" focusable="false" viewBox="0 0 300 195" fill="none">
+          <defs>
+            <linearGradient id="contact-envelope-green" x1="78" y1="85" x2="220" y2="195" gradientUnits="userSpaceOnUse"><stop stop-color="#8cb78e"/><stop offset="1" stop-color="#31694e"/></linearGradient>
+          </defs>
+          <path d="M6 185c21-32 8-81 48-106 53-34 86 30 133 20 45-10 75-39 113-12v108H6Z" fill="#dfebdd"/>
+          <path d="M37 182c-20-53 16-123 72-123 62 0 62 81 109 82 33 1 57-17 82-5v59H37Z" fill="#b6d1b6" fill-opacity=".65"/>
+          <path d="m73 117 64-45 75 36-6 78H66Z" fill="#6b9c76"/>
+          <g transform="rotate(12 144 127)"><rect x="100" y="69" width="107" height="113" rx="8" fill="#fbfdf9"/><path d="M117 92h33M117 106h71M117 119h71M117 132h48" stroke="#acb9ae" stroke-width="4" stroke-linecap="round"/></g>
+          <path d="m73 117 65 45 74-54-6 78H66Z" fill="url(#contact-envelope-green)"/>
+          <path d="m66 186 72-48 68 48" fill="#507f5f" fill-opacity=".5"/>
+          <path d="M219 110c-10-28 2-53 30-58" stroke="#5b8568" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+          <path d="m238 41 54-13-33 40-4-18Z" fill="#689d77"/><path d="m255 50 37-22-32 30" fill="#3a7753"/>
+        </svg>
+      </div>
+      <form data-endpoint="{{ route('contact.store') }}" data-form-type="contact" id="contactForm">
+        <div class="contact-fields">
+          <div class="field">
+            <label for="cName"><x-icon name="members" />Full name <span class="contact-required" aria-hidden="true">*</span></label>
+            <div class="contact-control"><input id="cName" name="name" type="text" autocomplete="name" placeholder="Enter your full name" required maxlength="120" /></div>
+          </div>
+          <div class="field">
+            <label for="cEmail"><x-icon name="mail" />Email <span class="contact-required" aria-hidden="true">*</span></label>
+            <div class="contact-control"><input id="cEmail" name="email" type="email" autocomplete="email" placeholder="Enter your email address" required maxlength="255" /></div>
+          </div>
+          <div class="field">
+            <label for="cSubject"><x-icon name="tag" />Subject <span class="contact-required" aria-hidden="true">*</span></label>
+            <div class="contact-control"><input id="cSubject" name="subject" type="text" placeholder="Enter a brief subject" required minlength="3" maxlength="160" /></div>
+          </div>
+          <div class="field">
+            <label for="cTo"><x-icon name="committees" />To</label>
+            <div class="contact-control contact-recipient">
+              <input id="cTo" type="text" readonly value="CHS SC · UIM" /><x-icon name="info" />
+              <input id="cRecipient" name="recipient_id" type="hidden" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cMsg"><x-icon name="message-square" />Message <span class="contact-required" aria-hidden="true">*</span></label>
+            <div class="contact-control">
+              <textarea id="cMsg" name="message" placeholder="Write your message here…" required minlength="10" maxlength="5000" aria-describedby="contactMessageLimit"></textarea>
+              <p class="contact-message-meta"><span id="contactMessageLimit">10–5,000 characters.</span><span aria-hidden="true"><span id="contactMessageCount">0</span> / 5000</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="contact-delivery"><x-icon name="info" /><div><strong>Your message will be queued for delivery.</strong><p>This does not mean it has already been answered.</p></div></div>
+        <p class="form-error" id="contactError" role="alert" hidden></p>
+        <p class="form-error" id="contactUnknown" role="alert" hidden>We couldn’t confirm whether your message was queued. <a href="">Reload this page</a> before sending it again.</p>
+        <div class="contact-actions"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"><x-icon name="send" />Send message</button></div>
       </form>
     </div>
     <div class="success" id="contactSuccess" role="status">
       <div class="check" aria-hidden="true">✓</div>
-      <h3>Message sent</h3>
-      <p id="contactSuccessMsg">Thanks. The council will be in touch.</p>
+      <h3 id="contactSuccessTitle" tabindex="-1">Message queued</h3>
+      <p id="contactSuccessMsg">Your message is queued for delivery to the council. Queuing is not a guarantee of delivery or a reply.</p>
       <p style="margin-top:1rem"><button class="btn btn-secondary btn-small" data-close type="button">Done</button></p>
     </div>
+    <button class="contact-close" type="button" data-close aria-label="Close contact dialog"><x-icon name="x" /></button>
   </div>
 </div>
 
@@ -811,18 +933,18 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
 /* Hero + about (verified copy only) */
 (function(){
   const c = DATA.council;
-  document.getElementById("heroLede").innerHTML = "<strong>"+esc(c.welcome)+".</strong> "+esc("The "+c.title+" is its internal document repository: one directory for committees, leadership, and requests.");
+  document.getElementById("heroLede").textContent = "The College of Health Sciences Student Council (CHS SC · UIM) serves as the student government of the college — representing, supporting, and empowering CHS students through leadership, service, and collaboration.";
   document.getElementById("heroCaption").textContent = c.tagline || "";
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
   const foot = document.getElementById("footerEmail"); if(foot){ foot.textContent = c.email; foot.href = "mailto:"+c.email; }
   const cap = document.getElementById("heroEmailCaption"); if(cap) cap.textContent = c.email;
-  const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Write to "+c.email+" or open a request below.";
+  const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Send a message to the CHS Student Council · UIM.";
   const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }
   const dAddr = document.getElementById("drawerAddress"); if(dAddr) dAddr.textContent = c.address || "Batangas State University, Nasugbu";
-  document.getElementById("aboutP1").textContent = c.welcome+" — the "+c.title+" keeps council work findable. Instead of asking around, students open the directory, read what each committee handles, and contact the right people.";
-  document.getElementById("aboutP2").textContent = "It covers "+DATA.committees.length+" committees under one council account ("+c.email+").";
+  document.getElementById("aboutP1").textContent = "CHS SC · UIM brings together the college’s committees, leaders, and initiatives to better serve the CHS community. Find the right committee, connect with the right people, and access the support and opportunities you need.";
+  document.getElementById("aboutP2").textContent = "";
 })();
 
 /* Committee rendering: operational panels are separate from the directory. */
@@ -835,23 +957,40 @@ function renderCommitteeArticle(c, i, isMain){
     sec.id = "committee-"+c.id;
     sec.setAttribute("aria-label", c.name);
     const sorted = (c.members||[]).slice().sort(function(a,b){ return (a.rank || 99) - (b.rank || 99); });
+    const icon = function(name){
+      const paths = {
+        members: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
+        star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
+        shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+        arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        crown: '<path d="m2 8 5 4 5-8 5 8 5-4-2 12H4L2 8z"/><path d="M4 20h16"/>'
+      };
+      return '<svg class="committee-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(paths[name] || paths.members)+'</svg>';
+    };
     const cards = sorted.map(function(m){
-      const contact = '<button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(m.contact_id || '')+'" data-to="'+esc(c.abbr+": "+m.name+" ("+m.position+")")+'">Contact →</button>';
-      return '<div class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="member-info"><div class="mn">'+esc(m.name)+'</div><div class="mp">'+esc(m.position)+'</div></div>'+contact+'</div>';
+      const position = String(m.position || 'Member');
+      const roleIcon = /auditor/i.test(position) ? 'shield' : /officer|head/i.test(position) ? 'crown' : 'members';
+      const contact = '<button class="btn btn-secondary committee-contact" type="button" data-contact data-recipient-id="'+esc(m.contact_id || '')+'" data-to="'+esc(c.abbr+": "+m.name+" ("+position+")")+'">'+icon('mail')+'<span>Contact</span>'+icon('arrow')+'</button>';
+      return '<article class="member-card">'+photoOrInitial(m, "member-photo")+'<div class="member-info"><h5 class="mn">'+esc(m.name)+'</h5><span class="member-role">'+icon(roleIcon)+'<span>'+esc(position)+'</span></span>'+contact+'</div></article>';
     }).join("");
     const headCard = c.head
-      ? '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div><div class="nm">'+esc(c.head.name)+'</div><div class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">Contact</button></div></div>'
+      ? '<div class="comm-head-card">'+photoOrInitial(c.head, "comm-head-photo")+'<div class="comm-head-info"><span class="committee-head-badge">'+icon('star')+'<span>Committee Head</span></span><h4 class="nm">'+esc(c.head.name)+'</h4><p class="ps">'+esc(c.head.position)+' · '+esc(c.abbr)+'</p><button class="btn btn-secondary committee-contact" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name+" ("+c.head.position+")")+'">'+icon('mail')+'<span>Contact</span>'+icon('arrow')+'</button></div></div>'
       : '<div class="comm-head-card comm-head-empty"><p class="muted">Committee head to be confirmed.</p></div>';
     const formBlock = (c.form && FORM_DEFS[c.form])
-       ? '<div class="request-strip"><div><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><a class="btn btn-primary" href="'+esc(internalRequestTarget(c.id))+'">'+(IS_AUTHENTICATED ? 'Open internal request' : 'Sign in to request')+' →</a></div></div>'
-       : '<div class="request-strip"><div><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div>'+(c.head ? '<div><button class="btn btn-secondary" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">Contact →</button></div>' : '')+'</div>';
-    sec.innerHTML = '<div class="wrap">'+
+       ? '<div class="request-strip"><span class="committee-request-icon">'+icon('file')+'</span><div class="committee-request-copy"><h4>'+esc(FORM_DEFS[c.form].title)+'</h4><p>'+esc(FORM_DEFS[c.form].note)+'</p></div><div><a class="btn btn-primary" href="'+esc(internalRequestTarget(c.id))+'">'+(IS_AUTHENTICATED ? 'Open internal request' : 'Sign in to request')+' '+icon('arrow')+'</a></div></div>'
+       : '<div class="request-strip"><span class="committee-request-icon">'+icon('file')+'</span><div class="committee-request-copy"><h4>Information only</h4><p>This committee has no request form. Use the general contact for this committee.</p></div>'+(c.head ? '<div><button class="btn btn-secondary committee-contact" type="button" data-contact data-recipient-id="'+esc(c.head.contact_id || '')+'" data-to="'+esc(c.abbr+": "+c.head.name)+'">'+icon('mail')+'<span>Contact</span>'+icon('arrow')+'</button></div>' : '')+'</div>';
+    const memberTitle = sorted.length === 1 ? '1 member' : sorted.length+' members';
+    sec.innerHTML = '<div class="wrap"><div class="committee-top"><div class="committee-overview">'+
       '<p class="kicker">'+esc(c.abbr)+'</p>'+
       '<div class="comm-head-block">'+(c.logo ? '<div class="comm-title-row"><img class="comm-logo" src="'+esc(c.logo)+'" alt="'+esc(c.abbr)+' logo" loading="lazy" /><h3>'+esc(c.name)+'</h3></div>' : '<h3>'+esc(c.name)+'</h3>')+
       (c.blurb ? '<p class="comm-blurb">'+esc(c.blurb)+'</p>' : "")+
-      '<div class="comm-facts">'+(c.head ? '<span><strong>Head</strong> assigned</span>' : '')+(sorted.length ? '<span><strong>'+sorted.length+'</strong> members</span>' : '')+'<span>'+esc(formLabel(c.form))+'</span></div></div>'+
-      '<div class="comm-grid"><div class="comm-roster" aria-label="Roster for '+esc(c.name)+'">'+cards+'</div>' +
-      '<div class="comm-side">'+headCard+formBlock+'</div></div></div>';
+      '<div class="comm-facts"><span>'+icon('members')+'<strong>'+memberTitle+'</strong></span><span>'+icon('file')+'<strong>'+esc(formLabel(c.form))+'</strong></span><span>'+icon(c.head ? 'star' : 'members')+'<strong>'+(c.head ? 'Head assigned' : 'Head to be confirmed')+'</strong></span></div></div>'+
+      '<div class="committee-art" aria-hidden="true"><span class="committee-art-orbit"></span><span class="committee-art-sheet"><i></i><i></i><i></i><b></b><b></b></span><span class="committee-art-mark">'+icon('file')+'</span></div></div>'+headCard+'</div>'+
+      '<div class="committee-roster-heading"><div class="committee-roster-title"><span class="committee-roster-icon">'+icon('members')+'</span><div><h4>Committee Members</h4><p>All '+esc(String(sorted.length))+' members of '+esc(c.abbr)+'.</p></div><span class="committee-roster-rule" aria-hidden="true"></span></div><div class="committee-request-strip">'+formBlock+'</div></div>'+
+      (sorted.length ? '<div class="comm-roster" aria-label="All members of '+esc(c.name)+'">'+cards+'</div>' : '<p class="committee-empty">Committee members will be listed here when confirmed.</p>')+
+      '</div>';
     return sec;
 }
 function renderMainPanels(){
@@ -1140,27 +1279,306 @@ document.addEventListener("keydown", function(e){
 const contactModal = document.getElementById("contactModal");
 const requestModal = document.getElementById("requestModal");
 function lockScroll(on){ document.documentElement.style.overflow = on ? "hidden" : ""; }
-function openOverlay(el){ el.classList.add("open"); el.setAttribute("aria-hidden","false"); document.documentElement.style.overflow="hidden"; const f = el.querySelector("input:not([readonly]),textarea,select"); if(f) setTimeout(function(){ f.focus(); }, 80); }
-function closeOverlay(el){ el.classList.remove("open"); el.setAttribute("aria-hidden","true"); document.documentElement.style.overflow=""; }
 document.addEventListener("uim:modal-open", function(){ lockScroll(true); });
 document.addEventListener("uim:modal-close", function(){
   if(!contactModal.classList.contains("open") && !requestModal.classList.contains("open") && !mobileMenu.classList.contains("open")) lockScroll(false);
 });
- function openContact(recipientId, to){
+/* B5-PUBLIC-FORMS-START */
+/* Bounded public overlay ownership + one async contact owner. Extracted by
+   tests/browser/b5-public-contact.mjs, so it must stay free of Blade syntax. */
+(function(){
+  "use strict";
+  var inertState = [];
+
+  function byId(id){ return document.getElementById(id); }
+  function isVisible(el){
+    return !!(el && el.isConnected && !el.disabled && el.getAttribute("aria-hidden") !== "true" && el.getClientRects().length);
+  }
+  function focusableIn(root){
+    return Array.prototype.filter.call(
+      root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      isVisible
+    );
+  }
+  function currentOverlay(){
+    var open = document.querySelectorAll(".overlay.open");
+    return open.length ? open[open.length - 1] : null;
+  }
+  function sharedModalOpen(){
+    return Array.prototype.some.call(document.querySelectorAll(".uim-modal"), function(node){
+      return node.getAttribute("aria-hidden") === "false";
+    });
+  }
+  function inertBackground(active){
+    inertState = [];
+    Array.prototype.forEach.call(document.body.children, function(el){
+      if(!el || el === active || !el.tagName) return;
+      if(/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(el.tagName)) return;
+      if(el.classList.contains("uim-modal") || el.classList.contains("ui-net-toast") || el.classList.contains("notify-root")) return;
+      inertState.push({ element: el, inert: el.inert });
+      el.inert = true;
+    });
+  }
+  function restoreBackground(){
+    inertState.forEach(function(record){ record.element.inert = record.inert; });
+    inertState = [];
+  }
+  function fitPanel(){
+    var overlay = currentOverlay();
+    if(!overlay) return;
+    var panel = overlay.querySelector(".panel");
+    if(!panel) return;
+    var viewport = window.visualViewport;
+    var height = viewport && viewport.height ? viewport.height : window.innerHeight;
+    if(height > 0){
+      if(overlay.id === "contactModal"){
+        overlay.style.top = (viewport && viewport.offsetTop ? viewport.offsetTop : 0) + "px";
+        overlay.style.height = height + "px";
+        overlay.style.bottom = "auto";
+        panel.style.maxHeight = Math.max(0, height - 32) + "px";
+      } else panel.style.maxHeight = Math.max(240, height - 32) + "px";
+    }
+  }
+  function openOverlay(el, opener){
+    if(!el) return;
+    if(!el.classList.contains("open")){
+      if(el.id === "contactModal") el.inert = false;
+      el._b5Opener = opener || document.activeElement;
+      el.classList.add("open");
+      el.setAttribute("aria-hidden", "false");
+      document.documentElement.style.overflow = "hidden";
+      inertBackground(el);
+      fitPanel();
+    }
+    var first = el.querySelector('input:not([readonly]):not([type="hidden"]), textarea, select, button');
+    if(first) window.setTimeout(function(){
+      if(el.classList.contains("open") && !el.contains(document.activeElement)) first.focus();
+    }, 80);
+  }
+  function closeOverlay(el){
+    if(!el || !el.classList.contains("open")) return;
+    el.classList.remove("open");
+    if(el.id === "contactModal") el.inert = true;
+    el.setAttribute("aria-hidden", "true");
+    restoreBackground();
+    var panel = el.querySelector(".panel");
+    if(panel) panel.style.maxHeight = "";
+    if(el.id === "contactModal"){
+      el.style.top = "";
+      el.style.height = "";
+      el.style.bottom = "";
+    }
+    if(!currentOverlay()){
+      var menu = byId("mobileMenu");
+      if(!menu || !menu.classList.contains("open")) document.documentElement.style.overflow = "";
+    }
+    var opener = el._b5Opener;
+    el._b5Opener = null;
+    if(opener && isVisible(opener)){ opener.focus(); return; }
+    if(el.id === "contactModal"){
+      var alternatives = document.querySelectorAll("[data-open-contact]");
+      for(var i = 0; i < alternatives.length; i++){
+        if(isVisible(alternatives[i])){ alternatives[i].focus(); return; }
+      }
+    }
+  }
+  function releaseForm(form, attempt){
+    form.dispatchEvent(new CustomEvent("uim:submit-safe-to-retry", { bubbles: true, detail: { attempt: attempt } }));
+    delete form.dataset.uiBusy;
+    Array.prototype.forEach.call(form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]'), function(button){
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.classList.remove("is-loading");
+    });
+  }
+  function clearFieldErrors(form){
+    Array.prototype.forEach.call(form.querySelectorAll("[data-contact-error]"), function(node){ node.remove(); });
+    Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid="true"]'), function(field){
+      field.removeAttribute("aria-invalid");
+      var describedBy = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(function(id){ return id && id.indexOf("contact-error-") !== 0; }).join(" ");
+      if(describedBy) field.setAttribute("aria-describedby", describedBy);
+      else field.removeAttribute("aria-describedby");
+    });
+  }
+  function showFieldErrors(form, errors){
+    var first = null;
+    Object.keys(errors || {}).forEach(function(name){
+      var message = Array.isArray(errors[name]) ? errors[name][0] : errors[name];
+      if(!message) return;
+      var field = form.elements.namedItem(name);
+      if(!field || field.type === "hidden") return;
+      var id = "contact-error-" + name;
+      var node = byId(id);
+      if(!node){
+        node = document.createElement("p");
+        node.id = id;
+        node.className = "field-error";
+        node.setAttribute("data-contact-error", "");
+      }
+      node.textContent = message;
+      var wrapper = field.closest(".field") || field.parentNode;
+      if(node.parentNode !== wrapper) wrapper.appendChild(node);
+      field.setAttribute("aria-invalid", "true");
+      var describedBy = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      if(describedBy.indexOf(id) === -1) describedBy.push(id);
+      field.setAttribute("aria-describedby", describedBy.join(" "));
+      if(!first) first = field;
+    });
+    if(first) first.focus();
+  }
+  function showError(message){
+    var error = byId("contactError");
+    var unknown = byId("contactUnknown");
+    if(unknown) unknown.hidden = true;
+    if(!error) return;
+    error.textContent = message;
+    error.hidden = false;
+  }
+  function showUnknown(form){
+    form.dataset.b5Unknown = "1";
+    var error = byId("contactError");
+    var unknown = byId("contactUnknown");
+    if(error) error.hidden = true;
+    if(unknown){
+      unknown.hidden = false;
+      var reload = unknown.querySelector("a");
+      if(reload) reload.focus();
+    }
+  }
+  function showSuccess(form, message){
+    var messageNode = byId("contactSuccessMsg");
+    var title = byId("contactSuccessTitle");
+    var wrap = byId("contactFormWrap");
+    var success = byId("contactSuccess");
+    if(messageNode) messageNode.textContent = message || "Your message is queued for delivery to the council. Queuing is not a guarantee of delivery or a reply.";
+    clearFieldErrors(form);
+    form.reset();
+    delete form.dataset.b5Unknown;
+    if(wrap) wrap.style.display = "none";
+    if(success) success.classList.add("show");
+    if(title) title.focus();
+  }
+  function initContact(){
+    var form = byId("contactForm");
+    if(!form || form.dataset.b5Ready) return;
+    form.dataset.b5Ready = "1";
+    var message = byId("cMsg");
+    var counter = byId("contactMessageCount");
+    function updateMessageCount(){
+      if(message && counter) counter.textContent = String(Array.from(message.value).length);
+    }
+    if(message) message.addEventListener("input", updateMessageCount);
+    form.addEventListener("reset", function(){ window.setTimeout(updateMessageCount, 0); });
+    updateMessageCount();
+    form.addEventListener("submit", function(event){
+      if(event.defaultPrevented) return;
+      event.preventDefault();
+      if(form._b5Pending || form.dataset.b5Unknown === "1") return;
+      form._b5Pending = true;
+      var attempt = form._uimSubmitAttempt;
+      form.setAttribute("aria-busy", "true");
+      clearFieldErrors(form);
+      var error = byId("contactError");
+      var unknown = byId("contactUnknown");
+      if(error) error.hidden = true;
+      if(unknown) unknown.hidden = true;
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var headers = { "Accept": "application/json" };
+      if(csrfMeta) headers["X-CSRF-TOKEN"] = csrfMeta.content;
+      fetch(form.dataset.endpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: headers,
+        body: new FormData(form)
+      }).then(function(response){
+        return response.json().then(function(body){
+          return { response: response, body: body, parsed: true };
+        }).catch(function(){
+          return { response: response, body: {}, parsed: false };
+        });
+      }).then(function(result){
+        var response = result.response;
+        var body = result.body;
+        if(response.ok && result.parsed){
+          showSuccess(form, body.message);
+          releaseForm(form, attempt);
+          return;
+        }
+        if(response.ok){
+          showUnknown(form);
+          return;
+        }
+        if(response.status >= 400 && response.status < 500){
+          releaseForm(form, attempt);
+          if(response.status === 422){
+            showFieldErrors(form, body.errors || {});
+            showError(body.message || "Nothing was sent. Check the highlighted fields.");
+            return;
+          }
+          if(response.status === 419){
+            showError("Your session expired. Reload this page, then send your message again.");
+            return;
+          }
+          if(response.status === 429){
+            showError("Too many messages were sent from this connection. Wait a moment, then try again.");
+            return;
+          }
+          showError(body.message || "The message was not sent. Check your details and try again.");
+          return;
+        }
+        showUnknown(form);
+      }, function(){
+        showUnknown(form);
+      }).finally(function(){
+        form._b5Pending = false;
+        form.removeAttribute("aria-busy");
+      });
+    });
+  }
+  document.addEventListener("keydown", function(event){
+    if(event.defaultPrevented) return;
+    var overlay = currentOverlay();
+    if(!overlay || sharedModalOpen()) return;
+    if(event.key === "Escape"){
+      event.preventDefault();
+      closeOverlay(overlay);
+      return;
+    }
+    if(event.key !== "Tab") return;
+    var list = focusableIn(overlay);
+    if(!list.length){ event.preventDefault(); return; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    if(!overlay.contains(document.activeElement)){ event.preventDefault(); first.focus(); return; }
+    if(event.shiftKey && document.activeElement === first){ event.preventDefault(); last.focus(); }
+    else if(!event.shiftKey && document.activeElement === last){ event.preventDefault(); first.focus(); }
+  });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize", fitPanel);
+    window.visualViewport.addEventListener("scroll", fitPanel);
+  }
+  window.addEventListener("resize", fitPanel);
+  window.UIMPublicOverlay = { open: openOverlay, close: closeOverlay, release: releaseForm };
+  initContact();
+})();
+/* B5-PUBLIC-FORMS-END */
+ function openContact(recipientId, to, opener){
+  const form = document.getElementById("contactForm");
   document.getElementById("contactFormWrap").style.display = "";
   document.getElementById("contactSuccess").classList.remove("show");
    document.getElementById("cRecipient").value = recipientId || DATA.council.contact_id || "";
    document.getElementById("cTo").value = to || DATA.council.shortName || "CHS Student Council";
    document.getElementById("contactError").hidden = true;
-  closeMenu(); openOverlay(contactModal);
+   if(form.dataset.b5Unknown === "1") document.getElementById("contactUnknown").hidden = false;
+  closeMenu(); window.UIMPublicOverlay.open(contactModal, opener);
 }
 const FIELD_TPL = {
-  text: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="text" '+(f.placeholder?'placeholder="'+esc(f.placeholder)+'" ':"")+(f.required?"required":"")+' /></div>'; },
-  email: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="email" '+(f.required?"required":"")+' /></div>'; },
-  number: function(f){ return '<div class="field" data-amount><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="number" min="0" step="0.01" /></div>'; },
-  textarea: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><textarea name="'+esc(f.name)+'" '+(f.required?"required":"")+'></textarea></div>'; },
-  select: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><select name="'+esc(f.name)+'" '+(f.required?"required":"") +'>'+f.options.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join("")+'</select></div>'; },
- file: function(f){ return '<div class="field"><label>'+esc(f.label)+'</label><input name="'+esc(f.name)+'" type="file" /></div>'; }
+  text: function(f){ return '<div class="field"><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><input id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" type="text" '+(f.placeholder?'placeholder="'+esc(f.placeholder)+'" ':"")+(f.required?"required":"")+' /></div>'; },
+  email: function(f){ return '<div class="field"><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><input id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" type="email" '+(f.required?"required":"")+' /></div>'; },
+  number: function(f){ return '<div class="field" data-amount><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><input id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" type="number" min="0" step="0.01" /></div>'; },
+  textarea: function(f){ return '<div class="field"><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><textarea id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" '+(f.required?"required":"")+'></textarea></div>'; },
+  select: function(f){ return '<div class="field"><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><select id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" '+(f.required?"required":"") +'>'+f.options.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join("")+'</select></div>'; },
+ file: function(f){ return '<div class="field"><label for="request-field-'+esc(f.name)+'">'+esc(f.label)+'</label><input id="request-field-'+esc(f.name)+'" name="'+esc(f.name)+'" type="file" /></div>'; }
 };
 function requestCreateTarget(committeeId){
   return REQUEST_CREATE_ROUTE_TEMPLATE.replace('__COMMITTEE__', encodeURIComponent(committeeId));
@@ -1201,43 +1619,28 @@ function openRequest(type, committeeId, trigger){
     '<button class="btn btn-primary" type="submit">Submit request →</button><p class="form-note">'+esc(def.note)+'</p>';
   const sel = form.querySelector('select[name="request_type"]'), amt = form.querySelector("[data-amount]");
   if(sel && amt){ const toggle = function(){ amt.style.display = sel.value === "Fund request" ? "" : "none"; }; sel.addEventListener("change", toggle); toggle(); }
-  openOverlay(requestModal);
+  window.UIMPublicOverlay.open(requestModal, trigger);
 }
 document.addEventListener("click", function(e){
- if(e.target.closest("[data-open-contact]")){ openContact(DATA.council.contact_id, DATA.council.shortName); return; }
+ if(e.target.closest("[data-open-contact]")){ openContact(DATA.council.contact_id, DATA.council.shortName, e.target.closest("[data-open-contact]")); return; }
   const dc = e.target.closest("[data-contact]");
- if(dc){ openContact(dc.dataset.recipientId, dc.dataset.to || "CHS Student Council"); return; }
+ if(dc){ openContact(dc.dataset.recipientId, dc.dataset.to || "CHS Student Council", dc); return; }
     const rq = e.target.closest("[data-open-request]");
      if(rq){ openRequest(rq.dataset.openRequest, rq.dataset.committee, rq); return; }
    const ov = e.target.closest(".overlay");
-   if(ov && (e.target === ov || e.target.classList.contains("backdrop") || e.target.closest("[data-close]"))){ closeOverlay(ov); return; }
+   if(ov && (e.target === ov || e.target.classList.contains("backdrop") || e.target.closest("[data-close]"))){ window.UIMPublicOverlay.close(ov); return; }
 });
-document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [contactModal, requestModal].forEach(function(o){ if(o.classList.contains("open")) closeOverlay(o); }); closeMenu(true); } });
-  document.getElementById("contactForm").addEventListener("submit", async function(e){
-   e.preventDefault();
-   const form = this, error = document.getElementById("contactError"), button = form.querySelector("button[type=submit]");
-   error.hidden = true; button.disabled = true;
-   try {
-     const response = await fetch(form.dataset.endpoint, { method: "POST", headers: { "Accept": "application/json", "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content }, body: new FormData(form) });
-     const body = await response.json().catch(() => ({}));
-     if (!response.ok) {
-       error.textContent = body.message || Object.values(body.errors || {}).flat()[0] || "We could not send your message. Please try again.";
-       error.hidden = false;
-       return;
-     }
-     document.getElementById("contactSuccessMsg").textContent = body.message || "Your message was sent.";
-     document.getElementById("contactFormWrap").style.display = "none";
-     document.getElementById("contactSuccess").classList.add("show");
-   } catch (err) {
-     error.textContent = "We could not send your message. Please try again.";
-     error.hidden = false;
-    } finally { button.disabled = false; }
-  });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !e.defaultPrevented && mobileMenu.classList.contains("open") && !document.querySelector(".overlay.open")) closeMenu(true); });
   document.getElementById("requestForm").addEventListener("submit", async function(e){
+    if(e.defaultPrevented) return;
     e.preventDefault();
     const form = this, error = form.querySelector("#requestError"), button = form.querySelector("button[type=submit]");
+    if(form._b5Pending || form.dataset.b5Unknown === "1") return;
     if(!form.reportValidity() || !button) return;
+    form._b5Pending = true;
+    const attempt = form._uimSubmitAttempt;
     error.hidden = true; button.disabled = true;
+    let unknown = false;
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -1253,6 +1656,7 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
       const responsePath = response.url ? new URL(response.url, window.location.origin).pathname : "";
       const loginPath = new URL(LOGIN_ROUTE, window.location.origin).pathname;
       if(response.status === 401 || response.status === 419 || (response.redirected && responsePath === loginPath)){
+        window.UIMPublicOverlay.release(form, attempt);
         window.UIMConfirm.openPreset("session-expired", {
           trigger: button,
           redirect: requestCreateTarget(form.dataset.committee)
@@ -1260,14 +1664,18 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
         return;
       }
       if(response.status === 403){
+        window.UIMPublicOverlay.release(form, attempt);
         window.UIMConfirm.openPreset("not-authorized", { trigger: button });
         return;
       }
       if(!response.ok){
-        error.textContent = body.message || Object.values(body.errors || {}).flat()[0] || "We could not submit your request. Please try again.";
+        if(response.status >= 400 && response.status < 500) window.UIMPublicOverlay.release(form, attempt);
+        else unknown = true;
+        error.textContent = body.message || Object.values(body.errors || {}).flat()[0] || (unknown ? "We couldn’t confirm whether your request was submitted. Check Committee Requests before submitting again." : "The request was not submitted. Check the highlighted fields and try again.");
         error.hidden = false;
         return;
       }
+      window.UIMPublicOverlay.release(form, attempt);
       if(response.redirected){
         window.location.assign(response.url);
         return;
@@ -1275,9 +1683,14 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ [conta
       document.getElementById("requestFormWrap").style.display = "none";
       document.getElementById("requestSuccess").classList.add("show");
     } catch (err) {
-      error.textContent = "We could not submit your request. Please try again.";
+      unknown = true;
+      form.dataset.b5Unknown = "1";
+      error.textContent = "We couldn’t confirm whether your request was submitted. Check Committee Requests before submitting again.";
       error.hidden = false;
-    } finally { button.disabled = false; }
+    } finally {
+      form._b5Pending = false;
+      if(!unknown) button.disabled = false;
+    }
   });
 </script>
 <script src="{{ asset('js/uim-confirm.js') }}" defer></script>

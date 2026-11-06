@@ -155,7 +155,8 @@
      Forms with [data-track-dirty] mark themselves dirty on user input
      (resolved via control.form so inputs associated with form="…" count).
      portal-nav.js and the discard guard read the flag; beforeunload covers
-     full-page exits. Submit clears it. */
+     full-page exits. Submitted forms retain the marker until navigation so an
+     unsuccessful/non-navigating response does not silently clear the warning. */
   function trackedFormOf(control) {
     if (!control || !control.form) return null;
     return control.form.hasAttribute('data-track-dirty') ? control.form : null;
@@ -174,8 +175,16 @@
   document.addEventListener('change', function (e) {
     setDirty(trackedFormOf(e.target), true);
   });
+  document.addEventListener('uim:dirty', function (e) {
+    setDirty(e.target && e.target.matches && e.target.matches('form[data-track-dirty]') ? e.target : null, true);
+  });
+  document.addEventListener('submit', function (e) {
+    if (!e.defaultPrevented && e.target && e.target.matches && e.target.matches('form[data-track-dirty]')) {
+      e.target.dataset.dirtySubmitting = '1';
+    }
+  }, true);
   window.addEventListener('beforeunload', function (e) {
-    if (document.querySelector('form[data-track-dirty][data-dirty]')) {
+    if (document.querySelector('form[data-track-dirty][data-dirty]:not([data-dirty-submitting])')) {
       e.preventDefault();
     }
   });
@@ -228,20 +237,42 @@
     document.querySelectorAll('form[data-require-selection]').forEach(syncRequireSelection);
   });
 
+  var submitControls = new WeakMap();
+  document.addEventListener('uim:submit-safe-to-retry', function (e) {
+    var form = e.target;
+    var record = submitControls.get(form);
+    if (!record || !e.detail || e.detail.attempt !== record.attempt) return;
+    record.controls.forEach(function (state) {
+      state.element.disabled = state.disabled;
+      if (state.busy === null) state.element.removeAttribute('aria-busy');
+      else state.element.setAttribute('aria-busy', state.busy);
+      state.element.classList.toggle('is-loading', state.loading);
+    });
+    submitControls.delete(form);
+    delete form.dataset.uiBusy;
+  });
+
   document.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form || form.tagName !== 'FORM' || e.defaultPrevented || form.hasAttribute('data-document-filter') || form.hasAttribute('data-async-filter')) return;
-    setDirty(form.hasAttribute('data-track-dirty') ? form : null, false);
     if (form.dataset.uiBusy) {
       e.preventDefault();
       return;
     }
     form.dataset.uiBusy = '1';
-    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
-      btn.disabled = true;
+    var attempt = form._uimDispatchAttempt || {};
+    form._uimSubmitAttempt = attempt;
+    var controls = [];
+    Array.prototype.forEach.call(form.elements, function (btn) {
+      if (!btn.matches || !btn.matches('button[type="submit"], button:not([type]), input[type="submit"], input[type="image"]') || btn.disabled) return;
+      controls.push({ element: btn, disabled: btn.disabled, busy: btn.getAttribute('aria-busy'), loading: btn.classList.contains('is-loading') });
+      // Native form serialization happens after submit listeners finish; disabling
+      // the selected successful control here silently removes its name/value.
+      if (btn !== e.submitter) btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       btn.classList.add('is-loading');
     });
+    submitControls.set(form, { attempt: attempt, controls: controls });
   }, true);
 
   /* ---- offline / request-failed toast --------------------------------------- */
@@ -393,6 +424,11 @@
     ['list-view.js', 'UIMListView', '[data-list-view]'],
     ['notifications.js', 'UIMNotify', '[data-notify-root]'],
     ['editor-tabs.js', 'UIMEditorTabs', '[data-editor-tabs],[data-doc-tabs],[data-link-tabs]'],
+    ['form-errors.js', 'UIMFormErrors', '[data-form-recovery-scope],[data-error-summary]'],
+    ['member-editor.js', 'UIMMemberEditor', '[data-member-editor]'],
+    ['dashboard-workload.js', 'UIMDashboardWorkload', '[data-dashboard-workload]'],
+    ['analytics-workload.js', 'UIMAnalyticsWorkload', '[data-analytics-workload]'],
+    ['committee-request-details.js', 'UIMCommitteeRequestDetails', '[data-request-details-modal],[data-request-viewer]'],
     ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
     ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter], html[data-uim-shell="workspace"] [data-document-results]'],
     ['async-filter.js', 'UIMAsyncFilter', '[data-async-filter]'],
@@ -404,7 +440,7 @@
   ];
 
   function bootScoped(entry, scope) {
-    if (!scope.querySelector(entry[2])) return;
+    if (!(scope.matches && scope.matches(entry[2])) && !scope.querySelector(entry[2])) return;
     var api = window[entry[1]];
     if (api) {
       api.init(scope);
@@ -415,12 +451,18 @@
     if (!moduleBase) return;
     import(new URL(entry[0], moduleBase).href)
       .then(function () {
-        if (window[entry[1]]) window[entry[1]].init(scope);
+        if (scope.isConnected && window[entry[1]]) window[entry[1]].init(scope);
       })
       .catch(function () { /* optional enhancement */ });
   }
 
   window.UIMPage = {
+    destroy: function (scope) {
+      SCOPED_MODULES.forEach(function (entry) {
+        var api = window[entry[1]];
+        if (api && api.destroy) api.destroy(scope);
+      });
+    },
     init: function (scope) {
       scope = scope || document;
       paintImages(scope);
@@ -500,11 +542,15 @@
     if (document.querySelector('[data-notify-root]')) loadModule('notifications.js');
     if (document.querySelector('[data-qa-root]')) loadModule('quick-actions.js');
      if (document.querySelector('[data-editor-tabs],[data-doc-tabs],[data-link-tabs]')) loadModule('editor-tabs.js');
+     if (document.querySelector('[data-form-recovery-scope],[data-error-summary]')) loadModule('form-errors.js');
      if (document.querySelector('[data-document-filter], html[data-uim-shell="workspace"] [data-document-results]')) loadModule('document-filter.js');
     if (document.querySelector('[data-async-filter]')) loadModule('async-filter.js');
     if (document.querySelector('[data-header-search]')) loadModule('header-search.js');
     if (document.querySelector('[data-info-popover]')) loadModule('info-popover.js');
-    if (document.querySelector('[data-committee-request-results]')) loadModule('committee-request-details.js');
+    if (document.querySelector('[data-member-editor]')) loadModule('member-editor.js');
+    if (document.querySelector('[data-dashboard-workload]')) loadModule('dashboard-workload.js');
+    if (document.querySelector('[data-analytics-workload]')) loadModule('analytics-workload.js');
+    if (document.querySelector('[data-request-details-modal],[data-request-viewer]')) loadModule('committee-request-details.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
     if (document.querySelector('[data-password-toggle]')) loadModule('profile-password.js');

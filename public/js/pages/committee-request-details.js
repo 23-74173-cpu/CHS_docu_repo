@@ -33,6 +33,7 @@
   }
 
   async function selectFile(tab) {
+    if (!tab.isConnected) return;
     const viewer = tab.closest('[data-request-viewer]');
     clearPreview(viewer);
     const state = { controller: new AbortController(), zoom: 1, blob: null, previewable: false };
@@ -70,11 +71,12 @@
     panel.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(tab.dataset.fileUrl, { credentials: 'same-origin', signal: state.controller.signal, headers: { Accept: tab.dataset.fileMime } });
+      if (states.get(viewer) !== state || !viewer.isConnected) return;
       if (!response.ok || response.redirected) throw new Error('File unavailable');
       const type = (response.headers.get('Content-Type') || '').split(';')[0];
       if (!previewTypes.includes(type)) throw new Error('Unsupported preview');
       const blob = await response.blob();
-      if (states.get(viewer) !== state) return;
+      if (states.get(viewer) !== state || !viewer.isConnected) return;
       state.blob = URL.createObjectURL(blob);
       const element = document.createElement(type === 'application/pdf' ? 'iframe' : 'img');
       if (element.tagName === 'IFRAME') {
@@ -97,11 +99,12 @@
       state.previewable = true;
       zoom(viewer, 1);
     } catch (error) {
-      if (error.name !== 'AbortError' && states.get(viewer) === state) {
+      if (error.name !== 'AbortError' && states.get(viewer) === state && viewer.isConnected) {
         message.textContent = 'This file could not be loaded. It may be missing, or your session or access may have changed. Try reopening the request.';
       }
     } finally {
-      if (states.get(viewer) === state) panel.removeAttribute('aria-busy');
+      if (!viewer.isConnected) clearPreview(viewer);
+      else if (states.get(viewer) === state) panel.removeAttribute('aria-busy');
     }
   }
 
@@ -119,9 +122,26 @@
     const first = viewer?.querySelector('[data-request-file-tab]');
     if (first && !states.has(viewer)) selectFile(first);
   });
-  document.addEventListener('uim:results-updated', () => {
+  function init(scope) {
     activeViewers.forEach(viewer => { if (!viewer.isConnected) clearPreview(viewer); });
-  });
+    const modals = [...(scope?.matches?.('[data-request-details-modal]') ? [scope] : []), ...(scope || document).querySelectorAll('[data-request-details-modal]')];
+    modals.filter(modal => modal.classList.contains('is-open')).forEach(modal => {
+      const viewer = modal.querySelector('[data-request-viewer]');
+      const first = viewer?.querySelector('[data-request-file-tab]');
+      if (first && !states.has(viewer) && !viewer.closest('[data-doc-panel][hidden]')) selectFile(first);
+    });
+  }
+  function destroy(scope) {
+    activeViewers.forEach(viewer => {
+      if (!viewer.isConnected || scope === viewer || scope.contains(viewer)) clearPreview(viewer);
+    });
+  }
+  document.addEventListener('uim:results-updated', () => init(document));
+  new MutationObserver(mutations => {
+    if (activeViewers.size && mutations.some(mutation => mutation.removedNodes.length)) {
+      activeViewers.forEach(viewer => { if (!viewer.isConnected) clearPreview(viewer); });
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('uim:modal-close', event => {
     if (!event.target.matches('[data-request-details-modal]')) return;
     const viewer = event.target.querySelector('[data-request-viewer]');
@@ -151,4 +171,6 @@
   });
   window.addEventListener('pagehide', () => document.querySelectorAll('[data-request-viewer]').forEach(clearPreview));
   document.documentElement.dataset.requestDetailsReady = 'true';
+  window.UIMCommitteeRequestDetails = { init, destroy };
+  init(document);
 })();

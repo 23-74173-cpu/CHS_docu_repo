@@ -18,7 +18,7 @@
   $simpleDetails = $prefix === 'member' && !auth()->user()->can('review', $doc) && !auth()->user()->can('decide', $doc);
 @endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
-<x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body">
+<x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $doc->title }}">
     <div class="document-modal{{ $simpleDetails ? ' document-modal-simple' : '' }}" data-doc-tabs>
       <header class="document-modal-head">
         <div class="document-file document-file-large" aria-hidden="true"><x-documents.file-icon :extension="$doc->extension()" /><span>{{ strtoupper($doc->extension()) }}</span></div>
@@ -194,7 +194,7 @@
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}" class="document-sharing-form"
                 data-confirm
                 data-confirm-title="Record an override?"
-                data-confirm-message="Every override needs a reason and is written to the audit trail."
+                data-confirm-message="Change this document from {{ str_replace('_', ' ', $doc->status) }} to the selected target state outside the normal sequence. Your reason will be recorded in history."
                 data-confirm-action="Record override"
                 data-confirm-variant="warning">
                 @csrf
@@ -212,7 +212,7 @@
         @if($canEdit)
           @if($simpleDetails)<details class="document-info-disclosure"><summary>Edit document details</summary>@endif
           <form method="POST" action="{{ route($prefix.'.documents.update', $doc) }}" class="document-edit-form"
-            data-confirm
+            @if($prefix === 'admin') data-confirm-if-changed="restricted" data-confirm-review="restriction" @endif
             data-confirm-title="Save document details?"
             data-confirm-message="The title and description are updated for everyone who can see this file."
             data-confirm-action="Save details"
@@ -293,9 +293,10 @@
               <form method="POST" action="{{ route($prefix.'.documents.destroy', $doc) }}"
                 data-confirm
                 data-confirm-title="Archive document?"
-                data-confirm-message="“{{ str_replace('"', '', $doc->title) }}” is hidden from committees. File bytes and history are retained, and an administrator can restore it."
+                data-confirm-message="Hide this document from committees. File bytes, versions, shares and history will be retained. An authorized administrator can restore it; revoked access will not be recreated."
                 data-confirm-action="Archive document"
-                data-confirm-variant="warning">
+                data-confirm-variant="warning"
+                data-confirm-pending="Archiving…">
                 @csrf
                 @method('DELETE')
                 <x-actor-password />
@@ -420,9 +421,10 @@
               @if($prefix === 'admin')
                 <form method="POST" action="{{ $share->isDirect() ? route($prefix.'.documents.shares.user.destroy', [$doc, $share->recipient_user_id]) : route($prefix.'.documents.shares.destroy', [$doc, $share->committee_key]) }}"
                   data-confirm
-                  data-confirm-title="Revoke share?"
-                  data-confirm-message="This authorized recipient loses access immediately."
-                  data-confirm-action="Revoke share"
+                  data-confirm-title="Revoke document access?"
+                  data-confirm-message="Revoke this recipient’s grant. This removes this grant, not the file or history. Any independently authorized access is unchanged."
+                  data-confirm-record="{{ $doc->title }} / {{ $share->isDirect() ? ($share->recipient?->name ?? 'Direct recipient') : ($committeeAbbr[$share->committee_key] ?? $share->committee_key) }}"
+                  data-confirm-action="Revoke access"
                   data-confirm-variant="danger">
                   @csrf
                   @method('DELETE')
@@ -463,9 +465,9 @@
         @if($prefix === 'admin' && $isApprovedDoc && (count($shareOptions) > 0 || $executives->count() > 0))
           <form method="POST" action="{{ route($prefix.'.documents.shares.store', $doc) }}" class="document-sharing-form" data-require-selection
             data-confirm
-            data-confirm-title="Send document?"
+            data-confirm-title="Share document?" data-confirm-default-expiry="{{ config('documents.share_expiry_days', 7) }} days from server processing time (UTC); exact expiry is shown after saving"
             data-confirm-message="Recipients can view and download, but cannot re-share, edit, or delete."
-            data-confirm-action="Send"
+            data-confirm-action="Share document"
             data-confirm-variant="default">
             @csrf
             <h5>Send to authorized recipients</h5>

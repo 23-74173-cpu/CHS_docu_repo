@@ -7,10 +7,11 @@
   any hint about which documents exist.
 --}}
 @php
-  $restoreDecision = (int) old('request_id') === (int) $req->id;
-  $restoreWorkflow = $restoreDecision && $errors->any();
+  $restoreRequest = (int) old('request_id') === (int) $req->id;
+  $restoreDecision = $restoreRequest && old('decision') === 'approve';
+  $restoreWorkflow = $restoreRequest && $errors->any();
 @endphp
-<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" size="large" panel-class="request-detail-modal">
+<x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" size="large" panel-class="request-detail-modal" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $req->subject }}">
   <div class="request-detail-tabs" data-doc-tabs>
     <div class="document-modal-tabs" role="tablist" aria-label="Document request information">
       <button type="button" role="tab" id="req-{{ $req->id }}-tab-overview" aria-selected="{{ $restoreWorkflow ? 'false' : 'true' }}" aria-controls="req-{{ $req->id }}-overview" @if($restoreWorkflow) tabindex="-1" @endif data-doc-tab="overview">Overview</button>
@@ -54,7 +55,7 @@
         <div class="document-share-row">
           <div><span class="document-committee">{{ $committeeAbbr[$share->committee_key] ?? strtoupper($share->committee_key) }}</span><p>{{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
           @if($prefix === 'member' && auth()->user()->can('manageGrant', [$req, $share]))
-            <form method="POST" action="{{ route('member.requests.grants', [$req, $share]) }}" data-confirm data-confirm-title="Update access?" data-confirm-message="Update this request-sourced committee grant." data-confirm-action="Update access">
+            <form method="POST" action="{{ route('member.requests.grants', [$req, $share]) }}" data-confirm data-confirm-review="grant" data-confirm-record="{{ $req->subject }} / {{ $committeeAbbr[$share->committee_key] ?? $share->committee_key }}" data-confirm-title="Update access?" data-confirm-message="Update this request-sourced committee grant." data-confirm-action="Update access">
               <x-actor-password />
               @csrf
               <label for="grant-days-{{ $share->id }}">Extension (1–30 days from now)</label><input id="grant-days-{{ $share->id }}" type="number" name="days" value="7" min="1" max="30" />
@@ -88,7 +89,7 @@
     <h5>Share documents from your committee</h5>
     @if($approveDocs->count())
       <form method="POST" action="{{ route($prefix.'.requests.decide', $req) }}" class="document-sharing-form"
-        data-confirm data-confirm-title="Approve request?" data-confirm-message="The chosen documents are shared with the requesting committee." data-confirm-action="Approve and share" data-confirm-variant="default">
+        data-confirm data-confirm-title="Approve and share documents?" data-confirm-message="Share the selected approved documents with {{ $committeeAbbr[$req->from_committee_key] ?? $req->from_committee_key }}. The committee must confirm receipt separately." data-confirm-action="Approve and share" data-confirm-variant="default">
         @csrf
         <div class="document-committee-options">
           @foreach($approveDocs as $d)
@@ -125,7 +126,7 @@
       data-confirm data-confirm-title="Decline?" data-confirm-message="The other side sees “Declined” and your reason — nothing else." data-confirm-action="Decline" data-confirm-variant="danger">
       @csrf
       <div class="field"><label for="dn-{{ $req->id }}">Reason (required)</label><input id="dn-{{ $req->id }}" type="text" name="response_note" required minlength="3" maxlength="2000" placeholder="Why is this declined?" /></div>
-      @if($restoreDecision && old('decision') === 'decline')
+      @if($restoreRequest && old('decision') === 'decline')
         @error('response_note')
           <p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>
         @enderror

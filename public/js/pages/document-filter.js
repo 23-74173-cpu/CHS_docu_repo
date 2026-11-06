@@ -178,6 +178,8 @@
     var searchForm = workspace.querySelector('[data-document-search]');
     var searchInput = searchForm && searchForm.querySelector('input[type="search"]');
     var folderInfoRequest = null;
+    var folderInfoSequence = 0;
+    var folderInfoObserver = null;
     var folderInfoModal = document.querySelector('[data-folder-info-modal]');
     var folderInfoRoot = folderInfoModal && folderInfoModal.closest('.uim-modal');
     var breadcrumbs = workspace.querySelector('[data-explorer-breadcrumbs]');
@@ -282,7 +284,41 @@
       if (lastSelection && lastSelection.isConnected) lastSelection.focus();
     }
 
-    function renderFolderInfo(data) {
+    function resetFolderInfo(title) {
+      if (!folderInfoModal) return;
+      folderInfoModal.querySelector('[data-folder-info-name]').textContent = title || 'Folder information';
+      folderInfoModal.querySelector('[data-folder-info-path]').textContent = '';
+      ['details', 'activity', 'actions', 'copy-status'].forEach(function (part) {
+        folderInfoModal.querySelector('[data-folder-info-' + part + ']')?.replaceChildren();
+      });
+      var form = folderInfoModal.querySelector('[data-folder-info-delete]');
+      if (form) {
+        form.hidden = true;
+        form.removeAttribute('action');
+        delete form.dataset.confirmRecord;
+        form.querySelector('fieldset').disabled = true;
+        form.querySelectorAll('[data-actor-password]').forEach(function (input) { input.value = ''; });
+      }
+      var retry = folderInfoModal.querySelector('[data-folder-info-retry]');
+      if (retry) { retry.hidden = true; retry.onclick = null; }
+      folderInfoModal.removeAttribute('aria-busy');
+    }
+
+    function cancelFolderInfo() {
+      folderInfoSequence++;
+      if (folderInfoRequest) folderInfoRequest.abort();
+      folderInfoRequest = null;
+      if (folderInfoObserver) folderInfoObserver.disconnect();
+      folderInfoObserver = null;
+    }
+    function closeFolderInfo() { cancelFolderInfo(); resetFolderInfo(); }
+    if (folderInfoRoot) folderInfoRoot.addEventListener('uim:modal-close', closeFolderInfo);
+    workspace.__uimDisposeFolderInfo = function () {
+      closeFolderInfo();
+      folderInfoRoot?.removeEventListener('uim:modal-close', closeFolderInfo);
+    };
+
+    function renderFolderInfo(data, sequence) {
       if (!folderInfoModal) return;
       var name = folderInfoModal.querySelector('[data-folder-info-name]');
       var path = folderInfoModal.querySelector('[data-folder-info-path]');
@@ -335,8 +371,18 @@
         copy.type = 'button';
         copy.className = 'btn btn-small btn-outline';
         copy.textContent = 'Copy link';
-        copy.addEventListener('click', function () {
-          navigator.clipboard.writeText(data.actions.open).then(function () { window.notify && window.notify.success('Link copied.'); });
+        copy.addEventListener('click', async function () {
+          var message;
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(new URL(data.actions.open, window.location.href).href);
+            message = 'Link copied.';
+          } catch (error) {
+            message = 'The link could not be copied. Use Open and copy the address from your browser.';
+          }
+          if (sequence === folderInfoSequence && folderInfoRoot.classList.contains('is-open')) {
+            folderInfoModal.querySelector('[data-folder-info-copy-status]').textContent = message;
+          }
         });
         actions.appendChild(copy);
         if (data.actions.share) {
@@ -346,38 +392,55 @@
           share.textContent = 'Manage access';
           actions.appendChild(share);
         }
-        if (data.actions.delete) {
-          var form = document.createElement('form');
-          form.method = 'POST';
+        var form = folderInfoModal.querySelector('[data-folder-info-delete]');
+        if (form && data.actions.delete) {
           form.action = data.actions.delete;
-          form.dataset.confirm = '';
-          form.dataset.confirmTitle = 'Delete folder?';
-          form.dataset.confirmMessage = 'Only empty folders can be deleted.';
-          form.dataset.confirmAction = 'Delete folder';
-          form.innerHTML = '<input type="hidden" name="_token" value="' + (document.querySelector('[data-workspace-csrf]')?.dataset.workspaceCsrf || '') + '"><input type="hidden" name="_method" value="DELETE"><button type="submit" class="btn btn-small btn-danger">Delete</button>';
-          actions.appendChild(form);
+          form.dataset.confirmRecord = data.name;
+          form.dataset.confirmMessage = data.personal
+            ? 'Delete this folder and remove its personal document placements. The document files and other people’s access remain unchanged. This organization cannot be restored.'
+            : 'Delete this folder permanently. It must have no child folders or documents, including archived documents. This cannot be undone.';
+          form.querySelector('fieldset').disabled = false;
+          form.hidden = false;
         }
       }
     }
 
     function openFolderInfo(button) {
-      if (!folderInfoRoot || !button.dataset.infoUrl) return;
-      if (folderInfoRequest) folderInfoRequest.abort();
+      if (!folderInfoRoot || !button.dataset.infoUrl || !button.isConnected) return;
+      cancelFolderInfo();
       folderInfoRequest = new AbortController();
+      var sequence = folderInfoSequence;
+      var signal = folderInfoRequest.signal;
+      function current() {
+        return sequence === folderInfoSequence && !signal.aborted && workspace.isConnected
+          && button.isConnected && folderInfoRoot.isConnected && folderInfoRoot.classList.contains('is-open');
+      }
+      resetFolderInfo('Loading folder information…');
+      folderInfoModal.setAttribute('aria-busy', 'true');
       var activity = folderInfoModal.querySelector('[data-folder-info-activity]');
       var retry = folderInfoModal.querySelector('[data-folder-info-retry]');
-      if (activity) activity.innerHTML = '<p class="muted">Loading activity…</p>';
+      if (activity) activity.textContent = 'Loading folder information…';
       if (retry) retry.hidden = true;
       window.UIMModal.open(folderInfoRoot.id, { trigger: button });
-      fetch(button.dataset.infoUrl, { headers: { Accept: 'application/json' }, signal: folderInfoRequest.signal })
+      folderInfoObserver = new MutationObserver(function () {
+        if (!workspace.isConnected || !button.isConnected || !folderInfoRoot.isConnected) closeFolderInfo();
+      });
+      folderInfoObserver.observe(document.documentElement, { childList: true, subtree: true });
+      fetch(button.dataset.infoUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: signal })
         .then(function (response) {
-          if (!response.ok) throw new Error('Folder information failed.');
+          if (!current()) return null;
+          if (!response.ok || response.redirected) throw new Error('Folder information failed.');
           return response.json();
         })
-        .then(renderFolderInfo)
+        .then(function (data) {
+          if (!current() || !data) return;
+          renderFolderInfo(data, sequence);
+          folderInfoModal.removeAttribute('aria-busy');
+        })
         .catch(function (error) {
-          if (error.name === 'AbortError') return;
-          if (activity) activity.innerHTML = '<p class="muted">Couldn’t load activity.</p>';
+          if (error.name === 'AbortError' || !current()) return;
+          resetFolderInfo();
+          if (activity) activity.textContent = 'Folder information couldn’t be loaded. Retry.';
           if (retry) {
             retry.hidden = false;
             retry.onclick = function () { openFolderInfo(button); };
@@ -1069,7 +1132,7 @@
       if (error) error.remove();
     }
 
-    function showError(url) {
+    function showError(url, status) {
       clearError();
       var error = document.createElement('div');
       error.className = 'document-results-error';
@@ -1077,12 +1140,22 @@
       error.setAttribute('role', 'alert');
 
       var message = document.createElement('span');
-      message.textContent = 'Documents could not be updated. Check your connection and try again.';
+      var messages = {
+        401: 'Sign in again to view this location.',
+        403: 'You no longer have access to this location.',
+        404: 'This location is unavailable. It has not been shown as an empty folder.',
+        409: 'This location changed. Reload it before continuing.',
+        413: 'This request exceeds the server limit. Reduce the search or filters.',
+        419: 'Your session expired. Sign in again to continue.',
+        429: 'Too many requests. Wait before reloading this view.',
+      };
+      message.textContent = (messages[status] || 'Documents are unavailable. Check your connection or reload later.')
+        + ' The previous results have not been refreshed.';
 
       var retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'btn btn-small btn-outline';
-      retry.textContent = 'Retry';
+      retry.textContent = 'Reload view';
       retry.addEventListener('click', function () {
         requestResults(url, { history: 'none', focus: false, force: true });
       });
@@ -1090,29 +1163,6 @@
       error.appendChild(message);
       error.appendChild(retry);
       region.insertBefore(error, region.firstChild ? region.firstChild.nextSibling : null);
-      if (window.notify) {
-        window.notify.error('Documents could not be updated', {
-          message: 'Check your connection and try again.',
-          action: { label: 'Retry', onClick: function () { retry.click(); } }
-        });
-      }
-    }
-
-    function emptyResultsRegion(sourceRegion, url) {
-      var emptyRegion = sourceRegion.cloneNode(false);
-      var params = new URL(url, window.location.href).searchParams;
-      var hasQuery = Array.from(params.keys()).some(function (key) {
-        return ['q', 'type', 'committee', 'uploader', 'status'].includes(key) && params.get(key);
-      });
-      emptyRegion.setAttribute('aria-busy', 'false');
-      emptyRegion.dataset.filtered = hasQuery ? 'true' : 'false';
-      emptyRegion.innerHTML = '<div class="document-results-progress" data-document-progress aria-hidden="true"><span></span></div>'
-        + '<div class="' + (sourceRegion.classList.contains('docs-results') ? 'docs-content' : 'document-list-shell') + '" data-explorer-items><div class="' + (sourceRegion.classList.contains('docs-results') ? 'docs-empty' : 'document-empty-compact') + '" role="status">'
-        + '<svg class="icon" aria-hidden="true"><use href="' + (hasQuery ? '#icon-search' : '#icon-folder') + '"></use></svg>'
-        + '<div><strong>' + (hasQuery ? 'No results found' : 'This folder is empty.') + '</strong><p>'
-        + (hasQuery ? 'Try another term, or clear the active filters to see everything.' : 'There are no items in this folder.')
-        + '</p></div></div></div><span class="visually-hidden" role="status" data-explorer-status-count data-total-count="0">0 items</span>';
-      return emptyRegion;
     }
 
     function syncWorkspaceLinks(nextUrl) {
@@ -1207,21 +1257,19 @@
           window.location.assign(response.url);
           return { redirected: true };
         }
-        if (response.status === 404) return { notFound: true };
-        if (response.status >= 500) throw new Error('HTTP ' + response.status);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        if (!response.ok) {
+          var failure = new Error('Documents response unavailable');
+          failure.status = response.status;
+          throw failure;
+        }
         return response.text();
       })
       .then(function (html) {
         if (html && html.redirected) return;
         if (sequence !== requestSequence) return;
-        var nextRegion;
-        if (html && html.notFound) {
-          nextRegion = emptyResultsRegion(requestRegion, url);
-        } else {
-          var parsed = new DOMParser().parseFromString(html || '', 'text/html');
-          nextRegion = parsed.querySelector('[data-document-results]') || emptyResultsRegion(requestRegion, url);
-        }
+        var parsed = new DOMParser().parseFromString(html || '', 'text/html');
+        var nextRegion = parsed.querySelector('[data-document-results]');
+        if (!nextRegion) throw new Error('Documents response unavailable');
 
         nextRegion.setAttribute('aria-busy', 'false');
         requestRegion.replaceWith(nextRegion);
@@ -1260,7 +1308,7 @@
       })
       .catch(function (error) {
         if (error.name === 'AbortError' || sequence !== requestSequence) return;
-        showError(url);
+        showError(url, error.status);
       })
       .finally(function () {
         settleRequest(sequence);
@@ -1401,5 +1449,9 @@
       request(targetUrl.href, { history: 'none', focus: false, force: true });
     });
   });
-  window.UIMDocumentFilter = { init: init, syncFolderLocations: syncFolderLocations };
+  function destroy(scope) {
+    if (scope.matches?.('[data-folder-workspace]')) scope.__uimDisposeFolderInfo?.();
+    scope.querySelectorAll('[data-folder-workspace]').forEach(function (workspace) { workspace.__uimDisposeFolderInfo?.(); });
+  }
+  window.UIMDocumentFilter = { init: init, destroy: destroy, syncFolderLocations: syncFolderLocations };
 })();

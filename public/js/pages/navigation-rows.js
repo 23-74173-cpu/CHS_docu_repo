@@ -21,6 +21,11 @@
       return Array.prototype.slice.call(host.querySelectorAll('[data-nav-row]'));
     }
 
+    function markDirty() {
+      var form = host.closest('form[data-track-dirty]');
+      if (form) form.dispatchEvent(new Event('uim:dirty', { bubbles: true }));
+    }
+
     function announce(row) {
       var live = scope.querySelector('[data-nav-order-live]');
       var position = rows().indexOf(row) + 1;
@@ -111,6 +116,7 @@
         if (moveUp && index > 0) host.insertBefore(movingRow, currentRows[index - 1]);
         else if (moveDown && index >= 0 && index < currentRows.length - 1) host.insertBefore(movingRow, currentRows[index + 1].nextSibling);
         reindex();
+        markDirty();
         announce(movingRow);
         (moveUp || moveDown).focus();
         return;
@@ -120,9 +126,27 @@
       var current = rows();
       if (current.length <= 1) return;
       var row = remove.closest('[data-nav-row]');
-      if (row) row.remove();
+      if (row) {
+        var next = row.nextSibling;
+        var label = row.querySelector('input[name$="[label]"]');
+        var undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'btn btn-small btn-outline';
+        undo.textContent = 'Undo removal of ' + (label && label.value.trim() ? label.value.trim() : 'navigation link');
+        undo.setAttribute('aria-label', undo.textContent);
+        row.remove();
+        host.insertBefore(undo, next);
+        undo.addEventListener('click', function () {
+          undo.replaceWith(row);
+          reindex();
+          markDirty();
+          var restoreControl = row.querySelector('[data-nav-remove]');
+          if (restoreControl) restoreControl.focus();
+        }, { once: true });
+      }
       reindex();
-      if (window.notify) window.notify.info('Link removed', { message: 'Save the draft to keep this change.' });
+      markDirty();
+      if (window.notify) window.notify.info('Link removal pending — save draft to apply.', { message: 'The navigation link is removed from this unsaved draft. Undo restores the unsaved row.' });
     });
 
     var dragRow = null;
@@ -135,6 +159,7 @@
       row.classList.remove('is-dragging');
       if (moved) {
         reindex();
+        markDirty();
         announce(row);
       }
     }
@@ -198,7 +223,8 @@
         if (targetSelect) targetSelect.value = '';
         host.appendChild(clone);
         reindex();
-        if (window.notify) window.notify.success('Link added', { message: 'Save the draft to keep the new link.' });
+        markDirty();
+        if (window.notify) window.notify.info('Link added to unsaved draft', { message: 'Save draft to apply this change.' });
         var first = clone.querySelector('input');
         if (first) first.focus();
         announce(clone);

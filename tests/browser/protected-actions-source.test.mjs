@@ -52,7 +52,8 @@ test('remove-all and pending removals survive validation without trusting client
   assert.ok(modal.includes('name="assignments_present"'));
   assert.ok(modal.includes("old('assignments', [])"));
   assert.ok(modal.includes("'removed' =>"));
-  assert.ok(modal.includes('nextAssignmentIndex++'));
+  assert.ok(modal.includes('data-member-editor'));
+  assert.ok(read('public/js/pages/member-editor.js').includes('nextAssignmentIndex++'));
   const row = read('resources/views/admin/_assignment-row.blade.php');
   assert.ok(row.includes('data-assignment-removed='));
   assert.ok(row.includes('Undo removal'));

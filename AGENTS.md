@@ -54,12 +54,50 @@ remaining gated coverage and the Phase 8.10 rendered-portal checklist. A5 provis
 new direct-admin share creation remain unresolved policy extensions. No live acceptance.
 
 - Never read, print, commit, or paste `.env`, credentials, private storage, database dumps, or generated UAT passwords.
+- Document upload XHRs must not automatically replay after an uncertain outcome; HTTP 422 alone is not proof of no write and remains guarded. The offline `tests/browser/upload-no-replay.test.mjs` guards this behavior. This is not server-side idempotency or runtime acceptance.
+- Native form submission must retain the selected submitter's value; `tests/browser/b1-submit-runtime.mjs` exercises synthetic native form events offline. B1/B2 implementation evidence and remaining authenticated acceptance are in `docs/uim-remaining-work-progress.md`.
 - Documents use private `documents` storage and policy-checked streaming, never public URLs; only `approved` documents may be shared.
 - Migrations are additive; never edit an applied migration. Never weaken/delete tests, policies, validation, throttles, or security checks. Authorization is enforced by policies / `@can`; sidebar visibility is not authorization.
 - Do not use `git reset --hard`, `git checkout --`, or destructive cleanup. Preserve existing worktree changes. Do not add dependencies or top-level directories without approval.
 - Unknown or missing committee keys fail closed. If a request conflicts with policy, migration, test, or security invariants, stop and ask.
 
 ## Conventions
+
+- B6 upload/copy effect ordering is recorded in `docs/uim-remaining-work-progress.md`
+  and `docs/agents/security-and-gotchas.md`. Recheck a rejected source under lock
+  before storage; copy provenance belongs in the upload transaction. Candidate
+  cleanup requires confirmed rollback on the original PDO; uncertain outcomes
+  preserve bytes. Copy notifications wait for the outermost commit and cannot
+  turn committed uploads into failures. Enforce with `DocumentUploadFailureTest`
+  (vendor-autoload/`--no-configuration` only) and `b6-effect-order-source.test.mjs`.
+  No general idempotency, A5 provisioning or DR/contact extension is implied.
+
+- For page-module initialization/teardown, folder-info targets and roster discovery,
+  use the B3 contract and focused offline guards in `docs/agents/frontend.md`.
+
+- For validation recovery, pending-effect warnings and HTTP error presentation,
+  use the B2 contract in `docs/agents/frontend.md`; its offline tests enforce scoped
+  nonsecret restoration without authorizing or settling a write.
+  `ToastBladeTest` (vendor-autoload/`--no-configuration` only) guards shared-toast
+  compilation, persistent pending warnings and complete errors/recovery output.
+  Keep its PHP initialization in one block before markup.
+
+- For confirmations, use the existing `uim-confirm.js` attributes and the B4
+  N/I/C/H policy in `docs/agents/frontend.md`. Name the target/action/count/expiry
+  for C actions; keep H actions' named consequences and initial Cancel focus;
+  keep proof independent and never render its value. Review is presentation-only
+  and must not add unapproved challenges or advertise unsupported Undo.
+  `b4-confirm-review.mjs` and `b4-copy-source.test.mjs` are offline guards.
+
+- For public overlays and async contact/request forms, follow the B5 contract in
+  `docs/agents/frontend.md`: bounded trap/inert/return, Escape yields to a shared
+  confirmation, one request owner, known-4xx safe-to-retry, unknown outcomes stay
+  guarded with reload-first copy, and 422 preserves values with linked field
+  errors. Copy may say queued, never delivered. `b5-public-contact.mjs` and
+  `b5-public-contact-source.test.mjs` are offline guards. The approved contact
+  visual refresh stays `#contactModal`-scoped; retain its backend-aligned 5,000
+  counter, linked help, closed-state inertness and visualViewport offset/height.
+  `b5-contact-visual.mjs` covers authored markup/CSS offline, not real mail delivery.
 
 - For backend changes, identify the route family/auth boundary in `routes/web.php`; put reusable validation in Form Requests, enforce authorization in policies, and scope before `findOrFail` when 404 behavior is expected.
 - Keep controllers thin: multi-write transitions, locks, notifications, storage cleanup, and activity belong in the owning service. Update model fillable/casts/relations and factories as needed.
@@ -74,8 +112,14 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 - Folders are virtual `folders` rows; `documents.folder_id` is only an organizational pointer. Committee roots are private, Council Shared needs an explicit unexpired grant, and folder grants never imply document access. Moves are same-scope and change only `folder_id` plus move audit; owner, status, shares, binary path/hash, and history must not change. `FolderDmsTest` and `tests/browser/folder-dms.mjs` guard this.
 - Sibling uniqueness is database-enforced by `folders_sibling_key_unique` on virtual `folders.sibling_key` (SHA-256 of scope, committee key|'', root owner key|0, parent id|0, name; NULL for archived rows), added by migration `2026_10_30_001000`. `FolderService::assertUniqueSibling` mirrors it (archived siblings allow name reuse; restore validates conflicts). Guarded by `PersonalFolderTest` + raw-SQL probes. Archived personal folders cannot be restored under current `FolderAccess::canManage` policy (client decision pending).
 - Guest timestamps render `Asia/Manila`/PHT; persistence and `config('app.timezone')` remain UTC.
+- The public landing reference skin is isolated in `public/css/landing-reference.css`, loaded by `uim-alternative.blade.php`. Keep published identities and existing contact/request owners; featured committee panels show their complete roster and request links directly. See `docs/agents/frontend.md`; rendered visual acceptance remains pending.
 - Shared tokens are in `public/css/ui.css` and `layouts/base.blade.php`; portal-only `public/css/v26.css` loads after the legacy inline rules and is filemtime-versioned. It is excluded from Documents. Reuse `x-page-header`, `x-ui.card`, `x-ui.filter-card`, `x-ui.stat-grid`, `x-ui.stat-card`, `x-ui.info-popover`, `x-ui.status-badge`, `x-ui.empty-state`, `x-modal`, `x-avatar`, and `x-app-shell`. The user explicitly approved V26 connected responsive KPI grids and visible mobile icons, superseding the earlier one-row contract. Keep an info explanation per metric; chart explanations remain in card info/help. `v26-visual-parity.mjs` and `metrics-popovers.mjs` enforce the new layout.
 - The selected-three reference supersedes portal headers with Editorial Stack (`x-page-header`, configurable crumbs/icon/info), login with Institutional, and logout only with Focused. Subsequent client corrections require neutral charcoal modal backdrops, white autofilled login fields and test-user buttons only in local/testing with `demo.shortcuts === true` (never production). `public/css/selected-reworks.css` loads last except for Documents V2; `uim-confirm.js` retains native CSRF form submission and owns focus/ESC. Documents keeps its header/workspace. `selected-reworks-source.test.mjs` and opt-in `selected-reworks.mjs` enforce this; see `docs/selected-three-reworks-report.md` for verification limits.
+- The latest supplied login image supersedes only the old Institutional skin:
+  centered rounded ivory/green card, icon inputs and static glass illustration.
+  Keep white autofill, neutral focus, existing authentication and gated local
+  shortcuts. `login-reference.mjs` is anonymous local GET-only presentation QA;
+  it never authorizes login/OAuth/demo submissions. Details are in the progress tracker.
 - Latest header correction removes portal breadcrumbs and decorative corner icons: keep title/subtitle/help, not a fixed-height empty stack. Member/roster card views use shared person-card styling, two columns above 720px and one below; table view/actions stay intact. Workload controls align right; the duplicate workload date pill was removed, with the period still in help and filters. Source guards live in `selected-reworks-source.test.mjs`.
 - Text uses `overflow-wrap:break-word`; `anywhere` is reserved for unbreakable tokens (`.document-mime`, filenames, `.cr-token`, mail/contact links); `FrontendConventionsTest` enforces this.
 - Portal surfaces stay neutral (no brown/tan). `public/js/uim-confirm.js` owns modal focus/ESC/trap/scroll-lock; `public/js/pages/editor-tabs.js` owns ARIA tabs. Honor reduced motion; targets ≥44px.

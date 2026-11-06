@@ -63,6 +63,9 @@
   }
 
   function onKey(e) {
+    // The modal runtime owns keyboard input while any dialog is open or closing.
+    // In particular, do not process the same Escape after the top modal closes.
+    if (e.defaultPrevented || document.documentElement.classList.contains('uim-modal-open')) return;
     if (!isDrawerOpen() || desktop.matches) return;
     if (e.key === 'Escape') {
       e.preventDefault();

@@ -2,8 +2,9 @@
    - [data-editor-tabs]: JS panel tabs (CMS site content, committee editor,
      member profile). Panels stay in the DOM (hidden, not removed) so input
      survives switches. Active tab syncs to ?tab= (legacy #hash honored,
-     with aliases); back/forward restores via popstate. Roots with
-     [data-warn-dirty] confirm before leaving unsaved changes behind.
+     with aliases); back/forward restores via popstate. Same-DOM tab switches
+     never prompt because no edit is discarded; ui.js/portal-nav.js still guard
+     real navigation away via dirty tracking.
      Edits mark their tab with a dot.
    - [data-doc-tabs]: modal panel tabs (document detail dialogs, including
      async-swapped copies observed via MutationObserver). No URL sync.
@@ -110,32 +111,8 @@
     return activeNameInDom(root);
   }
 
-  function showConfirm(invoker, onSwitch) {
-    if (!window.UIMConfirm || typeof window.UIMConfirm.open !== 'function') return;
-
-    window.UIMConfirm.open(invoker, {
-      eyebrow: 'Unsaved changes',
-      title: 'Switch tabs?',
-      message: 'You have unsaved changes. They stay in the form — nothing is lost by switching.',
-      action: 'Switch tabs',
-      cancel: 'Stay',
-      variant: 'warning',
-      icon: 'warning',
-    }, onSwitch);
-  }
-
-  function hasUnsavedChanges() {
-    return !!document.querySelector('form[data-track-dirty][data-dirty]');
-  }
-
   function requestActivate(root, name, focus, invoker) {
-    if (root.hasAttribute('data-warn-dirty') && hasUnsavedChanges()) {
-      var current = activeNameInDom(root);
-      if (current !== name) {
-        showConfirm(invoker, function () { activate(root, name, true, 'push'); });
-        return;
-      }
-    }
+    // Panels remain mounted: switching does not discard unsaved inputs.
     activate(root, name, focus, 'push');
   }
 
@@ -293,8 +270,25 @@
       initPanelRoot(root, 'doc');
     });
     (scope || document).querySelectorAll('[data-link-tabs]').forEach(initLinkRoot);
+    document.dispatchEvent(new CustomEvent('uim:tabs-ready'));
   }
 
+  window.UIMEditorTabs = {
+    init: init,
+    revealField: function (field) {
+      var panel = field.closest('[data-doc-panel], [data-editor-panel]');
+      if (!panel) return;
+      var root = panel.closest('[data-doc-tabs]');
+      if (!root) {
+        root = Array.from(document.querySelectorAll('[data-editor-tabs]')).find(function (candidate) {
+          return panelsHostOf(candidate).contains(panel);
+        });
+      }
+      if (!root) return;
+      if (!root.dataset.tabsReady) initPanelRoot(root, root.hasAttribute('data-doc-tabs') ? 'doc' : 'editor');
+      activate(root, panel.getAttribute(panelAttr(root)), false, false);
+    },
+  };
   init(document);
 
   // Async fragment swaps can land after this module loads; observe additions
@@ -315,5 +309,4 @@
     init(event.detail && event.detail.region ? event.detail.region : document);
   });
 
-  window.UIMEditorTabs = { init: init };
 })();

@@ -125,22 +125,133 @@ size/padding instead. Nothing in the app may render larger than ~87 CSS px
 
 ## 7. Loading states, progress, and connectivity
 
-- Form submits are guarded globally (`ui.js`): the submitter disables,
-  gets `aria-busy="true"` and a spinner, and double submits are blocked.
-  The confirm modal's held pass is skipped automatically. Never re-enable
-  buttons by hand except on XHR fallback paths (see uploader).
+- Form submits are guarded globally (`ui.js`): the selected submitter remains
+  enabled for native name/value serialization, receives `aria-busy="true"`
+  and a spinner, and repeated submissions are blocked. Other enabled associated
+  submit buttons are disabled, including controls outside the form.
+  The confirm modal's held pass is skipped automatically. An owning handler may
+  capture `form._uimSubmitAttempt` during the submit event and dispatch the bubbling
+  `uim:submit-safe-to-retry` event on that form with `detail.attempt` set to that
+  exact object only after establishing cancellation before dispatch or a definitive no-write failure;
+  the guard restores only controls it changed. Unknown outcomes must not emit it.
+  Referenced-form confirmations use the same attempt guard; an associated submit
+  control remains the native submitter, while other triggers submit without one.
+- A confirmation callback may return `local-complete` only after a synchronous,
+  local-only operation is finished; this is not a server-success signal. Async
+  owners must return their own completion promise instead.
 - Uploads (`#dropzone` forms) submit via XHR with real percent progress in
   `#fileHint` plus the `#uploadTrack` progressbar. Success navigates to the
-  redirect target; 422 renders inline errors; anything else falls back to a
-  normal submit so server flows stay canonical.
+  redirect target. A 422 alone does not prove no write: treat it as an unknown
+  outcome and ask the user to check Documents before retrying. A locally verified
+  pre-dispatch setup failure restores controls; no uncertain result is replayed.
+  Transfer completion is distinct from the server's response.
+- B6 does not make creates generally idempotent: rejected-source checks and copy
+  provenance now share the upload transaction, but commit/rollback uncertainty
+  still requires checking Documents before retrying. Candidate cleanup is allowed
+  only after confirmed rollback; copy notifications wait for the outermost commit.
+  Account-create copy advises refreshing Members after a lost response because
+  the account may already exist. A5 provisioning and DR/contact extensions remain
+  deferred. `b6-effect-order-source.test.mjs` and pure `DocumentUploadFailureTest`
+  enforce source/fault contracts, not live persistence or delivery acceptance.
 - The slim green top progress bar appears for same-origin navigations,
   form submits, and lazy fetches; it is static (never animated) under
   `prefers-reduced-motion` and always hides within 10s.
+- Server validation error summaries remain complete and visible until explicitly
+  dismissed; notification migration must not flatten or time them out.
+- B2 recovery uses `data-form-recovery-scope` on the existing dialog/page and
+  `RestoreFormContext` on the web stack. The submitted presentation context must
+  match the request path/method; the return must match exactly one rendered form
+  by dialog, action, method, field names and nonsecret operation discriminators.
+  `_uim_form_recovery` flashes only allowlisted nonsecret input for that return.
+  Hidden persisted state, CSRF, passwords/proof and files are never restored.
+  `form-errors.js` uses the existing modal/tab owners, moves the single complete
+  summary inside the form, links field errors, retains inline descriptions after
+  summary dismissal and focuses the first invalid field. It never submits,
+  dispatches a safe-to-retry event or changes B1 pending guards.
+- Owning controllers set `status_outcome=committed_pending` only from the protected
+  service's pending-effects result. Render a persistent warning, not a generic
+  Saved/error toast; preserve “Do not repeat this change.”
+- 409/413 retain safe status-specific HTML/JSON copy and support references;
+  unknown write-side 503 responses advise checking state, not replay. Preserve
+  numeric `Retry-After` without using it as proof of safe replay. Documents keeps
+  prior results with a persistent unavailable/stale alert on non-OK responses or
+  missing fragments; only confirmed server fragments can replace the results.
 - Offline (or a failed lazy fetch) raises the global `.ui-net-toast` with a
   Retry action; lazy fetches additionally keep their inline Retry buttons.
 - Page-enter is an opacity-only 0.18s fade, disabled under reduced motion.
   Skeleton swaps reserve space (`minHeight`) so replacement never shifts
   layout.
+
+### B3 navigation and action ownership
+
+- Register page modules with both direct-entry loading and `UIMPage.init(scope)`;
+  use marker-scoped, idempotent initializers. Member assignments, dashboard and
+  analytics workload controls, and embedded request dossiers use this path.
+  Parsed HTML scripts stay inert. Never eval or reinsert them to initialize a page.
+- Before a portal replacement, `UIMPage.destroy(scope)` releases owned GETs,
+  external listeners and preview blobs. The existing `uim:results-updated` event
+  releases detached modal ownership. Keep full navigation across shell boundaries
+  and preserve any field focus established by B2 recovery.
+- Folder Information clears all metadata, links, proof and mutation targets before
+  each GET, on failure and on close. Sequence and owner checks reject late or
+  detached responses. Its deletion form is server-rendered with `x-actor-password`,
+  CSRF and DELETE method; it stays hidden/disabled until the authorized response
+  supplies the current target. Affordances mirror the existing `manage` authority
+  and non-root service constraint; policies and protected transactions are unchanged.
+  Clipboard denial/unavailability must have visible feedback, not an uncaught promise.
+- Roster add/update uses the authorized page toolbar in both populated and empty
+  states. Keep the existing email+committee upsert and status/deactivation flow;
+  never restore a Quick Actions/FAB dependency.
+
+### B4 confirmation risk policy
+
+- Keep one risk policy: **N** navigation/read/metadata/draft/comment/date actions
+  open no confirmation; **I** local removals use the existing before-Save Undo;
+  **C** state/access/workflow changes name the target, selected action, permitted
+  count and expiry; **H** permanent deletion and sensitive scope changes also warn
+  about named consequences and start focus on Cancel. Existing proof stays
+  independent and is never displayed in the review.
+- Opt in with the existing `public/js/uim-confirm.js` attributes: `data-confirm`,
+  `data-confirm-if-changed="member|email|restricted"` for delta-only review,
+  `data-confirm-review="scope|authorities|member|grant|decision|restriction|roster|email|fields"`,
+  `data-confirm-record`, `data-confirm-risk="high"`, `data-confirm-pending` and
+  `data-confirm-default-expiry`. Put the record/review marker on the dialog
+  ancestor when each inner form should inherit it.
+- Review is presentation only. The server still authorizes, validates proof and
+  compares persisted state. A changed payload is re-reviewed before dispatch; a
+  stale/detached form cannot dispatch. Do not add typed-name/SMS/reauth challenges,
+  do not advertise an Undo the server cannot perform, and do not re-enable
+  personal-folder restoration (currently unavailable by policy).
+- Document archive is named **Archive** wherever it appears. Keep the warning
+  variant, history-retention copy and actor proof.
+- Enforcement: `tests/browser/b4-confirm-review.mjs` (real Chromium, zero network)
+  and `tests/browser/b4-copy-source.test.mjs`. B1's submitter/attempt guards and
+  B2's recovery behavior still apply and must not be bypassed.
+
+### B5 public form lifecycle
+
+- Public overlays may keep their own presentation, but must own the same modal
+  contract as the shared dialog: Tab/Shift+Tab stay inside the active panel, the
+  background is inert, Escape closes only the top owner, focus returns to the
+  actual opener, and scroll lock is restored. A shared confirmation opened above
+  an overlay must not close the overlay on the same Escape.
+- Async public forms have one request owner and one POST. Let the shared B1 guard
+  set the busy state, return early when the submit event is already prevented,
+  and release known no-write failures with `uim:submit-safe-to-retry`. Treat
+  network/timeout/parse/5xx as uncertain: keep the guard closed, offer a reload
+  and never resend automatically.
+- 422 keeps typed values, links each field error with `aria-invalid` and
+  `aria-describedby`, and focuses the first invalid field. Do not persist form
+  values in browser storage. Copy may say queued, not delivered or answered.
+- The approved contact visual refresh is isolated to `#contactModal`. Keep its
+  5,000-character backend limit/counter, readonly dynamic recipient, linked help,
+  icon labels and inline decorative SVG. Contact content is inert while closed
+  or fading out; its scroller follows visualViewport height/offset without a
+  minimum that can exceed a short keyboard viewport. Mobile labels/actions stack,
+  and reduced motion removes translation. Do not restyle/revive the request overlay.
+- Enforcement: `tests/browser/b5-public-contact.mjs` (extracted runtime block,
+  zero network), `tests/browser/b5-public-contact-source.test.mjs` and
+  `tests/browser/b5-contact-visual.mjs` (authored markup/CSS, synthetic data).
 
 ## 8. Error views: how to add one
 

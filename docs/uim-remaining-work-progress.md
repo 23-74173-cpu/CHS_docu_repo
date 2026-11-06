@@ -1,10 +1,826 @@
 # UIM remaining-work consolidated progress
 
+## B8 accessibility scope — 7 November 2026
+
+**B8 ACCESSIBILITY SCOPE — IMPLEMENTED, PENDING FULL SQA/UAT.** This completion
+covers only the owner-approved touch-target, actual contrast, and 320px/common-mobile
+overflow checks. It does not resolve the other originally proposed B8 items.
+
+- Fixed reproduced landing-page targets: the visible brand and focused skip link,
+  mobile drawer brand/email links, carousel slide controls, committee Contact
+  buttons, and Back to Top now expose at least 44×44px hit areas. Carousel dots
+  wrap on tablet/mobile so their enlarged targets do not create page overflow.
+- No text contrast failures or page-level horizontal overflow were found in the
+  tested public landing/login pages. No landing, login, contact-modal or committee
+  visual redesign was replaced; adjustments are limited to hit-area geometry.
+- Focused browser regression `b8-public-accessibility.mjs` passed at 320/360/390px
+  for anonymous `/` and `/login`: visible landing controls and opened drawer meet
+  44×44px, axe `color-contrast` reports no violations, no page overflow, no JS
+  errors, and zero non-GET requests. External GETs were blocked. Existing
+  `login-reference.mjs`, `committee-landing.mjs`, and `b5-contact-visual.mjs`
+  regressions also passed (login 320/390/768/1024/1448, committee 320/390/768/
+  1024/1440, contact 320/375/768/1280). JS syntax and scoped `git diff --check`
+  passed.
+- The responsive checks are anonymous/synthetic; no authenticated member/admin
+  portal content was inspected. Authenticated SQA/UAT, device/screen-reader and
+  forced-colors acceptance remain separate. Database-backed tests, B7 storage
+  fault testing, and actual BFCache verification also remain separate pending QA.
+- Deferred by the approved scope: Folder ZIP/data handling, timeout values, no-JS
+  alternatives, search autofocus, and broad optional polish. No backend, schema,
+  migration, Docker, deployment, credentials, commit or push changes.
+
+Changed for B8: `resources/views/uim-alternative.blade.php`,
+`public/css/landing-reference.css`, `tests/browser/b8-public-accessibility.mjs`
+and this tracker. B6 and B7 completion entries remain intact below.
+
+## B7 completion — 7 November 2026
+
+**B7 — IMPLEMENTED, PENDING FULL SQA/UAT.** The approved scope from updated
+UXC-016/022 is implemented without roster identity remapping or unrelated CMS
+publication behavior changes.
+
+- Replacing/removing a draft image now checks every saved draft and published
+  content payload before deleting the old `uim/` file. Shared assets, including
+  images still used by the live publication, remain intact. Cleanup exceptions
+  no longer turn an already-saved draft change into an unqualified failed action;
+  the response warns that the previous file could not be cleaned up and says not
+  to repeat the change. Upload/remove copy distinguishes draft updates from
+  publication. No new migration, media backfill, or storage redesign.
+- CMS committee-member and navigation row add/remove/reorder now marks the
+  owning form dirty, participates in the existing leave warning, and keeps the
+  dirty flag through submit until navigation rather than clearing it before the
+  server response. Structural removals expose an inline Undo that restores the
+  unsaved row and focus. Notifications identify changes as unsaved; they do not
+  claim persistence. Existing committee identity/photo-slot binding is unchanged.
+- Focused checks: `b7-cms-source.test.mjs` passed **3/3**; the isolated
+  `UimContentTest::test_media_reference_search_keeps_nested_draft_or_published_assets`
+  passed **1 test / 5 assertions**. PHP syntax, JS syntax, targeted Pint and
+  scoped `git diff --check` passed. Running the whole `UimContentTest.php` in
+  isolation passed 4 tests but 3 existing default-content tests refused through
+  `IsolatedQaContactProvider`; no application/DB tests were run.
+- Authenticated CMS SQA/UAT, actual storage and failure/rollback behavior,
+  published URL comparison, database-backed Feature coverage, and actual
+  BFCache verification remain separately pending. No concrete source blocker is
+  known; cleanup behavior under live storage/database faults remains an
+  acceptance gate, not a verified pass.
+
+Changed for B7: `app/Http/Controllers/Admin/ImageController.php`,
+`app/Services/UimContent.php`, `public/js/ui.js`,
+`public/js/pages/committee-rows.js`, `public/js/pages/navigation-rows.js`,
+`tests/Unit/UimContentTest.php`, `tests/browser/b7-cms-source.test.mjs` and this
+tracker. Existing landing, login, contact-modal and committee landing redesigns
+were not modified.
+
+## Landing committee-section reference — 7 November 2026
+
+**IMPLEMENTED — PENDING RENDERED VISUAL ACCEPTANCE.** The three featured landing
+committee panels now follow the supplied CFIM reference while the separate
+directory and request/contact workflows remain unchanged.
+
+- Replaced the three-person preview plus collapsed “View committee” disclosure
+  with a direct overview/head layout, complete visible roster grid and existing
+  request action. Panels show the committee mark/name/blurb/fact chips, a styled
+  head identity/contact card, a member-section heading/count, and portrait/name/
+  position/contact cards for every published member. The responsive roster falls
+  from three to two to one column with narrow-screen fitting at 320px.
+- Reused existing published committee/member/head data, contact recipient IDs,
+  contact-open hooks and `internalRequestTarget()` links. No placeholder identities,
+  backend/route/auth changes, form regeneration, external assets or dependencies.
+  Added only inline decorative SVG/icon markup and scoped landing CSS.
+- `committee-landing-source.test.mjs` passed **3/3**. New zero-network
+  `committee-landing.mjs` exercised the production renderer and stylesheet with
+  synthetic data at 1440/1024/768/390/320px: complete roster count, no disclosure,
+  valid recipient IDs/request route, escaped identity text and no horizontal page
+  overflow or JS errors. Screenshots inspected in `/tmp/opencode/committee-landing-*.png`.
+  Rendered published-data acceptance remains pending.
+
+## Contact modal recheck with current landing skin — 6 November 2026
+
+**Contact modal visual redesign — IMPLEMENTED — PENDING FULL SQA/UAT.**
+Overall B5 completion status is unchanged. The requested ivory panel, envelope/
+plane illustration, icon-labelled responsive fields, 5,000-character counter,
+delivery notice, Cancel/Send controls and reduced-motion treatment already exist;
+no production or backend rewrite was needed on this continuation.
+
+- Updated `tests/browser/b5-contact-visual.mjs` to load the later
+  `landing-reference.css` in production cascade order, and assert mobile internal
+  scrolling, Cancel with zero POSTs, focus return and dynamic person/council
+  recipient selection. Added a matching cascade source guard in
+  `tests/browser/b5-public-contact-source.test.mjs`.
+- **7/7 focused B5 source checks passed**, as did `b5-public-contact.mjs` and
+  `b5-contact-visual.mjs` at 1280/768/375/320px, with zero real network requests.
+  Coverage includes linked errors/help, mocked success, keyboard viewport sizing,
+  trap/inert/Escape/return, pending duplicate blocking, unknown-outcome no replay,
+  and normal/reduced-motion screenshots. Blade/PHP compilation, JS syntax and
+  scoped whitespace checks passed. No real contact submission or mail delivery,
+  device keyboard, authenticated SQA/UAT or broader landing acceptance is claimed.
+- Only the two test files and this tracker changed in this pass. No implementation
+  blockers; no B6, migration, Docker/deployment, credential, commit or push work.
+
+## Login image-reference redesign — 6 November 2026
+
+**IMPLEMENTED — PENDING FULL SQA/UAT.** The supplied login image supersedes the
+older gallery's Institutional skin, not authentication or any other page design.
+
+- `auth/login.blade.php` and the existing login-only selectors in
+  `public/css/selected-reworks.css` now render a centered, rounded ivory/green
+  split card, soft canvas arcs, larger typography, icon-prefixed white inputs,
+  pill Show/Hide control, green login action, outlined Google action and a static
+  CSS glass-workspace illustration. The approved seal remains unchanged.
+- Mobile stacks the form before the green panel; the decorative glass card
+  hides on narrow phones. No fixed-height clipping or new external asset/library.
+  POST action/CSRF, old email, error and other-device notices, required fields,
+  Google route and password-toggle semantics are unchanged. Local test accounts
+  remain in a separate panel below, only in local/testing with the existing
+  `demo.shortcuts === true` guard; no password or sample account is prefilled.
+- Seven `selected-reworks-source.test.mjs` checks passed. New anonymous,
+  GET-only `tests/browser/login-reference.mjs` passed at 1448/1024/768/390/320px:
+  HTTP 200, layout bounds/stacking, 44px controls, keyboard order, Show/Hide/ARIA,
+  white password-field background and native invalid-form recovery; no JS errors
+  or login submissions. Normal/reduced-motion screenshots were inspected in
+  `/tmp/opencode/login-reference-*.png`. Blade/PHP syntax, both browser-script
+  syntax checks and scoped whitespace checks passed.
+- The existing gated `selected-reworks.mjs` retains its approval/auth boundaries;
+  only its obsolete login-gallery comparisons were replaced with the new card,
+  background and white-field assertions. That authenticated audit was not run.
+  Real credentials, OAuth, demo sign-in and authenticated SQA/UAT remain untested.
+  No backend, database, deployment, migration, credential, commit or push changes.
+
+## HTTP 500 fix and contact visual refresh — 6 November 2026
+
+**Contact modal visual redesign — IMPLEMENTED — PENDING FULL SQA/UAT.**
+Overall B5 remains **IMPLEMENTED, PENDING FULL SQA/UAT**. This work does not
+start or change B6, and does not extend any backend/QA authorization.
+
+### Shared-template HTTP 500
+
+- Latest Laravel error at 12:19:52 identified `components/toast.blade.php`:
+  unexpected end of file, expecting `elseif`, `else` or `endif`. Mixing an inline
+  `@php(...)` before a later block `@php` confused Blade's raw-PHP extraction and
+  produced invalid compiled PHP in the shared layout component.
+- The fix only consolidates the toast's three initial values into one block
+  before markup. Persistent committed-pending warnings, complete field errors,
+  recovery metadata and dismissal controls remain intact. No configuration,
+  cache clearing, security middleware or backend workflow was changed.
+- Pure `ToastBladeTest` reproduced the parse error before the fix and now tests
+  no-flash rendering, persistent pending warnings and all error/recovery output.
+  It uses vendor autoload/`--no-configuration`, no app boot or database.
+
+### Contact presentation
+
+- The public contact modal now follows the supplied reference: centered 24px
+  rounded ivory shell, neutral dark backdrop, bold heading, green eyebrow,
+  decorative inline SVG envelope/plane, white rounded form panel, icon labels,
+  pale-green queued-delivery information and right-aligned Cancel/Send actions.
+- Desktop fields use two columns; mobile stacks labels and full-width buttons.
+  The illustration hides below 768px. Internal scrolling, 44px close control,
+  visible focus rings and lightweight opacity/transform transitions are scoped
+  to `#contactModal`; reduced motion removes translation. Closed/fading-out
+  contact content is inert immediately. Request overlay presentation is unchanged.
+- The counter and field help use the actual backend message limit of **5,000**
+  characters (minimum 10), not the illustration's 2,000. Existing recipient-ID
+  selection and readonly recipient display remain dynamic. Described-by help
+  survives linked validation errors and their cleanup; success resets the counter.
+- Contact sizing now follows visualViewport height and offset, including a
+  230px simulated keyboard viewport; it no longer imposes a 240px minimum that
+  can exceed the available space. Tab trapping, background inert, Escape priority,
+  opener focus, scroll restoration, pending/duplicate guards, CSRF header, one POST,
+  known-failure recovery and uncertain-outcome no-replay behavior are retained.
+  No backend, endpoint, mail semantics or browser storage was added or changed.
+
+### Verification and boundaries
+
+- **214/214 source tests passed**; pure `ToastBladeTest` + `FormRecoveryTest`
+  **9 tests / 27 assertions passed**. Scoped Pint, PHP syntax, three changed
+  Blade/PHP compilation checks (without component rendering), inline B5 JavaScript
+  parse, new fixture syntax and scoped whitespace checks passed.
+- Existing zero-network `b1-submit-runtime`, `b1-drawer-focus`,
+  `b2-error-persistence`, `b2-form-recovery`, `b3-navigation-runtime`,
+  `b4-confirm-review` and `b5-public-contact` passed. New
+  `b5-contact-visual.mjs` exercises authored markup/CSS and the real B5 owner at
+  1280/768/375/320px: scrolling, counter, focus trap/return, error/help links,
+  synthetic success, keyboard viewport, close controls and reduced motion.
+- Existing local port 8000: anonymous `/` and `/login` returned **HTTP 200**;
+  `/member/dashboard` and `/admin/dashboard` returned expected **302** redirects.
+  Actual public contact opening/closing passed at 1280px and 320px with no JS
+  errors. The public browser check hydrated authored deferred sections through
+  `UIMLazy`, blocked all non-GET requests and performed no authentication or form
+  submission. Screenshots were inspected in `/tmp/opencode/contact-*.png`.
+- Authenticated portal pages, real contact POST/mail/session effects, database
+  Feature tests, real device keyboard behavior and actual BFCache remain unverified,
+  separately gated acceptance work—not implementation blockers. No migration,
+  dependency, Docker, deployment, credential, commit or push operation occurred.
+
+Changed files: `resources/views/components/toast.blade.php`,
+`resources/views/components/icon.blade.php`, `resources/views/uim-alternative.blade.php`,
+`tests/Unit/ToastBladeTest.php`, `tests/browser/b5-contact-visual.mjs`,
+`tests/browser/b5-public-contact-source.test.mjs`, `AGENTS.md`,
+`docs/FRONTEND-CONVENTIONS.md`, `docs/agents/frontend.md` and this tracker.
+
+## B6 completion — 6 November 2026
+
+**B6 — IMPLEMENTED, PENDING FULL SQA/UAT.** Updated-plan UXC-023/028 document
+effect-order scope is implemented; account provisioning reconciliation remains
+deferred by the unresolved A5 policy, and DR/contact create changes were not
+separately approved. No operation-key migration or general idempotency contract
+was added.
+
+- New-draft-from-rejected uploads now re-read the source under the upload
+  transaction, recheck `copyFromRejected` and same-committee eligibility, and
+  only then store file bytes. The `copied` activity/status-history link is
+  written in the same transaction as the draft, initial version and upload
+  activity. Failed/partial storage candidates are tracked before the write.
+  Cleanup requires a callback failure and confirmed rollback on the original
+  inactive PDO. Commit/rollback/connection-inspection uncertainty preserves bytes;
+  cleanup failure asks for attention and a Documents check, never blind replay.
+  Nested rollback candidates require owning-caller reconciliation. Crashes and
+  uncertain outcomes can leave candidates: no DB/filesystem atomicity or universal
+  orphan-free guarantee is claimed.
+- The copy notification waits for the outermost commit and is best-effort: queue,
+  notification and exception-reporting failures cannot turn a committed draft
+  into an apparent failure or trigger file deletion. No delivery guarantee is
+  claimed. The previous separate `recordCopy()` path is gone.
+- The member create-account form now tells operators to refresh Members before
+  retrying a lost response because the account may already exist. Account
+  provisioning itself remains multi-step pending A5; no provisioning policy or
+  controller transaction was changed.
+- Ordinary draft/copy duplicate UI dispatch stays covered by B1/B1b. Intentional
+  second creation remains distinct from an uncertain retry; no body-hash
+  deduplication, operation-key table or migration was introduced.
+- No new image assets or decorative motion were specified for B6, so none were
+  added. No other backend workflow, schema, Docker, deployment or credential
+  change was made.
+
+Verification (offline/source only): all **212 source tests** passed, including
+`b6-effect-order-source.test.mjs` and the updated `upload-copy-order.test.mjs`.
+Pure `DocumentUploadFailureTest` plus existing `FormRecoveryTest` passed
+**14 tests / 63 assertions**, with no app boot, SQL or real storage. Synthetic
+failure coverage includes partial-write rollback, rollback failure, changed/active
+PDO, inspection failure, nested ownership and cleanup false/exception outcomes.
+The source guards and partial-write/cleanup tests were observed failing before
+their corresponding safety fixes. Prepared Feature coverage in
+`DocumentWorkflowTest.php` includes provenance/version/file assertions,
+cross-committee/non-rejected denials, stale-source recheck and distinct intentional
+second creation; it was not executed. Seven zero-network runtime fixtures passed:
+`b1-submit-runtime`, `b1-drawer-focus`, `b1-upload-confirm-integration`,
+`b2-form-recovery`, `b3-navigation-runtime`, `b4-confirm-review` and
+`b5-public-contact`. Scoped Pint, four PHP syntax checks, member-modal Blade/PHP
+syntax without component rendering, and `git diff --check` passed. No build or
+live browser run was needed for this backend-effect-order batch.
+Authenticated SQA/UAT, real HTTP/session/storage effects, actual
+fault/race/notification delivery acceptance and persisted BFCache remain
+separately gated. B7 completion is recorded at the start of this tracker.
+
+Changed files for B6: `app/Services/DocumentWorkflow.php`,
+`app/Http/Controllers/Member/DocumentController.php`,
+`resources/views/admin/member-modal.blade.php`,
+`tests/Feature/DocumentWorkflowTest.php`, `tests/Unit/DocumentUploadFailureTest.php`,
+`tests/browser/b6-effect-order-source.test.mjs`,
+`tests/browser/upload-copy-order.test.mjs`, `AGENTS.md`,
+`docs/FRONTEND-CONVENTIONS.md`, `docs/agents/security-and-gotchas.md` and this tracker.
+The existing `StoreDocumentRequest` extension/MIME/size and source-ID validation
+remain unchanged; authorization and the locked source recheck are not delegated
+to its existence rule. No new invariant is enforced solely by documentation.
+
+## B5 completion — 6 November 2026
+
+**B5 — IMPLEMENTED, PENDING FULL SQA/UAT.** Updated-plan UXC-013/014 and the
+dormant UXC-015 copy are implemented; this does not start B6 or assert Phase 8
+or backend B4/security completion.
+
+- The public contact overlay now has bounded modal ownership: Tab/Shift+Tab stay
+  inside the active panel, the background is inert, Escape closes only the top
+  owner (a shared confirmation above it is left untouched), focus returns to the
+  actual contact opener, and the document scroll lock is restored. The panel
+  tracks `visualViewport` height so the fields and submit button stay reachable
+  above a virtual keyboard. A stable visually-hidden dialog label names the
+  dialog in both form and success states; the success heading receives focus.
+- Contact submission now has one async owner and one POST. The known-failure path
+  (4xx) releases the shared B1 busy guard through `uim:submit-safe-to-retry`;
+  422 responses preserve all values, render linked field errors, set
+  `aria-invalid`/`aria-describedby` and focus the first invalid field. A pending,
+  duplicate or already-unknown attempt cannot dispatch another request. Network,
+  timeout, parse and 5xx outcomes are treated as uncertain: the page shows a
+  reload-first message, keeps the guard closed and never auto-retries. No values
+  are written to browser storage.
+- The server acknowledgement and success copy say the message is **queued for
+  delivery**, not delivered or answered. The expired-session preset no longer
+  promises retained entries: it says entries were not saved and files must be
+  re-attached. Dormant generated request fields keep associated labels, but no
+  request-overlay opener was added or revived.
+- The member committee-request form now states **Nothing was saved** on validation
+  failure, links each server field error, keeps the existing submission key for a
+  corrected retry, and its confirmation asks for one submission and points to
+  Committee Requests before retrying an uncertain save.
+- No new image assets or decorative motion were specified for B5, so none were
+  added. No backend workflow, policy, route, schema, Docker, deployment or
+  credential change was made. UXC-024 (no-JS/blocked-module full alternatives)
+  remains a separate P2 degradation decision; this batch does not add routes or
+  native contact POST behaviour.
+
+Verification (offline/source only): the full **208-test** source suite passed;
+`b5-public-contact.mjs` passed the extracted real runtime block for trap/inert/
+return, nested-confirmation Escape, 422 preservation/focus, duplicate blocking,
+queued success and unknown-outcome reload-first behaviour with zero writes.
+Existing `b1-submit-runtime`, `b1-drawer-focus`, `b2-form-recovery`,
+`b3-navigation-runtime` and `b4-confirm-review` fixtures passed. Blade compile for
+both changed views, inline landing JS syntax check, `php -l`, scoped Pint and
+tracked diff checks passed. The `ContactTest` acknowledgement expectation and the
+opt-in live `contact-flow.mjs` mock were updated to the queued copy; neither was
+executed because database-backed Feature tests and live SQA remain separately
+gated. Authenticated SQA/UAT, real HTTP/session/storage effects, database-backed
+Feature tests and persisted BFCache remain separately gated.
+
+## B4 completion — 6 November 2026
+
+**B4 — IMPLEMENTED, PENDING FULL SQA/UAT.** Updated-plan UXC-008/009/010/012/027
+are implemented; this does not assert Phase 8 or backend B4/security completion.
+
+- The shared confirmation owner now reviews the exact current target/record,
+  selected action/destination, permitted recipient count and expiry, keeps
+  native submitter/CSRF/method/proof semantics, re-reviews a changed payload
+  instead of dispatching stale choices, and never renders secret/proof values.
+  High-risk actions start on Cancel; `data-confirm-pending` labels the confirmed
+  action. A detached/stale form cannot submit through the review.
+- Administrator scope, workflow authorities, member edit/create/delete and roster
+  add/update/deactivate show named consequences. The no-op administrator save
+  explicitly warns that the current session is still revoked; that behavior is
+  unchanged. Personal-folder archive/delete disclose placement-removal and that
+  restoration is currently unavailable; no restore or fake Undo was added.
+- Document archive is named **Archive** in card, list and detail; the destructive
+  warning, proof and history-retention copy remain. Share/grant/workflow dialogs
+  name the target, count and expiry and state that approval, delivery and receipt
+  are separate. Guest retry copy distinguishes a failed attempt from an uncertain
+  submission.
+- Routine reversible actions no longer interrupt with a modal: folder creation,
+  personal rename, CMS draft save, metadata-only document edits (a restriction
+  change still confirms), comments/clarification, due date, secretariat remarks,
+  member profile metadata and same-DOM tab switches. Assignment removal stays
+  local with Undo before Save; after Save the server rechecks persisted state.
+- No backend policy/service/migration, Docker, deployment or credential change
+  was made. The only controller edits expose an existing personal-folder flag for
+  copy and shorten an archive flash message.
+
+Verification (offline/source only): **all available offline Chromium fixtures**
+(B1/B2/B3/B4 and protected-action controls) ran; B1 history remains
+`INCONCLUSIVE` because real BFCache was restored by reload. `b4-confirm-review.mjs`
+covers submitter-specific review, stale-choice reconfirmation, delta-only member
+save and reciprocal focus; `b4-copy-source.test.mjs` and the full **204-test**
+source suite passed; `FormRecoveryTest` (6 tests/17 assertions), JS/PHP syntax,
+Blade compile, scoped Pint and tracked diff checks passed. Authenticated SQA/UAT,
+real HTTP/storage/session effects and persisted BFCache remain separately gated.
+
+## B3 completion — 6 November 2026
+
+**B3 — IMPLEMENTED, PENDING FULL SQA/UAT.** Updated-plan UXC-007/011/026 are
+implemented; this does not start UI/UX B4 or assert Phase 8 completion.
+
+- Direct and same-shell partial entry now initialize the member assignment editor,
+  dashboard/analytics workloads and embedded Committee Request dossiers through
+  the existing scoped registry. Existing assignment Add/Remove/Undo, monotonic
+  indices, disabled controls and server persisted comparison are preserved.
+  Repeated initialization is idempotent; parsed scripts are never executed.
+- Portal replacement disposes owned resources first, then uses the existing
+  results-updated event for detached modal cleanup. Workload external listeners
+  abort on disposal; dossier reads abort and blobs revoke on switch/close/detach.
+  Late detached/stale responses cannot update the new content. Full shell-boundary
+  navigation and B2-established field focus remain intact.
+- Folder Information resets metadata/actions/proof/targets before reads and after
+  failures/close, sequences responses and cancels detached owners. Clipboard denial
+  and unavailability have visible feedback. Delete uses a static server-rendered
+  shared proof form, CSRF and the existing native confirmed submission path, enabled
+  only for the current authorized target. Menu/JSON affordances now mirror the
+  controller's existing `manage` authority and the service's non-root constraint.
+  No policy/service or mutation workflow was changed.
+- The authorized roster toolbar exposes **Add or update roster entry** for both
+  empty and populated lists. The existing upsert/deactivation form is unchanged;
+  empty-state guidance no longer depends on the unmounted Quick Actions/FAB.
+
+Verification: **14 focused offline Chromium fixtures passed** (4 new B3, 6 B1,
+3 B2 and the existing protected-action controls fixture); **41 focused source/
+fake-XHR tests**, **6 B2 pure PHP Unit tests / 17 assertions**, scoped Pint and
+the Vite build passed. Sixteen JS syntax checks, PHP controller syntax and scoped
+tracked-file diff checks passed. The roster fixture covers keyboard open/Cancel/focus
+return at 320/768/1440 in empty/table/card states (9 cases) with zero writes. The navigation fixture
+covers direct vs partial entry and two away/back rounds for each module. Dossier
+and folder fixtures use controlled read promises to exercise stale/close/detach,
+blob revocation, clipboard errors and required proof serialization.
+
+Existing source guards were retargeted to the extracted editor without removing
+their assertions. The obsolete folder `delete`-policy assertion now enforces the
+actual `manage` plus non-root gate. Build has the optional `fontaine` notice only;
+no dependency was added. Authenticated portal rendering, real HTTP/proof/storage
+effects, backend database tests, full SQA/UAT and actual persisted BFCache remain
+unverified and separately gated. These are acceptance work, not identified B3
+implementation blockers. No live QA, schema, Docker, credentials, deployment,
+commit or push operations were performed. No B4 work was started.
+
+Exact changed-file inventory: [B3 implementation work](b3-implementation-work.md).
+
+## B2 completion — 6 November 2026
+
+**IMPLEMENTED — PENDING FULL SQA/UAT.** This supersedes the historical B2 partial
+entry below. The four remaining implementation requirements are now covered:
+
+- Record/form-scoped recovery for Document, Folder, Document Request, Committee
+  Request and Guest Request dialogs and the member profile. The web middleware
+  verifies the submitted context against the request; the existing page module
+  pattern matches exactly one rendered record/operation. Only allowlisted safe
+  values and selections return. Existing modal/tab owners reopen the form and its
+  error tab. Hidden persisted state, proof/passwords, tokens and files are not
+  restored; file reselection is explicit. Upload metadata no longer borrows another
+  document form's unscoped old input; approve/decline recovery is operation-scoped.
+- Complete persistent summaries now link to invalid controls, with `aria-invalid`,
+  retained inline descriptions and first-invalid focus. The single summary moves
+  inside its owning modal; explicit dismissal also works after content replacement.
+- All five existing pending-effects redirect paths use the owning service result
+  to render persistent **Saved — cleanup needs attention. Do not repeat this change.**
+  warnings, rather than generic success toasts or failures. No text inference of
+  commit status or changes to protected transactions/services.
+- Safe status-specific 409/413 HTML/JSON; conservative write-side 503 copy and
+  safe numeric Retry-After preservation. Support references and escaped messages
+  remain. Documents non-OK/missing-fragment responses retain the prior results with
+  one explicit unavailable/stale alert, never fabricated empty-folder success.
+
+Verification: **6 pure PHP Unit tests / 17 assertions**, **3 B2 real-script offline
+Chromium fixtures**, **6 existing B1 offline Chromium fixtures**, **38 focused
+source/fake-XHR regressions**, scoped Pint, 11 JS/7 PHP syntax checks and the Vite
+build passed. Build emitted only the optional `fontaine` fallback notice; no
+dependency was installed. The obsolete fabricated-empty Documents source assertion
+was replaced by server-fragment-only/fail-closed assertions and behavioral coverage.
+The new `ErrorPagesTest` HTML/JSON cases are prepared but **not run**: that Feature
+file uses RefreshDatabase and requires separately authorized QA infrastructure.
+
+No identified B2 implementation blocker remains. Authenticated HTTP/session/storage,
+rendered portal SQA/UAT and actual persisted BFCache remain unverified; these are
+acceptance work, not a reason to label this implementation partial. B1 guards,
+unknown-upload no-replay and proof boundaries remain intact. Generic unused timer
+compatibility limitations remain unchanged. No B3, live QA, schema, Docker,
+credentials, deployment, commit or push work was performed. Exact changed-file
+inventory and scoped work notes: [B2 implementation work](b2-implementation-work.md).
+
+## B2 durable error summary — partial
+
+**PARTIAL — B2 remains incomplete.** Existing server validation summaries retain
+their full error list and no longer migrate into truncated timed notifications or
+auto-dismiss. Their existing explicit dismiss control remains. The real-script
+offline Chromium fixture `tests/browser/b2-error-persistence.mjs` failed before
+the change and passes with a long multi-error summary after 12 seconds. This is
+not authenticated portal or accessibility acceptance.
+
+Still required by B2: record-scoped old-input/dialog/tab restoration without proof
+or file restoration; field links, associations and first-error focus; explicit
+committed-pending warning classification; status-specific safe 409/413/503
+HTML/JSON and unavailable Documents states. These require owning-form and
+error-boundary integration; the current change does not assert them implemented.
+Do not proceed to B3. Authenticated browser, HTTP/storage and full SQA/UAT remain
+pending. Existing B1 upload no-replay and proof boundaries were not changed.
+
+## B1a/B1b upload safety correction
+
+**IMPLEMENTED FOR IDENTIFIED ACTIVE PATHS — PENDING FULL SQA/UAT.** Member
+`copy_from` lookup, existing policy authorization and same-committee check now
+precede `uploadDraft`; the copy audit still follows draft creation. The upload
+controller and `DocumentWorkflow::uploadDraft()` were reviewed: folder-related
+422 checks occur before storage/create, and no explicit 422 after creation was
+found in the inspected copy-audit method. Other failures after a committed draft
+remain possible and must not be interpreted as no write. No server-side atomicity
+or idempotency is claimed.
+
+The uploader treats **all 422 responses as unknown**, since no explicit no-write
+response contract is established. It blocks replay and asks the user to check
+Documents. Only locally established pre-send setup failure restores controls.
+Offline source ordering and fake-XHR regressions passed; the real-script Chromium
+fixture verified pre-send recovery and unknown 422 blocking. Six other B1 fixtures
+and six selected-reworks source guards passed. The GET-only history fixture again
+reloaded rather than restoring BFCache, so actual BFCache is **unverified**.
+
+A focused database-backed cross-committee Feature regression is prepared in
+`tests/Feature/DocumentWorkflowTest.php` but **not run**: a separately authorized
+QA target and runner preflight are required. PHP syntax and scoped Pint checks
+passed. Authenticated browser, real HTTP/storage and full SQA/UAT remain pending.
+Generic confirmed-link and synchronous callback timers remain documented unused
+compatibility limitations, not claimed removed. Do not proceed to B2 automatically.
+
+## B1a/B1b implementation closure review — blocked
+
+**INCOMPLETE — active upload safety defect identified; do not proceed to B2.**
+`public/js/pages/upload.js` treats every HTTP 422 as a definitive no-write failure,
+emits safe-to-retry and restores controls. However the active member upload path
+in `app/Http/Controllers/Member/DocumentController.php:349-359` calls
+`DocumentWorkflow::uploadDraft()` before the `copy_from` committee check, which
+can abort with 422. `app/Services/DocumentWorkflow.php:34-68` creates the draft in
+its transaction and returns after it; there is no encompassing transaction shown
+in that controller method. Thus status 422 alone does not establish no write, and
+a manual retry after that response can create a duplicate draft. This is a source
+finding, not an executed reproduction or a claim that a particular account can
+reach the cross-committee case. The active copy-from UI is in
+`resources/views/documents/_detail-modal.blade.php` and `_upload-modal.blade.php`.
+The current synthetic 422 recovery test does not distinguish pre-write validation
+from a post-write 422. Remediation requires a separately scoped implementation;
+do not infer authorization to change backend workflow from this closure review.
+
+Offline verification: six B1 synthetic Chromium fixtures passed, as did seven
+upload no-replay cases and six selected-reworks source guards. JavaScript syntax
+checks passed. The GET-only real-history fixture returned by reload, not persisted
+BFCache: actual BFCache is **unverified**, not passed or failed. No authenticated
+portal, real HTTP/storage, database or full SQA/UAT acceptance is established.
+Retain the generic confirmed-link/synchronous-callback timer compatibility
+limitations documented below; no active caller was identified in the scoped search.
+No Phase 8 completion is claimed.
+
+## B1a referenced forms continuation
+
+Referenced `data-confirm-form` controls now use the same attempt-scoped native
+form dispatch as `data-confirm` forms, including invalid-event handling, pending
+and duplicate guards and owner settlement. An associated submit/image trigger is
+passed to `requestSubmit()`; other triggers retain no-submitter semantics. The
+offline real-script `b1-referenced-form.mjs` checks validation, external submitter
+serialization, pending dismissal, duplicate prevention, matching settlement and
+stale-token refusal; the pending test failed before this change and passed after.
+
+Timer-path inventory, scoped to `resources/views` and `public/js`: the only
+`UIMConfirm.open` caller is the active local-only editor-tabs switch, which reports
+`local-complete`; no actual `data-confirm-form` or `<a ... data-confirm>` usage
+was found. Referenced forms remain supported compatibility behavior. Confirmed
+links and unspecified synchronous callbacks retain the existing generic timer as
+unused compatibility paths; keep pending explicit compatibility review rather
+than silently remove or describe navigation as success. Dynamically constructed
+or external callers outside this search are not ruled out.
+
+The GET-only history fixture again navigated and returned by reload, not persisted
+BFCache; actual BFCache remains **unverified**. Synthetic Chromium tests do not
+establish authenticated portal, server, storage or SQA/UAT acceptance. B1a/B1b
+is not claimed fully implemented: generic compatibility paths and full runtime
+acceptance remain open. Do not proceed to B2.
+
+## B1a timer and history continuation
+
+**PARTIAL — not fully implemented or accepted.** The editor-tabs owner explicitly
+returns `local-complete` after its synchronous local tab switch; confirmation now
+closes on that signal instead of its generic timer. This does not indicate server
+success. Generic synchronous callbacks have no completion contract. Confirmed
+links hand navigation to the browser, not a verifiable server outcome, and the
+`data-confirm-form` referenced-form branch still uses a timer; no current Blade
+use was found. Safely replacing that branch requires routing it through the same
+attempt-scoped form lifecycle, including its target's submitter/validation and
+owner settlement, not assuming `requestSubmit()` means success.
+
+`b1-history-integration.mjs` performed real Chromium navigation and Back using a
+loopback GET-only fixture; it observed a history reload, not a persisted BFCache
+restoration, so BFCache assertions are **inconclusive**. No authenticated or
+production write was made. Existing B1 fixtures, seven upload regressions and six
+selected-reworks source guards passed; the explicit local-completion regression
+failed before the change and passed after. Synthetic persisted-event coverage is
+not actual BFCache acceptance. Authenticated portal/HTTP/SQA/UAT remain unverified.
+
+## B1a/B1b attempt-scoped recovery
+
+**PARTIAL — not fully implemented or accepted.** The shared UI guard and native
+confirmation now use the same per-submission object for owner-reported safe
+settlement. The owner captures `form._uimSubmitAttempt` during submission and
+supplies it as `detail.attempt` on the bubbling safe-to-retry event. Wrong-form,
+missing and stale tokens do not clear a newer guard. Matching settlement clears
+both guards, including after a BFCache return, without replay. Upload setup/422
+recovery passes its captured attempt; unknown upload outcomes remain guarded.
+The Chromium fixture exercises matching, foreign-form, stale and post-BFCache
+settlement using real scripts; its matching case failed before implementation.
+Referenced-form and non-form synchronous callback timer paths remain unchanged;
+they have no owner completion signal. Actual browser navigation/BFCache and
+authenticated HTTP/SQA/UAT remain unverified. Do not proceed to B2.
+
+## B1a/B1b owner recovery continuation
+
+**PARTIAL — not implemented or accepted.** `ui.js` records original busy/loading
+state for the submit controls it changes, including external associated controls.
+The upload owner emits `uim:submit-safe-to-retry` on pre-send setup failure or a
+422 response; the guard then restores those controls without enabling controls
+that were originally disabled. Unknown upload outcomes do not emit the event or
+clear the shared busy guard. No automatic replay is added. The real-script upload
+fixture exposed an external control left disabled on 422 before the fix and passes
+afterward. Existing B1 Chromium fixtures, seven upload cases and six selected
+source guards passed offline; these are not authenticated portal acceptance.
+
+Remaining: the event does not settle the native confirmation's pending guard;
+owner-reported native cancellation/failure and its integration tests are not yet
+implemented. Referenced-form and synchronous callback timer paths remain. The
+editor-tabs `UIMConfirm.open` caller performs a synchronous local tab switch, not
+an HTTP write; upload is the identified promise-owning confirmed XHR path.
+Actual navigation/BFCache and authenticated HTTP/SQA/UAT remain unverified.
+
+## B1a native pending guard continuation
+
+**PARTIAL — not implemented or accepted.** Ordinary `data-confirm` forms now
+retain the confirmation and block repeat submission after the confirmed attempt,
+instead of closing on the generic timer. Native constraint failure still closes
+the confirmation; the upload XHR promise retains its existing owner contract.
+On persisted `pageshow`, the native dialog reports an unknown result and can be
+closed, but the form remains guarded; no write is replayed. Neither the attempted
+submission nor BFCache is evidence of browser handoff or server success.
+
+The new zero-network synthetic Chromium fixture `b1-native-integration.mjs` loads
+the actual confirmation and UI scripts and checks pre-dispatch cancellation,
+invalid revalidation, external submitter data, a prevented submission of unknown
+ownership, pending dismissal/duplicate protection and synthetic persisted
+`pageshow`. Its pending assertion failed before the change and passed afterward.
+This is not actual navigation or authenticated acceptance.
+
+**Remaining:** there is no owner-facing definitive cancellation/failure contract
+or safe native-form control restoration, and no actual navigation or BFCache
+integration evidence. An unreported prevented submission remains pending; after
+BFCache its form remains unavailable in that document. Referenced-form/non-form
+callbacks retain their separate timer path. Authenticated browser, HTTP and full
+SQA/UAT remain required; do not proceed to B2.
+
+## B1a native validation continuation
+
+**PARTIAL — B1a/B1b is not implemented or accepted.** For a confirmed form,
+`uim-confirm.js` now observes native `invalid` events during the repeated
+`requestSubmit()` and closes the confirmation immediately on that definitive
+validation failure, rather than waiting for its generic dispatch timer. The
+existing one-shot confirmation flag is still cleared. The synthetic Chromium
+regression in `b1-confirm-pending.mjs` failed before this change and passes
+afterward. This does not establish navigation or server success.
+
+Native navigation handoff, unreported asynchronous owners, definitive owner
+cancellation, shared control recovery and BFCache remain unresolved. In
+particular a synthetic `pageshow` following a prevented submission is not proof
+that an unknown write did not happen; it must not unlock that operation. The
+generic timer remains for native forms and other synchronous callbacks. No new
+native integration fixture or authenticated SQA/UAT is claimed.
+
+## B1a/B1b native integration trace — still incomplete
+
+The browser owns ordinary confirmed form navigation: `uim-confirm.js` calls
+`requestSubmit()` with the original submitter, and `ui.js` marks associated
+controls busy during capture. Neither the return from `requestSubmit()` nor an
+unannotated prevented submit establishes a successful navigation, server success,
+or cancellation. `upload.js` owns the separate XHR path and exposes its promise;
+`image-picker.js` only updates preview/progress on submit. The generic referenced
+form branch also calls `requestSubmit()`, but no `data-confirm-form` use was found
+in `resources/views`. Filter/search submit handlers exist separately; their overlap
+with every dynamically rendered confirmed form has not been established.
+
+No native lifecycle change was made in this trace: the generic confirmation timer
+and shared busy-control recovery still need an explicit, tested owner contract,
+including validation, prevented events, page lifecycle and BFCache. No conclusion
+that backend work is necessary is implied. The existing four B1 Chromium fixtures,
+seven upload no-replay cases and six selected-reworks source guards passed offline;
+syntax and scoped tracked-file diff checks passed. No new native integration test
+was added. These are not authenticated portal or server-side acceptance evidence.
+
+## B1a/B1b continuation — upload owner integration
+
+**PARTIAL — not implemented or accepted.** The upload XHR owner now exposes its
+operation to the confirmed-form callback: confirmation remains open while the XHR
+is pending, 422 or setup failure returns to the form, and an unknown outcome warns
+and blocks further upload dispatch in the current page. A 2xx response initiates
+the existing navigation; it is not independent storage verification. No automatic
+replay was added. Native navigation and other submit owners still use the legacy
+timer and lack a reliable handoff/cancellation contract; general restoration and
+native integration coverage remain outstanding. An unannotated prevented submit
+must not be treated as cancellation or proof that no write occurred.
+
+`tests/browser/b1-upload-confirm-integration.mjs` runs the actual confirmation,
+form UI and upload scripts in synthetic Chromium with fake XHR and intercepted
+network. Its pending assertion failed before integration and passed afterward;
+it also checks 422 recovery and unknown-outcome replay blocking. The existing
+confirmation, submitter, drawer and seven upload no-replay tests passed in this
+continuation. These results do not establish authenticated browser, real HTTP,
+storage or SQA/UAT acceptance. No database, backend or deployment work is authorized
+by this source-only evidence. Do not proceed to B2.
+
+## B1a continuation — validation-blocked confirmation bypass
+
+**PARTIAL — batch remains incomplete.** `public/js/uim-confirm.js` now clears
+the one-shot `data-confirmed` flag in a `finally` block after each confirmed
+`requestSubmit()` attempt, including the referenced-form path. Previously,
+constraint validation could prevent the submit event and leave the flag set,
+allowing a later valid submit to bypass confirmation. This continuation does not
+alter native submitter selection, CSRF, authorization or the existing upload and
+drawer fixes. `tests/browser/b1-confirm-pending.mjs` adds an offline synthetic
+Chromium regression: the invalid revalidation case failed before the change and
+passes afterward. No server or real HTTP write is involved.
+
+**Still unresolved:** native form and upload confirmation callbacks do not report
+their lifecycle to the dialog; their fixed timer still closes it regardless of
+outcome. Shared controls are not generally restored after prevented/failed async
+submissions. Browser-native form navigation does not expose server outcome to the
+originating document; an async owner must explicitly signal its own dispatch and
+settlement, while native handoff must not be described as confirmed success. An
+unannotated `preventDefault()` is insufficient evidence of either cancellation or
+an in-flight upload, so blanket control restoration could permit duplicate writes.
+The necessary owner-specific integration and complete runtime tests have not been
+implemented here; no backend change is asserted necessary. Do not mark B1a/B1b
+implemented or proceed to B2. Authenticated browser/integration and persistence
+acceptance remain separately gated. Phase 8.9 remains blocked.
+
+## B1a continuation — promise-returning confirmation callbacks only
+
+**PARTIAL — B1a/B1b remains incomplete.** `public/js/uim-confirm.js` now keeps
+the shared confirmation open and prevents dismissal while a callback-returned
+promise is pending. A fulfilled promise closes it; rejection or a synchronous
+exception shows an unknown-result warning and does not replay the callback.
+This is a contract for callbacks that actually return a promise, **not** native
+form or existing upload completion integration. Native form/navigation callbacks
+still return no completion signal and retain the fixed timer; upload XHR still
+does not signal its result to the confirmation runtime. This change therefore
+does not close UXC-002 or establish the overall batch as implemented.
+
+`tests/browser/b1-confirm-pending.mjs` runs the real modal JS in an offline
+synthetic Chromium document. The pending test failed before the change and now
+passes, including Escape refusal, fulfillment, rejection warning and no automatic
+retry. Also reran `b1-submit-runtime.mjs`, `b1-drawer-focus.mjs`, and the seven
+`upload-no-replay.test.mjs` cases: all passed. These are synthetic, not authenticated
+portal, actual HTTP, database, storage or full SQA/UAT evidence. Existing upload,
+submitter and drawer work was not rewritten. Files changed in this continuation:
+`public/js/uim-confirm.js`, new `tests/browser/b1-confirm-pending.mjs`, and this
+tracker. No backend, security, QA guard, Docker, DB or deployment changes.
+
+**Still required:** integrate actual form and XHR dispatch/settlement without
+mistaking a prevented event for a completed operation; remove native timer-driven
+closure only when safe lifecycle handling is available; restore associated controls
+and original disabled states after validation/prevented/definitive failure; cover
+unknown outcomes and no replay across actual owning handlers, BFCache and focus.
+Do not proceed to B2 or claim full implementation. Phase 8.9 remains blocked.
+
+## B1a continuation — partial submitter and drawer corrections
+
+**PARTIAL — B1a/B1b remains incomplete.** `public/js/ui.js` now leaves the
+selected submit control enabled for native serialization, while marking it busy,
+and disables other enabled associated submit controls, including external ones;
+the existing form busy guard still prevents a second native submission.
+`public/js/sidebar.js` defers keyboard handling while the shared modal owns focus,
+so one Escape does not also close the underlying drawer. Existing upload source
+and its regression test were preserved unchanged in this continuation.
+
+New zero-network synthetic Chromium fixtures: `tests/browser/b1-submit-runtime.mjs`
+checks internal/external named submitters, a synthetic CSRF field, duplicate
+submission, native required validation and Enter; `tests/browser/b1-drawer-focus.mjs`
+checks Escape and opener focus restoration. Both passed; their pages are synthetic,
+not a rendered/authenticated application or backend acceptance. The submit fixture
+manually resets controls between cases: it does **not** establish real failure or
+BFCache recovery. Earlier upload-only verification remains recorded below.
+
+Unresolved: `public/js/uim-confirm.js` still uses its fixed close timer; pending
+dismissal/unknown-outcome signaling, asynchronous completion and native
+validation-blocked confirmation remain uncorrected. Shared form controls can
+remain disabled after a prevented or failed async submission; initially disabled
+control preservation during recovery and full native action override semantics
+need explicit implementation and coverage. Upload status can still be obscured by
+the confirmation lifecycle. Do not label the batch implemented or proceed to B2
+until those contracts and their zero-network tests are complete. Browser/SQA,
+database and protected-action acceptance remain separately gated. Phase 8.9
+Stage 2 remains blocked; no recovery or infrastructure action was performed.
+
+Continuation files: `public/js/ui.js`, `public/js/sidebar.js`, the two new
+synthetic test files above, `docs/FRONTEND-CONVENTIONS.md`, `AGENTS.md` and this
+tracker. Other existing changes were not reverted.
+
+## Phase 8 UI/UX B1a/B1b — partial upload safety, 6 November 2026
+
+**PARTIAL — NOT IMPLEMENTED / NOT ACCEPTED as a complete batch.** The upload XHR
+no longer automatically submits again after error, timeout, abort or an ambiguous
+HTTP response. It gives an unknown-outcome warning to check Documents before an
+intentional retry, distinguishes setup failure before `send()`, guards concurrent
+XHRs, and labels transfer completion as waiting for the server. Existing server
+authorization, CSRF fields, validation and routes were not changed; this is not
+server idempotency or proof of persistence. The existing 422 path remains inline.
+
+Files changed in this partial continuation: `public/js/pages/upload.js`,
+`tests/browser/upload-no-replay.test.mjs` (new),
+`tests/Feature/LoadingEffectsTest.php` (unsafe fallback assertion replaced),
+`docs/FRONTEND-CONVENTIONS.md`, `AGENTS.md`, and this progress report. Other
+pre-existing work, including the original audit reports and prior tracker content,
+is preserved.
+
+Verification: `node --test tests/browser/upload-no-replay.test.mjs` passed **7/7**
+zero-network synthetic-DOM tests; initial tests reproduced automatic replay before
+the change. `node --check public/js/pages/upload.js`, `php -n -l
+tests/Feature/LoadingEffectsTest.php`, and scoped `git diff --check` passed. The
+PHP Feature test was not executed: its guarded database/app boot remains separately
+authorized. Synthetic event/XHR fixtures are not browser, HTTP, database or real
+upload acceptance.
+
+**Remaining B1a/B1b:** confirmation still closes by timer; shared submitter payload,
+external controls, native constraint-validation and duplicate/unknown-outcome
+lifecycle remain unresolved. Drawer/modal focus coordination and pending/error
+accessibility still require implementation and focused real-runtime coverage. The
+upload-specific guard does not solve those shared issues; current recovery does not
+provide a dedicated check-Documents link and a user can retry intentionally. A real
+browser must verify progress/status, CSRF/native event order, focus, 422/419/5xx,
+interrupted responses and check-before-retry behavior under a separately approved
+isolated fixture; HTTP/DB/storage acceptance requires independent authorization.
+Do not mark the audit or batch complete. Finish B1a/B1b before proposing B2 durable
+errors/status as the next UI/UX batch. Phase 8.9 Stage 2 recovery remains **BLOCKED**;
+no Docker, relay, database, migration, browser-write, deployment, commit or push was
+performed in this continuation.
+
 Updated: 6 November 2026. Authority: `../UIM_OPENCODE_COMPLETE_REMAINING_WORK_MASTER.md`, read in full (484 lines, including Appendix A). This report is not an execution approval.
 
 ## Current checkpoint
 
-**Stage N — transport source amendment and independent source review complete; live acceptance still BLOCKED.** Corrected relay feasibility was previously verified and its service terminated. This source-only continuation adds the exact supervised-relay guard and offline negative coverage; independent re-review is READY within scope. No relay, Docker or database operation was performed in this continuation. A separate runtime approval remains necessary. Preserve prior SQL/probe evidence; no implied Stage 3 authority.
+**Stage 2 — BLOCKED; initialization marker inaccessible.** The owner authorized a bounded metadata-only investigation. The existing container's entrypoint checks `[ -d "$DATADIR/mysql" ]`; its `/etc/my.cnf` sets `/var/lib/mysql`, with an included configuration directory. Host metadata checks of the recorded volume path and its `mysql` marker both returned permission denied. Initialization cannot be ruled out; effective config/includes and custom image hook contents are not fully established. **No start, relay, SQL or credential access.** No resource damage inferred; no Stage 3 authority.
 
 Repository: branch `main`, HEAD `cdb461e` (`feat(landing): add standalone council website concepts`). Extensive pre-existing tracked/untracked work is preserved. Historical handoff branch/revision and stopped-container statements are not current evidence.
 
@@ -15,7 +831,7 @@ Repository: branch `main`, HEAD `cdb461e` (`feat(landing): add standalone counci
 | Runbook and agent instructions | PASS | Entire master and Appendix A read; root AGENTS and current QA/handoff references inspected. |
 | Prior Stage 2 SQL settings | PASS (prior approved observation) | One corrected local-socket SELECT passed on MySQL 8.0.45; UUID `11189543-d98b-11f1-97a2-7615e3afc9c6`; six SQL modes, UTC, InnoDB and security settings matched. No new SELECT. |
 | N: guards/options/proposal | PASS (source scope) | Exact transport amendment implemented; 27 Python / 4 Node / 43 pure PHP checks pass; independent re-review READY. Historical experiment failure preserved. |
-| N: live reachability/isolation | PARTIAL | Earlier corrected feasibility PASS. Source is not live acceptance; no service activated here. New fixed-service/runtime/target approval packet below. |
+| N: live reachability/isolation | BLOCKED | Historical exact-container lifecycle mismatch confirmed. Controlled recovery preflight at 08:40:30 UTC failed to collect selected configuration fields; zero starts. Configuration/startup/isolation checks require a separately approved read-only retry before any recovery or Stage 2 activation. |
 | DB: schema/accounts/grants | NOT STARTED | Depends on N; exact SQL/preflight and separate approval required. |
 | DB: 52-migration baseline | NOT STARTED | Source plan exists; reconcile manifest and obtain separate execution approval. |
 | DB: audit ledger | NOT STARTED | Separate migration/grants/acceptance approval; no inferred append-only runtime enforcement. |
@@ -194,7 +1010,7 @@ Even a successful experiment leaves **Stage 2 PARTIAL** until the explicit relay
 
 ## Approval boundary
 
-Both experiment approvals and the source-only amendment approval have been consumed; **no relay activation, authentication or Stage 3 operation is authorized by this work**. The next proposed approval is the fixed-service/runtime evidence packet below. Full independent master audit and four readiness verdicts remain pending; this report is progress tracking, not that audit.
+The two experiment, source-amendment and latest transport-only approvals have been consumed; **no relaunch, authentication or Stage 3 operation is authorized by this work**. The latest transport-only run stopped at preflight; next proposed approval is the narrow metadata diagnostic at the end of this report. Full independent master audit and four readiness verdicts remain pending; this report is progress tracking, not that audit.
 
 ## Stage N approved experiment — actual result, 6 November 2026
 
@@ -389,9 +1205,9 @@ Actual per-command ceilings were 45 seconds/CPU30/2 GiB for Python, 45 seconds/C
 
 Final static validation (exit 0): Python AST on both changed Python files, Node syntax on the changed source guard, `php -n -l` on both unchanged Option B PHP helpers, seven-file whitespace checks, and Bash syntax on all ten report command blocks **PASS**. Syntax checks did not execute the documented live commands. Tracked-scope `git diff --check` **PASS**; SHA-256 comparison of nine named protected public source files against the continuation snapshot confirms byte-identical content. No credential/private input was read or hashed. No Pint write needed: no PHP source was modified. Passing source/offline checks do not demonstrate live expiry, runtime MySQL grants, Feature/portal or production readiness.
 
-### Next exact approval packet — bounded activation + authenticated target observation only
+### Historical unexecuted proposal — privileged query superseded by later owner limits
 
-**NOT EXECUTED; requires a fresh explicit owner reply.** Request one launch of the new fixed service for at most 600 seconds, metadata/listener verification with the reviewed collectors, **one** authenticated read-only SELECT through the existing container's local root socket, and termination of only that newly created service. No persistent unit/enablement/restart, no state/secret creation, no application schema/account/grants or migration. A 600-second lifetime is the fixed source contract, not permission to leave it running for subsequent stages.
+**NOT EXECUTED and NOT the current approval request.** The later continuation explicitly prohibited privileged substitution when the restricted account is absent/unverified. Its ensuing owner approval was transport-only, with no credential access/authentication/SQL. Preserve the earlier command text as history, never execute its root query from that transport approval. The latest transport-only operation and failure boundary are recorded at the end.
 
 Preflight: exact daemon/container/network/volume/image/resources/route tuple from the earlier packets; UID 1000; canonical executable root-owned safe metadata pin; 3315 listener absent; `uim-option-b-3315.service` LoadState=not-found. Preserve both historical probe records. Reject collisions/drift/unsupported properties without reset/retry. Read-only selected unit/process/listener/resource metadata only; never inspect process environments or raw logs. New service identity has not yet been observed or privately pinned; no existing runner may be launched with a fabricated state.
 
@@ -502,3 +1318,500 @@ accumulated checkpoint, not just the seven-file latest relay amendment.
 
 **STOP for owner approval of the commit and push**, including confirmation about
 external auto-deploy integrations. No commit or push has occurred in this preparation.
+
+## Latest approved Stage 2 transport-only operation — preflight failure
+
+**6 November 2026; owner-approved single fixed-service operation, not general recovery.**
+Repository at operation start: `main`, commit
+`052d3b7e0b2b3b4363b3f4eb55e6ee1b60fbf570`; tracked tree/index clean. The earlier
+133-file checkpoint was subsequently committed and pushed under separate approval;
+the preceding Git preparation section is historical. No commit/push occurs in this
+transport operation. Local UI/UX audit files and other excluded artifacts remain
+untouched.
+
+Authorized sequence: reverify the exact recorded Docker resources, UID/executable/
+free-port/absent-service preflight; one `uim-option-b-3315.service` activation with
+RuntimeMaxSec=600s, Restart=no and the reviewed security properties; process/listener/
+isolation checks; one unauthenticated greeting; identity-verified stop and termination
+checks. **No root or restricted authentication, SQL, private state or credential access.**
+
+### Timestamped execution evidence (UTC)
+
+| Time | Event / result |
+|---|---|
+| `2026-11-06T08:28:25.519612+00:00` | Operation began; definitions-only import of reviewed `local-qa.py`, not its runner/main or private-state/DB entry. |
+| Before failure | UID 1000, root-owned local Docker socket and daemon ID `e56c273e-6898-425b-94c9-b6493afa0c67` checks passed. Read-only selected container/network/volume/sole-volume-user metadata was collected. |
+| `2026-11-06T08:28:25.785970+00:00` | **Preflight FAIL:** `Container identity/lifecycle mismatch`. Activation attempted=false; greeting attempts=0. |
+| `2026-11-06T08:28:25.854934+00:00` | Read-only final-resource collection/validation could not pass the same target gate; comparison outcome **UNVERIFIED**, not an unchanged-isolation PASS. No mutation or recovery command issued. |
+| `2026-11-06T08:28:25.855008+00:00` | Operation ended **FAIL/BLOCKED**, orchestrator exit **2**, total **0.335410 seconds**; activations=0, greetings=0. Credentials accessed=false; authentication/SQL=false; no Stage 3/Phase 8.9 completion. |
+
+The refused condition required all of:
+
+```text
+container ID = 264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd
+name = /uim-mysql-local-b4d-20261106
+State.Running = true
+State.Status = running
+RestartCount = 0
+```
+
+The failure event did not emit the individual observed fields, so the precise changed
+field and cause are **not established**. Do not infer that the container was stopped,
+restarted, substituted or broken; do not relax the restart/identity requirement.
+The expected full ID was used for inspection, not a name-based replacement search.
+No additional diagnostic was launched after this refused operation.
+
+### Requested outcome breakdown
+
+| Check | Result |
+|---|---|
+| Preflight | **FAIL** — combined container identity/lifecycle gate. |
+| Service activation | **NOT RUN** — zero `systemd-run` invocations. |
+| Process/listener/isolation verification | **NOT RUN / UNVERIFIED** beyond initial selected metadata; no accepted current resource snapshot. |
+| Greeting probe | **NOT RUN** — zero TCP probe connections. |
+| Termination/cleanup | **NOT APPLICABLE** — no service created; no stop/reset/delete/guessed process kill. Current 3315 listener state was not reached/verified and must not be claimed free. |
+| Docker/database/credential mutation | None issued; no authenticated connection, SQL, migration, secret read/hash/copy, runner, Feature/browser activity or application/security-guard edit. |
+
+This report is the only project file changed. Existing application and QA source,
+Docker resources, both historical probe records, credentials and unrelated work are
+preserved. Because runtime identity acceptance failed, “no mutation issued” must not
+be misreported as “current resources verified unchanged.”
+
+### Remaining Stage 2 gaps
+
+1. Establish the actual lifecycle/identity mismatch from selected read-only fields.
+2. If recovery is needed, obtain a separately reviewed exact recovery approval; never
+   restart, recreate or repin an unexpected resource as an error handler.
+3. Fresh full resource/executable/free-port/absent-service preflight, followed only by
+   a newly approved fixed-service operation. This activation permission is not reusable.
+4. Fixed-service process/listener/isolation, actual greeting and stop/termination
+   acceptance remain unexecuted for this operation; earlier short probe success is
+   not a substitute.
+5. Timer-expiry/loss-during-operation cases, restricted-account/schema/grants/private
+   state and authenticated target acceptance remain separately gated. No privileged
+   authentication workaround; no Stage 3, Batch D or Phase 8.9 completion claim.
+
+### Historical approved lifecycle diagnostic packet — executed once below
+
+The owner subsequently approved **one bounded read-only Docker inspection** of the
+same full ID, using only the following non-secret fields to identify which preflight
+requirement failed. It was executed once; actual results follow this historical packet.
+
+```bash
+/usr/bin/timeout 10s /usr/bin/docker --host unix:///var/run/docker.sock \
+  container inspect --format \
+  '{"id":{{json .Id}},"name":{{json .Name}},"status":{{json .State.Status}},"running":{{json .State.Running}},"restart_count":{{json .RestartCount}},"started_at":{{json .State.StartedAt}},"finished_at":{{json .State.FinishedAt}},"exit_code":{{json .State.ExitCode}},"oom_killed":{{json .State.OOMKilled}}}' \
+  264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd
+```
+
+Expected effect: metadata read only, no authentication, service lifecycle change,
+credential/config/env/log reads or application/database connection. Verify command
+exit and report only those fields; suppress raw error diagnostics if inspection
+fails. No alternative target, retry, start/stop/reset/delete/repair, relay launch,
+pin change, Docker event/log search or Stage 3 activity is included. Stop after the
+diagnostic and obtain fresh approval for any necessary recovery.
+
+## Stage 2 read-only lifecycle diagnostic — 6 November 2026
+
+Owner approval: one exact documented `timeout 10s docker ... container inspect`, no
+additional diagnostics, service changes, authentication or recovery. The command was
+reviewed as metadata-only before execution, then invoked once via a capture wrapper
+that suppresses raw failure output. No configuration/environment/log/credential fields
+were requested.
+
+- Start UTC: `2026-11-06T08:31:43.297697+00:00`.
+- Finish UTC: `2026-11-06T08:31:43.317079+00:00`.
+- Inspection **PASS**, exit **0**; no timeout or retry.
+
+| Returned field | Observed | Recorded expectation / comparison |
+|---|---|---|
+| Container ID | `264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd` | Exact match to Stage N/Stage 2 target. |
+| Name | `/uim-mysql-local-b4d-20261106` | Exact match. |
+| Status | **`exited`** | Expected **`running`** — mismatch. |
+| Running | **`false`** | Expected **`true`** — mismatch. |
+| Restart count | `0` | Expected `0` — match. |
+| StartedAt | `2026-11-06T02:37:53.025225001Z` | Lifecycle timestamp observation; not a newly authorized start. |
+| FinishedAt | `2026-11-06T03:48:24.075052954Z` | Termination timestamp; prior running-target expectation no longer holds. |
+| Exit code | `0` | Observed zero exit, not proof of why termination occurred or DB/filesystem integrity. |
+| OOMKilled | `false` | No Docker OOM marker in this observation; not a complete host/resource-history diagnosis. |
+
+Expectation provenance: the immediately preceding transport-only run's exact
+`validate_resources()` condition is recorded in this report under “Latest approved
+Stage 2 transport-only operation — preflight failure”; it required the exact ID/name,
+running=true/status=running/restart count0. Earlier successful relay observations also
+recorded a running container with restart count0. The diagnostic establishes a
+**lifecycle change**, not an identity mismatch. It explains the failed running-state
+gate but does not establish whether termination was owner-requested, host/daemon-related
+or due to a MySQL/entrypoint action. No logs/events or other target were inspected.
+
+No service/container start, stop, restart, removal, network/configuration change, relay,
+SQL/authentication, private input, credential read/hash, migration, app/security-guard
+edit, Git stage/commit/push or deployment. Only this tracker is updated; existing work
+and historical evidence are preserved. Stage 2 transport remains BLOCKED; no automatic
+retry or fresh acceptance follows from exit code0.
+
+### Historical owner-disposition / event-diagnostic proposal — now executed once
+
+First ask the owner whether this stop was intentional; no command is needed for that
+answer. If termination intent is unknown, propose a **separately approved single bounded
+read-only container-event metadata query** around the observed finish time, not restart.
+Exact proposed command, subsequently approved and executed once as recorded below:
+
+```bash
+/usr/bin/timeout 10s /usr/bin/docker --host unix:///var/run/docker.sock events \
+  --since '2026-11-06T03:47:24Z' --until '2026-11-06T03:49:24Z' \
+  --filter type=container \
+  --filter container=264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd \
+  --format '{"time_nano":{{json .TimeNano}},"action":{{json .Action}}}'
+```
+
+Scope would be timestamp/action metadata only from the local daemon and exact container
+filter; no actor attributes, environment, secrets, logs or other container output.
+The two-minute historical window and 10-second process bound prevent an ongoing event
+watch. Event history is limited/volatile; empty/unavailable events do **not** prove no
+stop/kill/daemon action occurred. No automatic expansion, alternative target, retry,
+restart or repair. Record evidence and stop for an explicit recovery decision. If the
+owner instead confirms an intentional stop and requests recovery, prepare a fresh exact
+resource/preflight/start approval packet; neither this diagnostic nor that confirmation
+alone authorizes a start or Stage 2 retry.
+
+## Approved container exit event diagnostic — 6 November 2026
+
+The owner stated they did not intentionally stop this container, to the best of their
+knowledge, and approved exactly one 10-second bounded read-only query in the documented
+termination window. That statement does not identify another actor or establish a cause.
+
+The exact command above was reviewed and executed once, unchanged: local Docker socket,
+`type=container`, full recorded container ID, `2026-11-06T03:47:24Z` through
+`2026-11-06T03:49:24Z`, projecting only `time_nano` and `action`.
+
+| Evidence | Result |
+|---|---|
+| Diagnostic start UTC | `2026-11-06T08:34:52.758507+00:00` |
+| Diagnostic finish UTC | `2026-11-06T08:34:52.773696+00:00` |
+| Command result | **PASS for execution**, exit **0**, within 10 seconds. |
+| Returned events | **0**, empty event stream. |
+| Stop / die / kill / restart / destroy events | None returned in this exact container/window query; not proof none occurred. |
+| Event timestamps and types | No records/timestamps to report; the query was filtered to container events. |
+| Event exit-code attributes / actor metadata | No events available. In addition, the exact approved command's projection selects only timestamp/action, not attributes; no expanded query was made. |
+| Initiator / termination cause | **UNRESOLVED**; no actor attribution supported by this result. |
+
+Docker historical event availability is limited/volatile. This empty successful query
+cannot distinguish no retained matching records from other history/retention gaps;
+it does not establish a daemon restart, user stop, MySQL failure or host shutdown.
+The earlier **container inspect** exit code0/OOMKilled=false remains a separate lifecycle
+observation, not an event attribute recovered here or proof of database integrity.
+
+No retries, wider windows, additional diagnostics, raw logs/actor attributes, credentials,
+authentication/SQL, service/container lifecycle changes, Docker/network changes,
+migrations, Batch D/browser UAT, application/guard changes, Git stage/commit/push or
+deployment. Only this progress tracker was updated; unrelated work preserved.
+
+**STOP:** evidence is inconclusive about why/who. Stage 2 remains blocked. No recovery
+is proposed or authorized by this diagnostic; await further owner instructions.
+
+## Controlled recovery approval — preflight observation failure, no start
+
+**6 November 2026.** The owner separately authorized one conditional start of the exact
+existing stopped QA container, only after every identity/configuration/isolation/startup
+check passed. No creation, replacement, reconfiguration, relay, greeting, authentication,
+SQL or provisioning was authorized. Historical exit investigation was not continued.
+
+The authoritative resource/configuration observations above and the existing public
+`local-qa.py` target/resource checks were read. No private state, environment or
+credential contents were read. The recovery preflight used a capture wrapper with
+allowlisted `PATH=/usr/bin:/bin`, `LANG=C.UTF-8`, a 10-second `/usr/bin/timeout` for each
+Docker command and an 11-second parent subprocess ceiling. It was launched once.
+
+### Exact attempted Docker commands
+
+The first command returned the expected daemon ID, exit0:
+
+```bash
+/usr/bin/timeout 10s /usr/bin/docker --host unix:///var/run/docker.sock \
+  info --format '{{.ID}}'
+```
+
+The second command returned nonzero. Its exact selected-field template is retained
+below for reproducibility, **not as an approved retry command**. No full container
+inspection, environment dump, raw logs or credential projection was requested.
+
+```bash
+/usr/bin/timeout 10s /usr/bin/docker --host unix:///var/run/docker.sock \
+  container inspect --format \
+  '{"id":{{json .Id}},"name":{{json .Name}},"created":{{json .Created}},"image_name":{{json .Config.Image}},"image":{{json .Image}},"entrypoint":{{json .Config.Entrypoint}},"command":{{json .Config.Cmd}},"path":{{json .Path}},"args":{{json .Args}},"user":{{json .Config.User}},"healthcheck_absent":{{json (not .Config.Healthcheck)}},"working_dir":{{json .Config.WorkingDir}},"state_running":{{json .State.Running}},"status":{{json .State.Status}},"started_at":{{json .State.StartedAt}},"finished_at":{{json .State.FinishedAt}},"exit_code":{{json .State.ExitCode}},"oom":{{json .State.OOMKilled}},"paused":{{json .State.Paused}},"restarting":{{json .State.Restarting}},"restarts":{{json .RestartCount}},"labels":{{json .Config.Labels}},"privileged":{{json .HostConfig.Privileged}},"cap_add":{{json .HostConfig.CapAdd}},"cap_drop":{{json .HostConfig.CapDrop}},"security_opt":{{json .HostConfig.SecurityOpt}},"devices":{{json .HostConfig.Devices}},"pid_mode":{{json .HostConfig.PidMode}},"ipc_mode":{{json .HostConfig.IpcMode}},"uts_mode":{{json .HostConfig.UTSMode}},"userns_mode":{{json .HostConfig.UsernsMode}},"readonly_rootfs":{{json .HostConfig.ReadonlyRootfs}},"network_mode":{{json .HostConfig.NetworkMode}},"networks":{{json .NetworkSettings.Networks}},"configured_ports":{{json .HostConfig.PortBindings}},"runtime_ports":{{json .NetworkSettings.Ports}},"publish_all":{{json .HostConfig.PublishAllPorts}},"mounts":{{json .Mounts}},"binds":{{json .HostConfig.Binds}},"tmpfs":{{json .HostConfig.Tmpfs}},"volumes_from":{{json .HostConfig.VolumesFrom}},"memory":{{json .HostConfig.Memory}},"swap":{{json .HostConfig.MemorySwap}},"cpus":{{json .HostConfig.NanoCpus}},"pids":{{json .HostConfig.PidsLimit}},"restart":{{json .HostConfig.RestartPolicy}},"dns":{{json .HostConfig.Dns}},"dns_search":{{json .HostConfig.DnsSearch}},"dns_options":{{json .HostConfig.DnsOptions}},"extra_hosts":{{json .HostConfig.ExtraHosts}}}' \
+  264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd
+```
+
+### Observed result and limitations
+
+| Check | Result |
+|---|---|
+| Preflight began UTC | `2026-11-06T08:40:30.032514+00:00`; completion timestamp was not emitted. |
+| Local Docker daemon | **PASS**, ID `e56c273e-6898-425b-94c9-b6493afa0c67`. |
+| Selected container configuration inspection | **FAIL to observe**, nonzero command return. Wrapper raised `RuntimeError`, suppressed raw diagnostics, and exited **2**; the underlying Docker/timeout exit number was not retained in emitted evidence. Do not equate wrapper exit2 with a Docker exit code. |
+| Container identity / stopped state / lifecycle timestamps | **NOT FRESHLY VERIFIED** in this attempt; prior 08:31:43 UTC observations remain historical only. |
+| Image / mounts / privileges / restart policy | **UNVERIFIED**; no accepted configuration object available. |
+| Network / persistent volume / exclusive QA ownership | **UNVERIFIED**; planned inspections were not reached after the container-inspection failure. |
+| Startup behavior / initialized-data branch / custom hooks | **UNVERIFIED**; no proof that startup would avoid initialization/provisioning. |
+| Host exposure / runtime ports / expected IP | **UNVERIFIED**; no current listener/publication acceptance. |
+| Container start | **NOT RUN**, zero attempts; no start command/exit status exists. |
+| MySQL readiness / post-start verification | **NOT RUN / NOT VERIFIED**; no process/socket check, authentication or greeting. |
+| Other Docker resources | No mutation commands issued; global unchanged-resource state was not measured and is not claimed. |
+
+The observation failure alone does **not** establish a configuration or integrity
+change, a missing container, or a security incident. The exact failure cause (including
+possible inspection-template compatibility) is unresolved because raw diagnostics were
+suppressed. No inference or historical-exit investigation follows from it.
+
+No retry, start/stop/restart/delete, image pull/build, network/volume change, relay,
+Stage 2 greeting, credentials/authentication/SQL, migrations, Batch D/browser/UI work,
+application/security-guard edit or Git stage/commit/push occurred. Only this tracker
+was edited. All earlier failure evidence remains preserved.
+
+### Next approval boundary
+
+**Stage 2 preflight must not be retried automatically.** Request separate approval
+for one corrected, selected-field **read-only recovery preflight**, retaining the exact
+container/network/volume/image identities and all original acceptance requirements,
+with numeric command status and sanitized error classification retained on failure.
+It must establish startup behavior without reading credentials/private data and stop
+if that cannot be established. This is not approval to start the container; any later
+start or fixed-service/greeting operation requires renewed explicit authorization.
+
+**STOPPED after failed recovery preflight.** No start permission carried forward or
+automatic recovery/replay assumed.
+
+## Renewed bounded recovery attempt — 6 November 2026
+
+The owner authorized multiple bounded read-only diagnostic corrections and a single
+conditional start, with all mandatory startup-safety checks passing first. No relay,
+SQL, credentials, migrations, provisioning, app changes or Git publication authorized.
+
+At `08:45:01 UTC` the suspected `{{json (not .Config.Healthcheck)}}` expression
+independently returned exit **0**. At `08:45:08 UTC` the exact previous recorded format
+and target were rerun read-only, returned exit **0**, empty stderr; output was not
+disclosed. This does **not** explain the prior nonzero result: its exit and stderr
+were not retained. A template syntax error is not established. Identity and startup
+selected-field inspections also exited 0 with empty stderr.
+
+At `08:45:23 UTC`, separate 10-second bounded inspections for container, network,
+volume, volume users and image each returned exit **0**, empty stderr. Observations:
+
+- Full container ID/name match the recorded target; status `exited`, restart count 0.
+- Image reference `mysql:8.0.45`, recorded image index
+  `sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`
+  and linux/amd64 manifest
+  `sha256:bcfecfdd2f8c2988c0db7335dfeed0dc336defe7007e98c5308f58168d808a05`
+  match the prior recorded resource snapshot.
+- Network full ID/name, QA label, bridge, internal=true, IPv6=false and subnet/gateway
+  match; the stopped container is configured for `172.30.90.2` but has no live endpoint,
+  so runtime IP/connectivity is not asserted.
+- The named local QA volume and creation instant/label match, with the exact target as
+  its sole Docker volume user. The two mounts target `/var/lib/mysql` and the read-only
+  secret mount; no contents of either were read.
+- Privileged=false, cap-add/security options null, restart=no, publish-all=false;
+  stopped runtime ports are empty and HostConfig retains only the recorded request
+  `127.0.0.1:3315 -> 3306`. This is not a fresh host-wide listener audit nor a guarantee
+  about publication after start.
+- Entrypoint is `docker-entrypoint.sh` with the recorded MySQL server flags. The
+  historically successful MySQL session suggests prior initialization, but does not
+  prove the current contents of the persistent volume or the entrypoint's current
+  branch. No independent attestation of present initialization state was available.
+
+**Mandatory preflight BLOCKED:** owner required confirmation that startup would not
+invoke unapproved initialization/provisioning or alter application data; the present
+data-directory state and effective startup branch were not established. Project safety
+instructions prohibit reading private storage, and this approval did not override that
+restriction. No start attempted. This is an evidence gap, not proof of tampering, missing
+data or unsafe startup. Network/volume metadata matched; data integrity is unverified.
+
+No start command or post-start/readiness check ran; no relay, greeting, SQL, secret
+access, resource mutation or other excluded activity occurred. No application or QA
+guard changed; only this tracker changed. The previous incident and failed diagnostic
+are preserved above.
+
+**Next Stage 2 action:** only after the owner resolves the startup-safety evidence
+boundary and separately authorizes recovery, complete preflight and the conditional
+start; then separately authorize the fixed-relay transport-only Stage 2 operation.
+No Stage 2 activation or automatic retry is authorized by this attempt.
+
+## Startup-safety investigation — metadata-only authorization
+
+Owner authorized a narrowly scoped read-only examination of the entrypoint and exact
+initialization-marker metadata, explicitly excluding starts, temporary helper containers,
+SQL, credential access and contents of database/private files. No such excluded operation
+was performed. The project guide's prohibition on reading private storage remains in
+force; only `lstat` metadata was attempted, and the host denied it.
+
+- A bounded `docker cp` streamed only the stopped target's
+  `/usr/local/bin/docker-entrypoint.sh` to memory (exit **0**, empty stderr; one
+  regular archive member). No entrypoint was executed. The inspected configured
+  command is `docker-entrypoint.sh mysqld` plus the previously recorded server flags.
+- Its `docker_setup_env` obtains `DATADIR` through
+  `mysql_get_config 'datadir' "$@"`, then checks exactly
+  `if [ -d "$DATADIR/mysql" ]; then DATABASE_ALREADY_EXISTS='true'; fi`.
+  For the MySQL server path, `_main` runs initialization when
+  `[ -z "$DATABASE_ALREADY_EXISTS" ]`: directory initialization, temporary server,
+  database/account setup and `/docker-entrypoint-initdb.d/*` processing. A shell
+  `-d` test follows symlinks; mere symlink existence would not establish containment.
+- The stopped container's `/etc/my.cnf` was streamed separately read-only, exit **0**;
+  it contains `datadir=/var/lib/mysql` and `!includedir /etc/mysql/conf.d/`. The
+  recorded command contains no datadir override, and the named volume is mounted at
+  `/var/lib/mysql`. Effective included configuration was not established; therefore
+  `/var/lib/mysql/mysql` is the **configured candidate**, not a proven effective path.
+  `/etc/mysql/my.cnf` copy returned exit **1** (unavailable). No environment values
+  or database contents were inspected.
+- Earlier selected mount inspection found only the named data volume and the read-only
+  root-secret bind; no custom init-script mount was configured. The image/container's
+  init-script directory and included config contents were not enumerated, so absence of
+  baked-in or writable-layer scripts/config overrides is **not established**.
+- Nonrecursive host `lstat` of the recorded volume's `_data` path and its `_data/mysql`
+  marker each returned **EACCES (errno 13)**. Existence, type, owner, permissions and
+  containment of the marker are **unknown**. No file contents, symlink targets, logs,
+  credentials or directory listings were accessed; no permissions were changed.
+
+**Evaluation: evidence insufficient.** Initialization is not ruled out and the data
+directory's health is not established. Startup can also perform normal MySQL writes,
+recovery, ownership/directory handling and any effective configuration behavior; this
+investigation does not certify those effects. A controlled start cannot be recommended
+as satisfying the existing no-unapproved-initialization gate on current evidence.
+
+Least invasive next option: have the owner or an independently authorized administrator
+perform a narrowly scoped, nonrecursive metadata-only `lstat`/containment check of the
+exact candidate marker using their existing access, plus establish effective included
+config and whether custom initialization hooks exist without exposing contents/secrets.
+No privilege escalation, helper container, mount modification or automatic start is
+authorized by this report. A further owner decision and separate start authorization
+remain necessary; no Stage 2 relay approval is implied.
+
+## Administrator-assisted startup safety — procedure prepared
+
+The current user's prior nonrecursive `lstat` calls returned EACCES; no automatic
+elevation, Docker-privilege workaround or helper container was attempted. This is a
+procedure, **not executed evidence**. The owner authorized preparation only. No
+current marker, effective configuration or hook result is asserted.
+
+An authorized administrator with existing access may first run the following single
+read-only command on the Docker host, without starting the container. It queries only
+selected non-secret metadata for the exact container and volume, verifies their IDs,
+name, stopped state, label, named mount and volume identity, then performs nonrecursive
+`lstat` on the volume root and candidate marker. It prints only status/type/containment,
+numeric exit codes and sanitized error classifications. It never opens a database
+file, lists private directories or follows a marker to read its contents. A symlink
+marker is reported and refused: no attempt is made to resolve it.
+
+```bash
+/usr/bin/python3 -I -B - <<'PY'
+import json, os, stat, subprocess, sys
+C = '264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd'
+V = 'uim-mysql-local-b4d-20261106-data'
+D = ['/usr/bin/timeout', '10s', '/usr/bin/docker', '--host', 'unix:///var/run/docker.sock']
+def inspect(label, args):
+    try:
+        p = subprocess.run(D + args, capture_output=True, text=True, timeout=11,
+                           env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'})
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(json.dumps({'check': label, 'exit': None, 'error_type': type(e).__name__}))
+        raise SystemExit(2)
+    print(json.dumps({'check': label, 'exit': p.returncode,
+                      'error': 'docker inspection failed; raw stderr suppressed' if p.returncode else None}))
+    if p.returncode:
+        raise SystemExit(2)
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        print(json.dumps({'check': label, 'error': 'invalid JSON'}))
+        raise SystemExit(2)
+fmt = ('{"id":{{json .Id}},"name":{{json .Name}},"running":{{json .State.Running}},'
+       '"status":{{json .State.Status}},"labels":{{json .Config.Labels}},'
+       '"mounts":{{json .Mounts}}}')
+c = inspect('container', ['container', 'inspect', '--format', fmt, C])
+v = inspect('volume', ['volume', 'inspect', '--format',
+    '{"name":{{json .Name}},"driver":{{json .Driver}},"created":{{json .CreatedAt}},'
+    '"labels":{{json .Labels}},"mountpoint":{{json .Mountpoint}}}', V])
+expected = '/var/lib/docker/volumes/' + V + '/_data'
+mounts = c.get('mounts', [])
+data = [m for m in mounts if m.get('Destination') == '/var/lib/mysql']
+valid = (c.get('id') == C and c.get('name') == '/uim-mysql-local-b4d-20261106'
+         and c.get('running') is False and c.get('status') == 'exited'
+         and c.get('labels', {}).get('chs-uim.local-qa') == 'option-b-20261106'
+         and v.get('name') == V and v.get('driver') == 'local'
+         and v.get('created') == '2026-11-06T10:23:57+08:00'
+         and v.get('labels', {}).get('chs-uim.local-qa') == 'option-b-20261106'
+         and v.get('mountpoint') == expected and len(data) == 1
+         and data[0].get('Type') == 'volume' and data[0].get('Name') == V
+         and data[0].get('Source') == expected and len(mounts) == 2)
+print(json.dumps({'check': 'target_identity', 'result': 'PASS' if valid else 'FAIL'}))
+if not valid:
+    raise SystemExit(2)
+try:
+    root = os.lstat(expected)
+    marker = os.lstat(expected + '/mysql')
+except OSError as e:
+    print(json.dumps({'check': 'marker', 'result': 'UNAVAILABLE', 'errno': e.errno,
+                      'error_type': type(e).__name__}))
+    raise SystemExit(2)
+kind = 'symlink' if stat.S_ISLNK(marker.st_mode) else ('directory' if stat.S_ISDIR(marker.st_mode) else 'other')
+root_real = os.path.realpath(expected)
+safe_root = stat.S_ISDIR(root.st_mode) and root_real == expected
+contained = safe_root and kind == 'directory' and os.path.realpath(expected + '/mysql') == expected + '/mysql'
+print(json.dumps({'check': 'marker', 'type': kind, 'root_is_real_directory': safe_root,
+                  'contained_in_expected_volume': contained,
+                  'uid': marker.st_uid, 'gid': marker.st_gid,
+                  'mode': oct(stat.S_IMODE(marker.st_mode))}))
+raise SystemExit(0 if contained else 2)
+PY
+```
+
+**Limitations and additional administrator work:** This candidate-marker check is not
+an effective `DATADIR` determination, an integrity test, or proof that startup is safe.
+An administrator must separately establish the effective option-file include chain and
+precedence, without printing unrelated values, and determine whether the container
+root filesystem's `/docker-entrypoint-initdb.d` contains custom hook entries using a
+genuinely read-only, non-secret metadata method. A stopped container's merged rootfs
+may not be mounted; do not mount it, create a helper container, execute `mysqld` or
+read arbitrary config/hook contents as a workaround under this procedure. If those
+observations cannot be made safely with existing access, report **UNVERIFIED** and
+request a separately reviewed method. Presence of hooks matters only if the verified
+entrypoint takes its initialization branch; their absence alone does not prove safety.
+
+The marker must be rechecked immediately before any separately approved start; Docker
+metadata and filesystem checks are not atomic against a privileged concurrent actor.
+Do not share secrets or unsanitized diagnostics. No start, relay, database operation,
+SQL, application change or Git publication is authorized. Stage 2 remains blocked.
+
+## Recovery decision — administrator boundary remains
+
+On 6 November 2026 at `08:50:22 UTC`, a fresh bounded selected-field container
+inspection exited **0**: exact ID/name, `exited`, recorded entrypoint/command and two
+configured mounts match. At `08:50:23 UTC`, `docker diff` exited **0**; filtered
+metadata showed no changed paths under `/etc/my.cnf`, `/etc/mysql`,
+`/docker-entrypoint-initdb.d`, or the recorded entrypoint path. This writable-layer
+observation does **not** enumerate image-baked config/hooks, establish effective option
+precedence or attest volume contents. No database contents or secrets were read.
+
+The preceding administrator command is **not executed** and is a candidate marker-only
+check, not a complete startup-safety verifier. It requires administrator filesystem
+access because the host user's nonrecursive `lstat` returned EACCES. Docker metadata and
+previously inspected entrypoint/config were accessible without elevation. Effective
+option-file chain and hook directory metadata remain unverified. No tested method was
+established that covers all remaining checks without potentially reading secrets or
+launching/mounting something. Do not present the marker-only check as sufficient.
+
+**Decision:** prefer preservation, but do not start yet. Exact QA container and volume
+identities previously matched; that is not evidence of damage. An authorized
+administrator may run the marker command above and share sanitized output. Its safe
+output requires `target_identity=PASS`, `type=directory`,
+`root_is_real_directory=true`, `contained_in_expected_volume=true`, exit0. Even that
+does not establish effective configuration, hooks, data health or eliminate ordinary
+MySQL recovery writes. Separately reviewed safe methods and start authorization remain
+necessary.
+
+A disposable rebuild may be considered only after the owner explicitly decides current
+data may be discarded and approves a precise plan: independently identify exact QA
+container/network/volume and every consumer; verify synthetic-only data, no production
+or staging links, retention/backup requirements and restoration needs; document exact
+new resources/isolated network, credentials handling, startup/provisioning/migrations,
+and rollback/acceptance; obtain separate approval for any removal or replacement. No
+deletion, replacement, start, relay, SQL or provisioning is authorized by this report.

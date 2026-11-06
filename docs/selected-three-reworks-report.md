@@ -1,5 +1,12 @@
 # Selected three reworks
 
+## Latest login reference — 6 November 2026
+
+The newly supplied login image supersedes this report's original login-gallery
+skin and pixel comparisons, not the header/logout references or auth safeguards.
+See [current progress](uim-remaining-work-progress.md#login-image-reference-redesign--6-november-2026)
+for scope and anonymous GET-only verification. The old authenticated audit remains gated.
+
 ## Subsequent client correction
 - Removed the duplicate date-range pill from the dashboard Operations/Committee
   workload card at the client's request. The same selected period remains in the

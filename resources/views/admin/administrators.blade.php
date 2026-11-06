@@ -26,7 +26,7 @@
             <details class="admin-access-details">
               <summary><x-icon name="info" /><span>Details<span class="visually-hidden"> for {{ $administrator->name }}</span></span></summary>
               <p class="muted">Changes revoke this account's current session.</p>
-              <form method="POST" action="{{ route('admin.administrators.scope.update', $administrator) }}" class="admin-scope-form">
+               <form method="POST" action="{{ route('admin.administrators.scope.update', $administrator) }}" class="admin-scope-form" data-confirm data-confirm-review="scope" data-confirm-record="{{ $administrator->name }}" data-confirm-risk="high" data-confirm-pending="Saving scope…">
               @csrf
               @method('PUT')
               <select name="admin_role" aria-label="Administrative role for {{ $administrator->name }}">

@@ -200,5 +200,4 @@
   <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Show filters</span></button>
 @endpush
   </div>
-<script src="{{ asset('js/pages/analytics-workload.js') }}" defer></script>
 @endsection

@@ -47,6 +47,8 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var pending = null;       // action awaiting confirmation
+  var confirmAsyncPending = false;
+  var nativePending = null;
   var modalStack = [];
   var inertedElements = [];
   var compensatedElements = [];
@@ -193,6 +195,7 @@
   function closeModal(id, options) {
     var root = typeof id === 'string' ? modalEl(id) : id;
     if (!root || !root.classList.contains('uim-modal')) return;
+    if (root.id === 'uimConfirmModal' && confirmAsyncPending) return;
     if (options && options.immediate && root._uimFinishClose) {
       window.clearTimeout(root._uimCloseTimer);
       root._uimCloseTimer = null;
@@ -285,6 +288,147 @@
       action: ds.confirmAction || 'Confirm',
       variant: ds.confirmVariant === 'danger' || ds.confirmVariant === 'warning' ? ds.confirmVariant : 'default',
       icon: icon,
+      risk: ds.confirmRisk,
+      pendingLabel: ds.confirmPending,
+    };
+  }
+
+  // Presentation snapshots only. Authority, deltas and proof remain server-owned.
+  function formReview(form, submitter) {
+    var owner = form.closest('[data-confirm-review]') || form;
+    var kind = form.dataset.confirmReview || owner.dataset.confirmReview;
+    var state = textsFrom(form);
+    var record = form.dataset.confirmRecord || owner.dataset.confirmRecord || '';
+    var fields = Array.from(form.elements).filter(function (field) {
+      return field.name && !field.disabled && !/password|token|secret|proof|credential/i.test(field.name)
+        && !['submit', 'button', 'reset'].includes(field.type);
+    });
+    function value(name) {
+      if (submitter && submitter.name === name) return submitter.value;
+      var field = fields.find(function (item) { return item.name === name; });
+      return field ? (field.type === 'checkbox' ? (field.checked ? field.value : '') : field.value) : '';
+    }
+    function selection(name) {
+      if (submitter && submitter.name === name) return [submitter.textContent.trim() || submitter.value];
+      return fields.filter(function (field) { return field.name === name; }).flatMap(function (field) {
+        if (field.tagName === 'SELECT') return Array.from(field.selectedOptions).filter(function (option) { return option.value !== ''; }).map(function (option) { return option.textContent.trim(); });
+        if (field.type === 'checkbox' && !field.checked) return [];
+        return [(field.labels && field.labels[0] ? field.labels[0].textContent.trim() : field.value)];
+      });
+    }
+    var lines = [];
+    state.requiresConfirm = true;
+    state.risk = form.dataset.confirmRisk;
+    if (kind === 'scope') {
+      var roles = ['admin_role', 'admin_position'].map(function (name) { return form.querySelector('[name="' + name + '"]'); });
+      var original = roles.map(function (field) { return Array.from(field.options).find(function (option) { return option.defaultSelected; }) || field.options[0]; });
+      var same = value('admin_role') === original[0].value && (value('admin_role') !== 'executive' || value('admin_position') === original[1].value);
+      state.title = same ? 'Revoke this account’s session?' : 'Change administrator scope?';
+      state.action = same ? 'Save and revoke session' : 'Save scope';
+      state.message = same ? 'Scope is unchanged. Saving still revokes ' + record + '’s current session.' : 'Set ' + record + '’s scope from ' + original.map(function (option) { return option.textContent.trim(); }).join(' / ') + ' to ' + selection('admin_role').concat(value('admin_role') === 'executive' ? selection('admin_position') : []).join(' / ') + '. This account’s current session will be revoked and it must sign in again.';
+      state.risk = 'high';
+      state.variant = 'warning';
+    } else if (kind === 'grant') {
+      var revoke = value('action') === 'revoke';
+      state.title = revoke ? 'Revoke document access?' : 'Change access expiry?';
+      state.action = revoke ? 'Revoke access' : 'Update expiry';
+      state.variant = revoke ? 'danger' : 'warning';
+      state.message = revoke ? 'Revoke this request-sourced grant. The file, history and any independently authorized access remain unchanged.' : 'Extend this grant by ' + value('days') + ' days from server processing time (UTC). The exact expiry is shown after saving; other access rules do not change.';
+    } else if (kind === 'decision') {
+      var decline = ['declined', 'rejected', 'reject'].includes(value('status') || value('action'));
+      var override = Boolean(form.querySelector('[name="confirmed"], [name="override"]'));
+      state.title = override ? 'Record emergency override?' : (decline ? 'Decline committee request?' : 'Approve committee request?');
+      state.action = override ? 'Record override' : (decline ? 'Decline request' : 'Approve request');
+      state.variant = decline || override ? 'danger' : 'default';
+      state.message = override ? 'Record the selected exceptional decision outside the normal sequence. Your required reason and exceptional confirmation remain part of this operation.' : (decline ? 'Record this request as declined and notify the requester with your note. This does not mark the work completed.' : 'Record approval and notify the requester. Work remains open until separately marked completed.');
+    } else if (kind === 'authorities') {
+      state.title = 'Change workflow authorities?'; state.action = 'Save authorities'; state.variant = 'warning';
+      state.message = 'Change the configured review and approval authority sets. Eligibility is checked again; this does not automatically reassign every pending request.';
+      ['reviewer_ids[]', 'approver_ids[]'].forEach(function (name) {
+        var select = form.elements.namedItem(name);
+        var options = Array.from(select.options);
+        var added = options.filter(function (option) { return option.selected && !option.defaultSelected; });
+        var removed = options.filter(function (option) { return !option.selected && option.defaultSelected; });
+        lines.push((name === 'reviewer_ids[]' ? 'Review' : 'Approval') + ': ' + select.selectedOptions.length + ' selected. Added: ' + (added.map(function (option) { return option.textContent.trim(); }).join(', ') || 'none') + '. Removed: ' + (removed.map(function (option) { return option.textContent.trim(); }).join(', ') || 'none') + '.');
+      });
+    } else if (kind === 'member') {
+      var list = form.querySelector('[data-confirm-original]');
+      var originalRows = JSON.parse(list.dataset.confirmOriginal);
+      var rows = Array.from(list.querySelectorAll('[data-assignment-row]')).filter(function (row) { return row.dataset.assignmentRemoved !== 'true'; }).map(function (row) {
+        var committee = row.querySelector('select[id*="-committee"]');
+        var preset = row.querySelector('[data-position-preset]');
+        return { committee_key: committee.value, position: preset.value === 'Other' ? row.querySelector('[data-position-other] input').value : preset.value };
+      }).filter(function (row) { return row.committee_key; });
+      var tuple = function (row) { return row.committee_key + '|' + String(row.position || '').trim().toLowerCase(); };
+      var added = rows.filter(function (row) { return !originalRows.some(function (old) { return tuple(old) === tuple(row); }); });
+      var removed = originalRows.filter(function (row) { return !rows.some(function (next) { return tuple(next) === tuple(row); }); });
+      var password = Boolean(form.querySelector('[name="password"]')?.value);
+      var photo = Boolean(form.querySelector('[name="photo"]')?.files.length || form.querySelector('[name="remove_photo"]')?.checked);
+      var email = value('email') !== form.dataset.confirmEmail;
+      state.requiresConfirm = Boolean(added.length || removed.length || password || photo || email);
+      state.title = 'Save member access changes?'; state.action = 'Save changes'; state.variant = 'warning';
+      state.message = 'Apply the reviewed changes. Assignment removals take effect only after this save succeeds. The server rechecks persisted assignments and required proof.';
+      var labels = function (items) { return items.map(function (row) { return row.committee_key + ' / ' + row.position; }).join(', ') || 'none'; };
+      lines.push('Assignments added: ' + labels(added) + '. Assignments removed: ' + labels(removed) + '.');
+      if (email) lines.push('Sign-in email: ' + form.dataset.confirmEmail + ' → ' + value('email') + '.');
+      if (password) lines.push('The member password will change. Its value is not shown.');
+      if (photo) lines.push('The managed photo will change. Cleanup happens only after a successful save.');
+    } else if (kind === 'email') {
+      state.requiresConfirm = value('email') !== form.dataset.confirmEmail;
+      state.title = 'Change sign-in email?'; state.action = 'Save email'; state.variant = 'warning';
+      state.message = 'Change your UIM sign-in email from ' + form.dataset.confirmEmail + ' to ' + value('email') + '. This does not update your Google account.';
+    } else if (kind === 'restriction') {
+      var restricted = form.querySelector('[name="restricted"][type="checkbox"]');
+      state.requiresConfirm = Boolean(restricted) && restricted.checked !== restricted.defaultChecked;
+      state.title = 'Change document restrictions?'; state.action = 'Change restrictions'; state.variant = 'warning';
+      state.message = 'Set this document to ' + (restricted.checked ? 'restricted' : 'not restricted') + '. This changes who may send it; it does not create or revoke a share by itself. Other entered metadata is saved with this form.';
+    } else if (kind === 'roster') {
+      var existingActive = Array.from(document.querySelectorAll('[data-roster-entry]')).some(function (entry) {
+        return entry.dataset.rosterEmail.toLowerCase() === value('email').trim().toLowerCase() && entry.dataset.rosterCommittee === value('committee_key') && entry.dataset.rosterActive === '1';
+      });
+      state.title = value('active') === '0' ? (existingActive ? 'Deactivate roster entry?' : 'Save inactive roster entry?') : 'Add or update roster entry?';
+      state.action = value('active') === '0' ? (existingActive ? 'Deactivate entry' : 'Save inactive entry') : 'Save entry';
+      state.variant = value('active') === '0' ? 'warning' : 'default';
+      state.message = 'Save the roster entry for ' + value('name') + ' (' + value('email') + ') in ' + selection('committee_key').join(', ') + '. ' + (value('active') === '0' ? 'A matching active entry will be deactivated. This affects roster-based eligibility checks; it does not delete the UIM account.' : 'A matching email and committee updates the existing entry. This does not grant administrative privileges.');
+    }
+    var labels = { name: 'Name', email: 'Email', status: 'Decision', action: 'Action', to_status: 'Target state', decision: 'Decision', assigned_to: 'Responsible officer', approval_assignee_id: 'Final approver', parent_id: 'Destination', folder_id: 'Destination', to_committee_key: 'Committee', committee_key: 'Committee', subject: 'Recipient', document_id: 'Document', tracking_number: 'Tracking number', stage: 'Stage', user_id: 'Officer' };
+    Object.keys(labels).forEach(function (name) {
+      if (value(name)) lines.push(labels[name] + ': ' + selection(name).join(', ') + '.');
+    });
+    var recipients = ['committees[]', 'users[]', 'document_ids[]'].flatMap(selection).filter(Boolean);
+    if (recipients.length) lines.push(recipients.length + ' selected: ' + recipients.join(', ') + '.');
+    else if (form.querySelector('[name="committees[]"], [name="users[]"], [name="document_ids[]"]')) {
+      state.hidePrimary = true;
+      lines.push('0 selected. Select at least one permitted item before continuing.');
+    }
+    if (form.querySelector('[name="can_manage"]')) lines.push('Council Shared permission: ' + (value('can_manage') ? 'can manage' : 'can view') + '. Independent folder grants and document access are unchanged. Existing grants may be updated; the server compares the current persisted grant.');
+    if (form.hasAttribute('data-member-editor') && kind !== 'member') {
+      var assignments = Array.from(form.querySelectorAll('[data-assignment-row]')).filter(function (row) { return row.dataset.assignmentRemoved !== 'true' && row.querySelector('select').value; });
+      lines.push(assignments.length + ' selected committee assignments: ' + assignments.map(function (row) {
+        var committee = row.querySelector('select').selectedOptions[0].textContent.trim();
+        var preset = row.querySelector('[data-position-preset]');
+        return committee + ' / ' + (preset.value === 'Other' ? row.querySelector('[data-position-other] input').value : preset.value);
+      }).join(', ') + '.');
+    }
+    if (form.querySelector('[name="expires_at"], [name="no_expiry"]')) lines.push('Expiry: ' + (value('no_expiry') ? 'until revoked' : value('expires_at') ? value('expires_at') + ' 00:00 UTC' : (form.dataset.confirmDefaultExpiry || 'server-configured default from processing time; exact expiry is shown after saving')) + '.');
+    if (record && !state.message.includes(record)) state.message = 'For “' + record + '”: ' + state.message;
+    if (lines.length) state.message += '\n\n' + lines.join('\n');
+    state.pendingLabel = form.dataset.confirmPending || state.action + '…';
+    state.fingerprint = JSON.stringify([form.getAttribute('action'), form.method, submitter?.name, submitter?.value, fields.map(function (field) { return [field.name, field.type === 'file' ? Array.from(field.files).map(function (file) { return file.name; }) : field.value, field.checked, field.tagName === 'SELECT' ? Array.from(field.selectedOptions).map(function (option) { return option.value; }) : null]; }), state.message]);
+    return state;
+  }
+
+  function askFormConfirmation(form, trigger, submitter, state) {
+    if (!openCustom(trigger, state, function () { return submitConfirmedForm(form, { submitter: submitter }); })) return;
+    if (!pending) return;
+    var snapshot = state.fingerprint;
+    pending.review = function () {
+      if (!form.isConnected || (submitter && (submitter.form !== form || submitter.disabled))) throw new Error('Review unavailable');
+      var next = formReview(form, submitter);
+      if (next.fingerprint === snapshot) return null;
+      snapshot = next.fingerprint;
+      next.message = 'Selections changed. Review them before continuing.\n\n' + next.message;
+      return next;
     };
   }
 
@@ -323,6 +467,9 @@
       action: texts.action,
       variant: texts.variant,
       icon: texts.icon || texts.variant,
+      risk: texts.risk,
+      pendingLabel: texts.pendingLabel,
+      cancel: texts.cancel,
     }, onConfirm);
   }
 
@@ -334,7 +481,7 @@
 
   function openPreset(name, options) {
     options = options || {};
-    if (!confirmRoot) return;
+    if (!confirmRoot || confirmAsyncPending) return;
 
     var presets = {
       'login-required': {
@@ -351,7 +498,7 @@
       'session-expired': {
         eyebrow: 'Committee request',
         title: 'Your session expired',
-        message: 'Log in again to submit your request. Your entries are kept.',
+        message: 'Log in again to submit your request. Your entries were not saved; re-enter them and re-attach any files after signing in.',
         action: 'Log in to continue',
         cancel: 'Not now',
         variant: 'default',
@@ -391,32 +538,84 @@
   }
 
   function openCustom(trigger, state, onConfirm) {
-    if (!confirmRoot) return;
+    if (!confirmRoot || confirmAsyncPending) return;
     state = state || {};
     setConfirmState(state);
-    pending = typeof onConfirm === 'function'
-      ? { run: onConfirm, label: state.action || 'Confirm' }
+    pending = typeof onConfirm === 'function' && !state.hidePrimary
+      ? { run: onConfirm, label: state.action || 'Confirm', pendingLabel: state.pendingLabel }
       : null;
     openModal(confirmRoot, {
       trigger: trigger,
-      focus: state.hidePrimary ? '#uimConfirmCancel' : '#uimConfirmGo',
+      focus: state.hidePrimary || state.risk === 'high' ? '#uimConfirmCancel' : '#uimConfirmGo',
     });
+    return true;
   }
 
   window.UIMConfirm = { open: openCustom, openPreset: openPreset };
 
   function runPending() {
     if (!pending) return;
+    var revised;
+    try { revised = pending.review && pending.review(); }
+    catch (error) {
+      pending = null;
+      setConfirmState({ title: 'Review unavailable', message: 'Reload the current item and review it before submitting.', hidePrimary: true, cancel: 'Close' });
+      return;
+    }
+    if (revised) {
+      setConfirmState(revised);
+      pending.label = revised.action;
+      pending.pendingLabel = revised.pendingLabel;
+      return;
+    }
     var job = pending;
     pending = null;
     // Loading state + double-submit guard.
     confirmGo.disabled = true;
     confirmGo.setAttribute('aria-busy', 'true');
     confirmGo.classList.add('is-loading');
-    confirmGoLabel.textContent = 'Working…';
+    confirmGoLabel.textContent = job.pendingLabel || 'Working…';
+    var result;
     try {
-      job.run();
-    } finally {
+      result = job.run();
+    } catch (err) {
+      confirmGoLabel.textContent = 'Result unknown';
+      confirmMessage.textContent = 'The result is unknown. Check the current state before trying again.';
+      confirmGo.removeAttribute('aria-busy');
+      confirmGo.classList.remove('is-loading');
+      confirmCancel.textContent = 'Close';
+      confirmCancel.focus();
+      return;
+    }
+    if (result === 'native-pending') {
+      confirmAsyncPending = true;
+      confirmMessage.textContent = 'Submitting. The result is not yet known.';
+    } else if (result === 'invalid' || result === 'local-complete') {
+      closeModal(confirmRoot);
+    } else if (result && typeof result.then === 'function') {
+      confirmAsyncPending = true;
+      Promise.resolve(result).then(function (outcome) {
+        confirmAsyncPending = false;
+        if (outcome === 'unknown') {
+          confirmGo.removeAttribute('aria-busy');
+          confirmGo.classList.remove('is-loading');
+          confirmGoLabel.textContent = 'Result unknown';
+          confirmMessage.textContent = 'The result is unknown. Check the current state before trying again.';
+          confirmCancel.textContent = 'Close';
+          confirmCancel.focus();
+          return;
+        }
+        closeModal(confirmRoot);
+      }, function () {
+        confirmAsyncPending = false;
+        confirmGo.removeAttribute('aria-busy');
+        confirmGo.classList.remove('is-loading');
+        confirmGoLabel.textContent = 'Result unknown';
+        confirmMessage.textContent = 'The result is unknown. Check the current state before trying again.';
+        confirmCancel.textContent = 'Close';
+        confirmCancel.focus();
+      });
+    } else {
       // Normal posts navigate away; for AJAX flows the caller re-enables
       // the button itself. Restore the label in case we stay on the page.
       window.setTimeout(function () {
@@ -429,28 +628,100 @@
     }
   }
 
-  // Forms: hold submit until confirmed.
+  function submitConfirmedForm(form, e) {
+      var attempt = {};
+      form._uimDispatchAttempt = attempt;
+      form._uimNativePending = attempt;
+      nativePending = { form: form, attempt: attempt };
+      var invalid = false;
+      function onInvalid() { invalid = true; }
+      form.addEventListener('invalid', onInvalid, true);
+      form.dataset.confirmed = '1';
+      try {
+        if (e.submitter && typeof form.requestSubmit === 'function') {
+          form.requestSubmit(e.submitter);
+        } else if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          form.submit();
+        }
+      } finally {
+        // requestSubmit can fail constraint validation without a submit event.
+        delete form.dataset.confirmed;
+        delete form._uimDispatchAttempt;
+        form.removeEventListener('invalid', onInvalid, true);
+      }
+      if (invalid || attempt.settled) {
+        delete form._uimUploadOperation;
+        if (form._uimNativePending === attempt) delete form._uimNativePending;
+        if (nativePending && nativePending.attempt === attempt) nativePending = null;
+        return 'invalid';
+      }
+      var operation = form._uimUploadOperation;
+      delete form._uimUploadOperation;
+      if (operation) {
+        delete form._uimNativePending;
+        nativePending = null;
+        return operation;
+      }
+      return 'native-pending';
+  }
+
+  // Forms: hold submit until confirmed, and guard referenced forms too.
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (!form || !form.hasAttribute || !form.hasAttribute('data-confirm')) return;
+    if (!form || !form.hasAttribute) return;
     if (form.dataset.confirmed === '1') {
-      delete form.dataset.confirmed; // one-shot pass, re-arm for next time
+      delete form.dataset.confirmed;
       return;
     }
+    if (form._uimNativePending) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    var reviewOwner = form.closest('[data-confirm-review]');
+    var review;
+    try { review = reviewOwner ? formReview(form, e.submitter) : null; }
+    catch (error) {
+      e.preventDefault(); e.stopPropagation();
+      openCustom(e.submitter || form, { title: 'Review unavailable', message: 'Reload the current item and review it before submitting.', hidePrimary: true, cancel: 'Close' }, null);
+      return;
+    }
+    if (!form.hasAttribute('data-confirm') && !(form.hasAttribute('data-confirm-if-changed') && review && review.requiresConfirm)) return;
     e.preventDefault();
     e.stopPropagation();
     var trigger = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]') || form;
+    if (review) { askFormConfirmation(form, trigger, e.submitter, review); return; }
     askConfirmation(trigger, textsFrom(form), function () {
-      form.dataset.confirmed = '1';
-      if (e.submitter && typeof form.requestSubmit === 'function') {
-        form.requestSubmit(e.submitter);
-      } else if (typeof form.requestSubmit === 'function') {
-        form.requestSubmit();
-      } else {
-        form.submit();
-      }
+      return submitConfirmedForm(form, e);
     });
   }, true);
+
+  document.addEventListener('uim:submit-safe-to-retry', function (event) {
+    var attempt = event.detail && event.detail.attempt;
+    if (!attempt || !event.target || event.target._uimNativePending !== attempt) return;
+    attempt.settled = true;
+    delete event.target._uimNativePending;
+    if (!nativePending || event.target !== nativePending.form || attempt !== nativePending.attempt) return;
+    nativePending = null;
+    if (confirmAsyncPending) {
+      confirmAsyncPending = false;
+      closeModal(confirmRoot);
+    }
+  });
+
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted || !nativePending || nativePending.returned) return;
+    nativePending.returned = true;
+    confirmAsyncPending = false;
+    confirmGo.removeAttribute('aria-busy');
+    confirmGo.classList.remove('is-loading');
+    confirmGoLabel.textContent = 'Result unknown';
+    confirmMessage.textContent = 'The result is unknown. Check the current state before trying again.';
+    confirmCancel.textContent = 'Close';
+    confirmCancel.focus();
+  });
 
   // Non-form controls: links navigate / referenced forms submit after confirm.
   document.addEventListener('click', function (e) {
@@ -483,19 +754,23 @@
       var formId = el.getAttribute('data-confirm-form');
       if (formId) {
         var f = document.getElementById(formId);
-        if (f) {
-          f.dataset.confirmed = '1';
-          if (typeof f.requestSubmit === 'function') f.requestSubmit();
-          else f.submit();
-        }
-        return;
+        if (!f || f.tagName !== 'FORM' || f._uimNativePending) return 'invalid';
+        var submitter = el.form === f && (el.type === 'submit' || el.type === 'image') ? el : null;
+        return submitConfirmedForm(f, { submitter: submitter });
       }
       var href = el.getAttribute('href');
       if (href) window.location.href = href;
     });
   });
 
-  // Toasts: auto-dismiss after 6s + manual close (x-toast component).
+  // Delegated dismissal also covers validation summaries returned by navigation.
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('[data-toast-close]');
+    var toast = button && button.closest('[data-toast]');
+    if (toast) { event.preventDefault(); toast.remove(); }
+  });
+
+  // Toasts: only nonpersistent success messages auto-dismiss.
   document.addEventListener('DOMContentLoaded', function () {
     confirmRoot = modalEl('uimConfirmModal');
     if (!confirmRoot) return;
@@ -551,9 +826,7 @@
         gone = true;
         toast.remove();
       };
-      window.setTimeout(dismiss, 6000);
-      var x = toast.querySelector('[data-toast-close]');
-      if (x) x.addEventListener('click', dismiss);
+      if (!toast.classList.contains('toast-err') && !toast.hasAttribute('data-toast-persistent')) window.setTimeout(dismiss, 6000);
     });
   });
 

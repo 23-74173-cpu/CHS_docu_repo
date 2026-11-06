@@ -65,7 +65,7 @@ try {
   check(await page.locator('#contactError').textContent() === 'Validation failed.', 'contact error feedback is not displayed');
   await page.unroute('**/contact');
   await page.route('**/contact', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Your message was sent.' }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Your message is queued for delivery to the council. Queuing is not a guarantee of delivery or a reply.' }) });
   });
   await page.fill('#cName', 'A Student');
   await page.fill('#cEmail', 'student@example.com');

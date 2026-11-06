@@ -41,7 +41,12 @@ test('Documents has an explicit shell variant and isolates card geometry from sh
   assert.doesNotMatch(css, /!important/);
   assert.match(css, /\.docs-content\s*\{[^}]*overflow:visible/);
   assert.match(source('public/js/ui.js'), /html\[data-uim-shell="workspace"\] \[data-document-results\]/);
-  assert.match(source('public/js/pages/document-filter.js'), /classList\.contains\('docs-results'\) \? 'docs-content'/);
+  const filter = source('public/js/pages/document-filter.js');
+  // B2 retains server-rendered geometry on failure instead of fabricating a
+  // client empty shell (which used to choose between portal/Docs classes).
+  assert.doesNotMatch(filter, /emptyResultsRegion|emptyRegion\.innerHTML/);
+  assert.match(filter, /var nextRegion = parsed\.querySelector\('\[data-document-results\]'\)/);
+  assert.match(filter, /if \(!nextRegion\) throw new Error\('Documents response unavailable'\)/);
 });
 
 test('Documents V2 keeps the dedicated shell and loads only its route-scoped redesign', () => {
@@ -111,7 +116,8 @@ test('V2 preserves the location ellipsis and every existing command independentl
   for (const hook of ['data-workspace-refresh', 'data-copy-location', 'data-select-all', 'data-open-properties', 'data-document-view']) assert.ok(browser.includes(hook), hook);
   const folderMenu = source('resources/views/components/documents/folder-menu.blade.php');
   assert.match(folderMenu, /@can\('grant', \$folder\)/);
-  assert.match(folderMenu, /@can\('delete', \$folder\)/);
+  assert.match(folderMenu, /@can\('manage', \$folder\)/);
+  assert.match(folderMenu, /!\$folder->isRoot\(\)/);
   assert.match(folderMenu, /@csrf @method\('DELETE'\)/);
   assert.match(folderMenu, /folders\.info/);
   assert.match(source('resources/views/documents/_list-row.blade.php'), /<x-documents\.folder-menu/);

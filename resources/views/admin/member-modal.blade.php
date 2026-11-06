@@ -1,13 +1,14 @@
 {{-- Member create/edit form rendered inside the member index modal. --}}
 <x-modal id="memberModal" title="{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}" size="large" panel-class="member-editor-modal">
   <p class="muted" style="margin-bottom:1rem">
-    {{ $modalMode === 'edit' ? 'Changes apply immediately.' : 'New accounts sign in at the member portal. Passwords are stored hashed.' }}
+    {{ $modalMode === 'edit' ? 'Changes apply immediately.' : 'New accounts sign in at the member portal. Passwords are stored hashed. If the response is lost, refresh Members before retrying; the account may already exist.' }}
   </p>
-  <form id="memberModalForm" method="POST" enctype="multipart/form-data"
+  <form id="memberModalForm" method="POST" enctype="multipart/form-data" data-member-editor
     action="{{ $modalMode === 'edit' ? route('admin.members.update', $modalMember) : route('admin.members.store') }}"
-    data-confirm
+    @if($modalMode === 'edit') data-confirm-if-changed="member" @else data-confirm @endif
+    data-confirm-review="{{ $modalMode === 'edit' ? 'member' : 'fields' }}" data-confirm-record="{{ $modalMember->name }}" data-confirm-email="{{ $modalMember->email }}"
     data-confirm-title="{{ $modalMode === 'edit' ? 'Save member changes?' : 'Create member account?' }}"
-    data-confirm-message="{{ $modalMode === 'edit' ? 'The account is updated immediately.' : 'The new account can sign in to the member portal immediately.' }}"
+    data-confirm-message="{{ $modalMode === 'edit' ? 'Assignment removals apply only after this save succeeds.' : 'Create this member sign-in account with the selected committee assignments. Public directory entries do not grant administrative privileges.' }}"
     data-confirm-action="{{ $modalMode === 'edit' ? 'Save changes' : 'Create member' }}"
     data-confirm-variant="default">
     @csrf
@@ -62,7 +63,7 @@
       <div class="field">
         <label>Committee assignments</label>
         <p class="muted">One account may represent multiple committees. Inactive assignments are retained in account history.</p>
-        <div id="memberAssignments" data-assignment-template="{{ base64_encode(view('admin._assignment-row', ['index' => '__INDEX__', 'assignment' => ['committee_key' => '', 'position_preset' => 'Member'], 'committees' => $committees])->render()) }}">
+        <div id="memberAssignments" data-confirm-original="{{ json_encode($persistedRows) }}" data-assignment-template="{{ base64_encode(view('admin._assignment-row', ['index' => '__INDEX__', 'assignment' => ['committee_key' => '', 'position_preset' => 'Member'], 'committees' => $committees])->render()) }}">
           @foreach($assignmentRows as $index => $assignment)
             @include('admin._assignment-row', ['index' => $index, 'assignment' => $assignment, 'committees' => $committees, 'persisted' => $modalMode === 'edit' && in_array($assignmentTuple($assignment), $persistedTuples, true), 'removed' => $assignment['_pending_removed'] ?? false])
           @endforeach
@@ -123,9 +124,10 @@
       <div><span class="section-kicker">Danger zone</span><h3>Delete account</h3><p class="muted">This permanently removes the member account and revokes its active session.</p></div>
       <form method="POST" action="{{ route('admin.members.destroy', $modalMember) }}"
         data-confirm
-        data-confirm-title="Delete member?"
-        data-confirm-message="This removes {{ $modalMember->name }}'s account. This cannot be undone."
-        data-confirm-action="Delete member"
+        data-confirm-review="fields" data-confirm-record="{{ $modalMember->name }}" data-confirm-risk="high"
+        data-confirm-title="Delete member account permanently?"
+        data-confirm-message="Permanently delete this member account and revoke its active session. Its personal folders and placements will be removed. This cannot be undone; committee document files are not deleted by this action."
+        data-confirm-action="Delete account"
         data-confirm-variant="danger">
         @csrf
         @method('DELETE')
@@ -135,67 +137,3 @@
     </div>
   @endif
 </x-modal>
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">
-(() => {
-  const list = document.getElementById('memberAssignments');
-  const add = document.getElementById('addMemberAssignment');
-  if (!list || !add) return;
-  let nextAssignmentIndex = Math.max(0, ...Array.from(list.querySelectorAll('[data-assignment-row]'), row => Number(row.dataset.assignmentIndex) + 1).filter(Number.isFinite));
-  const syncPosition = (row) => {
-    const select = row.querySelector('[data-position-preset]');
-    const other = row.querySelector('[data-position-other]');
-    const input = other?.querySelector('input');
-    if (!select || !other) return;
-    const isOther = select.value === 'Other';
-    other.hidden = !isOther;
-    if (input) input.disabled = row.dataset.assignmentRemoved === 'true' || !isOther;
-  };
-  // Committee labels are longer than the select box: mirror the selected
-  // option text into a tooltip so the full committee name stays readable.
-  const syncCommitteeTitle = (row) => {
-    const select = row.querySelector('select[id*="-committee"]');
-    const option = select?.selectedOptions[0];
-    if (select && option) select.title = option.textContent.trim();
-  };
-  const syncRow = (row) => { syncPosition(row); syncCommitteeTitle(row); };
-  list.querySelectorAll('[data-assignment-row]').forEach(syncRow);
-  add.addEventListener('click', () => {
-    const index = nextAssignmentIndex++;
-    const template = atob(list.dataset.assignmentTemplate).replaceAll('__INDEX__', String(index));
-    list.insertAdjacentHTML('beforeend', template);
-    const row = list.querySelector('[data-assignment-row]:last-child');
-    syncRow(row);
-    row.querySelector('select')?.focus();
-  });
-  document.getElementById('memberModalForm')?.addEventListener('submit', () => {
-    list.querySelectorAll('[data-assignment-row]').forEach((row) => {
-      if (!row.querySelector('select')?.value) row.remove();
-    });
-  });
-  list.addEventListener('change', (event) => {
-    const row = event.target.closest('[data-assignment-row]');
-    if (!row) return;
-    if (event.target.closest('[data-position-preset]')) syncPosition(row);
-    syncCommitteeTitle(row);
-  });
-  list.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-remove-assignment]');
-    if (!button) return;
-    const row = button.closest('[data-assignment-row]');
-    if (!row) return;
-    if (row.dataset.assignmentPersisted === 'true') {
-      const removed = row.dataset.assignmentRemoved !== 'true';
-      row.dataset.assignmentRemoved = String(removed);
-      row.querySelectorAll('select,input').forEach(control => { control.disabled = removed; });
-      row.querySelector('[data-assignment-removal-status]').hidden = !removed;
-      button.textContent = removed ? 'Undo removal' : 'Remove';
-      button.setAttribute('aria-pressed', String(removed));
-      if (!removed) syncRow(row);
-    } else {
-      const focus = row.nextElementSibling?.querySelector('[data-remove-assignment]') || row.previousElementSibling?.querySelector('[data-remove-assignment]') || add;
-      row.remove();
-      focus.focus();
-    }
-  });
-})();
-</script>

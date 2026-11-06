@@ -1,8 +1,8 @@
 @php
   $code = $code ?? 503;
-  $title = $title ?? 'Back soon';
-  $explanation = $explanation ?? "We're doing brief maintenance. Nothing is lost — try again in a few minutes.";
+  $title = $title ?? 'Service unavailable';
+  $explanation = $explanation ?? 'This service is temporarily unavailable. If you submitted a change, check its current state before trying again. Do not repeat an uncertain change.';
   $primaryUrl = $primaryUrl ?? '/';
-  $primaryLabel = $primaryLabel ?? 'Try again';
+  $primaryLabel = $primaryLabel ?? 'Back to home';
 @endphp
 @extends('errors.layout')

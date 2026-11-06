@@ -146,7 +146,7 @@ class FolderController extends Controller
             fn (): array => ['archived' => true],
         );
 
-        return $this->redirectToDocuments($request, $parentId, 'Folder archived. Its contents are hidden until restored.');
+        return $this->redirectToDocuments($request, $parentId, 'Folder archived.');
     }
 
     public function restore(Request $request, int $folder): RedirectResponse

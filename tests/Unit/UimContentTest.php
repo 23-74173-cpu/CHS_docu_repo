@@ -86,4 +86,15 @@ class UimContentTest extends TestCase
         $this->assertSame('member-001', UimContent::memberPhotoId('cfim', $member));
         $this->assertSame('member:cfim:member-001', UimContent::memberPhotoSlot('cfim', $member));
     }
+
+    public function test_media_reference_search_keeps_nested_draft_or_published_assets(): void
+    {
+        $path = '/storage/uim/old-image.webp';
+
+        $this->assertTrue(UimContent::referencesMediaPath(['committee' => ['logo' => $path]], $path));
+        $this->assertTrue(UimContent::referencesMediaPath([['members' => [['photo' => $path]]]], $path));
+        $this->assertTrue(UimContent::referencesMediaPath(['published' => 'https://example.test'.$path], $path));
+        $this->assertFalse(UimContent::referencesMediaPath(['photo' => '/storage/uim/other.webp'], $path));
+        $this->assertFalse(UimContent::referencesMediaPath(['photo' => null], $path));
+    }
 }

@@ -14,13 +14,15 @@ test('Metric charts replace their visual with the equivalent table while its dis
 
 test('Member assignment UI uses monotonic indices and explicit undoable persisted removal', () => {
   const modal = source('resources/views/admin/member-modal.blade.php');
+  const editor = source('public/js/pages/member-editor.js');
   const row = source('resources/views/admin/_assignment-row.blade.php');
-  assert.match(modal, /let nextAssignmentIndex/);
-  assert.match(modal, /const index = nextAssignmentIndex\+\+/);
-  assert.doesNotMatch(modal, /if \(rows\.length > 1\)/);
-  assert.match(modal, /row\.dataset\.assignmentPersisted === 'true'/);
-  assert.match(modal, /Undo removal/);
-  assert.match(modal, /control\.disabled = removed/);
+  assert.match(modal, /data-member-editor/);
+  assert.match(editor, /let nextAssignmentIndex/);
+  assert.match(editor, /const index = nextAssignmentIndex\+\+/);
+  assert.doesNotMatch(editor, /if \(rows\.length > 1\)/);
+  assert.match(editor, /row\.dataset\.assignmentPersisted === 'true'/);
+  assert.match(editor, /Undo removal/);
+  assert.match(editor, /control\.disabled = removed/);
   assert.match(row, /data-assignment-index="\{\{ \$index \}\}"/);
   assert.match(row, /data-assignment-persisted/);
   assert.match(row, /data-assignment-removal-status[^>]*role="status"/);

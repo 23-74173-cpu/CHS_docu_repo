@@ -1,5 +1,66 @@
 # Frontend and Design-System Rules
 
+## Public landing reference treatment
+`resources/views/uim-alternative.blade.php` loads the page-only, filemtime-versioned
+`public/css/landing-reference.css` after its original styles. The client reference
+uses pale neutral surfaces, green wave accents, framed leadership cards and featured
+committee panels. Published identities/photos and recipient hooks remain authoritative.
+Featured panels show the complete roster in responsive member cards, with the head
+and existing request action above it; do not hide the primary roster in a disclosure
+or duplicate it as a preview. The separate committee directory and Get started
+request disclosure retain their existing owners. Contact overlay submission/focus/
+retry ownership is unchanged. This is presentation source work, not rendered-browser
+or runtime acceptance.
+
+## B5 public form lifecycle
+When changing the public contact overlay, its submit lifecycle or the member
+committee-request form, follow the B5 contract in
+[FRONTEND-CONVENTIONS §7](../FRONTEND-CONVENTIONS.md#b5-public-form-lifecycle).
+Keep the overlay's Tab trap/inert/return/scroll ownership, yield Escape to a
+shared confirmation above it, and keep one async contact owner. Known 4xx
+failures release the B1 guard; unknown outcomes stay guarded with reload-first
+copy. Copy says queued, not delivered. Offline enforcement is
+`b5-public-contact.mjs` and `b5-public-contact-source.test.mjs`; this is not
+authenticated SQA/UAT or a real-write acknowledgement.
+
+The approved contact visual refresh stays scoped to `#contactModal`, with a
+5,000-character message counter (the backend limit), retained described-by help,
+closed-state inertness, viewport-offset sizing and reduced-motion-safe transitions.
+`b5-contact-visual.mjs` checks authored markup/CSS at 1280/768/375/320px without
+network writes. Do not change recipient routing, async submission or request-overlay
+presentation when editing this visual treatment.
+
+## B4 confirmation risk policy
+When changing confirmation copy, risk treatment or modal review, follow the B4
+contract in
+[FRONTEND-CONVENTIONS §7](../FRONTEND-CONVENTIONS.md#b4-confirmation-risk-policy).
+Keep N/I actions unobtrusive, name the target/action/count/expiry for C actions,
+and give H actions named consequences with initial Cancel focus. Existing proof
+and server authorization remain independent. Offline enforcement is
+`b4-confirm-review.mjs` and `b4-copy-source.test.mjs`; this is not authenticated
+rendering, real-write or BFCache acceptance.
+
+## B3 page lifecycles and natural actions
+When changing portal initialization, workloads, member assignment controls, request
+previews, Folder Information or the roster opener, follow the B3 ownership rules in
+[FRONTEND-CONVENTIONS §7](../FRONTEND-CONVENTIONS.md#b3-navigation-and-action-ownership).
+The offline enforcement is `b3-navigation-runtime.mjs`, `b3-folder-info.mjs`,
+`b3-dossier-lifecycle.mjs`, `b3-roster-opener.mjs` and `b3-source.test.mjs`.
+Member-editor extraction changes initialization only; the existing assignment and
+protected-action guards still apply. No parsed-script execution or new policy gate.
+
+## B2 error recovery
+When changing validation recovery, pending-effect warnings or HTTP error rendering,
+follow [FRONTEND-CONVENTIONS §7](../FRONTEND-CONVENTIONS.md#7-loading-states-progress-and-connectivity).
+The enforcement is `FormRecoveryTest` (vendor-autoload/no-configuration only),
+`b2-form-recovery.mjs`, `b2-error-persistence.mjs`,
+`b2-documents-unavailable.mjs` and `b2-error-status-source.test.mjs`.
+These are offline checks, not authenticated HTTP/storage acceptance. Recovery
+metadata is presentation only and does not authorize actions or settle B1 guards.
+`ToastBladeTest` compiles/renders the toast offline with vendor autoload and
+`--no-configuration`: keep its PHP initialization in one block before markup,
+not an inline `@php(...)` followed by a later block.
+
 ## Selected three designs (current header/login/logout contract)
 - Later client simplification removes portal-header breadcrumbs and decorative
   bottom-right icons. Use compact title/subtitle with help on the right; keep
@@ -15,8 +76,11 @@
   Actions render outside the card; page filters remain in the existing navbar.
   Documents/folders keep the previous branch and workspace; the later
    full V2 redesign now owns Documents presentation without changing routes or policies.
-- Login is Institutional: real form first, green illustration second, responsive
-  stacking and approved logo. The client's later correction restores test-account
+- The latest login image supersedes the old Institutional skin: centered rounded
+  ivory/green split card, icon inputs and a static CSS glass illustration, with
+  the real form first, responsive stacking and approved logo. Anonymous GET-only
+  `login-reference.mjs` and `selected-reworks-source.test.mjs` guard this treatment.
+  The client's later correction restores test-account
   buttons only in local/testing when `demo.shortcuts === true`, never production.
   Autofill stays white; no forced autofocus or green focus glow. Neutral keyboard
   focus outlines remain. Modal backdrops are neutral charcoal, not green. Real auth
