@@ -259,8 +259,16 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
    client-correction choice to omit the member hero.
 - These presentation contracts have browser/static review evidence in
   [the client correction report](../phase8-client-corrections-report.md), not a
-  fresh guarded PHPUnit result. Persisted assignment removal and destructive password
-  enforcement remain blocked/pending; see the report before implementing either.
+   fresh guarded PHPUnit result. The member editor now uses monotonic row indices
+   and visible pending removal/Undo for persisted rows; this is presentation only,
+   not password enforcement or persistence acceptance. See
+   [Phase 8 implementation results](../../PHASE8_IMPLEMENTATION_RESULTS.md) for B3/B4 gates.
+- Metric chart native table disclosures replace the sibling visual while open and
+  restore it on closing; shared base rules own this state. Committee Request result
+  dialogs render once outside card-only/table-only wrappers so both representations
+  can open them; standalone cards retain their dialog by default. Source guards:
+  `tests/browser/phase8-completion-source.test.mjs`; opt-in local browser checks:
+  `tests/browser/phase8-completion.mjs` (no mutation acceptance).
 - Committee and document request detail tabs reuse `data-doc-tabs`. Committee
   attachments use the existing independently authorized viewer only when its tab
   is opened; missing previews stay compact. Imported answers/consent evidence

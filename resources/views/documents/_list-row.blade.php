@@ -67,6 +67,7 @@
           @endif
           @if(auth()->user()->can('delete', $item))
             <form method="POST" action="{{ route($prefix.'.documents.destroy', $item) }}" data-confirm data-confirm-title="Delete document?" data-confirm-message="This archives the document and keeps its history." data-confirm-action="Delete document" data-confirm-variant="danger">
+              <x-actor-password />
               @csrf @method('DELETE')
               <button type="submit" role="menuitem"><x-icon name="trash" />Delete</button>
             </form>

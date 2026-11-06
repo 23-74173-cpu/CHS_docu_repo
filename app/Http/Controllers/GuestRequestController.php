@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SecurityAuditAction;
 use App\Http\Requests\Guest\DeliverGuestRequest;
 use App\Http\Requests\Guest\ManageGuestDelivery;
 use App\Http\Requests\Guest\RecoverGuestRequest;
 use App\Http\Requests\Guest\ReviewGuestRequest;
 use App\Models\Document;
+use App\Models\GuestDeliveryGrant;
 use App\Models\GuestRequest;
 use App\Services\CommitteeRequests;
 use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\GuestDeliveries;
 use App\Services\GuestRequests;
+use App\Services\ProtectedAction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -141,7 +145,22 @@ class GuestRequestController extends Controller
     public function revoke(ManageGuestDelivery $request, int $guestRequest, string $grant, GuestDeliveries $deliveries): RedirectResponse
     {
         $guest = GuestRequest::visibleTo($request->user())->findOrFail($guestRequest);
-        $deliveries->revoke($guest, $request->user(), $grant, $request->validated('reason'));
+        $record = $guest->deliveryGrants()->findOrFail($grant);
+        $invalidatesReceipt = false;
+        app(ProtectedAction::class)->run(
+            $request, $record, 'revoke', SecurityAuditAction::GuestDeliveryRevoked,
+            fn (GuestDeliveryGrant $locked): array => ['revoked' => $locked->revoked_at !== null, 'receipt_invalidated' => false],
+            fn ($actor, GuestDeliveryGrant $locked) => $deliveries->revoke($guest, $actor, $locked->id, $request->validated('reason')),
+            function () use (&$invalidatesReceipt): array {
+                return ['revoked' => true, 'receipt_invalidated' => $invalidatesReceipt];
+            },
+            function ($actor, GuestDeliveryGrant $locked) use ($guest, &$invalidatesReceipt): void {
+                $parent = $locked->request()->lockForUpdate()->findOrFail($guest->id);
+                Gate::forUser($actor)->authorize('revoke', $parent);
+                $invalidatesReceipt = $parent->ack_grant_id === $locked->id && $parent->ack_token_hash !== null;
+            },
+            fn (GuestDeliveryGrant $locked): bool => $locked->revoked_at === null,
+        );
 
         return back()->with('status', 'Delivery link revoked.');
     }

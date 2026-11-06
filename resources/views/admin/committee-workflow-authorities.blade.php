@@ -66,6 +66,7 @@
             <span class="muted" id="approvers-help-{{ $committee['key'] }}">Select one or more active Facilitating Officer Members.</span>
           </div>
         </div>
+        <x-actor-password :required="false" />
         <x-ui.toolbar label="Save {{ $committee['abbr'] }} authorities">
           <button class="btn btn-primary" type="submit" @disabled($committee['reviewers']->isEmpty() || $committee['approvers']->isEmpty())>Save {{ $committee['abbr'] }} authorities</button>
         </x-ui.toolbar>

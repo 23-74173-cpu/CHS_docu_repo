@@ -37,8 +37,10 @@
               <select name="admin_position" aria-label="Executive position for {{ $administrator->name }}">
                 <option value="">No executive position</option>
                 @foreach($positions as $key => $label)<option value="{{ $key }}" @selected($administrator->admin_position === $key)>{{ $label }}</option>@endforeach
-              </select>
-              <button class="btn btn-small btn-outline" type="submit">Save scope</button>
+               </select>
+               <x-actor-password :required="false" />
+               <p class="muted">Required when the administrative scope changes.</p>
+               <button class="btn btn-small btn-outline" type="submit">Save scope</button>
               </form>
             </details>
           </td>

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
+use App\Services\ProtectedAccessChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -65,8 +66,8 @@ class CommitteeWorkflowAuthorityController extends Controller
     {
         $this->authorize('manageWorkflowAuthorities', User::class);
 
-        CommitteeWorkflowAuthorities::configure(
-            $request->user(),
+        app(ProtectedAccessChanges::class)->authorities(
+            $request,
             (string) $request->validated('committee_key'),
             $request->validated('reviewer_ids'),
             $request->validated('approver_ids'),

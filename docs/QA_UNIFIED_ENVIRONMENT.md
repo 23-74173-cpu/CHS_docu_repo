@@ -134,6 +134,24 @@ machine-specific values and use role-based schema/account descriptions.
 
 ## Current authorization boundary and safe next action
 
+### Batch A non-reset exception — source only, never launched
+
+The approved `scripts/qa/test-security-audit.sh` source provides only explicit
+apply-and-test and verify-existing modes. It does not replace or weaken the default
+reset runner/preflight. Its fixed scope is the sole audit-ledger migration and
+`tests/Feature/SecurityAuditTest.php` plus `tests/Feature/SecurityAuditPolicyTest.php`.
+No reset, seed, folder provisioning, unrelated fixture writes or automatic disposal.
+The ledger down method still refuses; DML rollback and schema refusal are separate.
+
+Fresh protected handoff/provenance, independently approved target/container/grants,
+existing synthetic baseline/source/migration digests, shared lock and short-lived
+exact invocation approval are required. Missing baseline means stop, not initialize.
+See [the implementation report](phase8-b4-implementation-results.md) for all fields,
+future commands, source checks and limitations. No handoff/actual environment was
+verified during source implementation; historical environment readiness below is
+not execution authority. End-to-end runner, MySQL tests and deployment-runtime
+append-only restrictions remain unverified; source readiness is conditional only.
+
 Synthetic account purposes are documented in
 [`QA_TEST_ACCOUNTS.md`](QA_TEST_ACCOUNTS.md); passwords and database secrets
 remain only in the private QA directory outside the repository with restricted

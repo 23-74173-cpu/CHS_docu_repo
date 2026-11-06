@@ -56,26 +56,39 @@ class AccountSession
     public static function revoke(User $user): void
     {
         Cache::lock(self::lockKey($user), 5)->block(5, function () use ($user): void {
-            $user->forceFill([
-                'active_session_id' => null,
-                'remember_token' => null,
-            ])->save();
-            Cache::forget(self::cacheKey($user));
+            self::markRevoked($user);
+            self::forget($user);
         });
     }
 
     public static function activeSessionId(User $user): ?string
     {
-        return Cache::remember(
-            self::cacheKey($user),
-            now()->addMinutes(10),
-            fn () => $user->newQuery()->whereKey($user->getKey())->value('active_session_id'),
-        );
+        // A stale cache hit must not keep a revoked session alive. The database
+        // marker is authoritative, including while post-commit cache cleanup fails.
+        $state = $user->newQuery()->whereKey($user->getKey())->first(['active_session_id']);
+
+        return $state === null ? 'revoked:missing' : $state->active_session_id;
+    }
+
+    /** @return array{active_session_id: string, remember_token: null} */
+    public static function revocationState(): array
+    {
+        // Null deliberately means legacy/untracked in EnsureActiveSession. A
+        // revocation must therefore be a value no normal session ID can equal.
+        return ['active_session_id' => 'revoked:'.Str::uuid(), 'remember_token' => null];
+    }
+
+    /** Database-only; caller owns the locked user row and transaction. */
+    public static function markRevoked(User $user): void
+    {
+        $user->forceFill(self::revocationState())->save();
     }
 
     public static function forget(User $user): void
     {
-        Cache::forget(self::cacheKey($user));
+        if (! Cache::forget(self::cacheKey($user)) && Cache::has(self::cacheKey($user))) {
+            throw new \RuntimeException('Session cache cleanup failed.');
+        }
     }
 
     private static function cacheKey(User $user): string

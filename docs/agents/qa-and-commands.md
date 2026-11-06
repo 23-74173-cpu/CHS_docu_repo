@@ -5,7 +5,120 @@ Read [AGENTS.md](../../AGENTS.md) first.
 
 ## QA workflows
 
+Latest Option B transport contract: native Docker MySQL/X ports remain unbound;
+the fixed UID-1000 `uim-option-b-3315.service` host relay owns the only
+127.0.0.1:3315 listener, with fixed `.1 -> 172.30.90.2:3306` upstream. Private state
+pins the invocation/PID/start ticks and `/usr/bin/socat1` canonical device/inode.
+The 600-second, no-restart transient service must have >330 seconds left before a
+300-second PHP child (including its owner prompt); rechecks refuse drift/loss, never
+retry an ambiguous write. Native mappings, probe units, wildcard/extra listeners and
+network/DNS/resource substitutions refuse. SQL/TTY/source/shared-lock/Feature gates
+stay unchanged. This source amendment does not activate a service or authorize DB
+access. See [the consolidated report](../uim-remaining-work-progress.md) for current
+source review, offline verification and the next separate live approval packet.
+
+Option B source preparation is separate from the externally authorized workflow:
+[`phase8-option-b-local-qa.md`](../phase8-option-b-local-qa.md). The fixed local
+`scripts/qa/local-qa.sh` runner requires real-terminal owner consent, the exact new
+Option B schema/account/container/volume and loopback 3315, private inputs, source/
+schema-load checks and the shared exclusive lock. Only source/offline verification
+is authorized now. `batch-d`/`portal` remain refused; their finite case-schema/app
+integration still needs implementation review. Do not replace the Feature gate or
+reuse the strict-launcher token, Batch A runner, production inputs or historical QA.
+
+Latest Batch D preparation: `tests/Feature/BatchDProtectedActionsTest.php` is **unarmed**
+and not approved for execution. Its createApplication() always refuses before parent/
+app boot; do not remove the gate or use an environment flag/default reset suite. The
+Batch A non-reset runner still permits only its original two files. A new separately
+authorized exact test-application/harness integration is needed later, not implemented
+by this preparation. Only PHP -l/Pint and text-only `batch-d-preparation-source.test.mjs`
+are permitted against that Feature file now. No PHPUnit Feature discovery/listing/run.
+The [B4 results](../phase8-b4-implementation-results.md) include 27 methods/51 intended
+cases, remaining coverage and the rendered-portal checklist; the
+[Batch D operator handoff](../phase8-b4-batch-d-operator-handoff.md) records the
+reviewer, target, provisioning, commands, effects and recovery placeholders. It is not
+an approval. Pure/static/offline checks do not establish HTTP/CSRF/DB/storage/actual
+portal acceptance; authenticated browser GETs may write sessions/personal roots and
+need isolated-QA approval too.
+
+Batch C completion adds pure Unit `ProfilePhotoChangeTest.php`, `BatchCStateTest.php`,
+`AuthorityDeltaTest.php`, `ProtectedCommandLifecycleTest.php`, `ProtectedDenialTest.php`
+(vendor autoload/--no-configuration only) and source-only
+`tests/browser/b4c-completion-source.test.mjs`. Combined: 143 pure/802 assertions,
+136 Node and 21 offline Chromium checks PASS. Fake PDO/query/storage boundaries create
+no connection and do not prove transactional or rendered-portal acceptance. Existing
+Feature success fixtures need gated adaptation/extension, not weakened assertions.
+No migration/UAT/DB/HTTP runner permission is implied by these checks.
+
+6 November source continuation: [B4 results](../phase8-b4-implementation-results.md)
+record Batch B complete-source/C partial/B3 source-verified coverage. Focused pure
+tests are `tests/Unit/ActorStepUpTest.php`, `ProtectedActionEventsTest.php`,
+`MemberAssignmentDeltaTest.php`, `ProtectedGrantStateTest.php` (same Unit directory),
+vendor autoload + --no-configuration only, no app boot. `node --test
+tests/browser/protected-actions-source.test.mjs` is source-only;
+`node tests/browser/protected-actions-ui.mjs` runs offline Chromium against synthetic
+DOM/real editor JS and aborts all network requests. It never invokes bootApp/UAT/DB.
+These are not database/HTTP/real portal acceptance. Do not run other browser harnesses
+that provision/reset/connect to DB under the current source-only authorization.
+
+Phase 8.9 owner decision selects [fresh QA preparation](../phase8-b4-fresh-qa-environment-plan.md).
+Historical recovery/update/start packets are superseded, not approved operations;
+leave all historical services/credentials/volumes and 3314 untouched. Exact 3315
+support is implemented and independently source-reviewed PASS for that amendment.
+The historical source-v3 digest is superseded by the 6 November scoped synthetic-provider/
+direct-Migrator source; see [readiness evidence](../phase8-b4-fresh-qa-readiness-evidence.md).
+All migration bytes/production initialization stay unchanged. The definitions-only
+52-path/hash baseline library refuses schema dumps/loaders/path drift and uses a
+minimal bare-container contact scope with no real fallback. It has no execution-token
+issuer. The narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry is
+source-check-only; `apply-baseline` refuses before source reads, locks, private inputs or
+PDO because no external approval verifier/issuer exists. No source-only helper
+invocation authorizes bootstrap.
+Pure `tests/Unit/FreshQaBaselineSourceTest.php` and `tests/Unit/fresh_qa_launcher_test.py`
+use vendor autoload/--no-configuration, never application boot/PDO. Independent review,
+fresh source-v3/runtime attestation and reviewed target/grant/empty-schema/shared-lock/
+approval launcher integration remain gates.
+Confirmed launcher-defect correction requires isolated Laravel `strict=true`, no
+`modes` key, exact six MySQL 8 session modes (including ONLY_FULL_GROUP_BY), explicit
+`+00:00` session/global time-zone and utf8mb4/utf8mb4_unicode_ci. The library checks
+effective session state and an empty schema before repository writes. Offline
+observation comparisons also require event_scheduler OFF, local_infile 0 and separate
+container/network/sole-loopback-publication evidence. Supplied envelopes are not
+authenticated attestations; the external verifier/issuer remains absent. Constructor
+visibility/reflection are not security boundaries. See the current
+[focused correction](../phase8-b4-fresh-qa-readiness-evidence.md#6-november-2026--confirmed-launcher-defects-remediated-source-only)
+for exact fields and remaining runtime acceptance gates. Production config/migrations
+are unchanged; `apply-baseline` and Batch D remain unarmed.
+Preparation and port support grant no service,
+secret generation, bootstrap/baseline/migration or DB-test execution authority.
+
 PHP tests:
+
+- Current safety overlay: database-backed tests need fresh exact authorization,
+  disposable-target identity/config/grant preflight and the shared exclusive lock.
+  Default suites use `scripts/qa/test-phpunit.sh` (reset). Do not invoke older raw
+  PHPUnit/existing-schema commands below as authority. The narrowly approved Batch A
+  non-reset source path is `scripts/qa/test-security-audit.sh`; only the fixed ledger
+  migration and two foundation files, no folder setup/cleanup. It has never been
+  launched. Protected handoff, independent baseline/source/migration digests and
+  separate short-lived exact execution approval remain required. Details and future
+  commands: [B4 report](../phase8-b4-implementation-results.md). Pure guards use
+  `node --test tests/browser/security-audit-qa-source.test.mjs`; no app/DB boot.
+
+- Batch A remediation supersedes bare bash/direct PHP examples: only
+  `/bin/bash -p scripts/qa/test-security-audit.sh <separately-approved-mode>` from a
+  trusted clean OS launcher is supported. Isolated Python and the fixed no-ini PHP
+  wrapper/bootstrap verify startup and the source-v3 inventory before autoload;
+  actual partial_revokes semantics control escaped/literal grant interpretation.
+  Handoff, fresh independent runtime/target/baseline/grants and exact invocation
+  approval remain required. Neither mode is read-only; no runner was launched.
+
+  Source-v3 hashes all regular files in the approved roots, including the required
+  extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks
+  startup/source before handoff access, without Composer/app/PDO. The shared lock
+  still precedes live checks; full-map revalidation precedes migration and PHPUnit
+  include. This dispatch is not an evidence collector or execution authorization.
+  Earlier source approvals are obsolete; independent source review remains pending.
 
 - `phpunit.xml` declares `tests/Unit` and `tests/Feature` suites.
 - Feature tests use MySQL `chs_uim_test` unless a browser helper creates its

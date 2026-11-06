@@ -139,7 +139,7 @@
   @endif
 
   <details class="metric-chart-table">
-    <summary>View as table</summary>
+    <summary><span class="metric-chart-show-table">View as table</span><span class="metric-chart-show-visual">View as chart</span></summary>
     <div class="table-scroll">
       <table>
         @if($type === 'stacked-rows')

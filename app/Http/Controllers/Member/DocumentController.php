@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Enums\DocumentStatus;
+use App\Enums\SecurityAuditAction;
 use App\Exceptions\DocumentTransitionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Document\RevisionDocumentRequest;
@@ -24,6 +25,7 @@ use App\Services\DocumentVersions;
 use App\Services\DocumentWorkflow;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
+use App\Services\ProtectedAction;
 use App\Services\UimContent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -478,7 +480,12 @@ class DocumentController extends Controller
         $this->authorize('delete', $doc);
 
         $data = $request->validate(['archive_reason' => ['nullable', 'string', 'max:500']]);
-        DocumentVersions::archive($request->user(), $doc, $data['archive_reason'] ?? null);
+        app(ProtectedAction::class)->run(
+            $request, $doc, 'delete', SecurityAuditAction::DocumentArchived,
+            fn (Document $locked): array => ['archived' => $locked->trashed()],
+            fn ($actor, Document $locked) => DocumentVersions::archive($actor, $locked, $data['archive_reason'] ?? null),
+            fn (): array => ['archived' => true],
+        );
 
         return redirect()->route('member.documents')->with('status', 'Document archived. An administrator can restore it without regranting revoked access.');
     }

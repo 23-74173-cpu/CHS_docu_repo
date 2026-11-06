@@ -47,6 +47,7 @@
     'meta' => null,
     'chip' => null,
     'simple' => false,
+    'actorVerification' => false,
 ])
 @php
   // Aspect-correct dimensions: frame owns the ratio so sources never stretch.
@@ -110,6 +111,7 @@
     data-confirm-action="{{ $confirmAction }}"
     data-confirm-variant="default">
     @csrf
+    @if($actorVerification)<x-actor-password :required="false" />@endif
     @if($imageSlot !== null)
       <input type="hidden" name="slot" value="{{ $imageSlot }}" />
     @endif
@@ -123,6 +125,7 @@
     data-confirm-variant="danger">
     @csrf
     @method('DELETE')
+    @if($actorVerification)<x-actor-password :required="false" />@endif
     @if($imageSlot !== null)
       <input type="hidden" name="slot" value="{{ $imageSlot }}" />
     @endif
@@ -165,6 +168,7 @@
       data-confirm-action="{{ $confirmAction }}"
       data-confirm-variant="default">
       @csrf
+      @if($actorVerification)<x-actor-password :required="false" />@endif
       @if($imageSlot !== null)
         <input type="hidden" name="slot" value="{{ $imageSlot }}" />
       @endif
@@ -190,6 +194,7 @@
         data-confirm-variant="danger">
         @csrf
         @method('DELETE')
+        @if($actorVerification)<x-actor-password :required="false" />@endif
         @if($imageSlot !== null)
           <input type="hidden" name="slot" value="{{ $imageSlot }}" />
         @endif

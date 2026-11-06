@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\AccountSession;
+use App\Services\ProtectedAdministration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -63,19 +62,8 @@ class AdministratorController extends Controller
             throw ValidationException::withMessages(['admin_role' => 'The last Adviser Super Admin cannot be demoted.']);
         }
 
-        $before = [$administrator->admin_role, $administrator->admin_position];
-        $administrator->update([
-            'admin_role' => $adminRole,
-            'admin_position' => $adminPosition,
-        ]);
-        AccountSession::revoke($administrator);
-        Log::info('Administrative scope changed', [
-            'actor_id' => $request->user()->id,
-            'administrator_id' => $administrator->id,
-            'before' => $before,
-            'after' => [$adminRole, $adminPosition],
-        ]);
+        $pending = app(ProtectedAdministration::class)->scope($request, $administrator, $adminRole, $adminPosition);
 
-        return back()->with('status', 'Administrative account scope updated. The account must sign in again.');
+        return back()->with('status', $pending ? 'Administrative scope updated and session revoked. Cache cleanup or its outcome logging needs attention; do not repeat the change.' : 'Administrative account scope updated. The account must sign in again.');
     }
 }

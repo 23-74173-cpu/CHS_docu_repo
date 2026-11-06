@@ -136,6 +136,8 @@
         @error('active')<p id="roster-active-error" class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
       </div>
     </div>
+    <x-actor-password :required="false" />
+    <p class="muted">Required only when deactivating an existing active roster entry.</p>
   </form>
   <x-slot:footer>
     <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>

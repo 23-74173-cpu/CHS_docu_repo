@@ -39,6 +39,7 @@
         <input id="email" type="email" name="email" value="{{ old('email', $member->email) }}" required maxlength="255" />
       </div>
     </div>
+    <x-actor-password :required="false" />
     <x-ui.toolbar label="Save personal information">
       <button class="btn btn-primary" type="submit">Save changes</button>
     </x-ui.toolbar>
@@ -75,6 +76,7 @@
         submit-label="Upload photo"
         aspect="portrait"
         icon="members"
+        :actor-verification="true"
         :remove-action="$member->photo_path ? route('member.profile.photo.destroy') : null"
         remove-label="Remove photo"
         confirm-title="Update profile photo?"
@@ -105,7 +107,7 @@
       <div class="field">
         <label for="current_password">Current password</label>
         <div class="password-input-control">
-          <input id="current_password" type="password" name="current_password" required autocomplete="current-password" data-password-input />
+          <input id="current_password" type="password" name="current_password" required autocomplete="current-password" data-password-input data-actor-password />
           <button class="btn btn-quiet password-visibility-toggle" type="button" data-password-toggle data-password-target="current_password" data-password-label="current password" aria-label="Show current password" aria-controls="current_password" aria-pressed="false">Show</button>
         </div>
       </div>

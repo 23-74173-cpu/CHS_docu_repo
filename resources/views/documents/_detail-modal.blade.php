@@ -298,6 +298,7 @@
                 data-confirm-variant="warning">
                 @csrf
                 @method('DELETE')
+                <x-actor-password />
                 <div class="field"><label for="archive-reason-{{ $doc->id }}">Archive reason (optional)</label><input id="archive-reason-{{ $doc->id }}" type="text" name="archive_reason" maxlength="500" placeholder="Why is this being archived?" /></div>
                 <button class="btn btn-small btn-danger" type="submit"><x-icon name="archive" />Archive document</button>
               </form>
@@ -425,6 +426,7 @@
                   data-confirm-variant="danger">
                   @csrf
                   @method('DELETE')
+                  <x-actor-password />
                   <button class="btn btn-small btn-danger" type="submit">Revoke</button>
                 </form>
               @endif

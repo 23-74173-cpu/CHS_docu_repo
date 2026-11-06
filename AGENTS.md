@@ -18,8 +18,40 @@ Laravel 13 / PHP 8.5, MySQL, Blade + Vite, Tailwind 4. Public CMS landing page, 
 
 For Phase 8 continuation, read [the current handoff](docs/phase8-ui-progress.md) before implementation or QA. It records verified scope, remaining gaps, Oracle staging/production blockers and the next approval boundaries; component contracts remain in `docs/FRONTEND-CONVENTIONS.md` §12.
 Client visual corrections and their remaining password/assignment gates are recorded in `docs/phase8-client-corrections-report.md`; do not treat presentation verification as backend security acceptance.
+Latest completion work is in `PHASE8_IMPLEMENTATION_RESULTS.md`: metric chart/table switching, Committee Request dialogs, assignment pending-removal/Undo and now B3 persisted-comparison source integration. `phase8-completion-source.test.mjs` and `protected-actions-source.test.mjs` guard these contracts; B3 persistence and B4 database acceptance remain pending, not completed by UI checks.
+
+B4 Batch A/B reusable source and partial C existing-handler integration now exist; migration and guarded DB tests have **not** run. `docs/phase8-b4-implementation-results.md` records exact coverage/gaps. Required success uses the exact owning MySQL transaction/resource; observations require a post-rollback transaction. ActorStepUp verifies current-actor body proof each submission, never target credentials or session freshness. Preserve early sensitive-value capture, no-trim/no-flash and cleanup. Only exact file/Redis/Memcached failure-counter stores are supported (DB counters would roll back); shared 5/actor + 30/IP failure limits survive success. Member edits compare locked persisted tuples/legacy/expiry, not removal flags. Mixed media saves refuse before effects pending cleanup integration; A1/P1/P2/R1/G5/I2/M1 remain unfinished. Do not add recovery/read/proof endpoints or execute the ledger migration/infer runtime append-only grants. Pure Unit tests use vendor autoload/`--no-configuration`, no app boot; `protected-actions-ui.mjs` is offline synthetic DOM only. Feature tests remain independently gated. Ledger `down()` refuses disposal.
 
 ## Safety — preserve these invariants
+
+Latest 6 November Batch C continuation supersedes the historical partial/mixed-photo
+block above: approved A1/P1/P2/R1/G5/I2/M1 operations now have source integration (22
+existing routes total). `docs/phase8-b4-implementation-results.md` is authoritative for
+exact scope/exclusions. ProtectedCommand/Scope require locked actor/session/policy,
+persisted delta, fresh proof and owning-transaction audit; effects are post-commit,
+one-shot and causally audited. ProfilePhotoChange stages replacements first, preserves
+old bytes on rollback and cleans only after commit; ambiguous results preserve files.
+Cleanup/log failures warn committed/pending, never advise replay. Session revocation
+uses non-null revoked markers and authoritative DB reads, not stale cache/legacy-null.
+Allowlisted policy/validation denials omit targets/bodies; cloned requests share a
+duplicate receipt. No full pre-observer auth/CSRF coverage or DB/filesystem atomicity
+claim. A5/new direct-share/CMS/remapping/recovery remain separate/deferred decisions.
+Pure/source/offline results are not runtime acceptance; no QA/DB/runner permissions.
+
+Bounded acceptance-preparation review fixed R-D1: post-commit connection inspection
+failure reports pending effects without cleanup/retry/rollback. Batch D Feature source
+at `tests/Feature/BatchDProtectedActionsTest.php` is prepared, unarmed and unexecuted
+(27 methods / 51 intended cases); createApplication() refuses before app boot. Never
+bypass it with flags/default suites or extend the fixed Batch A runner implicitly.
+`batch-d-preparation-source.test.mjs` guards preparation by reading text only; the
+operator gates/target/commands/recovery are in
+`docs/phase8-b4-batch-d-operator-handoff.md`, which is not an approval. The
+narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry has source-check
+mode only: `apply-baseline` unconditionally refuses because no external approval
+verifier/issuer exists. Valid-looking claims, env flags, self-computed digests and the
+shared flock cannot mint authorization. Current B4 results contain review findings,
+remaining gated coverage and the Phase 8.10 rendered-portal checklist. A5 provisioning/
+new direct-admin share creation remain unresolved policy extensions. No live acceptance.
 
 - Never read, print, commit, or paste `.env`, credentials, private storage, database dumps, or generated UAT passwords.
 - Documents use private `documents` storage and policy-checked streaming, never public URLs; only `approved` documents may be shared.
@@ -51,9 +83,51 @@ Client visual corrections and their remaining password/assignment gates are reco
 - V26 uses top-navbar-only page filters outside Documents. Documents is excluded from V26. The approved full V2 redesign supersedes the Quiet Elevation rollback: load only `public/css/documents-workspace-v2.css` on Documents/folder routes, after shared styles. Preserve Files sidebar/search, the bordered search/address bar with real breadcrumbs and attached location ellipsis, and far-right Grid/List. The latest correction puts an icon-only filter trigger immediately before the topbar bell; it opens the existing View options/filter form, anchored to that trigger. Use `x-documents.file-icon`, `x-documents.folder-card`, `x-documents.folder-menu`; `document-filter.js` owns selection, fitted menus and navigation. Keep separate Folder Information and Document Information. No Quick Actions/FAB or introductory hero. `tests/browser/documents-workspace-source.test.mjs` guards the contracts without a database; implementation and verification limits are in `docs/phase8-documents-v2-report.md`.
 - Documents presentation is isolated by `layout--workspace` / `workspace-wrap`, `documents-page` and `docs-*` content/card/list classes. Do not reapply portal `admin-redesign`, `document-card`, `document-list`, `explorer-entries` or `document-list-shell` geometry to these views. Preserve `data-*` interaction hooks. The folder main pane is the desktop scroller; `docs-content` does not scroll/flex-shrink. Shared With Us reuses the existing folder-browser shared-results branch to keep Files navigation; Queue menus load the same module without a filter form. Primary Files order is Home, Recent, Starred, Network / Shared, Trash. Recent/Starred remain explicitly unavailable; Network reuses member Shared With Us or the accessible admin Council Shared root; Trash reuses admin archived documents and is unavailable for members. Sidebar-authored destinations must not inherit stale Shared/Trash URL state. Source/live guards are in the Documents workspace tests. `docs/phase8-documents-style-audit.md` records live rendering evidence; `documents-style-audit.mjs` is opt-in, local/read-only and requires a fresh personal-root preflight before member GETs.
 - No `pdo_sqlite`; browser work uses UAT Chromium (`php scripts/uat.php check/seed/serve`, port 8001). Check route/config commands when framework behavior is relevant.
-- Database-backed PHPUnit requires a separately authorized exact selection and runner-level reset through `scripts/qa/test-phpunit.sh`, fresh independent target/grant/configuration preflight, and exclusive nonblocking flock. Historical passes or browser-login approval do not authorize another reset/run; see the current handoff.
+- Database-backed PHPUnit requires a separately authorized exact selection, fresh independent target/grant/configuration preflight and exclusive nonblocking shared flock. Default suites retain runner-level reset through `scripts/qa/test-phpunit.sh`. The only non-reset alternative is the explicit Batch A `/bin/bash -p scripts/qa/test-security-audit.sh` path from a trusted clean OS launcher (fixed migration/two files, protected handoff, independent baseline/source-v3/migration digests, short-lived approval). Its absolute isolated Python and `security-audit-php.sh`/`security-audit-bootstrap.php` no-ini integrity-only gate precede handoff access; lock acquisition still precedes live target/baseline checks. All regular source-root files, including required extensionless `vendor/phpunit/phpunit/phpunit`, are hashed; full-map revalidation precedes migration/child dispatch/PHPUnit include. Included-file checks and actual partial_revokes grant semantics remain mandatory. Old bare bash/direct helper invocations and old source hashes are invalid. Source/static checks only, never launched as of 2026-11-05; no generic setup bypass or implicit baseline creation. Migration down always refuses disposal. `tests/browser/security-audit-qa-source.test.mjs` guards these contracts; see `docs/phase8-b4-implementation-results.md`. Historical passes/browser-login approval do not authorize a run.
 
 ## Maintenance
+
+Option B owner-local QA is now separately source-prepared in
+`docs/phase8-option-b-local-qa.md`. `scripts/qa/local-qa.sh` targets only the new
+`test_uim_local_b4d_20261106` / `uim_local_b4d` resources on loopback 3315, with typed
+TTY consent/private inputs/resource and SQL checks/shared exclusive lock; it does not
+use or bypass external authorization. Strict launcher/source-v3/Batch A/migrations
+remain unchanged. Source/offline checks only are authorized. Batch D/portal remain
+unarmed: finite per-case schema/app/provisioning integration and separate review are
+still required; preserve the original Feature preboot refusal. No live operation,
+secret generation or disposal is authorized by the guide or this source work.
+
+Option B transport amendment (6 November) replaces the unrealizable native-publication
+invariant only: native MySQL/X ports must remain null, while the original HostConfig
+loopback request remains exact. A fixed `uim-option-b-3315.service` relay must be
+independently observed at 127.0.0.1:3315, forwarding only to 172.30.90.2:3306 from
+172.30.90.1. Private state pins invocation/PID/start ticks/canonical executable device
+and inode; UID 1000, exact argv/cgroup, no extra listeners/processes and a 600-second
+service lifetime are required, with >330 seconds remaining before a bounded PHP child.
+Probe units are not accepted. Existing resource, consent, lock and SQL/grant guards
+remain. No service launch, private-state creation, authentication or Stage 3 approval
+is conferred by source changes; current results/approval boundaries are consolidated
+in `docs/uim-remaining-work-progress.md`. Offline guards are `local_qa_test.py` and
+`local-qa-source.test.mjs`; live expiry/identity/grant behavior needs separate acceptance.
+
+Phase 8.9 selected QA path is now fresh-instance preparation in
+`docs/phase8-b4-fresh-qa-environment-plan.md`; historical recovery packets are superseded,
+not permission to start/update/reuse old QA or 3314. Exact port 3315 is now added to
+helper/TestCase finite allowlists under source-only approval; independent amendment
+review PASS is historical; its measured source-v3 digest is superseded by the 6 November
+scoped-contact/direct-Migrator source in `docs/phase8-b4-fresh-qa-readiness-evidence.md`.
+Migration bytes/production contacts stay unchanged. IsolatedQaContactProvider permits
+only a minimal bare-container scope and never real fallback; Application containers
+cannot opt in. The exact 52-file baseline library refuses dumps/loaders/source drift;
+it has no execution-token issuer. The narrow launcher is source-check-only and refuses
+`apply-baseline` before files, locks, credentials or PDO; its lock/intent/observation
+helpers are unit-tested offline but are not a live execution path.
+`tests/Unit/FreshQaBaselineSourceTest.php` and `tests/Unit/fresh_qa_launcher_test.py`
+are vendor-autoload/--no-configuration only (no app boot/DB). Independent remediation
+review, renewed source-v3/runtime attestation and trusted minimal bootstrap/lock/target/
+approval integration remain required; never bypass the sealed initialization contract.
+No provisioning, credentials, services, baseline or runner execution is
+authorized by the plan. Preserve existing guards and historical resources.
 
 Update this guide and relevant `docs/agents/` references when routes, roles, policy boundaries, workflow states, storage rules, frontend contracts, test commands, or deployment assumptions change. Every new invariant needs an enforcing mechanism (test, type check, migration guard, or review gate). Refresh verification metadata when re-verifying this guide.
 

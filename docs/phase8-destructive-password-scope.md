@@ -1,7 +1,51 @@
 # Destructive-password gate — inventory and pending validation
 
+## Latest — approved Batch C source integrated; acceptance pending
+
+6 November 2026. [Results](phase8-b4-implementation-results.md) record remaining approved
+A1/P1/P2/R1/G5/I2/M1 handlers integrated, staged photos/post-commit cleanup, causal effect
+audits and allowlisted null-target early policy/validation observations. Prior 13 routes
+preserved; 22 total. No ledger/policy/migration weakening. A5/new direct-share creation,
+CMS/landing/remapping/recovery remain separate/deferred decisions. **143 pure PHPUnit/
+802 assertions, 136 Node, 21 offline checks PASS** is not DB/HTTP/filesystem/concurrency/
+portal/owner acceptance. Phase 8.10 Pending. No live operations/publication.
+
+## Previous implementation status
+
+## 6 November implementation status — supersedes inventory-only wording
+
+[Current B4 results](phase8-b4-implementation-results.md) record Batch B reusable
+source complete, C partial and B3 source integration. Folder delete/archive, document
+archive, share revoke/expiry (including request grants), Council Shared grant revoke,
+guest revoke and member assignment/email/credential deltas now use actor proof and
+the owning-transaction ledger. Server comparison decides conditional protection;
+remove-all/Undo retries preserve safe desired state, never passwords.
+
+Account deletion, scope/authority/roster/G5 and self-profile integrations still need
+source work. Mixed member-media saves refuse until protected post-commit effects are
+implemented. No recovery, role policy, CMS/landing scope or purge endpoint is added.
+HTTP/CSRF/redirect/concurrency/rollback/append-only acceptance remains mandatory and
+unrun; source checks are not authority to run DB tests/resets or declare completion.
 3 November 2026. **Design/inventory only; not implemented or security-verified.**
 No database reset, migration, content submission or persistent removal authorized.
+
+## Superseding Stage 2 planning decisions — 5 November 2026
+
+The historical proposed inventory below is not the latest approval record. Core
+S/C, actual privilege/assignment/expiry/scope/authority changes, identity/profile
+media and R1 active→inactive are now approved for planning/incremental implementation
+within the user's dependency limits. N exclusions and Google-only fail-closed are
+approved; CMS M2/C1/C2 and roster identity remapping are deferred. No runtime B4
+gate has been implemented by these documentation updates.
+
+Current decisions: [matrix overlay](phase8-b4-action-matrix-proposal.md).
+Exact files/routes, shared verifier/delta/limiter, audit proposal and rollback:
+[Stage 2 plan](phase8-b4-stage2-implementation-plan.md). Actual implementation status:
+[B4 ledger](phase8-b4-implementation-results.md). Institutional support owner is the
+UIM Super Admin; unresolved cases escalate to the college's authorized IT administrator.
+Exact contact channel, durable audit schema/design/retention and any verified recovery
+workflow remain blocked;
+do not invent them. No migration, guarded test/reset or Git publication is authorized.
 
 ## Route inventory
 
