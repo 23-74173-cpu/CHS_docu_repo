@@ -41,7 +41,8 @@
       <div class="request-list" data-committee-request-grid>
         @foreach($requests as $request)
           @include('committee-requests._card', [
-            'req' => $request,
+              'req' => $request,
+              'renderDetails' => false,
              'prefix' => $prefix,
              'committeeAbbr' => $committeeAbbr,
               'assigneeOptions' => $assigneeOptions,
@@ -70,6 +71,9 @@
           </tbody>
         </table>
       </div>
+      @foreach($requests as $request)
+        @include('committee-requests._details', ['req' => $request])
+      @endforeach
       <div class="document-pagination">{{ $requests->links() }}</div>
     @else
       @php

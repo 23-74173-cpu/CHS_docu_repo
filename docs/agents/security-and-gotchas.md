@@ -6,6 +6,44 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 
 ## Security and data handling
 
+- Latest approved Batch C source covers 22 existing routes; [results](../phase8-b4-implementation-results.md)
+  supersede historical partial/mixed-photo-blocked notes below. ProtectedCommand/Scope
+  own DB-only writes and explicit one-shot post-commit effects. ProfilePhotoChange
+  stages/verifies new bytes before pointer save; old files delete only after commit.
+  Confirmed rollback cleans only the candidate; ambiguous results preserve both.
+  Cleanup/log failures warn committed/pending, never claim DB/filesystem atomicity or
+  advise replay. Crashes/orphans need operational reconciliation, not automatic deletion.
+  Revocation uses non-null revoked markers and authoritative DB session reads, including
+  missing-user denial. Allowlisted early policy/validation events have null targets/no
+  bodies; clones share a duplicate receipt. Preserve 404/auth/CSRF semantics; complete
+  pre-observer middleware coverage is not claimed. No A5/new direct-share/CMS/remapping/
+  recovery classification is implied. Runtime security acceptance remains mandatory.
+
+- B4 Batch B source and **partial** existing-handler integration now exist: see
+  [current B4 results](../phase8-b4-implementation-results.md) for exact coverage/gaps.
+  No ledger migration/guarded tests/grants or audit-read endpoint has run/been enabled.
+  `SecurityAudit` uses a closed, bounded DTO, exact owning transaction
+  and non-FK immutable attribution; observations cannot run in an active transaction.
+  `SecurityAuditPolicy` binds explicitly through UsePolicy, rechecks persisted
+  admin/adviser identity and denies app edits/deletes. Model/bulk guards do not
+  prevent raw SQL bypass; DBA privilege separation remains unverified. Pure/source
+  tests enforce the foundation contracts, not production atomicity/grant acceptance.
+  Migration down always refuses disposal; no purge or recovery workflow is authorized.
+
+- ActorStepUp checks the current Request actor's body proof every submission, never
+  the target/new password or session freshness. CaptureActorPassword uses transient
+  native SensitiveParameterValue; no-trim/no-flash, consumption and finally cleanup
+  remain mandatory. Google-only/unusable local credentials refuse; no recovery bypass.
+  Fixed IP→actor locks share 5/actor, 30/IP failure limits per minute. Exact file/Redis/
+  Memcached stores only: database counters could roll back with the mutation; array/
+  null/failover cannot coordinate safely. Deployed topology/proxy/concurrency remains
+  unverified. Proof never overrides policies/session checks.
+- MemberAccountChanges compares locked persisted tuples, legacy fallback and expiry
+  reset, not client removal flags. Required audit shares the owning MySQL transaction;
+  observations run after rollback only. Mixed member media saves refuse before effects
+  pending cleanup integration; several matrix paths remain unfinished. Native password
+  fields are opt-in and never render old input. Do not label all handlers protected.
+
 - Keep `.env`, `.env.testing`, `.env.uat`, OAuth secrets, DB passwords, UAT
   passwords, and private files out of Git, chat, logs, and documentation.
 - Google sign-in requires a verified allowed-domain account and an existing UIM

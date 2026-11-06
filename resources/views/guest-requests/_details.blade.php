@@ -225,6 +225,7 @@
           @can('revoke', $guest)
             @if(!$grant->revoked_at)
               <form method="POST" action="{{ route('guest-requests.revoke', [$guest, $grant]) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Revoke delivery link?" data-confirm-message="The link and its receipt capability stop granting access. Files and history are retained." data-confirm-action="Revoke">@csrf
+                <x-actor-password />
                 <label for="revoke-{{ $grant->id }}">Revocation reason</label><input id="revoke-{{ $grant->id }}" type="text" name="reason" required minlength="3" maxlength="2000" /><button class="btn btn-danger" type="submit">Revoke delivery link</button>
               </form>
             @endif

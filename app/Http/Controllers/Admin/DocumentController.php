@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\DocumentStatus;
+use App\Enums\SecurityAuditAction;
 use App\Exceptions\DocumentTransitionException;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
 use App\Http\Requests\Document\AdminSendRequest;
@@ -24,7 +25,10 @@ use App\Services\DocumentVersions;
 use App\Services\DocumentWorkflow;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
+use App\Services\ProtectedAction;
+use App\Services\ProtectedDocumentShares;
 use App\Services\UimContent;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -260,7 +264,12 @@ class DocumentController extends MemberDocumentController
         $this->authorize('delete', $doc);
 
         $data = $request->validate(['archive_reason' => ['nullable', 'string', 'max:500']]);
-        DocumentVersions::archive($request->user(), $doc, $data['archive_reason'] ?? null);
+        app(ProtectedAction::class)->run(
+            $request, $doc, 'delete', SecurityAuditAction::DocumentArchived,
+            fn (Document $locked): array => ['archived' => $locked->trashed()],
+            fn ($actor, Document $locked) => DocumentVersions::archive($actor, $locked, $data['archive_reason'] ?? null),
+            fn (): array => ['archived' => true],
+        );
 
         return redirect()->route('admin.documents')->with('status', 'Document archived. File bytes, versions, shares, and audit history were retained.');
     }
@@ -412,14 +421,8 @@ class DocumentController extends MemberDocumentController
         $doc = Document::findOrFail($document);
         $this->authorize('revoke', $doc);
 
-        $doc->shares()->where('committee_key', $committee)->firstOrFail()->delete();
-
-        DocumentActivity::create([
-            'document_id' => $doc->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::UNSHARED,
-            'meta' => ['from' => $committee],
-        ]);
+        $share = $doc->shares()->where('committee_key', $committee)->firstOrFail();
+        app(ProtectedDocumentShares::class)->revoke($request, $doc, $share);
 
         return back()->with('status', 'Share revoked.');
     }
@@ -429,14 +432,8 @@ class DocumentController extends MemberDocumentController
         $doc = Document::findOrFail($document);
         $this->authorize('revoke', $doc);
 
-        $doc->shares()->where('recipient_user_id', $user->id)->firstOrFail()->delete();
-
-        DocumentActivity::create([
-            'document_id' => $doc->id,
-            'user_id' => $request->user()->id,
-            'action' => DocumentActivity::UNSHARED,
-            'meta' => ['to_user_id' => $user->id, 'to_name' => $user->name],
-        ]);
+        $share = $doc->shares()->where('recipient_user_id', $user->id)->firstOrFail();
+        app(ProtectedDocumentShares::class)->revoke($request, $doc, $share);
 
         return back()->with('status', 'Direct share revoked.');
     }
@@ -453,8 +450,8 @@ class DocumentController extends MemberDocumentController
         ]);
 
         $share = $doc->shares()->where('committee_key', $committee)->firstOrFail();
-        $share->expires_at = $request->boolean('no_expiry') ? null : ($data['expires_at'] ?? DocumentRequests::defaultExpiry());
-        $share->save();
+        $expiry = $request->boolean('no_expiry') ? null : (isset($data['expires_at']) ? Carbon::parse($data['expires_at']) : DocumentRequests::defaultExpiry());
+        app(ProtectedDocumentShares::class)->changeExpiry($request, $doc, $share, $expiry);
 
         return back()->with('status', 'Share expiry updated.');
     }

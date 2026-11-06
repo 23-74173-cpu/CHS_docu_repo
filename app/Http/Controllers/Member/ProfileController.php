@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Services\CommitteeRegistry;
-use App\Services\UimContent;
+use App\Services\ProtectedProfileChanges;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -40,7 +38,7 @@ class ProfileController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
         ]);
 
-        $user->update($data);
+        app(ProtectedProfileChanges::class)->update($request, $data);
 
         return back()->with('status', 'Personal information saved.');
     }
@@ -52,47 +50,28 @@ class ProfileController extends Controller
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $user = $request->user();
-        $this->deleteStoredPhoto($user);
-        $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
-        $user->photo_path = Storage::disk('public')->url($stored);
-        $user->save();
+        $pending = app(ProtectedProfileChanges::class)->photo($request, false);
 
-        return back()->with('status', 'Profile photo updated.');
+        return back()->with('status', $pending ? 'Profile photo updated. Old-photo cleanup or its outcome logging needs attention; do not repeat the upload.' : 'Profile photo updated.');
     }
 
     /** Profile photo section: remove the current photo. */
     public function destroyPhoto(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        $this->deleteStoredPhoto($user);
-        $user->photo_path = null;
-        $user->save();
+        $pending = app(ProtectedProfileChanges::class)->photo($request, true);
 
-        return back()->with('status', 'Profile photo removed.');
+        return back()->with('status', $pending ? 'Profile photo removed. File cleanup or its outcome logging needs attention; do not repeat the removal.' : 'Profile photo removed.');
     }
 
     /** Password section: change password (password accounts only). */
     public function updatePassword(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_if($user->password === null, 403, 'This account signs in with Google and has no password to change.');
-
-        $request->validate([
-            'current_password' => ['required', 'string', 'current_password'],
+        $data = $request->validate([
             'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
         ]);
 
-        $user->password = Hash::make($request->input('password'));
-        $user->save();
+        app(ProtectedProfileChanges::class)->password($request, $data['password']);
 
         return back()->with('status', 'Password changed.');
-    }
-
-    private function deleteStoredPhoto($user): void
-    {
-        if ($user->photo_path && str_starts_with($user->photo_path, '/storage/'.UimContent::IMAGE_DIR.'/')) {
-            Storage::disk('public')->delete(UimContent::IMAGE_DIR.'/'.basename($user->photo_path));
-        }
     }
 }

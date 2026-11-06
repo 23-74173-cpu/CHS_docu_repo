@@ -12,7 +12,7 @@ const base = new URL(process.env.UIM_BASE_URL || 'http://127.0.0.1:8000');
 assert.ok(['localhost', '127.0.0.1'].includes(base.hostname), 'Local target only.');
 const evidence = await mkdtemp(path.join(process.env.UIM_QA_EVIDENCE_DIR || '/tmp/opencode', 'documents-live-style-'));
 const browser = await chromium.launch({ executablePath: process.env.UIM_CHROMIUM_PATH || undefined, headless: true });
-const widths = [320, 390, 768, 900, 901, 1440, 2048];
+const widths = [320, 390, 768, 900, 901, 1024, 1440, 2048];
 const roles = [['Demo Legacy Admin, Legacy Admin', 'admin']];
 if (process.env.UIM_AUDIT_MEMBER_ROOT_CONFIRMED === '1') roles.push(['Demo CFIM Member, Member', 'member']);
 const report = [];
@@ -148,7 +148,7 @@ try {
             await ellipsisStates(page, selector);
           }
         }
-        if ([390, 768, 1440, 2048].includes(width)) await page.screenshot({ path: `${evidence}/${family}-${view}-${width}.png` });
+        if ([390, 768, 1024, 1440, 2048].includes(width)) await page.screenshot({ path: `${evidence}/${family}-${view}-${width}.png` });
         entry.views.push({ width, view, geometry });
       }
     }
@@ -181,6 +181,19 @@ try {
     await page.locator('[data-actions-menu]>summary').click();
     await page.locator('[data-select-all]').click();
     assert.ok(await page.locator('[data-selection-count]').isVisible());
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      assert.equal(await page.locator('[data-explorer-selection]').evaluate(bar => {
+        const bounds = bar.getBoundingClientRect();
+        return [...bar.children].every(child => {
+          const box = child.getBoundingClientRect();
+          return box.top >= bounds.top && box.bottom <= bounds.bottom && box.left >= bounds.left && box.right <= bounds.right;
+        });
+      }), true, 'Selection count/actions stay inside the non-shrinking bar');
+      await noOverflow(page, `Selection bar ${width}`);
+      await page.screenshot({ path: `${evidence}/${family}-selection-${width}.png` });
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.locator('[data-selection-clear]').click();
 
     const folder = page.locator('.docs-folder-link').first();

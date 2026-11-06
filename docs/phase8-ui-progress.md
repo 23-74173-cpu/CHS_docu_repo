@@ -1,7 +1,456 @@
 # Phase 8 — current OpenCode session handoff
 
-Updated 2026-11-05. Resume here before implementing or running QA. This document
+Updated 2026-11-06. Resume here before implementing or running QA. This document
 supersedes earlier Phase 8 runtime-pending statements only for the named scope.
+
+## Phase 8.9 — approved Batch C source integrated; runtime pending
+
+### Latest — bounded review, Batch D preparation and Phase 8.10 checklist
+
+6 November 2026. [B4 results](phase8-b4-implementation-results.md) now contain a fresh
+22-route/source-security review and an explicit rendered-portal acceptance checklist.
+One confirmed R-D1 issue fixed: connection inspection failure after commit now returns
+pending effects, without cleanup/retry/candidate rollback, instead of a generic save
+error. No policy expansion, B/B3/C reimplementation or QA infrastructure work.
+
+`tests/Feature/BatchDProtectedActionsTest.php` contains **27 prepared methods / 51
+proposed cases**, including a guest matrix of 22 method+URL pairs, fresh actor/target
+password rejection, assignment deltas, CSRF, audit rollback, media failures/causation,
+roster, self credentials, stale-cache session rejection, Council Shared grant
+create/change/no-op/revoke, member+admin document archive and existing share
+expiry/revoke, direct-share binding, request-grant parent/extend/revoke and missing-binary
+refusal, guest-grant parent/eligible-authority/competing-actor behavior, administrator
+scope with last-Adviser/uniqueness, workflow authority eligibility/deltas,
+cross-committee isolation, nested-transaction refusal, audit-sink outage rollback and
+shared actor-failure history. **NOT EXECUTED**: unconditional preboot gate remains
+unarmed, no environment flag bypass; existing Batch A runner does not allow this class.
+Only text guards/Pint/PHP lint used the Feature file. True parallel races, lost-commit/
+provider-outage processes, live target/grants/lock/baseline acceptance and rendered-
+portal acceptance still require the isolated environment and separate authorization; see
+[`docs/phase8-b4-batch-d-operator-handoff.md`](phase8-b4-batch-d-operator-handoff.md),
+which is a handoff, not an approval.
+
+QA bootstrap: the narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry has
+`source-check` only. `apply-baseline` refuses before source reads, locks, private inputs
+or PDO because no external approval verifier/issuer exists. Intent/observation/lock
+helpers are offline-tested; no live target, credential, migration or lock run occurred.
+
+Fresh source-only checks: **164 pure PHPUnit / 864 assertions, 178 Node checks, 10
+offline launcher tests PASS**; scoped PHP/Bash/Python syntax, Pint, frontend build and
+diff whitespace. No new live/browser acceptance claim.
+Safe now: exact pure tests, static checks, zero-network synthetic Chromium and external-
+output/no-dotenv build as needed. All Feature/HTTP/rendered authenticated portal/storage/
+concurrency tests require separate isolated-QA authorization. GETs are not presumed
+write-free. Checklist includes role/route/viewport/error/focus/secret/media/session
+states and explicit owner sign-off; **Phase 8.10 Pending**. A5 account provisioning
+and new direct-admin share creation remain unresolved policy extensions, untouched.
+
+[Current B4 results](phase8-b4-implementation-results.md) record exact 42 task files.
+A1/P1/P2/R1/G5/I2/M1 are integrated; prior 13 routes preserved, 22 total. Owning command
+services use persisted deltas, locked actor/session/policy, fresh proof and exact-
+transaction ledger success. Mixed photos stage before pointer save and clean old bytes
+only after commit; failures warn committed/pending, never claim rollback or advise replay.
+Session revocation uses non-null DB markers and authoritative checks. Early policy/
+validation denials are allowlisted/null-target, including rendered redirects; clones
+share a duplicate receipt. No full pre-observer auth/CSRF/binding coverage claim.
+A5/new direct-share/CMS/remapping/recovery decisions are not broadened.
+
+**143 pure PHPUnit / 802 assertions, 136 Node, 21 offline Chromium PASS**; 26 PHP/Pint,
+7 non-rendering Blade syntax and external-output/no-project-dotenv build PASS. Next:
+independent security/source review, gated Feature fixture adaptation/extension, then
+separately authorized DB/HTTP/CSRF/concurrency/media-failure/real-portal acceptance.
+Phase 8.10 prepared for review, **Pending**, not release-ready. No QA infrastructure,
+DB/container/credential/migration/runner/preflight/Git/deployment operations.
+
+## Previous — Batch B source complete; C partial; B3 source integration verified
+
+[Current B4 results](phase8-b4-implementation-results.md) contain exact files, 13
+named-route coverage, evidence and unfinished source integrations. ActorStepUp checks
+body-only current-actor proof per submission, with shared 5/actor + 30/IP failed-proof
+limits, no reusable success/recovery and early native sensitive-value capture.
+No-trim/no-flash, consumption and finally cleanup remain mandatory. Failure counters
+must survive business rollback: database/array stores refuse. Owning DB commands
+lock/recheck actor/session/target/policy and require the exact-transaction ledger.
+
+Covered: folder delete/archive; document archive; committee/direct/request share
+revoke/expiry; Council Shared grant revoke; guest revoke; member assignment/email/
+credential deltas. B3 remove-all/legacy/expiry comparison, transactional sync/audit and
+retry pending/Undo are source verified. Mixed member-media saves fail closed before
+effects pending proper cleanup handling. Still unfinished: account deletion, admin
+scope/authorities, roster deactivation, G5 and self identity/password/media, plus
+comprehensive early-denial audit coverage. These need implementation, not routine new
+policy approvals. A5/new direct-share extensions remain separate matrix decisions.
+
+**117 pure PHPUnit / 680 assertions; 128 Node; 21 offline Chromium checks PASS**;
+21 scoped PHP syntax/Pint, 10 non-rendering Blade syntax checks and external-output,
+no-project-dotenv frontend build PASS. Real portal layout/accessibility, HTTP/CSRF,
+concurrency/rollback/grants and persistence remain pending. Phase 8.10 **Pending**.
+No QA infrastructure restart, DB/container/credentials/runner/preflight or Git/deploy.
+
+## Previous — Phase 8.9 synthetic-provider/direct-Migrator source; launcher still blocked
+
+6 November 2026. [Readiness evidence](phase8-b4-fresh-qa-readiness-evidence.md) records
+approved source-only B1/B2 remediation. Migrations and production contact literal/
+upsert are unchanged. Synthetic scope is bare-container-only; isolated processes
+cannot fall back to real contacts. A definitions-only direct-Migrator component pins
+52 source paths/hashes and refuses dumps/loaders/selection drift before writes.
+No execution token issuer/CLI bootstrap exists; independent review and trusted minimal
+launcher/target/grant/empty-schema/shared-lock/approval integration remain blocked.
+
+**90 pure PHPUnit / 533 assertions; 101 Node checks PASS.** Historical source-v3 digest
+is superseded by these source/test changes; renewed measurement and external runtime/
+source attestation required. Image/network/tooling and staged approvals still pending;
+fresh provisioning is NOT ready for execution authorization. No live operations,
+credentials, application/migration boot, runner/preflight, commit/push/deploy occurred.
+
+## Previous — Phase 8.9 port review PASS; provisioning blocked by baseline findings
+
+[Readiness evidence](phase8-b4-fresh-qa-readiness-evidence.md) records independent
+source PASS for the exact 3315 addition, no other source changes, source-v3 digest
+generated/cross-checked and external operator/reviewer attestation **PENDING**.
+Fresh unchanged checks: **101 Node; 63 pure PHPUnit / 316 assertions pass**.
+
+All 52 non-ledger migrations reviewed: **FINDINGS**, because ContactDirectory::sync()
+unconditionally populates real directory/contact data during fresh migration. A
+synthetic-only disposition requires separate narrow source/tool approval; never skip,
+fake a marker or edit an applied migration. Future driver must suppress schema-dump
+auto-loading, use isolated cache/demo-off config and acquire the shared QA lock.
+Exact conditional Docker/create/start/local-admin commands are documented but complete
+provisioning manifest **BLOCKED** at baseline/tool/identity gates. No live database,
+container, secret, migration, runner/preflight or historical/3314 action performed.
+
+## Previous — Phase 8.9 port 3315 source amendment complete; review before provisioning
+
+Owner-authorized exact-port addition is implemented in
+`scripts/qa/security-audit-console.php` and `tests/TestCase.php`, one line each. All
+prior ports retained, finite lists only; no launcher/bootstrap/preflight/default-target,
+handoff/source-v3/grant/identity/disposable/lock/selection guard changed. Six added
+synthetic regressions first reproduced the two old rejections; **101 Node checks and
+63 pure PHPUnit cases / 316 assertions pass**. Syntax/scoped formatting checks passed.
+
+See [fresh QA plan](phase8-b4-fresh-qa-environment-plan.md) and
+[results](phase8-b4-implementation-results.md) for the exact eight-file change record
+and verification limits. **READY for independent source review**, not a source-review
+PASS or provisioning approval. New source-v3 digest/approval needed; no reuse of an
+older digest. Bootstrap/tool/network/image/52-migration baseline review gates remain.
+Fresh QA is still selected; historical/3314 environments untouched. **Provisioning,
+services, credentials and database execution STILL NOT AUTHORIZED.** No runner/preflight
+or DB-backed tests ran. Stop after amendment and source-only verification.
+
+## Previous — Phase 8.9 fresh isolated QA is the selected path; preparation only
+
+Owner selected [fresh QA provisioning preparation](phase8-b4-fresh-qa-environment-plan.md),
+superseding (not deleting) historical recovery/3313 approval packets. Historical
+containers/volumes/credentials and 3314 remain untouched; no resource/DB operation
+or live secret generation is authorized. Dedicated new names/schema/accounts,
+loopback 3315, exact resource limits, pinned image bytes, protected exact-shape handoff
+and separate schema/baseline/read-only/Batch A approval stages are documented.
+
+New blocker: port 3315 has no current listener but helper/TestCase reject it. Separate
+exact finite-allowlist amendment, focused regressions and independent re-review are
+required; no code changed. Existing source-v3 PASS does not approve future changes.
+Baseline is all 52 non-ledger migrations, with full effects/tool review still required.
+Design **FINDINGS**, runner **CHANGES REQUIRED**, provisioning **BLOCKED**; handoff
+design **READY**. Database execution **NOT AUTHORIZED**. No tests/services/DB touched.
+
+## Previous — Phase 8.9 recovery refreshed: existing 3313 environment found, not ready
+
+[Recovery/reconciliation report](phase8-b4-existing-qa-environment-recovery.md) now
+reflects completed independent source-v3 **PASS**. Fresh selected metadata confirms
+historical target/volume and matching container ID remain; service stopped/no 3313
+listener, required resource limits absent. Protected handoff exists with matching
+owner/700/600/single-link metadata, but contents/provenance/operator selection remain
+unverified. No private path/secret disclosed. All 18 operator/evidence fields and
+disposable marker remain absent; lock paths absent, not acquired/created.
+
+Old/new compatibility **CHANGES REQUIRED**: resource mismatch and potential handoff/
+grant incompatibility need disposition without weakening safeguards. No replacement
+or 3314 substitution approved. Source PASS permits proposing an exact separately
+approved read-only collector; it does not authorize service start or DB access.
+Next: private operator target/handoff selection and separate mismatch/start/collector
+approvals. Guarded MySQL execution **STILL NOT AUTHORIZED**. Only three documentation
+files refreshed; no runner/preflight/tests, DB operation or service change occurred.
+
+## Previous — Phase 8.9 final independent source-v3 review PASS; environment not accepted
+
+[Final independent review](phase8-b4-qa-runner-independent-review.md): startup, grant
+parsing, source-v3 fingerprint and runner source safety **PASS** within documented
+trusted OS/runtime/immutable-source assumptions. F1 extensionless executable omission
+closed in source; actual entry required/hashed and full revalidation precedes migration
+and PHPUnit include. Independent inventory/formula matched 10,898 files/28 required
+paths. **95 Node; 59 pure PHPUnit / 310 assertions pass**, source/tests unchanged.
+
+Recommendation **READY FOR ENVIRONMENT VERIFICATION** is a source-review outcome,
+not environment acceptance or authority to execute any command against MySQL. Next:
+separately approve an exact read-only evidence collector and private operator handoff/
+target selection. Existing service start/resource mismatch disposition and possible
+handoff-field remediation require separate authority. Prior recovery findings remain;
+they were not freshly checked. Protected handoff **BLOCKED**; guarded execution
+**NOT AUTHORIZED**. No runner/wrapper/preflight/DB/app boot, Docker/secret operation
+or implementation/test edit. Only three review/status docs updated; no Batch B/C.
+
+## Previous — Phase 8.9 existing QA environment found, stopped; recovery separately gated
+
+[Existing-environment recovery report](phase8-b4-existing-qa-environment-recovery.md)
+records the matching historical unified container ID, existing data volume and
+configured loopback 3313 binding. Container stopped/no listener; existing protected
+handoff found via relevant mount-derived metadata only (owner/700/600/single-link),
+not content-validated or operator-selected. No private paths or secrets disclosed.
+UIM_QA_SECRET_DIR and all 17 other operator/evidence fields are absent here.
+
+Compatibility **CHANGES REQUIRED**: historical container lacks the new exact resource
+limits; provisioning's resume-template UAT keys may be incompatible with Batch A's
+strict parser. Actual grants/baseline/live identity unknown. Do not substitute the
+separate stopped 3314 environment. Source-v3 correction present; independent review
+**PENDING**, not acceptance. Next: operator selection, source re-review and explicit
+approval for any mismatch remediation/existing-service start and read-only collector.
+No runner/preflight/DB/container changes occurred; only three docs changed. Guarded
+MySQL execution **STILL NOT AUTHORIZED**; no replacement environment approved.
+
+## Previous — Phase 8.9 F1 executable-integrity remediation ready for independent review
+
+The [F1 correction record](phase8-b4-implementation-results.md) supersedes the open
+implementation status below, not the need for independent review. The actual
+`vendor/phpunit/phpunit/phpunit` entry is now required/hashed. Source-v3 covers every
+regular file in approved roots regardless of extension; drift, removals, new paths,
+symlinks and unsupported files fail closed. An integrity-only startup/source gate
+precedes handoff access; full snapshot checks precede migration and PHPUnit include.
+The shared lock still precedes live target/baseline checks. Old source approvals
+are invalid; do not calculate approval from a run or use the runner to gather evidence.
+
+Verification: **95 Node checks; 59 pure PHPUnit / 310 assertions pass**, plus PHP/shell/
+Python syntax and scoped formatting. Existing CHECK/grant/startup cases preserved.
+Only QA source/tests and the five contract/review documents changed; real vendor
+executables, migration down(), Feature files and reset/default preflight paths stay
+unchanged. No runner/wrapper/preflight/app boot, protected handoff/credential access,
+DB/migration/privilege operation or publication. The integrity-only dispatch was not
+launched. Source is **READY FOR INDEPENDENT REVIEW**; protected handoff/environment
+evidence remains **BLOCKED**, guarded MySQL execution **STILL BLOCKED**. External
+runtime trust, immutable source and separately approved read-only evidence collection
+remain mandatory. No Batch B/C or implicit execution authority.
+
+## Previous — Phase 8.9 final remediation source review: further fixes required
+
+The [final independent review](phase8-b4-qa-runner-independent-review.md) supersedes
+the earlier readiness statements below. Startup isolation **PASS** within trusted
+OS/runtime assumptions; grant parsing **PASS** for the strict literal-schema subset;
+fingerprint coverage and runner source safety **FINDINGS**. The required extensionless
+`vendor/phpunit/phpunit/phpunit` entry is omitted from the manifest despite being
+included by vendor/bin/phpunit. Pure probes confirmed omission, included-path refusal
+and unchanged fingerprints after synthetic entry modification/removal. This can fail
+the legitimate test chain after committed DDL; do not launch it to diagnose the issue.
+
+Fresh unchanged tests: **78 Node; 59 pure PHPUnit / 310 assertions pass**. The test
+fixtures miss this extensionless dependency; passing tests do not close the finding.
+No implementation/tests changed. Fourteen source/test/guide hashes remained unchanged;
+only the three requested review/status documents changed. No runner/preflight/app boot,
+handoff/credential access or DB operation. Protected QA handoff **BLOCKED**, guarded
+MySQL execution **NOT AUTHORIZED**. Next approval: narrow source/test correction of
+the dependency closure plus independent re-review. Protected environment verification
+and any later exact-target runner invocation remain separately gated. No Batch B/C.
+
+## Previous — Phase 8.9 R1/R2/R3 source remediation ready for independent review
+
+See [the remediation record](phase8-b4-implementation-results.md) for the exact
+eleven-file scope and preserved boundaries. Startup now uses privileged Bash,
+absolute isolated Python and fixed no-ini PHP before Composer/app/test entry;
+grant parsing preserves escapes and requires actual partial_revokes semantics;
+source-v2 hashing covers boot/config/application/test/vendor source and validates
+included dependencies. The two new QA files are `scripts/qa/security-audit-php.sh`
+and `scripts/qa/security-audit-bootstrap.php`. Old source fingerprints are obsolete.
+
+Checks: **78 Node; 59 pure PHPUnit / 310 assertions pass**. No QA runner, launcher,
+preflight, Laravel/DB boot, handoff/credential access, migration or privileges operation.
+The original [independent review](phase8-b4-qa-runner-independent-review.md) remains
+historical until a fresh review assesses these fixes. **Ready for source review,
+not guarded execution approval.** Handoff/independent target/baseline/grants/MySQL
+rendering/live locks/transaction evidence remain unverified. Supported future entry
+is `/bin/bash -p scripts/qa/test-security-audit.sh <approved-mode>` from an independently
+trusted clean OS launcher; no ordinary bash/direct helper fallback.
+
+## Previous — Phase 8.9 independent review complete; execution still BLOCKED
+
+[Independent runner review](phase8-b4-qa-runner-independent-review.md): comparator
+**PASS** for its strict fixed-expression contract; runner **FINDINGS**. Review
+dispositions are needed for bootstrap environment isolation, schema-grant wildcard
+interpretation and incomplete boot-source fingerprint coverage. No active host/DB
+compromise demonstrated. Existing 48 checks pass; 13 additional synthetic comparator
+inputs rejected. Implementation/tests remain unchanged.
+
+Next gate: review/dispose findings and supply independent protected handoff/identity/
+baseline/grant/rendering/lock evidence. Do not request guarded execution approval yet.
+No runner, preflight, application/DB boot, credential access, B/C or publication.
+
+## Previous — Phase 8.9 CHECK comparator correction ready for independent source review
+
+`scripts/qa/security-audit-console.php` now strictly compares the exact 15 approved
+CHECK name/token sequences, preserving literals, numeric values, operators and every
+parenthesis. Only inter-token whitespace, known keyword/function case and optional
+backticks around approved lowercase identifiers are normalized. Unsupported/unverified
+SQL renderings fail closed; actual MySQL metadata compatibility is NOT VERIFIED.
+
+`tests/browser/security-audit-qa-source.test.mjs` adds 33 regressions; combined new and
+existing source/helper checks pass 48 cases. The original collision guard failed before
+the correction. Details/files/commands/limits: [B4 results](phase8-b4-implementation-results.md).
+No runner/app/DB operation or credential read. Handoff, independent target/baseline/
+grant evidence, actual lock behavior and execution approval remain blocked; previous
+source digest approval cannot be reused. **Another independent source review is the
+next gate, not execution approval.**
+
+## Previous — Phase 8.9 independent Batch A pre-execution review BLOCKED
+
+Read [the pre-execution review](phase8-b4-preexecution-review.md) before any next step.
+Protected selector/25 selected target and approval fields are absent in the current
+process; no handoff search/read, runner, preflight, Docker/app/DB operation occurred.
+Baseline/grants/isolation remain unverified. A pure source probe additionally shows
+lossy CHECK normalization can treat distinct constraints as equal. No implementation
+change authorized/made; resolve through separate source-only approval/review.
+This supersedes earlier conditional runner readiness for execution approval. Do not
+request migration/test execution until handoff/evidence and runner blocker resolve.
+
+## Previous — B4 Batch A non-reset QA source implemented; execution gated
+
+The user authorized the exact six-file runner/helper/TestCase/two-Feature/source-guard
+manifest and database-independent validation. Source now exists; no runner launch,
+preflight connection, Docker inspection or database operation occurred. See
+[the implementation report](phase8-b4-implementation-results.md) for exact changed
+files, preserved guards, checks, additional independent approval/digest fields and
+future commands. The original proposal below is historical where it says no patch.
+
+**Conditional source readiness for separately approved first guarded execution;
+not Batch A database/security acceptance.** Fresh protected handoff, independently
+reviewed existing synthetic baseline/source/migration identities, short-lived exact
+invocation approval and no-competing-writer attestation remain required. Migration
+down remains unconditionally refusing. B/C and all protected/read routes remain gated.
+
+## Historical — B4 Batch A non-reset QA design approval package
+
+[Proposed guarded execution path](phase8-b4-non-reset-qa-proposal.md) documents a
+separate explicit runner, protected handoff/independent identity checks, the same
+safe shared lock, unchanged preflight and fixed migration/two-test selection.
+**No executable patch applied or execution authorized.** Existing AGENTS/QA rules
+still control; database/security acceptance remains BLOCKED.
+
+Two setup dependencies must be addressed before using it: Tests\\TestCase provisions
+folder roots per test even without the reset runner, and Laravel migrate --path can
+prepare a migration repository/schema baseline. Require an existing reviewed QA
+baseline and narrowly approved isolated-boot/no-folder-fixture test branch preserving
+all safety checks; never auto-bootstrap an empty target or introduce generic bypasses.
+Down still refuses schema disposal. Test DML rollback independently from down refusal.
+
+Next gate: review/authorize the proposal's exact guard/test-source manifest, then
+separately supply protected handoff and approve one exact locked apply-and-test or
+verify-existing invocation on the approved disposable target. No environment checks,
+DB operations, tests, credentials, guards, B/C or publication changes in this design pass.
+
+## B4 Batch A isolated MySQL attempt — BLOCKED, no database operation
+
+The latest user authorized Batch A migration/tests only on verified disposable QA,
+**not migrate:fresh/reset/wipe/unrelated migration/seed or guard bypasses**. Preconnection
+checks found no UIM_QA_SECRET_DIR/private-handoff selector, QA identity/role settings,
+DB target/account handoff or UIM_TEST_DISPOSABLE_DB marker in this process. Handoff
+modes/ownership, live isolation/version/grants/config and lock are unverified. No
+private-file search/read, ordinary-connection fallback, preflight PDO connection,
+Artisan, MySQL query or guarded test was attempted. Historical QA identity is not
+fresh evidence that the current environment is safe.
+
+The mandatory `scripts/qa/test-phpunit.sh:49–50` always performs migrate:fresh and
+FolderProvisioner setup, including unrelated migrations. There is no approved no-reset
+mode; passing only Batch A test files does not restrict that setup. Do not use the
+older existing-schema advice or direct PHPUnit as a bypass, and do not modify guards.
+The approved migration down always refuses disposal; test refusal, not automatic
+schema removal, unless a separate architecture/disposal change is approved.
+
+Current outcomes: **QA BLOCKED; migration/persistence/real transactions/persisted reader
+tests NOT RUN; DB append-only NOT VERIFIED; Batch A security acceptance BLOCKED**.
+Fresh source-only checks still pass: 59 pure tests/310 assertions, five source guards,
+12 syntax checks, scoped Pint and QA shell syntax. No runtime/test source changes.
+See [the detailed blocker/evidence record](phase8-b4-implementation-results.md).
+
+Next: supply approved protected handoff and resolve runner authorization (reviewed
+non-reset gated path, or separately approved exact reset/setup invocation). Obtain
+fresh independent isolation/grants/configuration/flock preflight before any DB work.
+Batch B source may only be considered through separate authorization; **B/C not begun**.
+
+## B4 Batch A — source implemented; stop before database verification
+
+User explicitly authorized the final review's **exact 13-file foundation source**
+manifest. Migration source, read-only model, closed enums/DTO, immutable context,
+transaction-aware writer, canonical Super Admin/Adviser read policy/config and tests
+now exist. No existing runtime file, policy or route changed; no audit endpoints,
+actor verification, recovery, external effects or retention implemented. The migration
+has **not run** and DB-level append-only/atomicity/CHECK acceptance is unverified.
+
+Current details/commands: [B4 implementation results](phase8-b4-implementation-results.md).
+Batch A permitted checks: 59 pure PHPUnit cases/310 assertions, five Node source
+checks, 12 PHP syntax checks, scoped Pint and documentation/diff/preservation checks
+passed; 739 unrelated baseline files byte-identical. These are not DB security acceptance.
+Pure tests run with vendor autoload and --no-configuration only, without app/DB boot;
+guarded Feature files are **authored, not executed**. No DB queries, reset/seed,
+migration, privilege change, browser writes, build, commit/push or deployment. Source
+is ready for separately authorized exact isolated MySQL verification, not production.
+Old stop-before-A/design-only wording below is historical; **do not start B/C/D**.
+DBA grants/durability, institutional retention/privacy/holds, account-history/session/
+effect protocol and support procedure remain relevant later approval boundaries.
+
+## B4 final architecture review — stop before Batch A
+
+[The final approval package](phase8-b4-audit-ledger-final-architecture-review.md)
+specifies exact proposed DDL, payload limits/indexes, storage scenarios, source-known
+connection architecture and realistic DB privilege separation. A–D now means ledger
+foundation → actor verification → protected integration → separately authorized
+security acceptance. **Batch A is ready to request source approval only, not approved
+or implemented**. No active migration, runtime files, route/reader UI, DB grant or
+data change. Effective grants/engines/version remain unverified; no DB queries/tests.
+Approved reader mapping and no-edit/delete restrictions remain; CMS/roster-remapping
+deferrals and Google-only fail-closed/support ownership remain intact. Twelve-month
+retention remains provisional; no purge schedule. See B4 results for remaining gates.
+
+## B4 security audit ledger — design awaiting approval
+
+Reader population is now approved: **UIM Super Admin and Adviser**, read-only.
+Current User model maps both canonical labels to role=admin/admin_role=adviser;
+do not infer access from names, descriptive positions or general administrator
+permissions (manageMembers also admits Legacy Admin). Dedicated server policy is
+required on every future audit list/detail/export/API; neither reader can modify
+or delete ledger entries. A distinct non-Super-Admin Adviser identity would need
+an explicit trusted mapping. Documentation only; foundation implementation,
+database privileges, retention and remaining gates are still unapproved.
+
+[The dedicated ledger design](phase8-b4-security-audit-ledger-design.md) is proposed,
+not implemented. It refines earlier nullable-FK proposals to immutable non-FK
+attribution, keeps domain records separate, and requires same-transaction success
+audit for protected DB mutations. Account-history deletion, external effects and
+cached/NULL-ID session revocation remain explicit release dependencies, not fixed.
+**12-month retention is an institutional review proposal only**, no purge schedule.
+Provisioning/new-grant paths are covered by the design, not new runtime authorization.
+Support owner/escalation is UIM Super Admin → college's authorized IT administrator;
+contact channel/recovery remains pending. No ledger schema/runtime/grant/retention
+implementation or B3/B4 security acceptance. See [B4 results](phase8-b4-implementation-results.md).
+Stop for explicit design/implementation approval; guarded tests, migrations, Git
+publication and deployment each still need separate authority. CMS/8.7 untouched.
+
+## Completion-playbook continuation — partial, not release acceptance
+
+B4 latest: policy classifications/per-submission proof/Google-only fail-closed are
+approved for Stage 2 planning; no runtime protection implemented by that planning
+pass. See [the Stage 2 plan](phase8-b4-stage2-implementation-plan.md) and
+[B4 ledger](phase8-b4-implementation-results.md). Account/credential/privilege audit
+design/schema remain blocked. Support owner is UIM Super Admin; unresolved cases
+escalate to the college's authorized IT administrator. Exact contact channel and
+verified recovery procedure remain pending, with no bypass authority. CMS enforcement
+and roster identity remapping are deferred; do not reopen approved N exclusions or
+invent recovery. No separate database-test/reset/migration or publication approval.
+
+See [implementation results](../PHASE8_IMPLEMENTATION_RESULTS.md) for the exact
+pending diff and evidence. Metric chart native table mode now replaces its visual;
+Committee Request dialogs are outside the card-only wrapper so table actions can
+open them. Member assignment editor uses unique increasing indices and visible
+pending removal/Undo. No removal was saved and no new server password gate exists:
+B3 persistence/security acceptance and B4 remain blocked. No guarded tests, resets,
+migrations, seeds, deployment or commit/push in this completion round. Public
+landing 8.7 untouched; 8.10 sign-off pending. Earlier /tmp browser evidence was lost
+on environment resume; use fresh evidence listed in the results, not stale paths.
 
 ## Documents full redesign V2 — latest
 

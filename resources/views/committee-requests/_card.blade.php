@@ -45,4 +45,6 @@
     @endcan
   </footer>
 </article>
-@include('committee-requests._details')
+@if($renderDetails ?? true)
+  @include('committee-requests._details')
+@endif

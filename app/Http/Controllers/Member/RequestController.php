@@ -15,6 +15,7 @@ use App\Models\DocumentRequest;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
 use App\Services\DocumentRequests;
+use App\Services\ProtectedDocumentShares;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -185,7 +186,8 @@ class RequestController extends Controller
     {
         $req = DocumentRequest::visibleTo($request->user())->findOrFail($docRequest);
         $data = $request->validated();
-        DocumentRequests::manageGrant($request->user(), $req, $share, $data['action'], isset($data['days']) ? (int) $data['days'] : null);
+        $grant = $req->shares()->findOrFail($share);
+        app(ProtectedDocumentShares::class)->manageRequest($request, $req, $grant, $data['action'], isset($data['days']) ? (int) $data['days'] : null);
 
         return back()->with('status', 'Request grant updated.');
     }

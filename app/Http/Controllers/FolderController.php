@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SecurityAuditAction;
 use App\Http\Requests\Folder\GrantFolderRequest;
 use App\Http\Requests\Folder\MoveDocumentRequest;
 use App\Http\Requests\Folder\MoveFolderRequest;
@@ -15,6 +16,9 @@ use App\Models\UserPinnedFolder;
 use App\Services\CommitteeContext;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
+use App\Services\ProtectedAccessChanges;
+use App\Services\ProtectedAction;
+use App\Support\ProtectedGrantState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -135,7 +139,12 @@ class FolderController extends Controller
     {
         $folder = $this->manageableFolder($request, $folder);
         $parentId = $folder->parent_id;
-        FolderService::archive($request->user(), $folder);
+        app(ProtectedAction::class)->run(
+            $request, $folder, 'manage', SecurityAuditAction::FolderArchived,
+            fn (Folder $locked): array => ['archived' => $locked->isArchived()],
+            fn ($actor, Folder $locked) => FolderService::archive($actor, $locked),
+            fn (): array => ['archived' => true],
+        );
 
         return $this->redirectToDocuments($request, $parentId, 'Folder archived. Its contents are hidden until restored.');
     }
@@ -152,7 +161,12 @@ class FolderController extends Controller
     {
         $folder = $this->manageableFolder($request, $folder);
         $parentId = $folder->parent_id;
-        FolderService::deleteEmpty($request->user(), $folder);
+        app(ProtectedAction::class)->run(
+            $request, $folder, 'manage', SecurityAuditAction::FolderDeleted,
+            fn (Folder $locked): array => ['scope' => $locked->scope],
+            fn ($actor, Folder $locked) => FolderService::deleteEmpty($actor, $locked),
+            fn (): array => ['deleted' => true],
+        );
 
         return $this->redirectToDocuments($request, $parentId, 'Empty folder deleted.');
     }
@@ -253,8 +267,8 @@ class FolderController extends Controller
             ? (int) $request->input('subject')
             : (string) $request->input('subject');
 
-        FolderService::grant(
-            $request->user(),
+        app(ProtectedAccessChanges::class)->folderGrant(
+            $request,
             $folder,
             $subjectType,
             $subject,
@@ -271,7 +285,16 @@ class FolderController extends Controller
         Gate::forUser($request->user())->authorize('grant', $folder);
         $grant = FolderGrant::query()->where('folder_id', $folder->id)->findOrFail($grant);
 
-        FolderService::revokeGrant($request->user(), $folder, $grant);
+        app(ProtectedAction::class)->run(
+            $request, $grant, 'grant', SecurityAuditAction::FolderGrantRevoked,
+            ProtectedGrantState::folder(...),
+            fn ($actor, FolderGrant $locked) => FolderService::revokeGrant($actor, $folder, $locked),
+            fn (): array => ['revoked' => true],
+            function ($actor, FolderGrant $locked) use ($folder): void {
+                $parent = $locked->folder()->lockForUpdate()->findOrFail($folder->id);
+                Gate::forUser($actor)->authorize('grant', $parent);
+            },
+        );
 
         return $this->redirectToDocuments($request, (int) $folder->id, 'Council Shared access revoked.');
     }

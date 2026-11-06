@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CouncilContact;
 use App\Models\SiteContent;
+use App\Support\IsolatedQaContactProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,10 @@ class ContactDirectory
      */
     public static function authoritative(): array
     {
+        if (($records = IsolatedQaContactProvider::current()) !== null) {
+            return $records;
+        }
+
         return [
             self::row('council', 'CHS Student Council', 'conahssc.nasugbu@g.batstate-u.edu.ph', [['committee' => null, 'position' => 'General contact']]),
             self::row('balboa', 'Mr. Marwin Paul B. Balboa', 'balboamarwinpaul@gmail.com', [['committee' => null, 'position' => 'Adviser']]),

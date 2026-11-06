@@ -13,6 +13,7 @@
     @csrf
     @if($modalMode === 'edit')
       @method('PUT')
+      <input type="hidden" name="assignments_present" value="1" />
     @endif
 
     <div class="member-form-section">
@@ -32,9 +33,25 @@
     </div>
 
     @php
-      $assignmentRows = old('assignments', $modalMember->committeeAssignments->where('active', true)->map(fn ($assignment) => ['committee_key' => $assignment->committee_key, 'position' => $assignment->position])->values()->all());
-      if ($assignmentRows === [] && $modalMember->committee_key) {
-        $assignmentRows = [['committee_key' => $modalMember->committee_key, 'position' => $modalMember->position ?: 'Member']];
+      $persistedRows = $modalMember->committeeAssignments->where('active', true)->map(fn ($assignment) => ['committee_key' => $assignment->committee_key, 'position' => $assignment->position])->values()->all();
+      if ($modalMember->committeeAssignments->isEmpty() && $modalMember->committee_key) {
+        $persistedRows = [['committee_key' => $modalMember->committee_key, 'position' => $modalMember->position ?: 'Member']];
+      }
+      $assignmentRetry = in_array(old('assignments_present'), ['1', 1], true);
+      $assignmentRows = $assignmentRetry ? old('assignments', []) : old('assignments', $persistedRows);
+      $assignmentRows = is_array($assignmentRows) ? array_values(array_filter($assignmentRows, 'is_array')) : [];
+      $assignmentRows = array_map(fn ($row) => array_filter(array_intersect_key($row, array_flip(['committee_key', 'position', 'position_preset', 'position_other'])), 'is_string'), array_slice($assignmentRows, 0, 20));
+      $assignmentTuple = function ($row) {
+        $preset = $row['position_preset'] ?? '';
+        $position = $preset === 'Other' ? ($row['position_other'] ?? '') : ($preset ?: ($row['position'] ?? ''));
+        return ($row['committee_key'] ?? '').'|'.mb_strtolower(trim($position));
+      };
+      $persistedTuples = array_map($assignmentTuple, $persistedRows);
+      $desiredTuples = array_map($assignmentTuple, $assignmentRows);
+      if ($assignmentRetry) {
+        foreach ($persistedRows as $row) {
+          if (!in_array($assignmentTuple($row), $desiredTuples, true)) $assignmentRows[] = $row + ['_pending_removed' => true];
+        }
       }
       if ($assignmentRows === [] && $modalMode === 'create') {
         $assignmentRows = [['committee_key' => '', 'position_preset' => 'Member']];
@@ -47,7 +64,7 @@
         <p class="muted">One account may represent multiple committees. Inactive assignments are retained in account history.</p>
         <div id="memberAssignments" data-assignment-template="{{ base64_encode(view('admin._assignment-row', ['index' => '__INDEX__', 'assignment' => ['committee_key' => '', 'position_preset' => 'Member'], 'committees' => $committees])->render()) }}">
           @foreach($assignmentRows as $index => $assignment)
-            @include('admin._assignment-row', ['index' => $index, 'assignment' => $assignment, 'committees' => $committees])
+            @include('admin._assignment-row', ['index' => $index, 'assignment' => $assignment, 'committees' => $committees, 'persisted' => $modalMode === 'edit' && in_array($assignmentTuple($assignment), $persistedTuples, true), 'removed' => $assignment['_pending_removed'] ?? false])
           @endforeach
         </div>
         @error('assignments')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
@@ -91,6 +108,10 @@
       </div>
     </div>
 
+    @if($modalMode === 'edit')
+      <x-actor-password :required="false" />
+      <p class="muted">Your password is required for assignment, sign-in email, credential changes or replacement/removal of a managed photo. Old-photo cleanup runs only after a successful save; do not repeat a committed save if cleanup needs attention.</p>
+    @endif
     <div class="uim-modal-foot">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
       <button type="submit" class="btn btn-primary">{{ $modalMode === 'edit' ? 'Save changes' : 'Create member' }}</button>
@@ -108,6 +129,7 @@
         data-confirm-variant="danger">
         @csrf
         @method('DELETE')
+        <x-actor-password />
         <button class="btn btn-danger" type="submit"><x-icon name="trash" />Delete this account</button>
       </form>
     </div>
@@ -118,6 +140,7 @@
   const list = document.getElementById('memberAssignments');
   const add = document.getElementById('addMemberAssignment');
   if (!list || !add) return;
+  let nextAssignmentIndex = Math.max(0, ...Array.from(list.querySelectorAll('[data-assignment-row]'), row => Number(row.dataset.assignmentIndex) + 1).filter(Number.isFinite));
   const syncPosition = (row) => {
     const select = row.querySelector('[data-position-preset]');
     const other = row.querySelector('[data-position-other]');
@@ -125,7 +148,7 @@
     if (!select || !other) return;
     const isOther = select.value === 'Other';
     other.hidden = !isOther;
-    if (input) input.disabled = !isOther;
+    if (input) input.disabled = row.dataset.assignmentRemoved === 'true' || !isOther;
   };
   // Committee labels are longer than the select box: mirror the selected
   // option text into a tooltip so the full committee name stays readable.
@@ -137,10 +160,12 @@
   const syncRow = (row) => { syncPosition(row); syncCommitteeTitle(row); };
   list.querySelectorAll('[data-assignment-row]').forEach(syncRow);
   add.addEventListener('click', () => {
-    const index = list.querySelectorAll('[data-assignment-row]').length;
+    const index = nextAssignmentIndex++;
     const template = atob(list.dataset.assignmentTemplate).replaceAll('__INDEX__', String(index));
     list.insertAdjacentHTML('beforeend', template);
-    syncRow(list.querySelector('[data-assignment-row]:last-child'));
+    const row = list.querySelector('[data-assignment-row]:last-child');
+    syncRow(row);
+    row.querySelector('select')?.focus();
   });
   document.getElementById('memberModalForm')?.addEventListener('submit', () => {
     list.querySelectorAll('[data-assignment-row]').forEach((row) => {
@@ -154,9 +179,22 @@
     syncCommitteeTitle(row);
   });
   list.addEventListener('click', (event) => {
-    if (event.target.closest('[data-remove-assignment]')) {
-      const rows = list.querySelectorAll('[data-assignment-row]');
-      if (rows.length > 1) event.target.closest('[data-assignment-row]').remove();
+    const button = event.target.closest('[data-remove-assignment]');
+    if (!button) return;
+    const row = button.closest('[data-assignment-row]');
+    if (!row) return;
+    if (row.dataset.assignmentPersisted === 'true') {
+      const removed = row.dataset.assignmentRemoved !== 'true';
+      row.dataset.assignmentRemoved = String(removed);
+      row.querySelectorAll('select,input').forEach(control => { control.disabled = removed; });
+      row.querySelector('[data-assignment-removal-status]').hidden = !removed;
+      button.textContent = removed ? 'Undo removal' : 'Remove';
+      button.setAttribute('aria-pressed', String(removed));
+      if (!removed) syncRow(row);
+    } else {
+      const focus = row.nextElementSibling?.querySelector('[data-remove-assignment]') || row.previousElementSibling?.querySelector('[data-remove-assignment]') || add;
+      row.remove();
+      focus.focus();
     }
   });
 })();

@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\AuditProtectedDenials;
 use App\Http\Middleware\BackupWriteGuard;
+use App\Http\Middleware\CaptureActorPassword;
 use App\Http\Middleware\EnsureActiveSession;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -26,12 +28,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // URL validation must reject controls, not silently trim them away.
-        $middleware->trimStrings(except: ['google_form_url']);
+        $middleware->trimStrings(except: ['google_form_url', 'actor_password']);
         // Baseline security headers on every response (see the middleware for
         // the header set and report-only CSP).
         // Run before route/session processing; default is inactive.
         $middleware->prepend(BackupWriteGuard::class);
+        $middleware->prepend(CaptureActorPassword::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [AuditProtectedDenials::class]);
 
         // Trusted reverse proxies. Laravel's default (`*`) is kept when
         // TRUSTED_PROXIES is unset so the single-edge deployment keeps working,
@@ -62,6 +66,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['actor_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

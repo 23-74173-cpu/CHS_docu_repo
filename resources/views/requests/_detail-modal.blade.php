@@ -55,6 +55,7 @@
           <div><span class="document-committee">{{ $committeeAbbr[$share->committee_key] ?? strtoupper($share->committee_key) }}</span><p>{{ $share->expires_at ? 'Expires '.$share->expires_at->format('M j, Y') : 'No expiry' }}</p></div>
           @if($prefix === 'member' && auth()->user()->can('manageGrant', [$req, $share]))
             <form method="POST" action="{{ route('member.requests.grants', [$req, $share]) }}" data-confirm data-confirm-title="Update access?" data-confirm-message="Update this request-sourced committee grant." data-confirm-action="Update access">
+              <x-actor-password />
               @csrf
               <label for="grant-days-{{ $share->id }}">Extension (1–30 days from now)</label><input id="grant-days-{{ $share->id }}" type="number" name="days" value="7" min="1" max="30" />
               <button class="btn btn-small" type="submit" name="action" value="extend">Extend</button><button class="btn btn-small btn-danger" type="submit" name="action" value="revoke">Release access</button>

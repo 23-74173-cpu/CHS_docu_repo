@@ -1,4 +1,7 @@
 @php
+  $modalId = 'committee-request-'.$prefix.'-'.$req->id;
+  $abbr = $committeeAbbr[$req->committee_key] ?? strtoupper($req->committee_key);
+  $statusLabel = $req->isPending() ? $req->stageLabel() : ($req->completed_at ? 'Completed' : ucfirst($req->status));
   $payload = $req->payload ?? [];
   $files = $req->supportingAttachments();
   $formatDate = function ($value) {

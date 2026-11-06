@@ -111,11 +111,13 @@
               <button type="button" data-open-modal="folderMoveModal"><x-icon name="folder" />Move folder</button>
             @endif
             <form method="POST" action="{{ route($prefix.'.folders.archive', $currentFolder) }}" data-confirm data-confirm-title="Archive folder?" data-confirm-message="The folder and its contents are hidden until restored. Documents and approval states are not changed." data-confirm-action="Archive folder" data-confirm-variant="warning">
+              <x-actor-password />
               @csrf
               <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
               <button type="submit" class="btn btn-small btn-outline"><x-icon name="archive" />Archive folder</button>
             </form>
             <form method="POST" action="{{ route($prefix.'.folders.destroy', $currentFolder) }}" data-confirm data-confirm-title="Delete empty folder?" data-confirm-message="Only an empty folder can be deleted. This cannot be undone." data-confirm-action="Delete folder" data-confirm-variant="danger">
+              <x-actor-password />
               @csrf @method('DELETE')
               <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
               <button type="submit" class="btn btn-small btn-danger"><x-icon name="trash" />Delete empty folder</button>
@@ -310,6 +312,7 @@
                   data-confirm-variant="danger">
                   @csrf
                   @method('DELETE')
+                  <x-actor-password />
                   <button type="submit" class="btn btn-small btn-danger">Revoke</button>
                 </form>
               </div>
@@ -330,6 +333,7 @@
               <div class="field"><label for="grant-user">User</label><select id="grant-user" name="subject" required><option value="">Select a user</option>@foreach($sharedUsers as $u)<option value="{{ $u->id }}">{{ $u->name }} · {{ $u->email }}</option>@endforeach</select></div>
               <label class="document-check"><input type="checkbox" name="can_manage" value="1" /><span><strong>Can manage</strong><small>Create, rename, move and archive folders in Council Shared.</small></span></label>
               <div class="field"><label for="grant-user-expiry">Expiry (optional)</label><input id="grant-user-expiry" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" /></div>
+              <x-actor-password :required="false" />
               <button type="submit" class="btn btn-small btn-primary">Grant user access</button>
             </form>
             <form method="POST" action="{{ route($prefix.'.folders.grants.store', $currentFolder) }}" class="folder-grant-form"
@@ -344,6 +348,7 @@
               <div class="field"><label for="grant-committee">Committee</label><select id="grant-committee" name="subject" required><option value="">Select a committee</option>@foreach($sharedCommittees as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div>
               <label class="document-check"><input type="checkbox" name="can_manage" value="1" /><span><strong>Can manage</strong><small>Active committee members can organize Council Shared.</small></span></label>
               <div class="field"><label for="grant-committee-expiry">Expiry (optional)</label><input id="grant-committee-expiry" type="date" name="expires_at" min="{{ now()->addDay()->format('Y-m-d') }}" /></div>
+              <x-actor-password :required="false" />
               <button type="submit" class="btn btn-small btn-primary">Grant committee access</button>
             </form>
           </div>

@@ -1,5 +1,32 @@
 # CHS SC · UIM dependency and security-flow analysis
 
+## Phase 8 completion refresh — 5 November 2026
+
+Refreshed the existing output directory after the narrow completion changes using
+the two commands below. A full copy of the previous generated directory is at
+`/tmp/opencode/phase8-graph-before`; no manual historical commentary was removed.
+`update` extracted 97 of 449 code files (352 cached; 104 files yielded no symbols),
+then `cluster-only --no-label` synchronized report/community sidecars. Current graph:
+**3,011 nodes, 6,935 edges, 341 communities**. Token/API cost: **0**; no semantic
+extraction or package installation. `.graphifyignore` and build exclusions were
+preserved; tests/docs are excluded, so this graph does not prove test coverage.
+
+```sh
+GRAPHIFY_OUT="$PWD/graphify-analysis/graphify-out" graphify update .
+GRAPHIFY_OUT="$PWD/graphify-analysis/graphify-out" graphify cluster-only . --graph graphify-analysis/graphify-out/graph.json --no-label
+graphify diagnose multigraph --graph graphify-analysis/graphify-out/graph.json --max-examples 2
+```
+
+Post-build diagnosis: zero missing/dangling endpoints, zero exact duplicates,
+**17 self-loops**. Raw producer relation collapse cannot be recovered from this
+simple graph. Labels are structural/placeholders, not reviewed domain taxonomy.
+Source supplements remain necessary for CSS cascade, Blade component tags and
+dynamic dialog placement. Actual source/live checks, not graph edges, establish
+the metric-table replacement and Committee Request dialog visibility fixes.
+See [implementation results](../PHASE8_IMPLEMENTATION_RESULTS.md) for evidence and
+B3/B4 blockers. Generated outputs remain untracked/excluded from the Git proposal.
+The following 3 November counts are historical, not the refreshed graph totals.
+
 ## Current code graph refresh — 3 November 2026
 
 Graphify 0.9.101 refreshed only the existing generated directory; the manual

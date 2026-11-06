@@ -2,13 +2,17 @@
 
 namespace Tests;
 
+use App\Models\User;
 use App\Services\FolderProvisioner;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    private bool $securityAuditNonReset = false;
+
     /**
      * Databases a test process must never reset, wipe, or migrate.
      */
@@ -25,7 +29,7 @@ abstract class TestCase extends BaseTestCase
         'test_uim_workspace_phase2_20261031',
     ];
 
-    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314'];
+    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314', '3315'];
 
     /**
      * Allowlisted disposable schema names. Only schemas matching this
@@ -44,7 +48,19 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
-        $app = parent::createApplication();
+        $nonReset = getenv('UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET');
+        if ($nonReset !== false && $nonReset !== '') {
+            if ($nonReset !== '1') {
+                throw new RuntimeException('Invalid audit QA mode.');
+            }
+            require_once dirname(__DIR__).'/scripts/qa/security-audit-console.php';
+            \SecurityAuditQa::assertTestContext(static::class);
+            $this->securityAuditNonReset = true;
+            $this->traitsUsedByTest = class_uses_recursive(static::class);
+            $app = \SecurityAuditQa::application();
+        } else {
+            $app = parent::createApplication();
+        }
 
         // Disposable-schema mode is the only path that permits destructive
         // traits. Validate Laravel's resolved connection before RefreshDatabase
@@ -105,6 +121,11 @@ abstract class TestCase extends BaseTestCase
                 throw new RuntimeException('MySQL test account has no grant scoped to the disposable schema.');
             }
 
+            if ($this->securityAuditNonReset) {
+                \SecurityAuditQa::assertConnection($database);
+                \SecurityAuditQa::installQueryBoundary($database);
+            }
+
             return $app;
         }
 
@@ -126,7 +147,21 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException('Tests require the isolated MySQL database '.$expected.'.');
         }
 
-        FolderProvisioner::ensureAll();
+        if (! $this->securityAuditNonReset) {
+            FolderProvisioner::ensureAll();
+        }
+    }
+
+    /** @param array<string, mixed> $attributes */
+    protected function auditUser(array $attributes = []): User
+    {
+        $run = $this->securityAuditNonReset ? (string) getenv('UIM_QA_RUN_UUID') : (string) Str::uuid();
+        $user = User::factory()->create($attributes + ['email' => 'audit-'.$run.'-'.Str::uuid().'@example.invalid']);
+        if ($this->securityAuditNonReset) {
+            \SecurityAuditQa::registerFixture((string) $user->getKey());
+        }
+
+        return $user;
     }
 
     /**

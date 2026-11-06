@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Guest\SaveRosterEntryRequest;
 use App\Models\CouncilRosterEntry;
 use App\Models\User;
+use App\Services\ProtectedAccessChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -45,9 +46,7 @@ class CouncilRosterController extends Controller
     {
         $data = $request->validated();
         $data['email'] = strtolower(trim($data['email']));
-        CouncilRosterEntry::updateOrCreate(
-            ['email' => $data['email'], 'committee_key' => $data['committee_key']], $data,
-        );
+        app(ProtectedAccessChanges::class)->roster($request, $data);
 
         $filters = [];
         foreach (['q', 'committee', 'status'] as $key) {

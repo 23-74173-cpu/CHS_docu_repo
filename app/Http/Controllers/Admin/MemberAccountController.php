@@ -3,18 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Folder;
-use App\Models\FolderActivity;
-use App\Models\FolderGrant;
+use App\Http\Requests\UpdateMemberAccountRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use App\Services\AccountSession;
 use App\Services\CommitteeRegistry;
+use App\Services\MemberAccountChanges;
+use App\Services\ProtectedAdministration;
 use App\Services\UimContent;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -138,95 +136,32 @@ class MemberAccountController extends Controller
         return redirect()->route('admin.members', ['modal' => 'memberModal', 'edit' => $member->id]);
     }
 
-    public function update(Request $request, User $member): RedirectResponse
+    public function update(UpdateMemberAccountRequest $request, User $member): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member->id)],
-            'password' => ['nullable', 'string', 'confirmed', PasswordPolicy::rule()],
-            'committee_key' => ['nullable', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
-            'position' => ['nullable', 'string', 'max:120'],
-            'assignments' => ['nullable', 'array', 'max:20'],
-            'assignments.*.committee_key' => ['required', 'string', 'max:60', Rule::in(UimContent::knownCommitteeIds())],
-            'assignments.*.position' => ['nullable', 'string', 'max:120'],
-            'assignments.*.position_preset' => ['nullable', 'string', Rule::in([...$this->positionChoices(), 'Other'])],
-            'assignments.*.position_other' => ['nullable', 'string', 'max:120'],
-            'assignments.*.active' => ['nullable', 'boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'remove_photo' => ['nullable', 'boolean'],
-        ]);
-
-        $member->name = $data['name'];
-        $member->email = $data['email'];
+        $data = $request->validated();
         $assignments = $this->validatedAssignments($request, $data);
-        $member->committee_key = $assignments[0]['committee_key'] ?? null;
-        $member->position = $assignments[0]['position'] ?? null;
-        if (! empty($data['password'])) {
-            $member->password = Hash::make($data['password']);
-        }
-        if ($request->hasFile('photo')) {
-            $this->deleteProfilePhoto($member);
-            $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
-            $member->photo_path = Storage::disk('public')->url($stored);
-        } elseif ($request->boolean('remove_photo')) {
-            $this->deleteProfilePhoto($member);
-            $member->photo_path = null;
-        }
-        DB::transaction(function () use ($member, $assignments, $request): void {
-            $member->save();
-            $this->syncAssignments($member, $assignments, $request->user());
-        });
+        $pending = app(MemberAccountChanges::class)->update($request, $member, $data, $assignments);
 
-        return redirect()->route('admin.members')->with('status', 'Member account updated.');
+        return redirect()->route('admin.members')->with('status', $pending ? 'Member account updated. Photo cleanup or its outcome logging needs attention; do not repeat the save.' : 'Member account updated.');
     }
 
-    public function destroy(User $member): RedirectResponse
+    public function destroy(Request $request, User $member): RedirectResponse
     {
         $this->authorize('manageMembers', User::class);
         abort_if($member->isAdmin(), 403);
-        AccountSession::revoke($member);
-        $this->deleteProfilePhoto($member);
-        DB::transaction(function () use ($member): void {
-            $personalFolderIds = Folder::query()
-                ->where('owner_id', $member->id)
-                ->where('scope', Folder::SCOPE_PERSONAL)
-                ->pluck('id');
+        $pending = app(ProtectedAdministration::class)->deleteMember($request, $member);
 
-            if ($personalFolderIds->isNotEmpty()) {
-                $member->folderPlacements()->delete();
-                FolderActivity::query()->whereIn('folder_id', $personalFolderIds)->delete();
-                FolderGrant::query()->whereIn('folder_id', $personalFolderIds)->delete();
-                $member->personalFolders()->whereNull('parent_id')->update(['parent_id' => null]);
-                $personalFolderIdsByDepth = Folder::query()
-                    ->whereIn('id', $personalFolderIds)
-                    ->orderByDesc('depth')
-                    ->pluck('id');
-                foreach ($personalFolderIdsByDepth as $folderId) {
-                    Folder::query()->whereKey($folderId)->delete();
-                }
-            }
-
-            $member->delete();
-        });
-
-        return redirect()->route('admin.members')->with('status', 'Member account removed.');
-    }
-
-    private function deleteProfilePhoto(User $member): void
-    {
-        if ($member->photo_path && str_starts_with($member->photo_path, '/storage/'.UimContent::IMAGE_DIR.'/')) {
-            Storage::disk('public')->delete(UimContent::IMAGE_DIR.'/'.basename($member->photo_path));
-        }
+        return redirect()->route('admin.members')->with('status', $pending ? 'Member account removed. Cleanup or its outcome logging needs attention; do not repeat the deletion.' : 'Member account removed.');
     }
 
     /** @return array<int, array{committee_key: string, position: string, active: bool}> */
     private function validatedAssignments(Request $request, array $data): array
     {
         $assignments = $data['assignments'] ?? [];
-        if ($assignments === [] && ! empty($data['committee_key'])) {
+        if ($assignments === [] && ! $request->boolean('assignments_present') && ! empty($data['committee_key'])) {
             $assignments = [[
                 'committee_key' => $data['committee_key'],
                 'position' => $data['position'] ?: 'Member',

@@ -1260,6 +1260,8 @@ details.advanced summary{cursor:pointer;font-weight:700;font-size:.88rem}
 .member-assignment-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:.75rem;align-items:start;margin-top:.75rem;padding:.9rem;background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
 .member-assignment-row .field{margin:0}
 .member-assignment-row .btn{align-self:end}
+.member-assignment-row>[data-assignment-removal-status]{grid-column:1/-1;margin:0}
+.member-assignment-row>[data-assignment-removal-status][hidden]{display:none}
 #addMemberAssignment{margin-top:.75rem}
 .position-other{display:grid;gap:.375rem;margin-top:.6rem}
 .position-other[hidden]{display:none}
@@ -1548,6 +1550,9 @@ img{max-width:100%}
 .metric-chart-workload-row--inactive{grid-template-columns:minmax(8rem,12rem) 1fr;color:var(--ink-soft);font-size:.78rem}
 @media(max-width:700px){.metric-chart-workload-row{grid-template-columns:minmax(5.5rem,7rem) minmax(2rem,.45fr) minmax(7rem,1fr);gap:.35rem}.metric-chart-workload-counts{gap:.12rem}.metric-chart-workload-counts li:not(.visually-hidden){gap:.12rem;padding:.13rem .2rem;font-size:.6rem}}
 .metric-chart-table{margin-top:.75rem;border-top:1px solid var(--line-soft);padding-top:.5rem}
+.metric-chart:has(>.metric-chart-table[open])>:not(.metric-chart-table){display:none}
+.metric-chart-table .metric-chart-show-visual,.metric-chart-table[open] .metric-chart-show-table{display:none}
+.metric-chart-table[open] .metric-chart-show-visual{display:inline}
 .metric-chart-table>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--pine);font-size:.78rem;font-weight:600;cursor:pointer}
 .metric-chart-table>summary:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:2px}
 .metric-chart-table .table-scroll{margin-top:.25rem}

@@ -10,6 +10,7 @@
     @can('delete', $folder)
       <form method="POST" action="{{ route($prefix.'.folders.destroy', $folder) }}" data-confirm data-confirm-title="Delete folder?" data-confirm-message="Only an empty folder can be deleted. This cannot be undone." data-confirm-action="Delete folder" data-confirm-variant="danger">
         @csrf @method('DELETE')
+        <x-actor-password />
         <button type="submit" role="menuitem"><x-icon name="trash" />Delete</button>
       </form>
     @endcan

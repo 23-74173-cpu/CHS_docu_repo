@@ -38,6 +38,13 @@ esac
 [[ "${UIM_QA_MYSQL_VERSION:-}" =~ ^8\.0\.[0-9]+$ ]] || fail 'UIM_QA_MYSQL_VERSION must be an exact MySQL 8.0 version'
 [[ ! -e "${APP_CONFIG_CACHE:-}" ]] || fail 'cached Laravel configuration exists'
 
+# The Batch A path retains every shell guard above, then uses the same isolated
+# PHP bootstrap/identity/grant verifier as its parent. Default runners are unchanged.
+if [[ "${UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET:-}" == 1 ]]; then
+    /bin/bash -p "$ROOT/scripts/qa/security-audit-php.sh" preflight
+    exit $?
+fi
+
 export ROOT
 DB_PASSWORD="$DB_PASSWORD" UIM_QA_SERVER_UUID="$UIM_QA_SERVER_UUID" \
 php -r '
