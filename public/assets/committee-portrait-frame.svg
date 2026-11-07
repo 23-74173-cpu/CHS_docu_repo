@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 490" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="leaf" x2="1" y2="1"><stop stop-color="#d2dec0"/><stop offset="1" stop-color="#8fab7d"/></linearGradient>
+    <linearGradient id="wave"><stop stop-color="#ecede1"/><stop offset="1" stop-color="#bacdb0"/></linearGradient>
+    <g id="branch"><path d="M0 100Q-15 47 0 0" stroke="#9cb28c" stroke-width="1.5"/><g fill="url(#leaf)"><path d="M-2 27Q-24 7 0 0 5 16-2 27Z"/><path d="M-5 47Q-31 30-26 13-6 19-5 47Z"/><path d="M-6 62Q20 43 18 25-3 32-6 62Z"/><path d="M-4 81Q-32 68-31 47-10 53-4 81Z"/><path d="M0 99Q28 84 27 64 5 72 0 99Z"/></g></g>
+  </defs>
+  <circle cx="220" cy="174" r="156" stroke="#aab4a3" stroke-width="3" opacity=".18"/>
+  <circle cx="220" cy="174" r="143" stroke="#aab4a3" opacity=".18"/>
+  <use href="#branch" transform="translate(52 190) rotate(-21)" opacity=".8"/>
+  <use href="#branch" transform="translate(386 190) scale(-1 1) rotate(-21)" opacity=".8"/>
+  <path d="M0 334C143 218 145 395 440 278V490H0Z" fill="#f4f4ea"/>
+  <path d="M129 490C265 455 289 322 440 300V490Z" fill="url(#wave)" opacity=".8"/>
+  <path d="M200 490C301 459 321 418 440 404V490Z" fill="#b6cbaa" opacity=".38"/>
+</svg>

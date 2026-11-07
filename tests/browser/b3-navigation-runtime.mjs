@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const row = index => `<div data-assignment-row data-assignment-index="${index}" data-assignment-persisted="${index === 0}" data-assignment-removed="false"><select id="assignment-${index}-committee" name="assignments[${index}][committee_key]"><option value="cfim">CFIM</option></select><select data-position-preset name="assignments[${index}][position_preset]"><option>Member</option><option>Other</option></select><div data-position-other hidden><input name="assignments[${index}][position_other]" disabled></div><button type="button" data-remove-assignment>Remove</button><p data-assignment-removal-status hidden>Pending removal</p></div>`;
 const editor = `<form id="memberModalForm" data-member-editor><div id="memberAssignments" data-assignment-template="${Buffer.from(row('__INDEX__')).toString('base64')}">${row(0)}</div><button type="button" id="addMemberAssignment">Add assignment</button></form>`;
-const dashboard = `<details data-workload-menu><summary>Filters</summary><div class="dashboard-workload-popover"><button data-workload-close>Close</button><input data-workload-filter value="cfim" type="checkbox" checked><span data-workload-hidden-count></span></div></details><form data-workload-range><input type="date"></form><div data-dashboard-workload><button data-workload-view-button="bars">Bars</button><button data-workload-view-button="table">Table</button><button data-workload-all-toggle>All</button><p data-workload-hidden-note></p><p data-workload-no-open></p><p data-workload-no-selected></p><div data-workload-view-panel="bars"><div data-workload-entry data-workload-committee="cfim" data-workload-open="true">Bars</div></div><div data-workload-view-panel="table" hidden><div data-workload-entry data-workload-committee="cfim" data-workload-open="true">Table</div></div></div>`;
+const dashboard = `<details data-workload-menu><summary>Filters</summary><div class="dashboard-workload-popover"><button data-workload-close>Close</button></div></details><form data-workload-range><input type="date"></form><div data-dashboard-workload><div data-workload-view-panel="bars"><div data-workload-entry data-workload-committee="cfim" data-workload-open="true">Active CFIM</div><div data-workload-entry data-workload-committee="chear" data-workload-open="false">CHEAR 0</div><div data-workload-entry data-workload-committee="cads" data-workload-open="false">CADS 0</div></div></div>`;
 const analytics = `<div data-analytics-workload><button data-workload-show-all>All</button><div data-workload-row data-workload-active="true">Active</div><div data-workload-row data-workload-active="false" hidden>Inactive</div></div>`;
 const dossier = `<button data-open-modal="dossier">Open dossier</button><div id="dossier" class="uim-modal" data-request-details-modal hidden><div class="uim-modal-panel cr-modal-body"><button data-close-modal>Close</button><div data-doc-tabs><div role="tablist"><button data-doc-tab="overview" aria-selected="true">Overview</button><button data-doc-tab="attachments" aria-selected="false">Attachments</button></div><div data-doc-panel="overview">Overview</div><div data-doc-panel="attachments" hidden><div data-request-viewer><div role="tablist"><button id="fileA" role="tab" data-request-file-tab data-file-url="/file-a" data-file-mime="image/png" data-file-name="A" data-file-size="1 KB">A</button><button id="fileB" role="tab" data-request-file-tab data-file-url="/file-b" data-file-mime="image/png" data-file-name="B" data-file-size="1 KB">B</button></div><p data-file-caption></p><a data-file-open>Open</a><a data-file-download>Download</a><div data-file-scroll><div role="tabpanel"><p data-file-message></p><div data-file-content></div></div></div><button data-file-zoom="out">Out</button><input data-file-zoom-label><button data-file-zoom="in">In</button><button data-file-zoom="reset">Reset</button></div></div></div></div></div>`;
 const pages = { start: '<p>Start</p>', editor, dashboard, analytics, dossier };
@@ -15,6 +15,9 @@ try {
   // Fresh entry to each module, then two away/back rounds using actual portal swaps.
   for (const target of ['editor', 'dashboard', 'analytics', 'dossier']) {
     const page = await browser.newPage();
+    if (target === 'dashboard') {
+      await page.addInitScript(() => localStorage.setItem('uim-dashboard-workload', JSON.stringify({ view: 'table', showAll: false, hidden: ['cfim', 'chear', 'cads'] })));
+    }
     const failures = [];
     const fileReads = [];
     page.on('pageerror', error => failures.push(error.message));
@@ -54,22 +57,19 @@ try {
           await page.click('#addMemberAssignment');
           assert.equal(await page.locator('[data-assignment-row]').last().getAttribute('data-assignment-index'), '2');
         } else if (target === 'dashboard') {
-          await page.click('[data-workload-view-button="table"]');
-          assert.equal(await page.locator('[data-workload-view-panel="table"]').isVisible(), true);
-          await page.click('[data-workload-all-toggle]');
+          assert.equal(await page.locator('[data-workload-entry]:visible').count(), 3, 'all scoped committees, including zeros, ignore historical hidden/table settings');
+          assert.equal(await page.locator('[data-workload-view-panel="table"],[data-workload-all-toggle],[data-workload-filter]').count(), 0);
           await page.locator('[data-workload-menu] summary').click();
-          await page.locator('[data-workload-filter]').uncheck();
-          assert.equal(await page.locator('[data-workload-view-panel="table"] [data-workload-committee="cfim"]').isHidden(), true);
-          await page.locator('[data-workload-filter]').check();
-          assert.equal(await page.locator('[data-workload-view-panel="table"] [data-workload-committee="cfim"]').isVisible(), true);
+          await page.keyboard.press('Escape');
+          assert.equal(await page.locator('[data-workload-menu]').getAttribute('open'), null);
+          assert.equal(await page.locator('[data-workload-menu] summary').evaluate(node => node === document.activeElement), true);
           await page.evaluate(() => {
             window.rangeSubmits = 0;
             document.querySelector('[data-workload-range]').addEventListener('submit', event => { event.preventDefault(); window.rangeSubmits++; });
             document.querySelector('[data-workload-range] input').dispatchEvent(new Event('change', { bubbles: true }));
           });
           assert.equal(await page.evaluate(() => window.rangeSubmits), 1);
-          assert.equal(await page.locator('[data-workload-all-toggle]').getAttribute('aria-pressed'), 'true', 'not double-bound');
-          await page.click('[data-workload-all-toggle]');
+          assert.equal(await page.locator('[data-workload-entry]:visible').count(), 3, 'date controls do not hide committee rows');
         } else if (target === 'analytics') {
           await page.click('[data-workload-show-all]');
           assert.equal(await page.locator('[data-workload-active="false"]').isVisible(), true);

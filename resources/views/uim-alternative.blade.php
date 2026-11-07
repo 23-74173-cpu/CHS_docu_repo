@@ -499,6 +499,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   })();
 </script>
 <link rel="stylesheet" href="{{ asset('css/landing-reference.css') }}?v={{ filemtime(public_path('css/landing-reference.css')) }}" />
+<link rel="stylesheet" href="{{ asset('css/modal-reference.css') }}?v={{ filemtime(public_path('css/modal-reference.css')) }}" />
 </head>
 <body>
 @if(($preview ?? false))
@@ -987,8 +988,8 @@ function renderCommitteeArticle(c, i, isMain){
       '<div class="comm-head-block">'+(c.logo ? '<div class="comm-title-row"><img class="comm-logo" src="'+esc(c.logo)+'" alt="'+esc(c.abbr)+' logo" loading="lazy" /><h3>'+esc(c.name)+'</h3></div>' : '<h3>'+esc(c.name)+'</h3>')+
       (c.blurb ? '<p class="comm-blurb">'+esc(c.blurb)+'</p>' : "")+
       '<div class="comm-facts"><span>'+icon('members')+'<strong>'+memberTitle+'</strong></span><span>'+icon('file')+'<strong>'+esc(formLabel(c.form))+'</strong></span><span>'+icon(c.head ? 'star' : 'members')+'<strong>'+(c.head ? 'Head assigned' : 'Head to be confirmed')+'</strong></span></div></div>'+
-      '<div class="committee-art" aria-hidden="true"><span class="committee-art-orbit"></span><span class="committee-art-sheet"><i></i><i></i><i></i><b></b><b></b></span><span class="committee-art-mark">'+icon('file')+'</span></div></div>'+headCard+'</div>'+
-      '<div class="committee-roster-heading"><div class="committee-roster-title"><span class="committee-roster-icon">'+icon('members')+'</span><div><h4>Committee Members</h4><p>All '+esc(String(sorted.length))+' members of '+esc(c.abbr)+'.</p></div><span class="committee-roster-rule" aria-hidden="true"></span></div><div class="committee-request-strip">'+formBlock+'</div></div>'+
+       '</div>'+headCard+'<div class="committee-request-strip">'+formBlock+'</div></div>'+
+       '<div class="committee-roster-heading"><div class="committee-roster-title"><span class="committee-roster-icon">'+icon('members')+'</span><div><h4>Committee Members</h4><p>All '+esc(String(sorted.length))+' members of '+esc(c.abbr)+'.</p></div><span class="committee-roster-rule" aria-hidden="true"></span></div></div>'+
       (sorted.length ? '<div class="comm-roster" aria-label="All members of '+esc(c.name)+'">'+cards+'</div>' : '<p class="committee-empty">Committee members will be listed here when confirmed.</p>')+
       '</div>';
     return sec;
@@ -1108,21 +1109,31 @@ renderDirectory("");
   });
 })();
 
-/* Leadership: adviser featured, execs as rows */
+/* Leadership: one featured adviser, then higher executives. */
 (function(){
   const adv = document.getElementById("adviserBlock");
   const list = document.getElementById("execList");
   const leaders = DATA.leaders || [];
   const adviser = leaders.find(function(l){ return /adviser/i.test(l.role); }) || leaders[0];
   const rest = leaders.filter(function(l){ return l !== adviser; });
-   function leaderPhoto(p, cls){
-     return photoFrame(p, cls, false);
+  function leaderPhoto(p, cls){
+    return photoFrame(p, cls, false);
+  }
+  function roleIcon(role){
+    let path = '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>';
+    if(/president/i.test(role)) path = '<path d="m2 8 5 4 5-8 5 8 5-4-2 12H4L2 8z"/><path d="M4 20h16"/>';
+    else if(/internal/i.test(role)) path = '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>';
+    else if(/external/i.test(role)) path = '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>';
+    return '<svg class="leader-role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+  }
+  function contactButton(person, featured){
+    return '<button class="btn '+(featured ? 'btn-primary' : 'btn-secondary')+' leader-contact" type="button" data-contact data-recipient-id="'+esc(person.contact_id || '')+'" data-to="'+esc(person.name+" ("+person.role+")")+'" aria-label="Contact '+esc(person.name)+'"><svg class="leader-contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span>Contact</span><svg class="leader-contact-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
   }
   if(adviser){
-      adv.innerHTML = '<figure class="leader-card"><div>'+leaderPhoto(adviser,"leader-frame")+'</div><figcaption><div class="nm">'+esc(adviser.name)+'</div><div class="rl">'+esc(adviser.role)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-recipient-id="'+esc(adviser.contact_id || '')+'" data-to="'+esc(adviser.name+" ("+adviser.role+")")+'">Contact</button></figcaption></figure>';
+    adv.innerHTML = '<figure class="leader-card leader-card--adviser"><div class="leader-photo-wrap">'+leaderPhoto(adviser,"leader-frame")+'<span class="leader-ribbon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 18c0-8 5-13 9-13s9 5 9 13M7 18l-3-2m3 2-1-4m19 4 3-2m-3 2 1-4M9 22l-3 2m3-2-1 4m15-4 3 2m-3-2 1 4M11 24l-2 3m2-3 1 4m9-4 2 3m-2-3-1 4M12 7l-2-3m2 3 1-4m7 4 2-3m-2 3-1-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div><figcaption class="leader-meta"><h3 class="nm">'+esc(adviser.name)+'</h3><span class="leader-role">'+roleIcon(adviser.role)+'<span>'+esc(adviser.role)+'</span></span>'+contactButton(adviser,true)+'</figcaption></figure>';
   }
   list.innerHTML = rest.map(function(p){
-      return '<li class="leader-card"><div>'+leaderPhoto(p,"leader-frame")+'</div><div class="leader-meta"><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div><button class="btn btn-secondary btn-small" type="button" data-contact data-recipient-id="'+esc(p.contact_id || '')+'" data-to="'+esc(p.name+" ("+p.role+")")+'">Contact</button></div></li>';
+    return '<li class="leader-card leader-card--executive"><div class="leader-photo-wrap">'+leaderPhoto(p,"leader-frame")+'</div><div class="leader-meta"><h3 class="nm">'+esc(p.name)+'</h3><span class="leader-role">'+roleIcon(p.role)+'<span>'+esc(p.role)+'</span></span>'+contactButton(p,false)+'</div></li>';
   }).join("");
 })();
 

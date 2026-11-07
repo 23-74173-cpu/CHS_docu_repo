@@ -25,37 +25,38 @@
 @endphp
 <x-modal :id="$modalId" size="large" :labelled-by="$modalId.'-title'" panel-class="cr-modal-panel" body-class="cr-modal-body" header-class="cr-modal-head" data-request-details-modal class="cr-modal" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $req->reference() }} / {{ $req->subject }}">
     <x-slot:header>
+      <span class="modal-heading-icon" aria-hidden="true"><x-icon name="file-text" /></span>
       <div><p class="cr-reference">{{ $req->reference() }} · {{ $abbr }} · {{ ucfirst($req->kind) }}</p><h2 class="uim-modal-title" id="{{ $modalId }}-title">{{ $req->subject }}</h2><p class="cr-head-status"><span class="request-status is-{{ $req->status }}">{{ $statusLabel }}</span>@if($req->source === 'imported')<span class="document-status">Imported submission</span>@endif</p></div>
       <button type="button" class="uim-modal-close icon-btn cr-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
     </x-slot:header>
     <div class="request-detail-tabs" data-doc-tabs>
       <div class="document-modal-tabs" role="tablist" aria-label="Committee request information">
-        <button type="button" role="tab" id="{{ $modalId }}-tab-overview" aria-selected="true" aria-controls="{{ $modalId }}-overview-panel" data-doc-tab="overview">Overview</button>
-        @if(count($files))<button type="button" role="tab" id="{{ $modalId }}-tab-attachments" aria-selected="false" aria-controls="{{ $modalId }}-attachments-panel" tabindex="-1" data-doc-tab="attachments">Attachments</button>@endif
-        <button type="button" role="tab" id="{{ $modalId }}-tab-workflow" aria-selected="false" aria-controls="{{ $modalId }}-workflow-panel" tabindex="-1" data-doc-tab="workflow">Workflow</button>
-        @if($req->activities->isNotEmpty())<button type="button" role="tab" id="{{ $modalId }}-tab-activity" aria-selected="false" aria-controls="{{ $modalId }}-activity-panel" tabindex="-1" data-doc-tab="activity">Activity</button>@endif
+        <button type="button" role="tab" id="{{ $modalId }}-tab-overview" aria-selected="true" aria-controls="{{ $modalId }}-overview-panel" data-doc-tab="overview"><x-icon name="file-text" />Overview</button>
+        @if(count($files))<button type="button" role="tab" id="{{ $modalId }}-tab-attachments" aria-selected="false" aria-controls="{{ $modalId }}-attachments-panel" tabindex="-1" data-doc-tab="attachments"><x-icon name="paperclip" />Attachments</button>@endif
+        <button type="button" role="tab" id="{{ $modalId }}-tab-workflow" aria-selected="false" aria-controls="{{ $modalId }}-workflow-panel" tabindex="-1" data-doc-tab="workflow"><x-icon name="network" />Workflow</button>
+        @if($req->activities->isNotEmpty())<button type="button" role="tab" id="{{ $modalId }}-tab-activity" aria-selected="false" aria-controls="{{ $modalId }}-activity-panel" tabindex="-1" data-doc-tab="activity"><x-icon name="activity" />Activity</button>@endif
       </div>
       <div id="{{ $modalId }}-overview-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-overview" data-doc-panel="overview" tabindex="0">
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
-        <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview">Request summary</h3></div>
+        <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview"><x-icon name="layers" />Request summary</h3></div>
         <p class="muted">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p>
         <div class="request-overview-groups">
-        <section><h4>Requester and contact</h4><dl class="cr-info-grid">
+        <section><h4><x-icon name="members" />Requester and contact</h4><dl class="cr-info-grid">
           <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? $req->requester_name ?? 'Former member' }}</dd></div>
           <div><dt>Email</dt><dd>@if($req->requester_email ?? $req->creator?->email){!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($req->requester_email ?? $req->creator?->email)) !!}@else Not recorded @endif</dd></div>
         </dl></section>
-        <section><h4>Submission and deadline</h4><dl class="cr-info-grid">
+        <section><h4><x-icon name="calendar" />Submission and deadline</h4><dl class="cr-info-grid">
           <div><dt>Submitted</dt><dd>{{ $formatDate($submitted) }}</dd></div>
           @if($req->source === 'imported')<div><dt>Received by UIM</dt><dd>{{ $formatDate($req->created_at) }}</dd></div>@endif
           <div><dt>Due date</dt><dd>{{ $req->due_at ? $formatDate($req->due_at) : 'No deadline' }}</dd></div>
         </dl></section>
-        <section><h4>Committee and responsible officers</h4><dl class="cr-info-grid">
+        <section><h4><x-icon name="committees" />Committee and responsible officers</h4><dl class="cr-info-grid">
           <div><dt>Committee / category</dt><dd>{{ $abbr }} / {{ ucfirst($req->kind) }}</dd></div>
           <div><dt>Project Head reviewer</dt><dd>{{ $req->assignee?->name ?? $req->reviewedBy?->name ?? 'Unassigned' }}</dd></div>
           <div><dt>Final approver</dt><dd>{{ $req->approvalAssignee?->name ?? 'Unassigned' }}@if($req->approval_position_snapshot)<span class="cr-subtext">{{ $req->approval_position_snapshot }}</span>@endif</dd></div>
           @if($req->approval_assigned_at)<div><dt>Final approval assigned</dt><dd>{{ $formatDate($req->approval_assigned_at) }}</dd></div>@endif
         </dl></section>
-        <section><h4>Decision and completion</h4><dl class="cr-info-grid">
+        <section><h4><x-icon name="layers" />Decision and completion</h4><dl class="cr-info-grid">
           <div><dt>Decision recorded</dt><dd>{{ $req->decided_at ? $formatDate($req->decided_at) : 'Awaiting decision' }}@if($req->decider)<span class="cr-subtext">{{ $req->decider->name }}</span>@endif</dd></div>
           <div><dt>Completion</dt><dd>{{ $req->completed_at ? $formatDate($req->completed_at) : ($req->status === 'approved' ? 'Pending fulfillment' : 'Not completed') }}</dd></div>
         </dl></section>

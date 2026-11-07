@@ -30,7 +30,7 @@
       </ul>
     </div>
   @else
-    <div class="dashboard-workload-inactive dashboard-workload-row" data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="false" hidden>
+    <div class="dashboard-workload-inactive dashboard-workload-row" role="group" aria-label="{{ $row['label'] }} workload: no open work in this period" data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="false">
       <strong class="dashboard-workload-name" title="{{ $row['label'] }}">{{ $row['label'] }}</strong><span class="dashboard-workload-stack" aria-label="No open work in this period"></span><strong class="dashboard-workload-total">0</strong>
     </div>
   @endif

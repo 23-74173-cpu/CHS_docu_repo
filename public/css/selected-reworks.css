@@ -38,58 +38,58 @@ html[data-uim-shell=portal] body .layout .person-card-field-label{margin-right:a
 @media(max-width:720px){
   html[data-uim-shell=portal] body .layout [data-list-view].is-card-view :is(.member-card-list,.roster-card-list){grid-template-columns:minmax(0,1fr)}
 }
-/* Image-reference login: ivory form first, decorative green glass panel second. */
-body .institutional-login-stage{position:relative;isolation:isolate;display:grid;align-items:center;min-height:100svh;padding:clamp(16px,4.2vw,60px);overflow:hidden;background:radial-gradient(ellipse at 12% 13%,#cfdcc9 0,transparent 45%),radial-gradient(ellipse at 95% 82%,#c6d5c8 0,transparent 48%),#f3f0e8}
-body .institutional-login-stage::before{content:"";position:absolute;z-index:-1;inset:-10% -20%;border:2px solid #ffffff80;border-radius:48%;transform:rotate(-32deg);pointer-events:none}
-body .institutional-login{position:relative;display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);width:100%;max-width:1300px;min-height:min(960px,calc(100svh - 120px));margin:auto;border:1px solid #fff;border-radius:36px;overflow:hidden;background:#faf8f3;color:#103e30;box-shadow:0 28px 55px #233e2b33;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-body .institutional-form-side{display:flex;align-items:center;justify-content:center;padding:44px clamp(28px,5vw,72px);min-width:0;background:linear-gradient(135deg,#faf8f4,#f7f6f1)}
-body .institutional-form{width:min(100%,490px)}
-body .institutional-back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:36px;color:#586f59;font-size:16px;font-weight:700;text-decoration:none}
+/* Supplied login reference: one ivory card, architectural watermark, green/gold waves. */
+body .institutional-login-stage{position:relative;isolation:isolate;display:grid;align-content:center;min-height:100svh;padding:clamp(32px,7vw,104px);overflow:hidden;background:url('/assets/login-waves.svg') center/100% 100% no-repeat,radial-gradient(ellipse at 10% 6%,#cfd8c4,transparent 45%),#eeeee6}
+body .institutional-login-stage::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 40%,#fff9,transparent 72%);pointer-events:none}
+body .institutional-login{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);width:100%;max-width:1300px;min-height:720px;margin:auto;border:1px solid #fff;border-radius:36px;overflow:hidden;background:#faf8f3ed;color:#103e30;box-shadow:0 28px 55px #233e2b33;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body .institutional-login::before{content:"";position:absolute;z-index:-1;inset:0;background:url('/assets/login-campus.svg') right bottom/60% auto no-repeat;opacity:.42;pointer-events:none}
+body .institutional-form-side{display:flex;align-items:center;justify-content:center;padding:32px clamp(32px,4.5vw,72px) 38px;min-width:0;background:linear-gradient(90deg,#faf8f38c,#faf8f300)}
+body .institutional-form{width:min(100%,440px)}
+body .institutional-back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:24px;color:#365247;font-size:14px;font-weight:500;text-decoration:none}
 body .institutional-back>span{font-size:24px;line-height:1}
 body .institutional-back:hover{color:#103e30;text-decoration:underline;text-underline-offset:4px}
-body .institutional-brand{display:flex;align-items:center;gap:20px;margin-bottom:40px;color:#124334;font-size:clamp(19px,2vw,26px);font-weight:800;letter-spacing:-.035em;text-decoration:none}
+body .institutional-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px;color:#124334;font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.035em;text-decoration:none}
 body .institutional-brand .ui-img{flex:none;width:56px;height:56px}
-body .institutional-brand>span:last-child{padding-left:20px;border-left:1px solid #99ab9d;line-height:1.6}
-body .institutional-form h1{margin:0 0 9px;font-family:inherit;font-size:clamp(38px,4vw,58px);line-height:1.08;font-weight:800;letter-spacing:-.055em}
-body .institutional-subtitle{margin:0 0 30px;color:#6c746a;font-size:clamp(16px,1.55vw,20px);line-height:1.5}
-body .institutional-form .field{display:block;margin:0 0 22px}
-body .institutional-form .field>label{display:block;margin:0 0 8px;color:#173e30;font-size:17px;font-weight:750}
+body .institutional-brand>span:last-child{padding-left:12px;border-left:1px solid #ced3c7;line-height:1.6}
+body .institutional-form h1{margin:0 0 14px;font-family:inherit;font-size:clamp(36px,3.5vw,50px);line-height:1.08;font-weight:800;letter-spacing:-.055em}
+body .institutional-form h1::after{content:"";display:block;width:57px;height:6px;margin-top:14px;border-radius:8px;background:#829e48}
+body .institutional-subtitle{margin:0 0 24px;color:#5e6c62;font-size:clamp(15px,1.3vw,18px);line-height:1.5}
+body .institutional-form .field{display:block;margin:0 0 18px}
+body .institutional-form .field>label{display:block;margin:0 0 7px;color:#173e30;font-size:15px;font-weight:750}
 body .institutional-input{display:flex;align-items:center;border:1px solid #a6b8a6;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 7px 13px #26482d08;transition:border-color .15s ease}
 body .institutional-input:has(input:focus-visible){outline:2px solid #64748b;outline-offset:2px}
 body .institutional-input:has(input[aria-invalid=true]){border-color:#b3261e}
-body .institutional-input-icon{display:grid;place-items:center;flex:none;margin-left:18px;padding-right:17px;border-right:1px solid #c9d3c5;color:#7a9278}
-body .institutional-input-icon .icon{width:23px;height:23px}
-body .institutional-input input{width:100%;min-width:0;min-height:60px;margin:0;padding:15px 18px;border:0;border-radius:0;background:#fff;color:#1d302b;font:inherit;font-size:18px;box-shadow:none;outline:none}
+body .institutional-input-icon{display:grid;place-items:center;flex:none;margin-left:17px;padding-right:0;color:#315d47}
+body .institutional-input-icon .icon{width:21px;height:21px}
+body .institutional-input input{width:100%;min-width:0;min-height:50px;margin:0;padding:12px 16px;border:0;border-radius:0;background:#fff;color:#1d302b;font:inherit;font-size:16px;box-shadow:none;outline:none}
 body .institutional-input input::placeholder{color:#69766c;opacity:1}
 /* Browser autofill paints its own background, including after Show/Hide. */
 body .institutional-input input:is(:autofill,:-webkit-autofill){box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:#1d302b;caret-color:#1d302b}
-body .institutional-password-toggle{flex:none;min-height:44px;min-width:52px;margin-right:10px;padding:0 13px;border:0;border-radius:24px;background:#e2e8d9;color:#245b3e;font-family:inherit;font-size:13px;font-weight:750;line-height:1.5;white-space:nowrap;cursor:pointer;transition:background-color .15s ease}
-body .institutional-password-toggle:hover{background:#d2ddc8}
-body .institutional-primary{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:62px;margin-top:6px;padding:15px;border:1px solid #236647;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 95% 0,#70a76b80,transparent 45%),linear-gradient(115deg,#286749,#0c4936);color:#fff;box-shadow:0 10px 20px #244c2e26;font-family:inherit;font-size:18px;font-weight:750;line-height:1.5;cursor:pointer;transition:box-shadow .15s ease}
+body .institutional-password-toggle{position:relative;flex:none;min-height:44px;min-width:44px;margin-right:5px;padding:0;border:0;border-radius:12px;background:transparent;color:#245b3e;font-family:inherit;font-size:0;line-height:1.5;white-space:nowrap;cursor:pointer;transition:background-color .15s ease}
+body .institutional-password-toggle::before{content:"";position:absolute;left:13px;top:15px;width:17px;height:12px;border:1.5px solid currentColor;border-radius:70% 0;transform:rotate(45deg)}
+body .institutional-password-toggle::after{content:"";position:absolute;left:19px;top:19px;width:5px;height:5px;border:1.5px solid currentColor;border-radius:50%}
+body .institutional-password-toggle[aria-pressed=true]::after{background:currentColor}
+body .institutional-password-toggle:hover{background:#edf1e7}
+body .institutional-primary{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;margin-top:8px;padding:12px;border:1px solid #236647;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 95% 0,#70a76b80,transparent 45%),linear-gradient(115deg,#286749,#0c4936);color:#fff;box-shadow:inset 0 1px 0 #ffffff26;font-family:inherit;font-size:17px;font-weight:750;line-height:1.5;cursor:pointer;transition:box-shadow .15s ease}
 body .institutional-primary::before{content:"";position:absolute;z-index:-1;inset:-180% -10% 0 40%;border:1px solid #d9f4bc33;border-radius:50%;transform:rotate(-22deg);pointer-events:none}
 body .institutional-primary:hover{box-shadow:0 10px 24px #244c2e40}
 body .institutional-primary>span{font-size:24px;line-height:1}
-body .institutional-divider{display:flex;align-items:center;gap:20px;margin:22px 0;color:#71836b;font-size:16px}
+body .institutional-divider{display:flex;align-items:center;gap:16px;margin:20px 0;color:#64766c;font-size:14px}
 body .institutional-divider::before,body .institutional-divider::after{content:"";height:1px;background:#becab6;flex:1}
-body .institutional-google{display:flex;align-items:center;justify-content:center;gap:18px;width:100%;min-height:60px;padding:14px;border:1px solid #a6b8a6;border-radius:16px;background:#fafbf7;color:#1a4d38;box-shadow:0 7px 13px #26482d08;font-size:17px;font-weight:750;text-decoration:none;transition:background-color .15s ease}
+body .institutional-google{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:52px;padding:12px;border:1px solid #a6b8a6;border-radius:22px;background:#fafbf780;color:#1a4d38;box-shadow:none;font-size:15px;font-weight:750;text-decoration:none;transition:background-color .15s ease}
 body .institutional-google:hover{background:#eef3e8}
-body .institutional-google svg{box-sizing:content-box;flex:none;width:24px;height:24px;padding-right:18px;border-right:1px solid #c9d3c5}
-body .institutional-footnote{margin:28px 0 0;font-size:14px;line-height:1.6;color:#697266}
+body .institutional-google svg{box-sizing:content-box;flex:none;width:22px;height:22px;padding-right:0;border:0}
+body .institutional-footnote{margin:28px 0 0;font-size:13px;line-height:1.6;color:#5e6c62}
 body .institutional-test-accounts{grid-column:1/-1;width:100%;max-width:1300px;min-width:0;margin:24px auto 0;padding:28px clamp(24px,5vw,75px);border:1px solid #fff;border-radius:24px;background:#f8f8f8}
 body .institutional-test-accounts h2{margin:0 0 8px;font-family:inherit;font-size:20px}
 body .institutional-test-accounts .demo-login{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;margin:0}
 body .institutional-test-accounts .demo-login-user{background:#fff}
-body .institutional-visual{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:720px;padding:clamp(40px,6vw,86px);padding-bottom:clamp(48px,8.5vw,120px);overflow:hidden;background:radial-gradient(ellipse 28% 3% at 48% 52%,#b4e0ab55,transparent),radial-gradient(ellipse at 80% 100%,#286f4e,transparent 65%),linear-gradient(135deg,#123d30,#064532 60%,#123b30);color:#fff}
-body .institutional-visual::before{content:"";position:absolute;z-index:-1;width:650px;height:650px;right:-310px;top:-280px;border-radius:50%;background:radial-gradient(ellipse at 15% 90%,#9ccc8b55,transparent 65%),#8abd8117;border:1px solid #b4dcad80;box-shadow:inset 0 0 36px #a1d4991c;pointer-events:none}
-body .institutional-visual::after{content:"";position:absolute;z-index:-1;width:650px;height:520px;left:-380px;bottom:-390px;border-radius:50%;border:1px solid #b4dcad80;background:linear-gradient(145deg,#a1d48955,#85b57c0d);box-shadow:460px 140px 0 80px #9bcb8e10;pointer-events:none}
-body .institutional-visual-copy{position:relative;z-index:2;max-width:470px}
-body .institutional-kicker{color:#d2e1b4;letter-spacing:.22em;text-transform:uppercase;font-size:12px;font-weight:750}
-body .institutional-visual-copy h2{margin:22px 0;color:#fafaf2;font-family:inherit;font-size:clamp(42px,4.5vw,64px);font-weight:750;line-height:1.04;letter-spacing:-.045em}
-body .institutional-visual-copy p{max-width:450px;color:#e2ecdd;font-size:clamp(16px,1.5vw,20px);line-height:1.5}
-body .institutional-visual-copy::after{content:"";display:block;width:72px;height:6px;margin-top:28px;border-radius:8px;background:#a6c284}
-body .institutional-window{position:absolute;top:15%;right:22%;width:54%;aspect-ratio:1.15;padding:30px;border:1px solid #e0f2c9cc;border-radius:26px;background:linear-gradient(145deg,#9fc69c6b,#619f8560 50%,#b1cf9c75);transform:rotate(-8deg);box-shadow:inset 0 1px 12px #efffd74d,0 28px 45px #031e1950}
-body .institutional-window-bar{height:18px;width:65%;margin-bottom:28px;border:1px solid #ffffff55;border-radius:12px;background:#e0f0daab}
-body .institutional-window-tile{height:35px;margin:13px 0;border:1px solid #daeec88c;border-radius:10px;background:linear-gradient(95deg,#b6d2a959,#aed7c061)}
+body .institutional-visual{position:relative;display:flex;align-items:center;min-width:0;margin:88px 0;padding:38px clamp(30px,4vw,64px);border-left:1px solid #d7d9cf;background:transparent;color:#103e30}
+body .institutional-visual-copy{position:relative;max-width:340px;padding-bottom:48px}
+body .institutional-kicker{color:#17472f;letter-spacing:.2em;text-transform:uppercase;font-size:11px;font-weight:750}
+body .institutional-visual-copy h2{margin:26px 0 20px;color:#103e30;font-family:inherit;font-size:clamp(34px,3.6vw,52px);font-weight:750;line-height:1.08;letter-spacing:-.045em}
+body .institutional-visual-copy p{max-width:30ch;color:#5e6c62;font-size:clamp(16px,1.3vw,19px);line-height:1.6}
+body .institutional-visual-copy::after{content:"";display:block;width:57px;height:6px;margin-top:26px;border-radius:8px;background:#829e48}
 body .institutional-login :is(button,a):focus-visible{outline:2px solid #64748b;outline-offset:3px}
 body .institutional-password-toggle:focus-visible{outline-offset:-3px}
 /* Focused logout only. The existing modal owns focus, Escape, lock and submit. */
@@ -109,14 +109,11 @@ body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-actions .bt
 body #uimConfirmModal[data-presentation=focused-logout] #uimConfirmGo{background:#205542;color:#fff;border-color:#205542}
 body #uimConfirmModal[data-presentation=focused-logout] button:focus-visible{outline:3px solid #75b99a;outline-offset:3px}
 @media(max-width:800px){
-  body .institutional-login-stage{padding:24px}
-  body .institutional-login{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:28px}
-  body .institutional-visual{min-height:310px;padding:36px}
-  body .institutional-visual-copy{max-width:75%}
-  body .institutional-window{width:30%;padding:18px;top:18%;right:5%;opacity:.35}
-  body .institutional-window-bar{height:12px;margin-bottom:18px}
-  body .institutional-window-tile{height:20px;margin:9px 0}
-  body .institutional-form-side{padding:36px}
+  body .institutional-login-stage{padding:24px;background:#eeeee6}
+  body .institutional-login{grid-template-columns:minmax(0,1fr);max-width:520px;min-height:calc(100svh - 48px);border-radius:28px;background:#faf8f3}
+  body .institutional-login::before{inset:auto 0 0;height:140px;background:url('/assets/login-waves.svg') right bottom/180% 360% no-repeat;opacity:.9}
+  body .institutional-visual{display:none}
+  body .institutional-form-side{padding:36px 36px 100px;background:transparent}
   body .institutional-back{margin-bottom:28px}
   body .institutional-brand{margin-bottom:32px}
 }
@@ -125,23 +122,18 @@ body #uimConfirmModal[data-presentation=focused-logout] button:focus-visible{out
   html[data-uim-shell=portal] body .layout .page-head-editorial .page-title{font-size:26px}
   html[data-uim-shell=portal] body .layout .page-header-actions{justify-content:flex-start}
   body .institutional-login-stage{padding:12px}
-  body .institutional-login{border-radius:24px}
-  body .institutional-form-side{padding:24px 22px}
+  body .institutional-login{min-height:calc(100svh - 24px);border-radius:28px}
+  body .institutional-form-side{padding:28px 22px 96px}
   body .institutional-brand{gap:14px;font-size:20px;margin-bottom:30px}
   body .institutional-brand .ui-img{width:48px;height:48px}
   body .institutional-brand>span:last-child{padding-left:14px}
   body .institutional-form h1{font-size:clamp(30px,8vw,40px)}
   body .institutional-form .field{margin-bottom:18px}
-  body .institutional-input-icon{margin-left:12px;padding-right:12px}
+  body .institutional-input-icon{margin-left:16px;padding-right:0}
   body .institutional-input input{min-height:54px;padding:13px 12px;font-size:16px}
-  body .institutional-password-toggle{margin-right:5px;padding:0 10px}
+  body .institutional-password-toggle{margin-right:5px;padding:0}
   body .institutional-primary{min-height:56px;font-size:16px}
   body .institutional-google{gap:12px;font-size:15px;min-height:54px}
-  body .institutional-google svg{padding-right:12px;width:21px;height:21px}
+  body .institutional-google svg{padding-right:0;width:21px;height:21px}
   body .institutional-footnote{font-size:12px;margin-top:24px}
-  body .institutional-visual{min-height:290px;padding:30px 24px}
-  body .institutional-visual-copy{max-width:100%}
-  body .institutional-visual-copy h2{font-size:36px;max-width:270px}
-  body .institutional-window{display:none}
-  body .institutional-kicker{font-size:10px}
 }

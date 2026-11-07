@@ -19,8 +19,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', route => route.abort());
-  await page.setContent(`<style>${read('public/css/ui.css')}\n${inlineCss}\n${css}</style><div id="mainPanels"></div>`);
+  const localAssets = new Set([
+    'committee-canvas.svg', 'committee-portrait-frame.svg', 'committee-request-art.svg',
+    'logos/chs-sc-logo.webp', 'logos/cfim.webp', 'people/panganiban-head.webp',
+    'people/de-ocampo.webp', 'people/sanchez.webp', 'people/binauhan.webp',
+    'people/tabiolo.webp', 'people/macalalad.webp', 'people/banaag.webp',
+  ]);
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    const asset = url.pathname.replace(/^\/assets\//, '');
+    if (url.origin === 'http://landing.test' && localAssets.has(asset)) {
+      return route.fulfill({ body: readFileSync(new URL(`../../public/assets/${asset}`, import.meta.url)), contentType: asset.endsWith('.svg') ? 'image/svg+xml' : 'image/webp' });
+    }
+    return route.abort();
+  });
+  await page.setContent(`<base href="http://landing.test/"><style>${read('public/css/ui.css')}\n${inlineCss}\n${css}</style><div id="mainPanels"></div>`);
   await page.addScriptTag({ content: `
     const IS_AUTHENTICATED = false;
     const FORM_DEFS = { funds: { title: 'Request Funds or Submit Financial Supporting Documents', note: 'Sent directly to all CFIM members.' } };
@@ -51,11 +64,27 @@ try {
   assert.equal(await article.locator('.committee-head-badge').innerText(), 'Committee Head');
   assert.equal(await article.locator('.comm-roster .member-card').count(), 6, 'entire member roster is visible');
   assert.equal(await article.locator('details,summary,.committee-preview').count(), 0, 'no hidden roster disclosure or duplicate preview');
+  assert.equal(await article.locator('.committee-top .committee-overview').count(), 1);
+  assert.equal(await article.locator('.committee-top .comm-head-card').count(), 1);
+  assert.equal(await article.locator('.committee-top .committee-request-strip').count(), 1, 'the request banner is beside the overview/head composition');
+  assert.equal(await article.locator('.committee-roster-heading .committee-request-strip').count(), 0, 'the member heading is separate from the request banner');
   assert.equal(await article.locator('.committee-request-strip a[href="/member/requests/create?committee=cfim"]').count(), 1);
   assert.deepEqual((await article.locator('[data-contact]').evaluateAll(nodes => nodes.map(node => node.dataset.recipientId))).sort(),
     ['head-17', 'member-18', 'member-19', 'member-20', 'member-21', 'member-22', 'member-23'].sort());
   assert.equal(await article.locator('.member-card img').count(), 0, 'untrusted member names remain text, never markup');
   assert.equal(await article.locator('.member-card .mn').filter({ hasText: '<img src=x onerror=alert(1)>' }).count(), 1);
+
+  // Public, committed images only: never bootstrap Laravel or query published records.
+  await page.evaluate(() => {
+    const files = ['panganiban-head', 'de-ocampo', 'sanchez', 'binauhan', 'tabiolo', 'macalalad', 'banaag'];
+    document.querySelectorAll('.comm-head-photo,.member-photo').forEach((frame, index) => {
+      const image = document.createElement('img');
+      image.src = `/assets/people/${files[index]}.webp`;
+      image.alt = '';
+      frame.replaceChildren(image);
+    });
+  });
+  await page.evaluate(() => Promise.all(Array.from(document.images, image => image.decode().catch(() => {}))));
 
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1100 });
@@ -64,20 +93,34 @@ try {
       const article = document.querySelector('.committee-panel');
       const roster = article.querySelector('.comm-roster');
       const panel = article.getBoundingClientRect();
+      const top = article.querySelector('.committee-top').getBoundingClientRect();
+      const overview = article.querySelector('.committee-overview').getBoundingClientRect();
+      const head = article.querySelector('.comm-head-card').getBoundingClientRect();
+      const request = article.querySelector('.committee-top .committee-request-strip').getBoundingClientRect();
       return {
         left: panel.left, right: panel.right,
         columns: getComputedStyle(roster).gridTemplateColumns.split(' ').length,
+        topWithin: top.left >= 0 && top.right <= innerWidth,
+        headBesideOverview: innerWidth <= 599 || head.left > overview.left + 1,
+        requestBeforeRoster: request.bottom < article.querySelector('.committee-roster-heading').getBoundingClientRect().top + 1,
         scrollWidth: document.documentElement.scrollWidth,
         viewportWidth: innerWidth,
         memberWidths: Array.from(roster.children, card => Math.round(card.getBoundingClientRect().width)),
         requestVisible: article.querySelector('.committee-request-strip').getBoundingClientRect().height > 0,
+        memberContentsFit: Array.from(roster.children).every(card => Array.from(card.querySelectorAll('.mn,.member-role,.committee-contact')).every(node => node.getBoundingClientRect().right <= card.getBoundingClientRect().right)),
+        memberInfoColumns: Array.from(roster.querySelectorAll('.member-info'), node => getComputedStyle(node).gridTemplateColumns.split(' ').length),
       };
     });
     assert.ok(layout.left >= 0 && layout.right <= width, `${width}px: panel stays within viewport`);
+    assert.equal(layout.topWithin, true, `${width}px: overview, head and request composition fits the viewport`);
+    assert.equal(layout.headBesideOverview, true, `${width}px: head stays alongside overview when space permits`);
+    assert.equal(layout.requestBeforeRoster, true, `${width}px: request banner precedes the complete roster`);
     assert.equal(layout.scrollWidth <= layout.viewportWidth, true, `${width}px: no horizontal page overflow`);
     assert.equal(layout.columns, width > 1100 ? 3 : width > 900 ? 3 : width > 599 ? 2 : 1);
     assert.ok(layout.memberWidths.every(cardWidth => cardWidth > 0));
     assert.equal(layout.requestVisible, true, 'existing request action remains visible');
+    assert.equal(layout.memberContentsFit, true, `${width}px: member names, roles and actions stay inside their cards`);
+    assert.ok(layout.memberInfoColumns.every(columns => columns === 1), `${width}px: member details never acquire an implicit second column`);
     await page.screenshot({ path: `/tmp/opencode/committee-landing-${width}.png` });
     if (width === 1440 || width === 320) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -88,8 +131,25 @@ try {
     }
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.evaluate(() => {
+    for (const id of ['chear', 'cads']) {
+      const panel = renderCommitteeArticle({ id, abbr: id.toUpperCase(), name: `Synthetic ${id.toUpperCase()} committee`, members: [], head: null }, 0, true);
+      document.getElementById('mainPanels').appendChild(panel);
+    }
+  });
+  for (const id of ['cfim', 'chear', 'cads']) {
+    const treatment = await page.locator(`#committee-${id}`).evaluate(panel => ({
+      canvas: getComputedStyle(panel).backgroundImage,
+      frame: getComputedStyle(panel.querySelector('.comm-head-card'), '::before').backgroundImage,
+      illustration: getComputedStyle(panel.querySelector('.committee-request-icon')).backgroundImage,
+    }));
+    assert.ok(treatment.canvas.includes('committee-canvas.svg'), `${id}: shared wave/campus canvas`);
+    assert.ok(treatment.frame.includes('committee-portrait-frame.svg'), `${id}: shared foliage/portrait framing`);
+    assert.ok(treatment.illustration.includes('committee-request-art.svg'), `${id}: shared illustrated banner`);
+  }
   assert.deepEqual(errors, []);
-  console.log('PASS: six visible members, dynamic contact IDs, escaped identities and request link; 1440/1024/768/390/320px responsive layouts; no JavaScript errors/network.');
+  console.log('PASS: six visible members, dynamic contact IDs, escaped identities and request link; 1440/1024/768/390/320px responsive layouts; local artwork/portraits only, no JavaScript errors or live network.');
 } finally {
   await browser.close();
 }

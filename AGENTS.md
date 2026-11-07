@@ -74,6 +74,11 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 
 - For page-module initialization/teardown, folder-info targets and roster discovery,
   use the B3 contract and focused offline guards in `docs/agents/frontend.md`.
+  Dashboard Committee Workload is now bars-only and always displays every scoped
+  committee, including zero-work rows; no table or visibility toggles. Preserve
+  date filters, accessible signal summaries and lifecycle teardown. Enforced by
+  `dashboard-workload-source.test.mjs` and `b3-navigation-runtime.mjs` offline;
+  this presentation correction does not broaden authorization or change Analytics.
 
 - For validation recovery, pending-effect warnings and HTTP error presentation,
   use the B2 contract in `docs/agents/frontend.md`; its offline tests enforce scoped
@@ -88,6 +93,28 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
   keep proof independent and never render its value. Review is presentation-only
   and must not add unapproved challenges or advertise unsupported Undo.
   `b4-confirm-review.mjs` and `b4-copy-source.test.mjs` are offline guards.
+  The approved 7 November shared modal skin loads `modal-reference.css` last
+  (also on public confirmations): ivory panels, green/gold corners, sage icons
+  and bordered member/dossier sections. Workspace navigation is excluded.
+  Preserve high-risk Cancel focus/order, logout primary-first order, all proof,
+  retry/outcome copy and existing toast/dialog ownership. Source/offline guards:
+  `modal-reference-source.test.mjs` and `modal-reference.mjs`; no runtime acceptance.
+  The later client correction requires actual layout parity, not just corner art:
+  centered member header, larger sections/controls and centered actions;
+  Document Request (separate from Committee Request) and Folder Information get
+  readable individual metadata cards. Preserve dynamic folder hooks/hidden proof
+  forms. Member visibility controls reuse `profile-password.js` without password
+  restoration. The expanded offline guards cover all four dialog families.
+  The approved New-Member composition is create-only (`member-create-reference`):
+  960px panel with `new-member-corners.svg`, 64px header icon, 54px section icons,
+  44px controls, 148×134 photo preview and centered 158px/260px footer actions.
+  V26 sets `#memberModal` geometry, so create rules must keep the higher-specificity
+  `.uim-modal#memberModal .uim-modal-panel.member-create-reference` selector and
+  load after V26. Edit mode shares the section rhythm (icon beside heading, rounded
+  cards) at the portal width; its `.member-danger-section` must stay a bounded
+  two-column grid because the actor-password form's percentage-width input
+  collapsed the danger copy when both were flex siblings. Every other dialog stays
+  unchanged.
 
 - For public overlays and async contact/request forms, follow the B5 contract in
   `docs/agents/frontend.md`: bounded trap/inert/return, Escape yields to a shared

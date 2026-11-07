@@ -1,7 +1,11 @@
 {{-- Member create/edit form rendered inside the member index modal. --}}
-<x-modal id="memberModal" title="{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}" size="large" panel-class="member-editor-modal">
-  <p class="muted" style="margin-bottom:1rem">
-    {{ $modalMode === 'edit' ? 'Changes apply immediately.' : 'New accounts sign in at the member portal. Passwords are stored hashed. If the response is lost, refresh Members before retrying; the account may already exist.' }}
+<x-modal id="memberModal" title="{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}" size="large" :panel-class="$modalMode === 'create' ? 'member-editor-modal member-create-reference' : 'member-editor-modal'">
+  <x-slot:header>
+    <div class="modal-reference-heading"><span class="modal-heading-icon" aria-hidden="true"><x-icon name="user-plus" /></span><h2 class="uim-modal-title" id="memberModal-title">{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}</h2></div>
+    <button type="button" class="uim-modal-close" data-close-modal aria-label="Close dialog"><x-icon name="x" /></button>
+  </x-slot:header>
+  <p class="muted modal-reference-intro">
+    {{ $modalMode === 'edit' ? 'Changes apply immediately.' : 'Create a new account for the member portal. Passwords are stored hashed. If the response is lost, refresh Members before retrying; the account may already exist.' }}
   </p>
   <form id="memberModalForm" method="POST" enctype="multipart/form-data" data-member-editor
     action="{{ $modalMode === 'edit' ? route('admin.members.update', $modalMember) : route('admin.members.store') }}"
@@ -18,15 +22,15 @@
     @endif
 
     <div class="member-form-section">
-      <div class="member-form-section-head"><div><span class="section-kicker">Identity</span><h3>Member details</h3></div><p class="muted">Used for sign-in and account records.</p></div>
+      <div class="member-form-section-head"><span class="member-form-icon" aria-hidden="true"><x-icon name="members" /></span><div><h3>Member details</h3></div><p class="muted">Used for sign-in and account records.</p></div>
       <div class="grid2">
         <div class="field">
-          <label for="mm-name">Name</label>
+          <label for="mm-name">Name @if($modalMode === 'create')<span class="member-required" aria-hidden="true">*</span>@endif</label>
           <input id="mm-name" type="text" name="name" value="{{ old('name', $modalMember->name) }}" required maxlength="120" />
           @error('name')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
         </div>
         <div class="field">
-          <label for="mm-email">Email</label>
+          <label for="mm-email">Email @if($modalMode === 'create')<span class="member-required" aria-hidden="true">*</span>@endif</label>
           <input id="mm-email" type="email" name="email" value="{{ old('email', $modalMember->email) }}" required maxlength="255" />
           @error('email')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
         </div>
@@ -59,7 +63,7 @@
       }
     @endphp
     <div class="member-form-section">
-      <div class="member-form-section-head"><div><span class="section-kicker">Access scope</span><h3>Committee assignments</h3></div><p class="muted">Positions describe a member only. They never grant administrative privileges.</p></div>
+      <div class="member-form-section-head"><span class="member-form-icon" aria-hidden="true"><x-icon name="layers" /></span><div><h3>Committee assignments</h3></div><p class="muted">Positions describe a member only. They never grant administrative privileges.</p></div>
       <div class="field">
         <label>Committee assignments</label>
         <p class="muted">One account may represent multiple committees. Inactive assignments are retained in account history.</p>
@@ -69,12 +73,12 @@
           @endforeach
         </div>
         @error('assignments')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
-        <button type="button" class="btn btn-quiet btn-small" id="addMemberAssignment">Add assignment</button>
+        <button type="button" class="btn btn-quiet btn-small" id="addMemberAssignment"><x-icon name="plus" />Add assignment</button>
       </div>
     </div>
 
     <div class="member-form-section">
-      <div class="member-form-section-head"><div><span class="section-kicker">Profile</span><h3>Profile photo</h3></div><p class="muted">JPG, PNG, or WebP up to 4 MB.</p></div>
+      <div class="member-form-section-head"><span class="member-form-icon" aria-hidden="true"><x-icon name="file-image" /></span><div><h3>Profile photo</h3></div><p class="muted">JPG, PNG, or WebP up to 4 MB.</p></div>
       <div class="member-photo-editor">
         <x-image-picker
           picker-id="mm-photo"
@@ -85,7 +89,7 @@
           hint="Choose an image, then save the member changes. Portrait photos (3:4) work best."
           browse-label="Choose image"
           aspect="portrait"
-          icon="members"
+          :icon="$modalMode === 'create' ? 'file-image' : 'members'"
           inline />
         @if($modalMember->photo_path)
           <label class="member-photo-remove"><input type="checkbox" name="remove_photo" value="1" /> Remove current photo</label>
@@ -95,16 +99,16 @@
     </div>
 
     <div class="member-form-section">
-      <div class="member-form-section-head"><div><span class="section-kicker">Security</span><h3>Password</h3></div><p class="muted">Passwords are stored hashed.</p></div>
+      <div class="member-form-section-head"><span class="member-form-icon" aria-hidden="true"><x-icon name="lock" /></span><div><h3>Password</h3></div><p class="muted">Passwords are stored hashed.</p></div>
       <div class="grid2">
         <div class="field">
-          <label for="mm-password">Password{{ $modalMode === 'edit' ? ' (leave empty to keep)' : '' }}</label>
-          <input id="mm-password" type="password" name="password" {{ $modalMode === 'edit' ? '' : 'required' }} autocomplete="new-password" />
+          <label for="mm-password">Password{{ $modalMode === 'edit' ? ' (leave empty to keep)' : '' }} @if($modalMode === 'create')<span class="member-required" aria-hidden="true">*</span>@endif</label>
+          <div class="modal-password-field"><input id="mm-password" type="password" name="password" {{ $modalMode === 'edit' ? '' : 'required' }} autocomplete="new-password" /><button type="button" data-password-toggle data-password-target="mm-password" data-password-label="new password" aria-controls="mm-password" aria-pressed="false" aria-label="Show new password">Show</button></div>
           @error('password')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
         </div>
         <div class="field">
-          <label for="mm-password-confirmation">Confirm password</label>
-          <input id="mm-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" />
+          <label for="mm-password-confirmation">Confirm password @if($modalMode === 'create')<span class="member-required" aria-hidden="true">*</span>@endif</label>
+          <div class="modal-password-field"><input id="mm-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" /><button type="button" data-password-toggle data-password-target="mm-password-confirmation" data-password-label="password confirmation" aria-controls="mm-password-confirmation" aria-pressed="false" aria-label="Show password confirmation">Show</button></div>
         </div>
       </div>
     </div>
@@ -115,7 +119,7 @@
     @endif
     <div class="uim-modal-foot">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
-      <button type="submit" class="btn btn-primary">{{ $modalMode === 'edit' ? 'Save changes' : 'Create member' }}</button>
+      <button type="submit" class="btn btn-primary"><x-icon name="user-plus" />{{ $modalMode === 'edit' ? 'Save changes' : 'Create member' }}</button>
     </div>
   </form>
 
