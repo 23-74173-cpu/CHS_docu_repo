@@ -500,6 +500,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 </script>
 <link rel="stylesheet" href="{{ asset('css/landing-reference.css') }}?v={{ filemtime(public_path('css/landing-reference.css')) }}" />
 <link rel="stylesheet" href="{{ asset('css/modal-reference.css') }}?v={{ filemtime(public_path('css/modal-reference.css')) }}" />
+<link rel="stylesheet" href="{{ asset('css/mobile-bottom-sheets.css') }}?v={{ filemtime(public_path('css/mobile-bottom-sheets.css')) }}" />
 </head>
 <body>
 @if(($preview ?? false))

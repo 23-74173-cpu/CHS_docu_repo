@@ -53,7 +53,7 @@
     var body = panel.querySelector('[data-filter-body]');
     if (!toggle || !body) return;
     var anchor = toggle.getBoundingClientRect();
-    var width = Math.min(380, window.innerWidth - 24);
+    var width = Math.min(360, window.innerWidth - 24);
     var top = Math.max(12, anchor.bottom + 8);
     body.style.width = width + 'px';
     body.style.left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12)) + 'px';

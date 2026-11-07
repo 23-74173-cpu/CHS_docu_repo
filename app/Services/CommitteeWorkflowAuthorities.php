@@ -29,6 +29,26 @@ class CommitteeWorkflowAuthorities
             && self::hasActiveAuthority($user, $committeeKey, CommitteeWorkflowAuthority::STAGE_REVIEW);
     }
 
+    /** A Committee Member reviewer must have an active Member assignment in this committee. */
+    public static function isEligibleCommitteeMemberReviewer(User $user, string $committeeKey): bool
+    {
+        return self::hasEligibleAssignment($user, $committeeKey, 'Member');
+    }
+
+    /** Ensure a workflow still has an eligible FO after excluding prior actors. */
+    public static function hasEligibleApproverOutside(string $committeeKey, array $excludedUserIds): bool
+    {
+        $excludedUserIds = array_values(array_unique(array_map('intval', $excludedUserIds)));
+
+        return CommitteeWorkflowAuthority::query()
+            ->where('committee_key', $committeeKey)
+            ->where('stage', CommitteeWorkflowAuthority::STAGE_APPROVAL)
+            ->where('active', true)
+            ->when($excludedUserIds !== [], fn (Builder $query): Builder => $query->whereNotIn('user_id', $excludedUserIds))
+            ->whereHas('user', fn (Builder $query): Builder => self::eligibleUserQuery($query, $committeeKey, 'Facilitating Officer'))
+            ->exists();
+    }
+
     public static function isEligibleApprover(User $user, string $committeeKey): bool
     {
         return $user->isMember()

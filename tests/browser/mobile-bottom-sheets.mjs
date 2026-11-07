@@ -1,0 +1,158 @@
+// Authored styles and real shared modal runtime; inert fixtures, zero app/HTTP/DB.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const base = read('resources/views/layouts/base.blade.php').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+const legacy = [...base.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n').replace(/\{\{[\s\S]*?\}\}/g, '0');
+const sheetCss = existsSync(new URL('../../public/css/mobile-bottom-sheets.css', import.meta.url)) ? read('public/css/mobile-bottom-sheets.css') : '';
+const styles = ['ui','v26','sidebar','selected-reworks','documents-workspace-v2','workspace-reference','modal-reference'].map(name => read(`public/css/${name}.css`)).join('\n') + sheetCss;
+let confirm = read('resources/views/components/confirm-modal.blade.php');
+confirm = confirm.slice(confirm.indexOf('<div\n')).replace(/\{\{[^}]*\}\}/g, '').replace(/<x-icon[^>]*\/>/g, '<span aria-hidden="true">i</span>');
+const configs = [
+  ['memberModal','member-editor-modal member-create-reference', 'nested'],
+  ['newRequestModal','request-create-modal', 'nested'],
+  ['uploadModal','', 'nested'],
+  ['councilRosterModal','', 'direct'],
+  ['folderCreateModal','', 'nested'],
+  ['requestDetails','request-detail-modal', 'request'],
+  ['committeeDetails','cr-modal-panel', 'committee'],
+  ['guestDetails','guest-request-modal', 'guest'],
+  ['docDetails','document-modal-panel', 'document'],
+  ['folderInfoModal','folder-info-modal-panel', 'folder'],
+];
+const footer = id => `<div class="uim-modal-foot"><button type="button" data-close-modal class="btn btn-quiet">Cancel</button><button type="submit" form="${id}-form" name="intent" value="save" class="btn btn-primary">Save</button></div>`;
+const heading = (id, type) => `<header class="${type === 'document' ? 'document-modal-head' : type === 'folder' ? 'folder-info-modal-head' : 'uim-modal-head'}"><h2 class="${type === 'document' ? 'document-modal-title' : 'uim-modal-title'}" id="${id}-title">${id} long-content form</h2><button type="button" class="uim-modal-close" data-close-modal aria-label="Close">×</button></header>`;
+const fields = id => `<label>Name<input id="${id}-name" name="name" required></label>${Array.from({length:12}, (_, i) => `<p>Section ${i + 1}: existing content, validation and workflows stay in their owning form.</p>`).join('')}<label>Notes<textarea name="notes"></textarea></label>`;
+const tabMarkup = (id, type) => {
+  const names = type === 'document' ? ['details','properties','sharing','activity'] : type === 'guest' ? ['summary','request','files','activity'] : ['overview','attachments','workflow','activity'];
+  const labels = { details:'Details', properties:'Properties', sharing:'Sharing', activity:'Activity', summary:'Summary', request:'Request info', files:'Files', overview:'Overview', attachments:'Attachments', workflow:'Workflow' };
+  const tabs = names.map((name, index) => `<button type="button" role="tab" data-doc-tab="${name}" aria-selected="${index === 0}" aria-controls="${id}-${name}">${labels[name]}</button>`).join('');
+  const panels = names.map((name, index) => `<div id="${id}-${name}" class="${type === 'document' ? 'document-modal-panel-content' : type === 'guest' ? 'guest-request-modal-panel' : ''}" role="tabpanel" data-doc-panel="${name}"${index ? ' hidden' : ''}>${index === 0 ? `<form id="${id}-form" method="post">${fields(id)}</form>` : `Section content for ${labels[name]}. ${fields(id)}`}</div>`).join('');
+  if (type === 'document') return `<div class="document-modal" data-doc-tabs>${heading(id,type)}<div class="document-modal-tabs" role="tablist">${tabs}</div>${panels}</div>`;
+  if (['request','committee'].includes(type)) return `<div class="request-detail-tabs" data-doc-tabs><div class="document-modal-tabs" role="tablist">${tabs}</div>${panels}</div>`;
+  if (type === 'guest') return `<div class="guest-request-modal-shell" data-doc-tabs><div class="guest-request-modal-tabs" role="tablist">${tabs}</div>${panels}</div>`;
+  if (type === 'folder') return `<div class="folder-info-modal">${heading(id,type)}<div class="folder-info-modal-content"><form id="${id}-form" method="post">${fields(id)}</form></div></div>`;
+  return `<form id="${id}-form" method="post">${fields(id)}${type === 'nested' ? footer(id) : ''}</form>`;
+};
+const markup = configs.map(([id, cls, type]) => `<div class="uim-modal" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id}-title" hidden><div class="uim-modal-backdrop" data-close-modal></div><div class="uim-modal-panel uim-modal-size-large ${cls}">${['document','folder'].includes(type) ? '' : heading(id,type)}<div class="uim-modal-body ${type === 'document' ? 'document-modal-body' : type === 'folder' ? 'folder-info-modal-body' : ''}">${tabMarkup(id,type)}</div>${type === 'nested' ? '' : footer(id)}</div></div>`).join('');
+const browser = await chromium.launch({ headless:true });
+try {
+  const page = await browser.newPage();
+  let requests = 0;
+  await page.route('**/*', route => { requests++; return route.abort(); });
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.setContent(`<html data-uim-shell="portal"><head><style>${legacy}\n${styles}</style></head><body><div class="layout"><aside class="sidebar"></aside><div class="main"><header class="topbar-main">Toolbar</header><main class="wrap"><button id="opener">Open</button><div class="document-list-head"><p class="list-count">1 item</p><div class="document-list-tools"><div class="list-view-toggle"><button>Grid</button><button>List</button></div></div></div>${markup}<div class="uim-modal" id="workspaceNavModal" hidden><div class="uim-modal-panel workspace-nav-panel">Navigation</div></div></main></div></div>${confirm}</body></html>`);
+  await page.evaluate(() => {
+    const viewport = new EventTarget();
+    Object.assign(viewport, { height:812, offsetTop:0 });
+    Object.defineProperty(window, 'visualViewport', { configurable:true, value:viewport });
+    document.addEventListener('submit', event => { event.preventDefault(); window.offlineSubmit = { form:event.target.id, intent:event.submitter?.value }; });
+  });
+  await page.addScriptTag({ content:read('public/js/uim-confirm.js') });
+  await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
+  await page.addScriptTag({ content:read('public/js/pages/editor-tabs.js') });
+  for (const width of [320,375,390,430]) {
+    await page.setViewportSize({ width, height:812 });
+    await page.evaluate(() => { visualViewport.height = 812; visualViewport.offsetTop = 0; visualViewport.dispatchEvent(new Event('resize')); });
+    const align = await page.locator('.document-list-head').evaluate(node => {
+      const count = node.querySelector('.list-count').getBoundingClientRect();
+      const tools = node.querySelector('.document-list-tools').getBoundingClientRect();
+      return Math.abs((count.top + count.bottom) / 2 - (tools.top + tools.bottom) / 2);
+    });
+    assert.ok(align < 3, `${width}: result count and Grid/List controls align (${align}px)`);
+    for (const [id] of configs) {
+      await page.evaluate(id => window.UIMModal.open(id, { trigger:document.querySelector('#opener') }), id);
+      const bounds = await page.locator(`#${id}`).evaluate(root => {
+        const panel = root.querySelector('.uim-modal-panel');
+        const box = panel.getBoundingClientRect();
+        const body = root.querySelector('.uim-modal-body');
+        const footer = root.querySelector('.uim-modal-foot').getBoundingClientRect();
+        const activePanel = root.querySelector('[data-doc-panel]:not([hidden]), .folder-info-modal-content');
+        const scrollHost = activePanel || body;
+        const handle = root.querySelector('[data-uim-sheet-grabber]');
+        const handleStyle = getComputedStyle(handle, '::before');
+        return { bottom:box.bottom, top:box.top, height:box.height, left:box.left, right:box.right, image:getComputedStyle(panel).backgroundImage, scroll:getComputedStyle(scrollHost).overflowY, footerBottom:footer.bottom, footerTop:footer.top, locked:document.body.classList.contains('uim-locked'), form:root.querySelector('button[type=submit]').form?.id, bodyFits:body.scrollWidth <= body.clientWidth + 1, handleWidth:parseFloat(handleStyle.width), handleHeight:parseFloat(handleStyle.height), handleContent:handleStyle.content };
+      });
+      assert.ok(Math.abs(bounds.bottom - 812) < 2, `${width}/${id}: flush to screen bottom (${bounds.bottom})`);
+      assert.ok(Math.abs(bounds.height - 730.8) < 2, `${width}/${id}: fixed 90dvh sheet height (${bounds.height})`);
+      assert.equal(bounds.image, 'none', 'no mobile corner graphics');
+      assert.equal(bounds.handleContent, '""', 'decorative grabber is visible');
+      assert.ok(Math.abs(bounds.handleWidth - 38) < 1 && Math.abs(bounds.handleHeight - 4) < 1, 'grabber dimensions');
+      assert.ok(bounds.top >= 0 && bounds.left >= 0 && bounds.right <= width, `${id}: fits viewport`);
+      assert.ok(bounds.footerBottom <= 812 && bounds.footerTop >= bounds.top, `${id}: actions visible without scrolling`);
+      assert.equal(bounds.scroll, 'auto', `${width}/${id}: content viewport scrolls independently`);
+      assert.equal(bounds.bodyFits, true);
+      assert.equal(bounds.locked, true);
+      assert.equal(bounds.form, `${id}-form`, 'native form ownership retained');
+      if (['requestDetails','committeeDetails','guestDetails','docDetails'].includes(id)) {
+        const before = await page.locator(`#${id} .uim-modal-panel`).boundingBox();
+        const tabs = page.locator(`#${id} [data-doc-tab]`);
+        const firstName = id === 'docDetails' ? 'details' : id === 'guestDetails' ? 'summary' : 'overview';
+        const firstPanel = page.locator(`#${id} [data-doc-panel="${firstName}"]`);
+        await firstPanel.evaluate(node => { node.scrollTop = 100; });
+        const valueField = firstPanel.locator('input').first();
+        if (await valueField.count()) await valueField.evaluate(node => { node.value = 'Preserved across tabs'; });
+        for (let index = 1; index < await tabs.count(); index++) {
+          await firstPanel.evaluate(node => { node.scrollTop = 100; });
+          await tabs.nth(index).click();
+          assert.notEqual(await firstPanel.getAttribute('hidden'), null);
+          await tabs.nth(0).click();
+          assert.equal(await firstPanel.evaluate(node => node.scrollTop), 0, `${id}: switching tabs resets content scroll`);
+        }
+        if (await valueField.count()) assert.equal(await valueField.inputValue(), 'Preserved across tabs', `${id}: form values survive tab switching`);
+        const after = await page.locator(`#${id} .uim-modal-panel`).boundingBox();
+        assert.ok(Math.abs(before.height - after.height) < 1 && Math.abs(before.y - after.y) < 1, `${id}: tab switch preserves sheet geometry`);
+      }
+      await page.evaluate(() => { visualViewport.height = 400; visualViewport.offsetTop = 56; visualViewport.dispatchEvent(new Event('resize')); });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const keyboard = await page.locator(`#${id} .uim-modal-panel`).boundingBox();
+      assert.ok(keyboard.y >= 56 && keyboard.y + keyboard.height <= 457, `${id}: fits constrained visual viewport (y=${keyboard.y}, height=${keyboard.height})`);
+      await page.evaluate(() => { visualViewport.height = 812; visualViewport.offsetTop = 0; visualViewport.dispatchEvent(new Event('resize')); });
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator(`#${id}`).evaluate(node => node.hidden), true);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'opener');
+    }
+  }
+  await page.setViewportSize({ width:390, height:812 });
+  await page.evaluate(() => window.UIMModal.open('docDetails', { trigger:document.querySelector('#opener') }));
+  const pullTab = page.locator('#docDetails [data-uim-sheet-grabber]');
+  assert.equal(await pullTab.count(), 1, 'mobile pull tab is an operable control');
+  const pullBounds = await pullTab.boundingBox();
+  await page.mouse.move(pullBounds.x + pullBounds.width / 2, pullBounds.y + pullBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pullBounds.x + pullBounds.width / 2, pullBounds.y + pullBounds.height / 2 + 140, { steps:8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('#docDetails').hidden);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'opener', 'pull dismissal restores focus');
+
+  await page.evaluate(() => window.UIMModal.open('uploadModal', { trigger:document.querySelector('#opener') }));
+  await page.locator('#uploadModal-name').fill('Offline edit');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#uimConfirmModal').evaluate(node => node.hidden), false, 'dirty dismissal asks before closing');
+  const confirmHeight = await page.locator('#uimConfirmModal .uim-modal-panel').evaluate(node => node.getBoundingClientRect().height);
+  assert.ok(confirmHeight < 730, 'short confirmation stays compact');
+  assert.equal(await page.locator('#uploadModal').evaluate(node => node.hidden), false);
+  await page.waitForFunction(() => document.activeElement.id === 'uimConfirmCancel');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'uimConfirmCancel', 'safe default is keep editing');
+  await page.locator('#uimConfirmCancel').click();
+  assert.equal(await page.inputValue('#uploadModal-name'), 'Offline edit');
+  await page.locator('#uploadModal .uim-modal-backdrop').click({ position:{ x:5, y:5 } });
+  assert.equal(await page.locator('#uimConfirmModal').evaluate(node => node.hidden), false, 'dirty backdrop dismissal asks before closing');
+  await page.locator('#uimConfirmCancel').click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'uploadModal-name', 'backdrop cancellation restores focus inside the form');
+  await page.locator('#uploadModal button[type=submit]').click();
+  assert.deepEqual(await page.evaluate(() => window.offlineSubmit), { form:'uploadModal-form', intent:'save' });
+  await page.keyboard.press('Escape');
+  await page.locator('#uimConfirmGo').click();
+  await page.waitForFunction(() => document.querySelector('#uimConfirmModal').hidden);
+  assert.equal(await page.locator('#uploadModal').evaluate(node => node.hidden), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'opener');
+  await page.setViewportSize({ width:1440, height:1000 });
+  await page.evaluate(() => { visualViewport.height = 1000; visualViewport.offsetTop = 0; visualViewport.dispatchEvent(new Event('resize')); });
+  await page.evaluate(() => window.UIMModal.open('councilRosterModal'));
+  const desktop = await page.locator('#councilRosterModal .uim-modal-panel').boundingBox();
+  assert.ok(Math.abs(desktop.y + desktop.height / 2 - 500) < 2, 'desktop remains centered');
+  assert.equal(requests, 0);
+  console.log('PASS: 40 mobile sheet layouts at 320/375/390/430, fixed sizing, grabbers, four-tab switching/scroll reset/form retention, keyboard-shaped viewport, sticky actions, dismissal/focus and desktop centering; zero app/DB/HTTP.');
+} finally { await browser.close(); }

@@ -102,12 +102,9 @@ try {
                 assert.equal(await header.evaluate(node => getComputedStyle(node).minHeight), '0px');
                 await compare(`${path}/${width}/title`, header.locator('h1'), reference.locator('.header h2'), ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight']);
                 await bounded(rolePage, header);
-                const help = header.locator('[data-info-trigger]');
-                await help.focus(); await rolePage.keyboard.press('Enter');
-                assert.equal(await header.locator('[data-info-panel]').isVisible(), true);
-                await bounded(rolePage, header.locator('[data-info-panel]'));
-                await rolePage.keyboard.press('Escape');
-                assert.equal(await help.evaluate(node => document.activeElement === node), true);
+                assert.equal(await header.locator('[data-info-trigger]').count(), 0);
+                const help = header.locator('.page-header-help');
+                if (await help.count()) await bounded(rolePage, help);
                 assert.equal(await header.locator('[data-filter-toggle], [data-topbar-control]').count(), 0);
                 assert.equal(await rolePage.locator('main [data-filter-toggle],[data-qa-root]').count(), 0);
                 const filter = rolePage.locator('[data-topbar-contextual] [data-filter-toggle]');

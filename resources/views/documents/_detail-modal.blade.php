@@ -15,6 +15,11 @@
   $personalRoot = $personalRoot ?? null;
   $currentPersonalFolderId = $currentPersonalFolderId ?? null;
   $personalRootId = $personalRootId ?? $personalRoot?->id;
+  $workflowReviewers = $workflowReviewers ?? collect();
+  $committeeMemberReviewers = $committeeMemberReviewers ?? [];
+  $workflowMeta = \App\Services\DocumentWorkflow::workflowContext($doc);
+  $threeStageWorkflow = ($workflowMeta['workflow'] ?? null) === \App\Services\DocumentWorkflow::THREE_STAGE_WORKFLOW;
+  $assignedReviewer = $threeStageWorkflow ? $workflowReviewers->get((int) ($workflowMeta['assigned_reviewer_id'] ?? 0)) : null;
   $simpleDetails = $prefix === 'member' && !auth()->user()->can('review', $doc) && !auth()->user()->can('decide', $doc);
 @endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
@@ -102,41 +107,72 @@
         @php($docStatus = $doc->status ?? 'draft')
         <div class="document-workflow">
           <h5>Approval workflow</h5>
-          <p class="document-workflow-note">What happens next: submit a draft for Project Head review. If forwarded, the Facilitating Officer makes the final approval decision. Only approved documents can be shared.</p>
+          <p class="document-workflow-note">
+            @if($prefix !== 'member')
+              Administrative document actions remain available under the existing administrative workflow.
+            @elseif(in_array($docStatus, ['draft', 'revision_required'], true))
+              What happens next: an authorized Project Head submits the draft and assigns an active Committee Member to review it. A Facilitating Officer makes the final decision.
+            @elseif($threeStageWorkflow)
+              This document follows Project Head submission → assigned Committee Member review → Facilitating Officer decision.
+            @else
+              This existing or administrative record keeps its recorded Project Head review workflow.
+            @endif
+            Only approved documents can be shared.
+          </p>
           @if($docStatus === 'draft' || $docStatus === 'revision_required')
-            <p class="document-workflow-note">{{ $docStatus === 'draft' ? 'This draft is visible to your committee. Submit it for Project Head review to start approval.' : 'A reviewer asked for changes. Upload nothing new here — edit the file by creating a corrected upload, or resubmit this document once it reflects the feedback.' }}</p>
+            <p class="document-workflow-note">{{ $docStatus === 'draft' ? 'Current stage: draft. Members may upload drafts. The next responsible role is an authorized Project Head, who submits the document and chooses its Committee Member reviewer.' : 'Current stage: revision required. A reviewer asked for changes. The uploader can add a corrected version; an authorized Project Head then resubmits it and assigns an active Committee Member reviewer.' }}</p>
           @elseif($docStatus === 'pending_review')
-            <p class="document-workflow-note">Awaiting Project Head review. The reviewer can forward it for approval or return it with feedback.</p>
+            <p class="document-workflow-note">{{ $threeStageWorkflow ? 'Current stage: Committee Member review. Assigned reviewer: '.($assignedReviewer?->name ?? 'Unavailable').' — next responsible role: assigned Committee Member.' : 'Current stage: Project Head review for an existing or administrative workflow. The Project Head can forward it for approval or return it with feedback.' }}</p>
           @elseif($docStatus === 'pending_approval')
-            <p class="document-workflow-note">Reviewed and awaiting Facilitating Officer approval. Only approved documents can be shared externally.</p>
+            <p class="document-workflow-note">Current stage: Facilitating Officer approval. The configured Facilitating Officer makes the final decision.</p>
           @elseif($docStatus === 'approved')
             <p class="document-workflow-note">Approved and shareable. Sharing never changes ownership.</p>
           @elseif($docStatus === 'rejected')
             <p class="document-workflow-note">Rejected and terminal. Create a new draft from this document to try again with fresh file bytes.</p>
           @endif
+          @if($threeStageWorkflow)
+            <p class="document-workflow-note">Assigned Committee Member reviewer: {{ $assignedReviewer?->name ?? 'No longer active or unavailable' }}.</p>
+          @endif
           <div class="document-workflow-actions">
             @if($me->can('submit', $doc))
+              @if($prefix === 'member' && empty($committeeMemberReviewers[$doc->id] ?? []))
+                <p class="document-workflow-note" role="status">No eligible active Committee Member reviewer and separate Facilitating Officer are available. Ask the Adviser to review committee assignments.</p>
+              @else
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}"
                 data-confirm
                 data-confirm-title="Submit for review?"
-                data-confirm-message="A Project Head reviewer is notified. You can no longer edit the status until they act."
+                data-confirm-message="The assigned Committee Member reviewer is notified. You can no longer edit the status until they act."
                 data-confirm-action="Submit for review"
                 data-confirm-variant="default">
                 @csrf
                 <input type="hidden" name="to_status" value="pending_review" />
-                <button class="btn btn-small btn-primary" type="submit"><x-icon name="check" />{{ $docStatus === 'revision_required' ? 'Resubmit for review' : 'Submit for review' }}</button>
+                @if($prefix === 'member')
+                  <div class="field">
+                    <label for="reviewer-{{ $doc->id }}">Committee Member reviewer</label>
+                    <select id="reviewer-{{ $doc->id }}" name="assigned_reviewer_id" required>
+                      <option value="">Select an active Committee Member</option>
+                      @foreach($committeeMemberReviewers[$doc->id] ?? [] as $reviewer)
+                        <option value="{{ $reviewer['id'] }}">{{ $reviewer['name'] }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+                  <button class="btn btn-small btn-primary" type="submit"><x-icon name="check" />{{ $docStatus === 'revision_required' ? 'Resubmit to Committee Member review' : 'Submit to Committee Member review' }}</button>
+                @else
+                  <button class="btn btn-small btn-primary" type="submit"><x-icon name="check" />{{ $docStatus === 'revision_required' ? 'Resubmit for review' : 'Submit for review' }}</button>
+                @endif
               </form>
+              @endif
             @endif
             @if($me->can('review', $doc))
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}"
                 data-confirm
-                data-confirm-title="Forward for approval?"
+                data-confirm-title="Forward to Facilitating Officer?"
                 data-confirm-message="A Facilitating Officer approver is notified."
                 data-confirm-action="Forward for approval"
                 data-confirm-variant="default">
                 @csrf
                 <input type="hidden" name="to_status" value="pending_approval" />
-                <button class="btn btn-small btn-primary" type="submit"><x-icon name="check" />Approve for forwarding</button>
+                <button class="btn btn-small btn-primary" type="submit"><x-icon name="check" />Forward for FO approval</button>
               </form>
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}" class="document-sharing-form"
                 data-confirm
@@ -163,14 +199,14 @@
               </form>
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}" class="document-sharing-form"
                 data-confirm
-                data-confirm-title="Send back to Project Head?"
+                data-confirm-title="Return to Committee Member review?"
                 data-confirm-message="The document returns to the review stage with your feedback."
                 data-confirm-action="Send back to review"
                 data-confirm-variant="warning">
                 @csrf
                 <input type="hidden" name="to_status" value="pending_review" />
                 <div class="field"><label for="back-{{ $doc->id }}">Feedback (required)</label><textarea id="back-{{ $doc->id }}" name="feedback" required minlength="3" maxlength="5000" placeholder="What should the reviewer reconsider?"></textarea></div>
-                <div class="document-form-actions"><button class="btn btn-small btn-outline" type="submit">Return to Project Head</button></div>
+                <div class="document-form-actions"><button class="btn btn-small btn-outline" type="submit">Return to Committee Member review</button></div>
               </form>
               <form method="POST" action="{{ route($prefix.'.documents.transitions', $doc) }}" class="document-sharing-form"
                 data-confirm

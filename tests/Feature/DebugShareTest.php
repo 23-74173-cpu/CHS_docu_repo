@@ -74,22 +74,26 @@ class DebugShareTest extends TestCase
         $owner = $this->member('cfim');
         $doc = $this->uploadAs($owner, 'cfim');
 
+        $projectHead = $this->member('share-project-head@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('share-reviewer@x.test', 'cfim', 'Member');
+        $approver = $this->member('share-approver@x.test', 'cfim', 'Facilitating Officer');
+        $this->actingAs($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
+            'committee_key' => 'cfim',
+            'reviewer_ids' => [$projectHead->id],
+            'approver_ids' => [$approver->id],
+        ])->assertRedirect();
+
         echo 'Document ID after upload: '.$doc->id.PHP_EOL;
         echo 'Document status after upload: '.$doc->status.PHP_EOL;
 
         // Only approved documents may be shared (workflow rule).
-        $this->actingAs($owner)->post(route('member.documents.transitions', $doc), ['to_status' => 'pending_review'])->assertRedirect();
+        $this->actingAs($projectHead)->post(route('member.documents.transitions', $doc), [
+            'to_status' => 'pending_review',
+            'assigned_reviewer_id' => $reviewer->id,
+        ])->assertRedirect();
 
         $doc->refresh();
         echo 'Document status after pending_review: '.$doc->status.PHP_EOL;
-
-        $reviewer = $this->member('share-reviewer@x.test', 'cfim', 'Project Head');
-        $approver = $this->member('share-approver@x.test', 'cfim', 'Facilitating Officer');
-        $this->actingAs($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
-            'committee_key' => 'cfim',
-            'reviewer_ids' => [$reviewer->id],
-            'approver_ids' => [$approver->id],
-        ])->assertRedirect();
 
         $this->actingAs($reviewer)->post(route('member.documents.transitions', $doc), [
             'to_status' => 'pending_approval',

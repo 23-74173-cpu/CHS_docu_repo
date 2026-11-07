@@ -67,6 +67,7 @@ class CommitteeRequestController extends Controller
             'committeeAbbr' => $this->committeeAbbr(),
             'committeeOptions' => CommitteeRegistry::submissionEntries(),
             'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee($user->committeeKeys()),
+            'committeeMemberReviewerOptions' => CommitteeRequests::eligibleCommitteeMemberReviewersByCommittee($user->committeeKeys()),
             'approverOptions' => CommitteeRequests::eligibleApproversByCommittee($user->committeeKeys()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
     }
@@ -101,8 +102,21 @@ class CommitteeRequestController extends Controller
 
         return redirect()->route('member.committee-requests')->with(
             'status',
-            $created->wasRecentlyCreated ? 'Request submitted.' : 'This request was already submitted.'
+            $created->wasRecentlyCreated
+                ? ($created->isInStage(CommitteeRequest::STAGE_DRAFT) ? 'Request saved as a draft for Project Head submission.' : 'Request submitted.')
+                : 'This request was already saved.'
         );
+    }
+
+    public function submitForReview(Request $request, int $committeeRequest): RedirectResponse
+    {
+        $committeeRequest = $this->findVisible($request, $committeeRequest);
+        $this->authorize('submitForReview', $committeeRequest);
+        $data = $request->validate(['assigned_reviewer_id' => ['required', 'integer']]);
+
+        CommitteeRequests::submitForReview($committeeRequest, $request->user(), (int) $data['assigned_reviewer_id']);
+
+        return back()->with('status', 'Request submitted for Committee Member review.');
     }
 
     public function decide(Request $request, int $committeeRequest): RedirectResponse

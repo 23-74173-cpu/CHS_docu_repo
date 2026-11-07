@@ -5,6 +5,7 @@
     'items' => [],
     'rows' => [],
     'compactRows' => false,
+    'showTable' => true,
     'emptyTitle' => 'No data for this period.',
     'emptyDescription' => 'Adjust the selected period or committee to see results.',
 ])
@@ -138,6 +139,7 @@
     </ol>
   @endif
 
+  @if($showTable)
   <details class="metric-chart-table">
     <summary><span class="metric-chart-show-table">View as table</span><span class="metric-chart-show-visual">View as chart</span></summary>
     <div class="table-scroll">
@@ -167,4 +169,5 @@
       </table>
     </div>
   </details>
+  @endif
 </figure>

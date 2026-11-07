@@ -63,14 +63,15 @@
   }
 
   document.addEventListener('click', function (event) {
+    var target = event.target instanceof Element ? event.target : event.target?.parentElement;
     document.querySelectorAll('[data-info-panel]:not([hidden])').forEach(function (panel) {
-      if (event.target.closest('[data-info-popover]') !== panel.closest('[data-info-popover]')) {
+      if (target?.closest('[data-info-popover]') !== panel.closest('[data-info-popover]')) {
         panel.hidden = true;
         var trigger = panel.closest('[data-info-popover]')?.querySelector('[data-info-trigger]');
         if (trigger) trigger.setAttribute('aria-expanded', 'false');
       }
     });
-  });
+  }, true);
 
   function refitOpenPanels(event) {
     document.querySelectorAll('[data-info-popover]').forEach(function (popover) {

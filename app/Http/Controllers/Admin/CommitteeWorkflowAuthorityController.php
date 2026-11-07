@@ -52,7 +52,9 @@ class CommitteeWorkflowAuthorityController extends Controller
                         ->count(),
                     'pending' => [
                         'submitted' => (int) ($pendingCounts['submitted'] ?? 0),
+                        'draft' => (int) ($pendingCounts['draft'] ?? 0),
                         'review' => (int) ($pendingCounts['review'] ?? 0),
+                        'committee_review' => (int) ($pendingCounts['committee_review'] ?? 0),
                         'approval' => (int) ($pendingCounts['approval'] ?? 0),
                     ],
                     'configured' => CommitteeWorkflowAuthorities::hasConfiguredAuthorities($committeeKey),

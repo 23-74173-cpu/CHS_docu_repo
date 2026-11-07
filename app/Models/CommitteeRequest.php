@@ -30,6 +30,10 @@ class CommitteeRequest extends Model
 
     public const STAGE_SUBMITTED = 'submitted';
 
+    public const STAGE_DRAFT = 'draft';
+
+    public const STAGE_COMMITTEE_REVIEW = 'committee_review';
+
     public const STAGE_REVIEW = 'review';
 
     public const STAGE_APPROVAL = 'approval';
@@ -209,6 +213,24 @@ class CommitteeRequest extends Model
         return 'CR-'.$this->id;
     }
 
+    public function projectHeadSubmitterId(): ?int
+    {
+        if ($this->relationLoaded('activities')) {
+            $activity = $this->activities
+                ->sortBy('id')
+                ->last(fn (CommitteeRequestActivity $activity): bool => $activity->action === CommitteeRequestActivity::ACTION_PROJECT_HEAD_SUBMITTED);
+
+            return $activity?->user_id !== null ? (int) $activity->user_id : null;
+        }
+
+        $userId = $this->activities()
+            ->where('action', CommitteeRequestActivity::ACTION_PROJECT_HEAD_SUBMITTED)
+            ->orderByDesc('id')
+            ->value('user_id');
+
+        return $userId !== null ? (int) $userId : null;
+    }
+
     /**
      * A stable, read-only index across imported files, unavailable references,
      * and the legacy single-file payload. Paths remain server-side only.
@@ -238,9 +260,11 @@ class CommitteeRequest extends Model
     public function stageLabel(): string
     {
         return match ($this->workflow_stage) {
+            self::STAGE_DRAFT => 'Awaiting Project Head submission',
             self::STAGE_SUBMITTED => 'Submitted',
             self::STAGE_REVIEW => 'In Review',
-            self::STAGE_APPROVAL => 'Awaiting Approval',
+            self::STAGE_COMMITTEE_REVIEW => 'Committee Member review',
+            self::STAGE_APPROVAL => 'Facilitating Officer decision',
             default => match ($this->status) {
                 self::STATUS_APPROVED => $this->completed_at ? 'Completed' : 'Approved',
                 self::STATUS_DECLINED => 'Declined',

@@ -1,0 +1,198 @@
+/* Approved desktop/mobile workspace skin. Presentation only; existing shell,
+   modal, page modules and Documents V2 remain the interaction owners. */
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body:has(.layout) {
+  --workspace-canvas:#f5f4f0;
+  --workspace-surface:#fdfcf9;
+  --workspace-green:#123e30;
+  --workspace-sage:#e5ecdf;
+  --workspace-line:#d0d4cd;
+  --workspace-shadow:0 4px 16px #183e2d08;
+  --sidebar-width:236px; --topbar-height:64px;
+  --paper:var(--workspace-canvas); --paper-2:#efefe8;
+  --surface:var(--workspace-surface); --surface-raised:var(--workspace-surface);
+  --card:var(--workspace-surface); --card-bg:var(--workspace-surface);
+  --shadow-sm:var(--workspace-shadow); --card-border-color:var(--workspace-line);
+  --ink:#182d28; --ink-soft:#566b62;
+  --pine:var(--workspace-green); --line:var(--workspace-line); --line-soft:#e2e3dc;
+  --docs-canvas:var(--workspace-canvas); --docs-white:var(--workspace-surface);
+  --docs-accent:var(--workspace-green); --docs-soft:var(--workspace-sage);
+  --docs-line:var(--workspace-line); --docs-muted:#566b62;
+  background:var(--workspace-canvas);
+}
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout :is(.sidebar,.workspace-nav-body) {
+  background:var(--workspace-surface); color:var(--ink);
+}
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout :is(.sidebar,.workspace-nav-body) .sidebar-head {
+  height:var(--topbar-height); flex-basis:var(--topbar-height);
+  background:var(--workspace-surface); border-color:var(--workspace-line);
+}
+body .layout :is(.sidebar,.workspace-nav-body) .sidebar-head::before,
+body .layout :is(.sidebar,.workspace-nav-body) .sidebar-head::after { content:none; }
+html[data-uim-shell=portal] body .layout .side-link,
+body .layout .workspace-nav-body .side-link { color:#263f34; min-height:44px; }
+html[data-uim-shell=portal] body .layout .side-link.active,
+body .layout .workspace-nav-body .side-link.active { background:#dfe9d7; color:#123e30; }
+html[data-uim-shell=portal] body .layout .nav-section-label,
+body .layout .workspace-nav-body .nav-section-label { color:#365646; letter-spacing:.16em; }
+html[data-uim-shell=portal] body .layout .side-link .icon { color:#315d49; }
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-main {
+  background:var(--workspace-surface); border-bottom:1px solid var(--workspace-line); box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .wrap { max-width:none; padding:20px clamp(18px,3.4vw,60px) 40px; }
+html[data-uim-shell=portal] body .layout .ui-stack { gap:18px; }
+html[data-uim-shell=portal] body .layout .ui-card {
+  min-width:0; background:var(--workspace-surface); border:1px solid var(--workspace-line);
+  border-radius:18px; padding:22px; box-shadow:var(--workspace-shadow);
+}
+html[data-uim-shell=portal] body .layout .ui-card>.card-header { margin-bottom:16px; }
+html[data-uim-shell=portal] body .layout .ui-card>.card-header h2 { font-size:18px; line-height:1.3; }
+html[data-uim-shell=portal] body .layout .ui-card>.card-header .muted { color:var(--ink-soft); font-size:13px; }
+html[data-uim-shell=portal] body .layout .section-kicker { color:#365646; letter-spacing:.16em; }
+html[data-uim-shell=portal] body .layout .page-head.page-head-editorial {
+  min-height:122px; padding:8px 22px 6px; background:transparent; border:0; border-radius:0; box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .page-head-editorial .page-subtitle { color:var(--ink-soft); }
+/* One viewport-pinned mark for every authenticated section, including Files.
+   Opaque content surfaces keep it out of dense data. No scroll handler needed. */
+/* Isolate the whole shell, never .main: page dialogs must paint above the sidebar. */
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout { isolation:isolate; }
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout>.main { position:relative; }
+html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout>.main::before {
+  content:""; position:fixed; z-index:-1; top:calc(var(--topbar-height) - 52px); right:40px;
+  width:clamp(320px,38vw,460px); aspect-ratio:1;
+  background:url('/assets/logos/chs-sc-logo.webp') center/contain no-repeat;
+  opacity:.09; filter:grayscale(1); pointer-events:none;
+}
+html[data-uim-shell=portal] body .layout .page-head-editorial .page-title { color:#123e30; font-size:clamp(28px,3vw,38px); }
+html[data-uim-shell=portal] body .layout .editorial-header-copy { position:relative; }
+html[data-uim-shell=portal] body .layout .editorial-header-copy::before {
+  content:"CHS STUDENT COUNCIL"; display:block; margin-bottom:10px;
+  color:#365646; font-size:10px; font-weight:700; letter-spacing:.2em;
+}
+html[data-uim-shell=portal] body .layout .editorial-header-copy::after {
+  content:""; position:absolute; top:7px; left:210px; width:52px; height:2px; background:#c38a00;
+}
+/* Shared page families retain their own geometry, tabs and semantic status tones. */
+html[data-uim-shell=portal] body .layout .wrap :is(.card-solid,.ui-connected,.document-card.person-card) {
+  background:var(--workspace-surface); border-color:var(--workspace-line); box-shadow:var(--workspace-shadow);
+}
+html[data-uim-shell=portal] body .layout .wrap :is(.person-card-header,.person-card-footer) {
+  background:var(--workspace-surface); border-color:var(--workspace-line);
+}
+html[data-uim-shell=portal] body .layout .ui-connected .ui-connected__tabs {
+  background:var(--workspace-surface); border-color:var(--workspace-line);
+}
+html[data-uim-shell=portal] body .layout .ui-stat-grid {
+  border:1px solid var(--workspace-line); background:var(--workspace-surface); border-radius:16px;
+}
+html[data-uim-shell=portal] body .layout .ui-stat-grid>.stat-card {
+  background:var(--workspace-surface); min-width:0; min-height:96px; padding:18px 28px 18px 22px;
+}
+html[data-uim-shell=portal] body .layout .stat-card-label { color:#344b41; font-size:13px; line-height:1.4; }
+html[data-uim-shell=portal] body .layout .stat-card-icon { background:var(--workspace-sage); color:#24563b; }
+html[data-uim-shell=portal] body .layout .stat-card>.ui-info-popover { top:2px; right:2px; }
+/* Attention tiles are individually bordered, unlike the connected overview. */
+html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid {
+  gap:10px; border:0; border-radius:0; background:transparent; overflow:visible;
+}
+html[data-uim-shell=portal] body .layout #pending-work .ui-stat-grid>.stat-card {
+  min-height:84px; padding:14px 28px 14px 12px; border:1px solid var(--workspace-line);
+  border-radius:12px; box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .v26-dashboard-columns {
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr); gap:18px;
+}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary {
+  margin:4px 0 18px; border:1px solid var(--workspace-line); background:transparent; border-radius:12px;
+}
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div { padding:12px 18px; }
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary strong { font-size:27px; }
+html[data-uim-shell=portal] body .layout .dashboard-workload-summary span { color:#344b41; }
+html[data-uim-shell=portal] body .layout .dashboard-workload-row {
+  grid-template-columns:minmax(78px,110px) minmax(0,1fr) 28px; gap:12px; padding:10px 0;
+}
+html[data-uim-shell=portal] body .layout .dashboard-workload-name { min-width:0; white-space:normal; overflow-wrap:break-word; }
+html[data-uim-shell=portal] body .layout .dashboard-workload-stack { background:#dedfd9; height:11px; }
+html[data-uim-shell=portal] body .layout :is(.dashboard-workload-segment,.dashboard-workload-legend i).is-pending { background:#c38a00; }
+html[data-uim-shell=portal] body .layout .dashboard-workload-legend { color:#344b41; flex-wrap:wrap; gap:8px 16px; }
+html[data-uim-shell=portal] body .layout .dashboard-activity li { min-width:0; font-size:13px; }
+html[data-uim-shell=portal] body .layout .dashboard-activity li>:is(p,div) { min-width:0; overflow-wrap:break-word; }
+html[data-uim-shell=portal] body .layout .dashboard-activity li>:is(p,div)>span { white-space:normal; overflow-wrap:break-word; }
+html[data-uim-shell=portal] body .layout .dashboard-activity time { color:#56665f; font-size:11px; }
+html[data-uim-shell=portal] body .layout .member-workspace-columns {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr); gap:18px; align-items:start;
+}
+html[data-uim-shell=portal] body .layout .member-dashboard :is(.doc-list,.roster-list) { padding:0; }
+html[data-uim-shell=portal] body .layout .member-dashboard .doc-list li {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px;
+}
+html[data-uim-shell=portal] body .layout .member-dashboard .doc-list a,
+html[data-uim-shell=portal] body .layout .member-dashboard .roster-list .who { min-width:0; overflow-wrap:break-word; }
+/* Files retains its V2 layout, scroller, permission-filtered navigation and menus. */
+html[data-uim-shell=workspace] body .layout--workspace :is(.folder-workspace,.folder-workspace .folder-main) {
+  background:transparent;
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-card {
+  padding:16px; border-radius:14px; background:var(--workspace-surface); box-shadow:var(--workspace-shadow);
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-card-name {
+  font-size:13px; line-height:1.4; height:2.8em; overflow-wrap:break-word;
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-card-body { gap:7px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-folder-link { gap:10px; padding-right:24px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-folder-meta,
+html[data-uim-shell=workspace] body .layout--workspace .docs-file-summary { font-size:12px; line-height:1.4; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file { min-height:190px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card-badges :is(.status-badge,.docs-card-tag) {
+  white-space:normal; max-width:100%; font-size:11px; padding:4px 6px;
+}
+html[data-uim-shell=workspace] body .folder-workspace :is(.folder-root-link,.folder-tree-link) { font-size:13px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-list__row { font-size:13px; min-height:68px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-list__name { white-space:normal; overflow-wrap:break-word; line-height:1.4; }
+@media(min-width:1201px) {
+  html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(5):last-child) { --v26-kpi-columns:5; }
+}
+@media(max-width:1100px) {
+  html[data-uim-shell=portal] body .layout .v26-dashboard-columns { grid-template-columns:minmax(0,1fr); }
+  html[data-uim-shell=portal] body .layout .member-workspace-columns { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:720px) {
+  html[data-uim-shell=portal] body .layout .wrap { padding:18px 12px 30px; }
+  html[data-uim-shell=portal] body .layout .ui-stack { gap:16px; }
+  html[data-uim-shell=portal] body .layout .ui-card { padding:16px; }
+  html[data-uim-shell=portal] body .layout .page-head.page-head-editorial {
+    min-height:0; padding:20px 16px; border:1px solid var(--workspace-line); background:var(--workspace-surface); border-radius:18px;
+  }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout>.main::before { content:none; }
+  html[data-uim-shell=portal] body .layout .editorial-header-copy::before,
+  html[data-uim-shell=portal] body .layout .editorial-header-copy::after { content:none; }
+  html[data-uim-shell=portal] body .layout :is(.admin-dashboard,.member-dashboard) .ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:1; }
+  html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:2; }
+  html[data-uim-shell=portal] body .layout #pending-work .stat-card:nth-child(odd):last-child { grid-column:1/-1; }
+  html[data-uim-shell=portal] body .layout #pending-work .ui-stat-grid>.stat-card { padding:12px 24px 12px 10px; min-height:104px; }
+  html[data-uim-shell=portal] body .layout .stat-card-label { font-size:13px; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:16px; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div { padding:12px; border:0; border-right:1px solid var(--line); }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div:last-child { border:0; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary span { font-size:12px; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-row { grid-template-columns:86px minmax(0,1fr) 24px; gap:8px; }
+  html[data-uim-shell=portal] body .layout :is(.admin-dashboard,.member-dashboard) .dashboard-activity li { grid-template-columns:8px minmax(0,1fr); gap:6px 10px; }
+  html[data-uim-shell=portal] body .layout :is(.admin-dashboard,.member-dashboard) .dashboard-activity time { grid-column:2; }
+  html[data-uim-shell=portal] body .layout .dashboard-activity time { white-space:normal; }
+  html[data-uim-shell=portal] body .layout .member-dashboard .doc-list li { grid-template-columns:minmax(0,1fr); }
+  html[data-uim-shell=portal] body .layout .member-dashboard .doc-list .muted { white-space:normal; }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-main { padding-inline:8px; gap:4px; }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-left { min-width:0; gap:6px; }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-brand { font-size:13px; gap:6px; }
+  html[data-uim-shell=workspace] body .layout .topbar-brand>span:last-child { display:inline; }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-right { gap:2px; }
+}
+@media(max-width:360px) {
+  html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:1; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary>div { padding:10px 8px; }
+  html[data-uim-shell=portal] body .layout .dashboard-workload-summary span { font-size:11px; }
+  html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout .topbar-brand>span:last-child { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-uim-shell=workspace] body .layout--workspace .docs-card { transition:none; }
+}

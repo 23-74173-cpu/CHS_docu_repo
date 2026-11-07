@@ -36,10 +36,12 @@ class DocumentWorkflowUpdated extends Notification implements ShouldQueue
     {
         $messages = [
             'submitted' => ['Document submitted for review', 'A document was submitted for Project Head review.'],
+            'committee_member_review_assigned' => ['Document assigned for Committee Member review', 'A Project Head submitted the document and assigned you as its reviewer.'],
             'resubmitted' => ['Document resubmitted', 'A revised document was resubmitted for review.'],
             'review_forwarded' => ['Document forwarded for approval', 'A reviewed document is awaiting Facilitating Officer approval.'],
             'review_returned' => ['Document returned for revision', 'A document was returned with revision feedback.'],
-            'approval_returned' => ['Document returned to review', 'A document was sent back to the Project Head stage.'],
+            'approval_returned' => ['Document returned to review', 'A document was sent back to the Project Head review stage.'],
+            'approval_returned_to_committee_member' => ['Document returned to review', 'A document was sent back to its assigned Committee Member reviewer.'],
             'approved' => ['Document approved', 'A document was approved and is now shareable.'],
             'rejected' => ['Document rejected', 'A document was rejected with a reason.'],
             'override' => ['Document decision overridden', 'An Adviser recorded an override decision.'],

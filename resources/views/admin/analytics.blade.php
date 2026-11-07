@@ -136,8 +136,8 @@
         </x-ui.stat-grid>
       </x-ui.card>
       <div class="analytics-chart-grid">
-        <x-ui.card title="Requests submitted by month" info="Committee requests grouped by creation month within the selected period and committee filter. The table contains the same counts.">
-          <x-ui.metric-chart type="columns" label="Requests submitted by month" :items="$requestTrendItems" empty-title="No requests were submitted in this period." />
+        <x-ui.card title="Requests submitted by month" info="Committee requests grouped by creation month within the selected period and committee filter.">
+          <x-ui.metric-chart type="columns" label="Requests submitted by month" :items="$requestTrendItems" :show-table="false" empty-title="No requests were submitted in this period." />
         </x-ui.card>
         <x-ui.card title="Monthly uploads" info="Documents created in each month of the selected period, within the selected committee scope. The table contains the same counts.">
           <x-ui.metric-chart type="columns" label="Documents uploaded by month" :items="$uploadItems" empty-title="No documents were uploaded in this period." />
@@ -197,7 +197,6 @@
 </x-ui.connected>
 
 @push('quick-actions')
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Show filters</span></button>
 @endpush
   </div>
 @endsection

@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="ui-stack member-dashboard">
-<x-page-header title="Dashboard" subtitle="A clear view of your committee's documents, requests, and people." />
+<x-page-header title="Member workspace" subtitle="A clear view of your committee's documents, requests, and people." />
 
 @if(!$assigned)
   <x-ui.card>
@@ -18,35 +18,24 @@
   </x-ui.card>
 @endif
 
-<x-ui.card data-dashboard-identity>
-  <x-slot:actions>
-    <a class="btn btn-outline" href="{{ route('member.profile') }}"><x-icon name="profile" />Profile settings</a>
-  </x-slot:actions>
-  <div class="profile-hero">
-    <x-avatar :user="$member" size="md" />
-    <div style="min-width:0">
-      <h2>{{ $member->name }}</h2>
-      <p class="member-card-email">{{ $member->email }}</p>
-      <p style="margin:0;display:flex;gap:.5rem;flex-wrap:wrap">
-        <x-ui.badge tone="muted">{{ $activePosition ?? 'Member' }}</x-ui.badge>
-        @if($committee)
-          <x-ui.badge>{{ $committee['abbr'] ?? '' }} · {{ $committee['name'] ?? $activeCommitteeKey }}</x-ui.badge>
-        @else
-          <x-ui.badge tone="muted">Unassigned</x-ui.badge>
-        @endif
-      </p>
-      @if($member->google_id)
-        <p class="muted" style="margin:.5rem 0 0;font-size:.8rem">Signed in with Google</p>
-      @endif
-    </div>
-  </div>
-</x-ui.card>
-
 @if($assigned)
-  <x-ui.card title="Current responsibilities">
+  <div class="v26-dashboard-overview">
+    <span class="section-kicker">Committee at a glance</span>
+    <x-ui.stat-grid label="Committee at a glance">
+      <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" description="Documents owned by your active committee that your account can currently see." />
+      <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" description="Visible documents from other committees with an active share to your active committee." />
+      <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" description="Documents you uploaded to your active committee that remain visible to you." />
+    </x-ui.stat-grid>
+  </div>
+
+  <x-ui.card kicker="Attention" title="Needs your action" subtitle="Current responsibilities across your committee's requests." id="pending-work">
     <x-slot:actions>
       <a class="muted" href="{{ route('member.committee-requests', ['status' => 'pending']) }}">View requests</a>
     </x-slot:actions>
+    <x-ui.stat-grid label="Requests needing your attention">
+      <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" description="Pending committee requests assigned to you in your active committee." />
+      <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" description="Visible pending requests in your active committee whose deadline has passed." />
+    </x-ui.stat-grid>
     @if($attentionRequests->count())
       <ul class="dashboard-queue">
         @foreach($attentionRequests as $request)
@@ -71,22 +60,7 @@
     @endif
   </x-ui.card>
 
-  <x-ui.stat-grid label="Committee at a glance">
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" description="Documents owned by your active committee that your account can currently see." />
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" description="Visible documents from other committees with an active share to your active committee." />
-    <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" description="Documents you uploaded to your active committee that remain visible to you." />
-    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" description="Pending committee requests assigned to you in your active committee." />
-    <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" description="Visible pending requests in your active committee whose deadline has passed." />
-  </x-ui.stat-grid>
-
-  <x-ui.card title="Quick actions">
-    <x-ui.toolbar label="Quick actions">
-      <button type="button" class="btn btn-primary" data-open-modal="uploadModal"><x-icon name="upload" />Upload document</button>
-      <a class="btn btn-outline" href="{{ route('member.documents') }}"><x-icon name="documents" />View documents</a>
-      <a class="btn btn-quiet" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
-    </x-ui.toolbar>
-  </x-ui.card>
-
+  <div class="member-workspace-columns">
   <x-ui.card title="Recent documents">
     <x-slot:actions>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'owned']) }}">View all</a>
@@ -129,14 +103,16 @@
     </x-ui.lazy-section>
   </x-ui.card>
 
+  </div>
+  <div class="member-workspace-columns">
   <x-ui.card title="Recent activity">
     @if($recentRequestActivity->count() || $recentDocumentActivity->count())
       <ul class="dashboard-activity">
         @foreach($recentRequestActivity as $activity)
-          <li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->request?->subject ?? 'Committee request' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>
+          <li><span class="dashboard-activity-dot" aria-hidden="true"></span><p><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->request?->subject ?? 'Committee request' }} · {{ $activity->user?->name ?? 'Former member' }}</span></p><time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->diffForHumans() }}</time></li>
         @endforeach
         @foreach($recentDocumentActivity as $activity)
-          <li><div><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->document?->title ?? 'Document' }} · {{ $activity->user?->name ?? 'Former member' }}</span></div><time>{{ $activity->created_at->diffForHumans() }}</time></li>
+          <li><span class="dashboard-activity-dot is-upload" aria-hidden="true"></span><p><strong>{{ ucfirst(str_replace('_', ' ', $activity->action)) }}</strong><span>{{ $activity->document?->title ?? 'Document' }} · {{ $activity->user?->name ?? 'Former member' }}</span></p><time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->diffForHumans() }}</time></li>
         @endforeach
       </ul>
     @else
@@ -167,6 +143,7 @@
     </x-ui.lazy-section>
   </x-ui.card>
 
+  </div>
   @include('documents._upload-modal', [
     'uploadAction' => route('member.documents.store'),
     'showCommitteeSelect' => false,
@@ -176,24 +153,6 @@
     'maxKb' => config('documents.max_kb'),
     'maxMb' => (int) round(config('documents.max_kb') / 1024),
   ])
-@push('quick-actions')
-  @can('upload', [\App\Models\Document::class, null])
-    <button type="button" class="qa-item" data-qa-click="[data-open-modal='uploadModal']"><x-icon name="upload" /><span>Upload document</span></button>
-  @endcan
-  @can('createRequest', \App\Models\DocumentRequest::class)
-    <a class="qa-item" href="{{ route('member.requests') }}"><x-icon name="plus" /><span>New request</span></a>
-  @endcan
-  @can('viewAny', \App\Models\CommitteeRequest::class)
-    <a class="qa-item" href="{{ route('member.committee-requests') }}"><x-icon name="content" /><span>Open submissions</span></a>
-  @endcan
-@endpush
-@else
-  <x-ui.card title="Quick actions">
-    <x-ui.toolbar label="Quick actions">
-      <button type="button" class="btn btn-primary" disabled aria-disabled="true" title="Available after committee assignment">Upload document</button>
-      <a class="btn btn-quiet" href="{{ route('member.profile') }}"><x-icon name="profile" />Edit profile</a>
-    </x-ui.toolbar>
-  </x-ui.card>
 @endif
 </div>
 @endsection

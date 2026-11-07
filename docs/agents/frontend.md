@@ -1,5 +1,53 @@
 # Frontend and Design-System Rules
 
+## Authenticated workspace reference (7 November)
+`public/css/workspace-reference.css` loads after selected-reworks/Documents V2 and
+before modal-reference, with filemtime versioning. It owns the approved cream/forest
+workspace tokens and shared section styling; Documents retains its V2 architecture,
+navigation, data hooks and scrolling. Dashboard totals stack through 720px; attention
+uses two columns where space permits, one through 360px, with an odd final tile
+spanning the row. The existing council mark is the safe watermark fallback; no
+committee lookup, authorization or branding data is added.
+Source guard: `workspace-reference-source.test.mjs`. Zero-network synthetic browser
+fixture: `workspace-reference-offline.mjs` (not authenticated or runtime acceptance).
+See [implementation and limits](../workspace-reference-implementation.md).
+
+The subsequent screenshot correction applies the unboxed desktop heading to **both**
+dashboards, uses the existing 262px WebP mark at 9% grayscale opacity, and lets dashboard
+content fill the main pane. Member identity remains available as an unboxed context
+row (superseded below); totals and attention use separate shared KPI groups, with paired document and
+activity/roster panels on desktop. Every activity row must use the shared three-child
+anatomy: decorative dot, readable `<p>` copy, `<time>`. A two-child member row otherwise
+places its text in the 8px dot column. `member-workspace-layout.mjs` reads actual member
+row source and checks readable widths/bounded heights, unboxed headings and branding
+at seven widths without app/DB/network access; source guards enforce both activity loops.
+
+Latest screenshot approval removes the member dashboard identity/profile strip and
+the redundant Upload/View documents/Edit profile toolbar (including its unassigned
+fallback and dashboard speed-dial entries). Account-menu Profile and Files workflows
+stay unchanged; the contextual empty-state upload action still owns its existing modal.
+The shared desktop watermark is now a full square seal up to 460px, not a fixed-height
+220px crop; it stays subdued and noninteractive. The workspace source guard enforces
+these removals and the uncropped seal geometry.
+
+The latest reference approval moves branding to `.layout > .main::before` in **both**
+portal and Files shells: `position:fixed` keeps it visible as content scrolls, with
+9% opacity, no pointer events and mobile suppression through 720px. Isolate the outer
+`.layout`, **not `.main`**: nested page dialogs must share the sidebar's stacking
+context so their backdrops cover navigation. Do not transform the main pane or add
+scroll listeners/per-page logo copies. `workspace-modal-layering.mjs` checks nested
+modal coverage, viewport centering/bounds and Escape/focus return at five widths in
+both shells without app/DB/HTTP. Its layer probe temporarily removes sidebar inertness
+to detect actual stacking rather than inert's hit-test suppression.
+Opaque cards preserve content contrast. Files' outer canvas/main pane are transparent
+to show the shared branding, but cards, Locations and toolbar stay opaque; V2 still
+owns its layout and scrollers. All portal Editorial headers now share the unboxed
+desktop heading, council eyebrow/gold rule and boxed mobile treatment. Shared
+surface/card/person-card/connected-panel/navigation tokens cover every section;
+semantic status tones, modal skin, form controls and workflows remain independently
+owned. The offline fixture checks eight generic section-header variants and scrolling
+in both shells, not authenticated page acceptance.
+
 ## Public landing reference treatment
 `resources/views/uim-alternative.blade.php` loads the page-only, filemtime-versioned
 `public/css/landing-reference.css` after its original styles. The client reference
@@ -58,6 +106,17 @@ dialogs or infer successful writes from the reference. Custom public contact/
 request overlay owners remain unchanged. `modal-reference-source.test.mjs` and
 `modal-reference.mjs` guard source contracts and offline dialog/tab/scroll/focus
 presentation; rendered authenticated/security acceptance remains separate.
+
+Mobile system dialogs use `public/css/mobile-bottom-sheets.css` below 640px:
+90dvh capped by the visual viewport, a 44×28px grab-to-dismiss control with a
+38×4px visible grip, fixed header/tab strips, independently scrolling active
+content and sticky actions. The control also closes on tap and uses the shared
+dirty-form confirmation path.
+The shared runtime keeps position stable during tab changes and virtual-keyboard
+resizing; confirmation prompts remain compact. Preserve modal focus, Escape,
+background lock and form state. `tests/browser/mobile-bottom-sheets.mjs` covers
+synthetic dialogs at 320/375/390/430px with zero app/HTTP/DB access; this is not
+rendered authenticated-portal acceptance.
 
 The subsequent client correction supersedes the first skin's compact geometry:
 member create/edit uses a centered 68px icon and large title, centered caution,
@@ -127,18 +186,20 @@ metadata is presentation only and does not authorize actions or settle B1 guards
 not an inline `@php(...)` followed by a later block.
 
 ## Selected three designs (current header/login/logout contract)
-- Later client simplification removes portal-header breadcrumbs and decorative
-  bottom-right icons. Use compact title/subtitle with help on the right; keep
+- Later client simplification removes portal-header breadcrumbs, decorative
+  bottom-right icons and title-header info buttons. Use compact title/subtitle
+  with optional guidance inline beneath; keep
   Documents on its own dedicated workspace header. Roster/member card views share framed identity/footer
   surfaces and two-column grids above 720px (one column below); table views and
   actions remain. Workload controls align right on their existing toolbar row; the
   duplicate date-range pill is gone, with the period still in the card help and
   dashboard filters.
 - `uim-selected-three-reworks.html` supersedes previous portal header styling:
-  `x-page-header` uses a white Editorial Stack card, breadcrumb/info on top,
-  existing title/subtitle lower-left, contextual Lucide icon lower-right. Props:
-  `title`, `subtitle`, `crumbs` (label/url), `icon`; optional `info` and `actions`.
-  Actions render outside the card; page filters remain in the existing navbar.
+  `x-page-header` uses a white Editorial Stack card with title and subtitle.
+  Page info slots render as inline guidance below the subtitle, without a title
+  header button. `x-ui.card` help also renders inline below its section title.
+  Props: `title`, `subtitle`, `crumbs` (label/url), `icon`; optional `info` and
+  `actions`. Actions render outside the card; page filters remain in the navbar.
   Documents/folders keep the previous branch and workspace; the later
    full V2 redesign now owns Documents presentation without changing routes or policies.
 - The latest login image supersedes the old Institutional skin: centered rounded
@@ -197,8 +258,15 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   for dated browser/CSS evidence, remaining gaps and fresh QA approval requirements.
 - Document requests render derived delivery/receipt labels and overdue chips
   using `x-ui.status-badge` (optional escaped `label`). `x-request-workflow-help`
-  distinguishes access, operational and external requests. Executive guest
-  oversight uses its own allowlisted metadata template, never private modals.
+  exposes access, operational and external request explanations as info actions
+  in the floating Quick Actions dial; keep that workflow copy out of page headers.
+  Executive guest oversight uses its own allowlisted metadata template, never
+  private modals.
+- Internal document details show the current stage, assigned Committee Member,
+  and role-specific actions. New committee-request details show Project Head
+  submission, the assigned reviewer, Facilitating Officer decision, next
+  responsible role, and post-approval completion; imported and previously
+  pending requests keep their recorded workflow labels.
 - Guest receipt GET is a no-store/no-referrer confirmation page; only its
   CSRF-protected POST consumes the signed receipt capability. Email visits,
   queued/sent mail and downloads must never render as fulfilled.
@@ -294,25 +362,28 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Filter counts exclude sort/dir/view selectors and render as labelled text
   inside Options, not unexplained numeric badges beside its icon.
 - V26 portal page headers include the prototype's symbol and visible concise
-   subtitle, with detailed context in `x-ui.info-popover`. Keep page titles,
-   actionable status/warning text and imminent workflow restrictions visible.
-   Documents keeps its own dedicated workspace presentation (see the Documents
-   workspace rules below), not V26. The info component owns Escape,
-  outside-click, and focus restoration behavior through
-  `public/js/pages/info-popover.js`.
+  subtitle. Render optional page guidance inline below the subtitle; do not add
+  info buttons to page or section title headers. Keep metric explanations in
+  their info controls and chart/card help inline below section titles. Keep page titles, actionable
+  status/warning text and imminent workflow restrictions visible. Documents
+  keeps its own dedicated workspace presentation (see the Documents workspace
+  rules below), not V26. Remaining info controls use Escape, outside-click, and
+  focus restoration through `public/js/pages/info-popover.js`.
 - `x-page-header` defaults to the plain, unboxed format across portal pages.
   The shared header owns its bottom divider and spacing for both layouts.
   Suppress redundant Dashboard-prefixed breadcrumbs; preserve useful edit paths
-  and Documents folder paths. Keep info popovers and action slots within the header;
+  and Documents folder paths. Keep page guidance inline and action slots in
+  their established header position; metric explanations retain their info
+  controls.
   opt into a card wrapper only for an explicitly approved exception.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.
 - The guest-request detail modal is tabbed (`.guest-request-modal` panel +
-  `.guest-request-modal-shell` grid, `data-doc-tabs`/`data-doc-tab`/
+  `.guest-request-modal-shell`, `data-doc-tabs`/`data-doc-tab`/
   `data-doc-panel` handled by `public/js/pages/editor-tabs.js`, the same
-  contract as `documents/_detail-modal.blade.php`). Only
-  `.guest-request-modal-panel` scrolls (vertical only, no horizontal bar);
+  contract as `documents/_detail-modal.blade.php`). On mobile, its tab strip
+  stays fixed while only the active `.guest-request-modal-panel` scrolls;
   inactive panels are `[hidden]`, so the dialog never resizes or shifts the
   sidebar/page shell. Retain the labeled section headings, `@can` guards,
   private attachment routes, identity scope, and the CADS no-delivery rule.

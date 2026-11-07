@@ -7,7 +7,7 @@
 <x-page-header plain title="Admin workspace" subtitle="An overview of your council's work and priorities" />
 
 <details class="explorer-view-menu dashboard-workload-menu dashboard-workload-topbar-filter" data-topbar-control data-workload-menu>
-  <summary class="explorer-toolbar-button dashboard-workload-icon-button" aria-label="Workload filters" title="Workload filters" aria-expanded="false" aria-controls="workload-committee-menu">
+  <summary class="explorer-toolbar-button filter-eye" aria-label="Workload filters" title="Workload filters" aria-expanded="false" aria-controls="workload-committee-menu">
     <x-icon name="sliders-horizontal" />
   </summary>
   <div class="explorer-menu-popover explorer-view-popover dashboard-workload-popover" id="workload-committee-menu" aria-label="Workload filters">

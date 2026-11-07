@@ -5,10 +5,9 @@ namespace App\Enums;
 /**
  * Single source of truth for the internal document approval workflow.
  *
- * Workflow: Member submits -> Project Head reviews -> Facilitating Officer approves.
- * When the Officer returns a document it goes back to the Project Head stage
- * (pending_review), not directly to the member. Change TRANSITIONS below if the
- * intended behavior differs.
+ * Workflow: members upload drafts; a Project Head submits -> an assigned
+ * Committee Member reviews -> a Facilitating Officer approves. Existing
+ * pending records retain their recorded workflow stage.
  */
 enum DocumentStatus: string
 {

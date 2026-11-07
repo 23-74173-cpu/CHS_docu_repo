@@ -1,6 +1,6 @@
 // Document approval workflow browser checks (real rendered UI).
 //
-// Covers: workflow actions per role (submit / forward / approve), sharing-tab
+// Covers: workflow actions per role (Project Head submit / Committee Member review / FO approve), sharing-tab
 // states (available / already-has-access / revoked / expired /
 // locked-before-approval, including revoke, re-share and expiry), the nested
 // confirmation modal over the detail modal (Escape closes only the top dialog,
@@ -28,7 +28,8 @@ const chromium = await importPlaywright();
 const { base, stop, artisan: runArtisan } = await bootApp({
   seeds: [
     { name: 'Workflow Uploader', email: 'browser.wf.uploader@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Member' }] },
-    { name: 'Workflow Reviewer', email: 'browser.wf.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Project Head' }] },
+    { name: 'Workflow Project Head', email: 'browser.wf.projecthead@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Project Head' }] },
+    { name: 'Workflow Reviewer', email: 'browser.wf.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Member' }] },
     { name: 'Workflow Approver', email: 'browser.wf.approver@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Facilitating Officer' }] },
     { name: 'Workflow Adviser', email: 'browser.wf.adviser@g.batstate-u.edu.ph', password: 'pw123456', role: 'admin' },
   ],
@@ -39,7 +40,7 @@ runArtisan([
   'tinker',
   '--execute',
   `$a=App\\Models\\User::where('email','browser.wf.adviser@g.batstate-u.edu.ph')->firstOrFail();$a->forceFill(['admin_role'=>'adviser'])->save();` +
-    `$r=App\\Models\\User::where('email','browser.wf.reviewer@g.batstate-u.edu.ph')->firstOrFail();` +
+    `$r=App\\Models\\User::where('email','browser.wf.projecthead@g.batstate-u.edu.ph')->firstOrFail();` +
     `$o=App\\Models\\User::where('email','browser.wf.approver@g.batstate-u.edu.ph')->firstOrFail();` +
     `App\\Models\\CommitteeWorkflowAuthority::create(['committee_key'=>'cfim','stage'=>'review','user_id'=>$r->id,'active'=>true]);` +
     `App\\Models\\CommitteeWorkflowAuthority::create(['committee_key'=>'cfim','stage'=>'approval','user_id'=>$o->id,'active'=>true]);echo 'authorities ready';`,
@@ -118,7 +119,7 @@ try {
     'draft status is represented on the document entry');
   await noOverflow(uploader, '[1440px] library');
 
-  // Nested confirmation modal over the detail modal.
+  // Uploaders may create drafts but cannot submit them for review.
   const modalId = await openDetailModal(uploader);
   // Modal chrome: sticky header owns one status badge, close control, friendly type.
   const headBadges = await uploader.locator(`#${modalId} .document-modal-head .status-badge`).count();
@@ -136,32 +137,43 @@ try {
   ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) !== 'details', 'ArrowRight activates the next tab');
   await uploader.keyboard.press('ArrowLeft');
   ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) === 'details', 'ArrowLeft returns to the details tab');
-  const submitBtn = uploader.locator(`#${modalId} button:has-text("Submit for review")`);
-  ok(await submitBtn.isVisible(), 'submit action is offered to the uploader');
-  const shiftBefore = await uploader.evaluate(() => document.body.getBoundingClientRect().left);
+  ok(await uploader.locator(`#${modalId} button:has-text("Submit to Committee Member review")`).count() === 0,
+    'draft uploader without Project Head authority cannot submit for review');
+  await uploader.close();
+
+  // Project Head submits and assigns the active Committee Member reviewer.
+  const projectHead = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await login(projectHead, 'browser.wf.projecthead@g.batstate-u.edu.ph');
+  const projectHeadModal = await openDetailModal(projectHead);
+  const reviewerSelect = projectHead.locator(`#${projectHeadModal} select[name="assigned_reviewer_id"]`);
+  ok(await reviewerSelect.count() === 1, 'Project Head must select an assigned Committee Member reviewer');
+  await reviewerSelect.selectOption(await reviewerSelect.locator('option').nth(1).getAttribute('value'));
+  const submitBtn = projectHead.locator(`#${projectHeadModal} button:has-text("Submit to Committee Member review")`);
+  ok(await submitBtn.isVisible(), 'submit action is offered to the authorized Project Head');
+  const shiftBefore = await projectHead.evaluate(() => document.body.getBoundingClientRect().left);
   await submitBtn.click();
-  await uploader.locator('#uimConfirmModal.is-open').waitFor();
-  ok((await uploader.locator('.uim-modal.is-open').count()) === 2, 'confirm dialog stacks above the detail modal');
-  const topmost = await uploader.evaluate(() => {
+  await projectHead.locator('#uimConfirmModal.is-open').waitFor();
+  ok((await projectHead.locator('.uim-modal.is-open').count()) === 2, 'confirm dialog stacks above the detail modal');
+  const topmost = await projectHead.evaluate(() => {
     const go = document.getElementById('uimConfirmGo');
     const rect = go.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
     return hit === go || go.contains(hit);
   });
   ok(topmost, 'confirm button is clickable above the detail modal');
-  await uploader.screenshot({ path: path.join(shots, 'nested-confirm-1440.png') });
-  await uploader.keyboard.press('Escape');
-  await uploader.locator('#uimConfirmModal:not(.is-open)').waitFor();
-  ok((await uploader.locator(`#${modalId}.is-open`).count()) === 1, 'Escape closes only the top dialog');
-  const focusBack = await uploader.evaluate(() => document.activeElement && document.activeElement.textContent.includes('Submit for review'));
+  await projectHead.screenshot({ path: path.join(shots, 'nested-confirm-1440.png') });
+  await projectHead.keyboard.press('Escape');
+  await projectHead.locator('#uimConfirmModal:not(.is-open)').waitFor();
+  ok((await projectHead.locator(`#${projectHeadModal}.is-open`).count()) === 1, 'Escape closes only the top dialog');
+  const focusBack = await projectHead.evaluate(() => document.activeElement && document.activeElement.textContent.includes('Submit to Committee Member review'));
   ok(focusBack, 'focus returns to the submit trigger after Escape');
   await submitBtn.click();
-  await confirmAndSubmit(uploader);
-  await uploader.locator('[data-toast]').first().waitFor({ timeout: 10000 });
-  ok(((await uploader.locator('body').textContent()) || '').includes('Pending review'), 'submit toast confirms the transition');
-  const shiftAfter = await uploader.evaluate(() => document.body.getBoundingClientRect().left);
+  await confirmAndSubmit(projectHead);
+  await projectHead.locator('[data-toast]').first().waitFor({ timeout: 10000 });
+  ok(((await projectHead.locator('body').textContent()) || '').includes('Pending review'), 'submit toast confirms the transition');
+  const shiftAfter = await projectHead.evaluate(() => document.body.getBoundingClientRect().left);
   ok(Math.abs(shiftAfter - shiftBefore) <= 1, 'page does not shift under scroll lock');
-  await uploader.close();
+  await projectHead.close();
 
   // Tab URL sync.
   const tabs = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -178,7 +190,7 @@ try {
   await reviewer.goto(`${base}/member/documents?tab=queue`);
   ok(((await reviewer.locator('body').textContent()) || '').includes('Browser Workflow Doc'), 'reviewer queue shows the awaiting document');
   const rModal = await openDetailModal(reviewer);
-  await reviewer.locator(`#${rModal} button:has-text("Approve for forwarding")`).click();
+  await reviewer.locator(`#${rModal} button:has-text("Forward for FO approval")`).click();
   await confirmAndSubmit(reviewer);
   await reviewer.locator('[data-toast]').first().waitFor({ timeout: 10000 });
   ok(((await reviewer.locator('body').textContent()) || '').includes('Pending approval'), 'review forward toast confirms the transition');

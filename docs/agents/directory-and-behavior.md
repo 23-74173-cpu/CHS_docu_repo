@@ -65,7 +65,9 @@ Read these first:
 - Member routes (`auth`, `role:member`, `active.session`): dashboard, profile,
   documents, access requests, and context selection.
 - Committee request routes use `auth` and `active.session`; policies decide the
-  assignment-level action.
+  assignment-level action. New internal requests are saved as drafts and use the
+  `member.committee-requests.submit` route for authorized Project Head submission
+  to an explicitly assigned active Committee Member.
 - Admin routes (`auth`, `role:admin`, `active.session`): CMS, committees, people,
   documents, access requests, and workflow admin.
 
@@ -87,9 +89,15 @@ Read these first:
   grants expiring shares, records activities, and notifies users/committees.
 - `DocumentWorkflow` is the single source of truth for document status moves:
   transactions with row locks, history rows, activity entries, notifications.
+  New member submissions record the selected active Committee Member and
+  Project Head submitter in status-history metadata; existing pending records
+  keep their legacy Project Head review behavior.
 - `CommitteeRequests` owns submission, review, approval, reassignment, override,
-  comments, deadlines, completion, notifications, and activity records. Writes
-  use row locks and transactions.
+  comments, deadlines, completion, notifications, and activity records. New
+  internal requests follow Project Head submission → assigned active Committee
+  Member review → configured Facilitating Officer decision. Imported requests,
+  admin-created workflow records, and existing pending stages retain their
+  current path. Writes use row locks and transactions.
 - `CommitteeRegistry` is the canonical committee lookup for the ten configured
   slots: the stable `cfim`, `chear`, and `cads` keys plus seven `demo-*` keys
   that load only when `committees.allow_demo` is true. It fails closed for

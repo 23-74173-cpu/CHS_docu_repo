@@ -1,6 +1,6 @@
 /* Floating quick-action button (speed dial, <x-quick-actions />).
    Pages declare .qa-item links/buttons via @push('quick-actions'); this
-   module collects them into the dial (max 4, else top 3 + More), appends
+   module collects them into the dial, appends
    the universal Scroll-to-top item, and wires: expand/collapse with
    stagger, outside-click/Escape close, arrow-key navigation, focus return,
    programmatic clicks (data-qa-click), section scrolls (data-qa-scroll),
@@ -77,25 +77,6 @@
       return !item.hidden && !item.hasAttribute('data-qa-dead') && !item.hasAttribute('data-qa-show-on-tab');
     }) && !dial.querySelector('[data-qa-show-on-tab]')) return;
 
-    // Cap: top 3 + More toggle when more than 4 are declared.
-    var items = Array.prototype.slice.call(dial.querySelectorAll('.qa-item'));
-    var moreBtn = null;
-    if (items.length > 4) {
-      items.slice(3).forEach(function (item) { item.hidden = true; });
-      moreBtn = document.createElement('button');
-      moreBtn.type = 'button';
-      moreBtn.className = 'qa-item';
-      moreBtn.setAttribute('data-qa-more', '');
-      moreBtn.innerHTML = '<span class="qa-ic" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span><span class="qa-label"></span>';
-      moreBtn.querySelector('.qa-label').textContent = 'More (' + (items.length - 3) + ')';
-      dial.appendChild(moreBtn);
-      moreBtn.addEventListener('click', function () {
-        var open = root.classList.toggle('qa-more-open');
-        items.slice(3).forEach(function (item) { item.hidden = !open; });
-        moreBtn.querySelector('.qa-label').textContent = open ? 'Less' : 'More (' + (items.length - 3) + ')';
-      });
-    }
-
     // Universal Scroll-to-top (revealed after 300px of scroll).
     var topBtn = document.createElement('button');
     topBtn.type = 'button';
@@ -129,12 +110,8 @@
 
     function close(returnFocus) {
       if (!isOpen()) return;
-      root.classList.remove('is-open', 'qa-more-open');
+      root.classList.remove('is-open');
       main.setAttribute('aria-expanded', 'false');
-      if (moreBtn) {
-        items.slice(3).forEach(function (item) { item.hidden = true; });
-        moreBtn.querySelector('.qa-label').textContent = 'More (' + (items.length - 3) + ')';
-      }
       poke();
       if (returnFocus) main.focus();
     }
@@ -175,7 +152,14 @@
     // Mini-action triggers.
     dial.addEventListener('click', function (event) {
       var item = event.target.closest('.qa-item');
-      if (!item || item === moreBtn) return;
+      if (!item) return;
+      var infoTitle = item.getAttribute('data-qa-info-title');
+      if (infoTitle) {
+        event.preventDefault();
+        close(false);
+        if (window.notify) window.notify.info(infoTitle, { message: item.getAttribute('data-qa-info-message') || '' });
+        return;
+      }
       if (item.hasAttribute('data-qa-top')) {
         event.preventDefault();
         close(false);

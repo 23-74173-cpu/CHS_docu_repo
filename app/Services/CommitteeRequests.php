@@ -86,14 +86,22 @@ class CommitteeRequests
                     'subject' => self::subject($validated),
                     'payload' => $payload,
                     'status' => CommitteeRequest::STATUS_PENDING,
-                    'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
+                    'workflow_stage' => $user->canBypassCommitteeScope()
+                        ? CommitteeRequest::STAGE_SUBMITTED
+                        : CommitteeRequest::STAGE_DRAFT,
                 ]);
 
                 CommitteeRequestActivity::create([
                     'committee_request_id' => $committeeRequest->id,
                     'user_id' => $user->id,
-                    'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
-                    'meta' => ['committee_key' => $committeeRequest->committee_key, 'kind' => $committeeRequest->kind],
+                    'action' => $user->canBypassCommitteeScope()
+                        ? CommitteeRequestActivity::ACTION_SUBMITTED
+                        : CommitteeRequestActivity::ACTION_DRAFT_CREATED,
+                    'meta' => [
+                        'committee_key' => $committeeRequest->committee_key,
+                        'kind' => $committeeRequest->kind,
+                        'workflow_stage' => $committeeRequest->workflow_stage,
+                    ],
                 ]);
 
                 return $committeeRequest;
@@ -161,7 +169,7 @@ class CommitteeRequests
 
         if (! CommitteeWorkflowAuthorities::hasConfiguredAuthorities($committeeKey)) {
             throw ValidationException::withMessages([
-                'committee' => 'This committee is not accepting new submissions because its Project Head reviewer and Facilitating Officer approver are not fully configured.',
+                'committee' => 'This committee is not accepting new submissions because its Project Head submitter and Facilitating Officer approver are not fully configured.',
             ]);
         }
     }
@@ -173,6 +181,51 @@ class CommitteeRequests
         }
 
         return self::cancel($request, $user, $note);
+    }
+
+    public static function submitForReview(CommitteeRequest $request, User $actor, int $reviewerId): CommitteeRequest
+    {
+        $requestId = $request->getKey();
+
+        return DB::transaction(function () use ($requestId, $actor, $reviewerId): CommitteeRequest {
+            $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
+            abort_unless($request->isInStage(CommitteeRequest::STAGE_DRAFT), 409, 'Only an internal draft can be submitted for Committee Member review.');
+            abort_unless($request->source === CommitteeRequest::SOURCE_INTERNAL, 403, 'Imported requests keep their existing workflow.');
+            abort_unless($actor->isMember() && CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $request->committee_key), 403, 'Only an authorized Project Head can submit this request.');
+
+            $reviewer = User::query()->findOrFail($reviewerId);
+            abort_unless(CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($reviewer, $request->committee_key), 422, 'Choose an active Committee Member from this committee.');
+            abort_if(in_array((int) $reviewer->id, [(int) $actor->id, (int) $request->created_by], true), 422, 'The submitter and requester cannot review this request.');
+            abort_unless(CommitteeWorkflowAuthorities::hasEligibleApproverOutside(
+                $request->committee_key,
+                [$actor->id, $reviewer->id, $request->created_by],
+            ), 422, 'An eligible Facilitating Officer distinct from the requester, submitter, and reviewer is required.');
+
+            $request->update([
+                'assigned_to' => $reviewer->id,
+                'workflow_stage' => CommitteeRequest::STAGE_COMMITTEE_REVIEW,
+            ]);
+
+            CommitteeRequestActivity::create([
+                'committee_request_id' => $request->id,
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_PROJECT_HEAD_SUBMITTED,
+                'meta' => [
+                    'from_stage' => CommitteeRequest::STAGE_DRAFT,
+                    'to_stage' => CommitteeRequest::STAGE_COMMITTEE_REVIEW,
+                    'assigned_reviewer_id' => $reviewer->id,
+                ],
+            ]);
+
+            self::notifyUsers($request, $actor, [$request->created_by, $reviewer->id], new CommitteeRequestUpdated(
+                $request->id,
+                $request->subject,
+                'review_assigned',
+                'The assigned Committee Member review is next.',
+            ));
+
+            return $request->fresh(['assignee']);
+        }, attempts: 3);
     }
 
     public static function claimReview(CommitteeRequest $request, User $actor): CommitteeRequest
@@ -215,13 +268,22 @@ class CommitteeRequests
 
         return DB::transaction(function () use ($requestId, $actor, $approverId, $reviewNote, $recommendation): CommitteeRequest {
             $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
-            abort_unless($request->isInStage(CommitteeRequest::STAGE_REVIEW), 409, 'This submission is not in review.');
+            $stage = $request->workflow_stage;
+            $isCommitteeMemberReview = $request->isInStage(CommitteeRequest::STAGE_COMMITTEE_REVIEW);
+            abort_unless($isCommitteeMemberReview || $request->isInStage(CommitteeRequest::STAGE_REVIEW), 409, 'This submission is not in review.');
             abort_unless((int) $request->assigned_to === (int) $actor->id, 403, 'Only the assigned reviewer can complete this review.');
             abort_if((int) $request->created_by === (int) $actor->id, 403, 'You cannot review your own submission.');
-            abort_unless(CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $request->committee_key), 403, 'You are not an authorized Project Head reviewer for this committee.');
+            $projectHeadSubmitterId = $isCommitteeMemberReview ? $request->projectHeadSubmitterId() : null;
+            abort_if($projectHeadSubmitterId === (int) $actor->id, 403, 'The Project Head submitter cannot also review this request.');
+            if ($isCommitteeMemberReview) {
+                abort_unless(CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($actor, $request->committee_key), 403, 'You are no longer an active Committee Member reviewer for this committee.');
+            } else {
+                abort_unless(CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $request->committee_key), 403, 'You are not an authorized Project Head reviewer for this committee.');
+            }
 
             $approver = User::query()->findOrFail($approverId);
             abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
+            abort_if($projectHeadSubmitterId !== null && (int) $approver->id === $projectHeadSubmitterId, 422, 'The Project Head submitter cannot be the final approver.');
             abort_if((int) $approver->id === (int) $actor->id, 422, 'The reviewer cannot also be the final approver.');
             abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
             $assignment = $approver->activeCommitteeAssignments()
@@ -245,7 +307,7 @@ class CommitteeRequests
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_REVIEW_COMPLETED,
                 'meta' => [
-                    'from_stage' => CommitteeRequest::STAGE_REVIEW,
+                    'from_stage' => $stage,
                     'to_stage' => CommitteeRequest::STAGE_APPROVAL,
                     'approval_assignee_id' => $approver->id,
                     'approval_assignment_id' => $assignment->id,
@@ -273,6 +335,8 @@ class CommitteeRequests
             $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isInStage(CommitteeRequest::STAGE_APPROVAL), 409, 'This submission is not awaiting final approval.');
             abort_if((int) $request->created_by === (int) $actor->id, 403, 'The submitter cannot make the final decision.');
+            abort_if((int) $request->reviewed_by === (int) $actor->id, 403, 'The reviewer cannot make the final decision.');
+            abort_if($request->projectHeadSubmitterId() === (int) $actor->id, 403, 'The Project Head submitter cannot make the final decision.');
             abort_unless((int) $request->approval_assignee_id === (int) $actor->id, 403, 'You are not the assigned final approver.');
             abort_unless(CommitteeWorkflowAuthorities::isEligibleApproverForAssignment($actor, $request->committee_key, $request->approval_assignment_id), 403, 'You are no longer an eligible Facilitating Officer approver.');
 
@@ -315,6 +379,7 @@ class CommitteeRequests
             $approver = User::query()->findOrFail($approverId);
             abort_if((int) $approver->id === (int) $request->created_by, 422, 'The submitter cannot be the final approver.');
             abort_if($request->reviewed_by !== null && (int) $approver->id === (int) $request->reviewed_by, 422, 'The reviewer cannot also be the final approver.');
+            abort_if($request->projectHeadSubmitterId() === (int) $approver->id, 422, 'The Project Head submitter cannot also be the final approver.');
             abort_unless(CommitteeWorkflowAuthorities::isEligibleApprover($approver, $request->committee_key), 422, 'Choose an active configured Facilitating Officer for the destination committee.');
             $assignment = $approver->activeCommitteeAssignments()
                 ->where('committee_key', $request->committee_key)
@@ -486,6 +551,24 @@ class CommitteeRequests
         return $options;
     }
 
+    /** @return array<string, array<int, array{id: int, name: string, position: string}>> */
+    public static function eligibleCommitteeMemberReviewersByCommittee(array $committeeKeys): array
+    {
+        $options = [];
+        foreach (array_values(array_unique(array_filter($committeeKeys))) as $key) {
+            $options[$key] = CommitteeWorkflowAuthorities::eligibleUsers($key, 'Member')
+                ->map(fn (User $user): array => [
+                    'id' => (int) $user->id,
+                    'name' => (string) $user->name,
+                    'position' => 'Committee Member',
+                ])
+                ->values()
+                ->all();
+        }
+
+        return $options;
+    }
+
     public static function assign(CommitteeRequest $request, User $actor, ?int $assigneeId): CommitteeRequest
     {
         $requestId = $request->getKey();
@@ -495,7 +578,17 @@ class CommitteeRequests
             abort_unless($request->isOpenForWorkflow(), 409, 'This request is no longer open for workflow updates.');
 
             $assignee = null;
-            if ($assigneeId !== null) {
+            if ($request->isInStage(CommitteeRequest::STAGE_COMMITTEE_REVIEW)) {
+                abort_unless($actor->isSuperAdmin(), 403, 'Only an Adviser may reassign a Committee Member reviewer.');
+                abort_unless($assigneeId !== null, 422, 'A Committee Member reviewer is required while this request is in review.');
+                $assignee = User::query()->findOrFail($assigneeId);
+                abort_unless(CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($assignee, $request->committee_key), 422, 'Choose an active Committee Member from the destination committee.');
+                abort_if(in_array((int) $assignee->id, [(int) $request->created_by, (int) $request->projectHeadSubmitterId()], true), 422, 'The requester and Project Head submitter cannot review this request.');
+                abort_unless(CommitteeWorkflowAuthorities::hasEligibleApproverOutside(
+                    $request->committee_key,
+                    [$request->created_by, $request->projectHeadSubmitterId(), $assignee->id],
+                ), 422, 'An eligible Facilitating Officer distinct from the requester, submitter, and reviewer is required.');
+            } elseif ($assigneeId !== null) {
                 $assignee = self::eligibleAssignee($request->committee_key, $assigneeId);
                 abort_unless($assignee !== null, 422, 'Choose an active configured Project Head reviewer for the destination committee.');
             }
@@ -573,8 +666,12 @@ class CommitteeRequests
             abort_unless($request->isOpenForWorkflow(), 409, 'This request is no longer open for discussion.');
 
             if ($kind === 'clarification' && $request->isInStage(CommitteeRequest::STAGE_APPROVAL)) {
+                $nextStage = $request->source === CommitteeRequest::SOURCE_INTERNAL
+                    && $request->projectHeadSubmitterId() !== null
+                    ? CommitteeRequest::STAGE_COMMITTEE_REVIEW
+                    : CommitteeRequest::STAGE_REVIEW;
                 $request->update([
-                    'workflow_stage' => CommitteeRequest::STAGE_REVIEW,
+                    'workflow_stage' => $nextStage,
                     'reviewed_by' => null,
                     'reviewed_at' => null,
                     'review_note' => null,

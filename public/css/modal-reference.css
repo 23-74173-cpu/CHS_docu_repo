@@ -30,6 +30,28 @@ html body .uim-modal .uim-modal-panel:not(.workspace-nav-panel) .field>label{mar
 .modal-heading-icon,.member-form-icon{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#e5edd8;color:#125237}
 .modal-heading-icon .icon,.member-form-icon .icon{width:32px;height:32px}
 html body .uim-modal .uim-modal-panel.member-editor-modal{width:min(100%,980px);max-width:980px;max-height:calc(100dvh - 40px)}
+/* Document access requests are a short intake form, so keep the dialog
+   compact and pair related fields instead of stretching it across the screen. */
+html body .uim-modal#newRequestModal .uim-modal-panel.request-create-modal{width:min(100%,880px);max-width:880px;max-height:min(90dvh,52rem)}
+html body #newRequestModal .request-create-modal>.uim-modal-head{padding:24px 30px 12px}
+html body #newRequestModal .request-create-modal>.uim-modal-body{padding:8px 30px 24px}
+html body #newRequestModal .request-create-modal>.uim-modal-body>p{margin:0 0 18px}
+html body #newRequestModal .request-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+html body #newRequestModal .request-create-form>.field{min-width:0;margin:0}
+html body #newRequestModal .request-create-form>.request-create-purpose,
+html body #newRequestModal .request-create-form>.request-create-description,
+html body #newRequestModal .request-create-form>.request-create-footer{grid-column:1/-1}
+html body #newRequestModal .request-create-form>.request-create-document .muted{margin:7px 0 0;font-size:13px;line-height:1.45}
+html body #newRequestModal .request-create-form textarea{min-height:88px;resize:vertical}
+html body #newRequestModal .request-create-form>.request-create-footer{justify-content:flex-end;padding:6px 0 0;margin:0;border:0}
+@media(max-width:700px){
+  html body .uim-modal#newRequestModal .uim-modal-panel.request-create-modal{max-height:calc(100dvh - 24px)}
+  html body #newRequestModal .request-create-modal>.uim-modal-head{padding:22px 20px 10px}
+  html body #newRequestModal .request-create-modal>.uim-modal-body{padding:8px 20px 20px}
+  html body #newRequestModal .request-create-form{grid-template-columns:minmax(0,1fr);gap:14px}
+  html body #newRequestModal .request-create-form>.field,
+  html body #newRequestModal .request-create-form>.request-create-footer{grid-column:1}
+}
 html body .uim-modal .uim-modal-panel.member-editor-modal>.uim-modal-head{position:relative;display:block;text-align:center;padding:24px 64px 0}
 html body .member-editor-modal .modal-reference-heading{flex-direction:column;gap:8px}
 html body .member-editor-modal .modal-heading-icon{width:68px;height:68px}

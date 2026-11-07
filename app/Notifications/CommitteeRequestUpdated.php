@@ -35,6 +35,7 @@ class CommitteeRequestUpdated extends Notification implements ShouldQueue
     {
         $messages = [
             'assigned' => ['Request assigned', 'A responsible officer was assigned to this request.'],
+            'review_assigned' => ['Committee Member review assigned', 'A Project Head submitted the request and assigned you to review it.'],
             'deadline' => ['Request deadline updated', 'The due date for this request changed.'],
             'clarification' => ['Clarification requested', 'Additional information was requested for this request.'],
             'comment' => ['New request comment', 'A new comment was added to this request.'],

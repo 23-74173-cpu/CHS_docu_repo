@@ -61,6 +61,7 @@
       var active = panel.getAttribute(attr) === name;
       panel.hidden = !active;
       panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+      if (active && root.hasAttribute('data-doc-tabs')) panel.scrollTop = 0;
       var tabControl = root.querySelector('[data-' + (root.hasAttribute('data-doc-tabs') ? 'doc-tab' : 'editor-tab') + '="' + panel.getAttribute(attr) + '"]');
       if (tabControl && panel.id) tabControl.setAttribute('aria-controls', panel.id);
       if (panel.id && tabControl && tabControl.id) panel.setAttribute('aria-labelledby', tabControl.id);

@@ -176,7 +176,9 @@ class CommitteeRequestsTest extends TestCase
     {
         $this->actingAs($this->member('chear'))
             ->get(route('member.committee-requests.create', 'cfim'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Save request draft', false)
+            ->assertSee('Project Head submits the draft', false);
     }
 
     #[DataProvider('requestCommittees')]
@@ -224,7 +226,7 @@ class CommitteeRequestsTest extends TestCase
         ]);
     }
 
-    public function test_authenticated_member_submission_is_persisted_and_idempotent(): void
+    public function test_member_request_is_saved_as_a_draft_and_is_idempotent(): void
     {
         Storage::fake('documents');
         $member = $this->member('cfim');
@@ -249,15 +251,16 @@ class CommitteeRequestsTest extends TestCase
             'created_by' => $member->id,
             'submission_key' => $submissionKey,
             'status' => CommitteeRequest::STATUS_PENDING,
+            'workflow_stage' => CommitteeRequest::STAGE_DRAFT,
         ]);
         $this->assertDatabaseHas('committee_request_activities', [
-            'action' => CommitteeRequest::ACTION_SUBMITTED,
+            'action' => CommitteeRequestActivity::ACTION_DRAFT_CREATED,
             'user_id' => $member->id,
         ]);
         $this->assertSame(1, CommitteeRequestActivity::query()
             ->where('committee_request_id', CommitteeRequest::sole()->id)
             ->where('user_id', $member->id)
-            ->where('action', CommitteeRequest::ACTION_SUBMITTED)
+            ->where('action', CommitteeRequestActivity::ACTION_DRAFT_CREATED)
             ->count());
     }
 

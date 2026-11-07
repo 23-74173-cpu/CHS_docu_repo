@@ -1,7 +1,7 @@
-<p class="muted">
-<a href="{{ route(auth()->user()->isAdmin() ? 'admin.requests' : 'member.requests') }}">Document requests</a> ask for private document access.
-<a href="{{ route(auth()->user()->isAdmin() ? 'admin.committee-requests' : 'member.committee-requests') }}">Committee requests</a> handle funds, assistance and tracking approval.
-@can('viewAny', \App\Models\GuestRequest::class)
-<a href="{{ route('guest-requests.index') }}">Guest requests</a> handle external form submissions and separate recipient confirmation.
-@endcan
-</p>
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-info-title="Document requests" data-qa-info-message="Ask another committee for private document access, or offer documents to them."><x-icon name="info" /><span>Document requests info</span></button>
+  <button type="button" class="qa-item" data-qa-info-title="Committee requests" data-qa-info-message="Handle funds, assistance, and approval tracking."><x-icon name="info" /><span>Committee requests info</span></button>
+  @can('viewAny', \App\Models\GuestRequest::class)
+    <button type="button" class="qa-item" data-qa-info-title="Guest requests" data-qa-info-message="Handle external form submissions and separate recipient confirmation."><x-icon name="info" /><span>Guest requests info</span></button>
+  @endcan
+@endpush

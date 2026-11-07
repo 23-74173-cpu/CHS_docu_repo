@@ -45,7 +45,9 @@
 (function () {
   'use strict';
 
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduceMotion = motionPreference.matches;
+  if (motionPreference.addEventListener) motionPreference.addEventListener('change', function (event) { reduceMotion = event.matches; });
   var pending = null;       // action awaiting confirmation
   var confirmAsyncPending = false;
   var nativePending = null;
@@ -54,6 +56,157 @@
   var compensatedElements = [];
   var pageLockActive = false;
   var TRANSITION_MS = 180;
+  var dirtyModals = new WeakSet();
+  var lastFocusedByModal = new WeakMap();
+
+  function prepareSheet(root) {
+    // Navigation drawers keep their existing owners and geometry.
+    if (root.id === 'workspaceNavModal' || root.id === 'folderLocations') return;
+    var panel = root.querySelector('.uim-modal-panel');
+    if (!panel) return;
+    root.setAttribute('data-mobile-sheet', '');
+    var grabber = panel.querySelector('[data-uim-sheet-grabber]');
+    if (!grabber) {
+      grabber = document.createElement('button');
+      grabber.type = 'button';
+      grabber.className = 'uim-sheet-grabber';
+      grabber.setAttribute('data-uim-sheet-grabber', '');
+      grabber.setAttribute('aria-label', 'Close dialog');
+      grabber.setAttribute('aria-controls', root.id);
+      panel.insertBefore(grabber, panel.firstChild);
+      bindSheetGrabber(root, panel, grabber);
+    }
+    sizeSheet(root);
+  }
+
+  function bindSheetGrabber(root, panel, grabber) {
+    var drag = null;
+    var suppressClick = false;
+
+    function resetPanel() {
+      panel.style.removeProperty('transition');
+      panel.style.transform = 'translateY(0px)';
+      window.requestAnimationFrame(function () { panel.style.removeProperty('transform'); });
+    }
+
+    grabber.addEventListener('pointerdown', function (event) {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id:event.pointerId, x:event.clientX, y:event.clientY, at:performance.now(), moved:false };
+      panel.style.transition = 'none';
+      try { grabber.setPointerCapture(event.pointerId); } catch (err) { /* capture may be unavailable */ }
+      event.preventDefault();
+    });
+
+    grabber.addEventListener('pointermove', function (event) {
+      if (!drag || drag.id !== event.pointerId) return;
+      var dx = event.clientX - drag.x;
+      var dy = event.clientY - drag.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) drag.moved = true;
+      if (Math.abs(dx) > Math.abs(dy)) return;
+      panel.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+    });
+
+    function finish(event, cancelled) {
+      if (!drag || drag.id !== event.pointerId) return;
+      var distance = event.clientY - drag.y;
+      var elapsed = Math.max(1, performance.now() - drag.at);
+      var dismiss = !cancelled && distance > 0 && (distance >= 96 || (distance >= 36 && distance / elapsed >= 0.65));
+      suppressClick = drag.moved;
+      drag = null;
+      if (dismiss) {
+        panel.style.removeProperty('transition');
+        panel.style.removeProperty('transform');
+        requestModalClose(root, grabber);
+      } else {
+        resetPanel();
+      }
+      if (suppressClick) window.setTimeout(function () { suppressClick = false; }, 0);
+    }
+
+    grabber.addEventListener('pointerup', function (event) { finish(event, false); });
+    grabber.addEventListener('pointercancel', function (event) { finish(event, true); });
+    grabber.addEventListener('click', function (event) {
+      if (suppressClick) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        suppressClick = false;
+        return;
+      }
+      event.preventDefault();
+      requestModalClose(root, grabber);
+    });
+  }
+
+  function sizeSheet(root) {
+    if (!root.hasAttribute('data-mobile-sheet')) return;
+    var viewport = window.visualViewport;
+    var viewportHeight = Math.max(1, viewport ? viewport.height : window.innerHeight);
+    var height = Math.max(1, Math.min(window.innerHeight * 0.9, viewportHeight));
+    var viewportTop = Math.max(0, viewport ? viewport.offsetTop : 0);
+    var top = viewportTop + viewportHeight - height;
+    root.style.setProperty('--uim-sheet-height', height + 'px');
+    root.style.setProperty('--uim-sheet-top', top + 'px');
+  }
+
+  function sizeOpenSheets() {
+    modalStack.forEach(function (entry) { sizeSheet(entry.root); });
+  }
+
+  window.addEventListener('resize', sizeOpenSheets);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', sizeOpenSheets);
+    window.visualViewport.addEventListener('scroll', sizeOpenSheets);
+  }
+
+  function markModalDirty(event) {
+    var control = event.target;
+    var form = control && control.form;
+    var root = form && form.closest('.uim-modal[data-mobile-sheet]');
+    if (!root || root.hidden || form.method.toLowerCase() === 'get') return;
+    // Track only the fact of an edit. Never snapshot passwords, files or values.
+    if (control.type !== 'hidden' && control.type !== 'submit' && control.type !== 'button') dirtyModals.add(root);
+  }
+
+  document.addEventListener('input', markModalDirty);
+  document.addEventListener('change', markModalDirty);
+  document.addEventListener('focusin', function (event) {
+    var root = event.target.closest && event.target.closest('.uim-modal[data-mobile-sheet]');
+    if (root && !root.hidden) lastFocusedByModal.set(root, event.target);
+  });
+  document.addEventListener('uim:dirty', function (event) {
+    var root = event.target.closest && event.target.closest('.uim-modal[data-mobile-sheet]');
+    if (root && !root.hidden) dirtyModals.add(root);
+  });
+
+  function modalDismissalTrigger(root, trigger) {
+    if (trigger && root.contains(trigger) && trigger !== root && !trigger.closest('.uim-modal-backdrop')) return trigger;
+    var active = document.activeElement;
+    if (active && root.contains(active) && !active.closest('.uim-modal-backdrop')) return active;
+    var lastFocused = lastFocusedByModal.get(root);
+    if (lastFocused && root.contains(lastFocused)) return lastFocused;
+    return focusables(root)[0] || null;
+  }
+
+  function requestModalClose(root, trigger) {
+    if (!root || root.id === 'uimConfirmModal' || !root.hasAttribute('data-mobile-sheet')
+      || (!dirtyModals.has(root) && !root.querySelector('form[data-track-dirty][data-dirty]'))) {
+      closeModal(root);
+      return;
+    }
+    // If confirmation is unavailable, leave the edited form open rather than lose it.
+    var owner = modalStack.find(function (entry) { return entry.root === root; });
+    openCustom(modalDismissalTrigger(root, trigger), {
+      title: 'Close without saving?',
+      message: 'You have unsaved changes. Close this form without saving them?',
+      action: 'Close without saving', cancel: 'Keep editing', risk: 'high', variant: 'warning',
+    }, function () {
+      // Cancel returns inside the form; confirmed dismissal returns to its opener.
+      var confirmation = modalStack.find(function (entry) { return entry.root === confirmRoot; });
+      if (confirmation && owner) confirmation.trigger = owner.trigger;
+      dirtyModals.delete(root);
+      closeModal(root);
+    });
+  }
 
   function modalEl(id) {
     return document.getElementById(id);
@@ -164,6 +317,7 @@
       root._uimCloseTimer = null;
     }
     root._uimFinishClose = null;
+    prepareSheet(root);
     root.hidden = false;
     root.setAttribute('aria-hidden', 'false');
     focusBackground(root);
@@ -228,6 +382,7 @@
     var hide = function () {
       root._uimFinishClose = null;
       root.hidden = true;
+      dirtyModals.delete(root);
       restoreBackground();
       var next = modalStack[modalStack.length - 1];
       if (next) {
@@ -734,7 +889,7 @@
     var modal = e.target.closest('.uim-modal');
     if (modal && (e.target === modal || e.target.classList.contains('uim-modal-backdrop'))) {
       e.preventDefault();
-      closeModal(modal);
+      requestModalClose(modal, e.target);
       return;
     }
     var closer = e.target.closest('[data-close-modal]');
@@ -742,7 +897,7 @@
       var host = closer.closest('.uim-modal');
       if (host) {
         e.preventDefault();
-        closeModal(host);
+        requestModalClose(host, closer);
       }
       return;
     }
@@ -836,7 +991,7 @@
     var top = modalStack[modalStack.length - 1].root;
     if (e.key === 'Escape') {
       e.preventDefault();
-      closeModal(top);
+      requestModalClose(top, document.activeElement);
       return;
     }
     if (e.key !== 'Tab') return;

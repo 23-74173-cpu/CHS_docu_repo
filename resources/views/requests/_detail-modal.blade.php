@@ -73,7 +73,7 @@
   @if($req->isPending() && $canDecide && !$req->isOffer())
     @if($prefix === 'member' && auth()->user()->can('prepare', $req))
       @if($req->fulfillment_document_id)
-        <div class="fulfillment-callout" role="status"><strong>Document preparing for this request</strong><p>Open Documents and choose My Queue to complete the Project Head review and Facilitating Officer approval. Once approved, the document is automatically shared with the requesting committee if it remains available and eligible. The requester confirms receipt separately.</p><a class="btn btn-small btn-outline" href="{{ route('member.documents', ['tab' => 'queue']) }}">Open document queue</a></div>
+        <div class="fulfillment-callout" role="status"><strong>Document preparing for this request</strong><p>Open Documents and choose My Queue to review the assigned Committee Member step and the Facilitating Officer decision. Once approved, the document is automatically shared with the requesting committee if it remains available and eligible. The requester confirms receipt separately.</p><a class="btn btn-small btn-outline" href="{{ route('member.documents', ['tab' => 'queue']) }}">Open document queue</a></div>
       @else
         <form method="POST" enctype="multipart/form-data" action="{{ route('member.documents.store') }}" class="document-sharing-form fulfillment-upload">
           @csrf

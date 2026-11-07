@@ -1,9 +1,9 @@
 // End-to-end proof that every configured committee supports the same
-// submit -> Project Head review -> Facilitating Officer decision path.
+// Project Head submit -> assigned Committee Member review -> FO decision path.
 //
 // Runs against the isolated chs_uim_test database through bootApp(), which
 // refuses anything except APP_ENV=testing / chs_uim_test / chs_test. Three
-// shared demo users keep login attempts well under the IP throttle while
+// shared workflow users keep login attempts well under the IP throttle while
 // still exercising each committee through the real browser UI.
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
@@ -29,13 +29,14 @@ const allAssignments = (position) => COMMITTEES.map(({ key }) => ({ committee_ke
 const { base, stop } = await bootApp({
   seeds: [
     { name: 'Browser Submitter', email: 'browser.submitter@example.test', password: 'pw123456', role: 'member', committee: 'cfim', position: 'Member', assignments: allAssignments('Member') },
-    { name: 'Browser Reviewer', email: 'browser.reviewer@example.test', password: 'pw123456', role: 'member', committee: 'cfim', position: 'Project Head', assignments: allAssignments('Project Head') },
+    { name: 'Browser Project Head', email: 'browser.projecthead@example.test', password: 'pw123456', role: 'member', committee: 'cfim', position: 'Project Head', assignments: allAssignments('Project Head') },
+    { name: 'Browser Reviewer', email: 'browser.reviewer@example.test', password: 'pw123456', role: 'member', committee: 'cfim', position: 'Member', assignments: allAssignments('Member') },
     { name: 'Browser Approver', email: 'browser.approver@example.test', password: 'pw123456', role: 'member', committee: 'cfim', position: 'Facilitating Officer', assignments: allAssignments('Facilitating Officer') },
     { name: 'Browser Outsider', email: 'browser.outsider@example.test', password: 'pw123456', role: 'member', committee: 'demo-core', position: 'Member', assignments: [{ committee_key: 'demo-core', position: 'Member' }] },
     { name: 'Browser Admin', email: 'browser.admin@example.test', password: 'pw123456', role: 'admin', admin_role: 'adviser' },
   ],
   workflowAuthorities: COMMITTEES.flatMap(({ key }) => [
-    { committee_key: key, stage: 'review', email: 'browser.reviewer@example.test' },
+    { committee_key: key, stage: 'review', email: 'browser.projecthead@example.test' },
     { committee_key: key, stage: 'approval', email: 'browser.approver@example.test' },
   ]),
 });
@@ -90,8 +91,8 @@ async function submitRequest(page, committee) {
   }
 
   await page.check('#consent');
-  await page.getByRole('button', { name: 'Submit request', exact: true }).click();
-  await confirm(page, 'Submit request');
+  await page.getByRole('button', { name: 'Save request draft', exact: true }).click();
+  await confirm(page, 'Save draft');
   await page.waitForURL((url) => url.pathname === '/member/committee-requests');
   await page.waitForLoadState('networkidle');
   await page.locator('.cr-card').first().waitFor();
@@ -107,21 +108,24 @@ async function openCard(page, committee) {
   return { card, modal };
 }
 
-async function claimReview(page, committee) {
+async function submitForReview(page, committee) {
   const { modal } = await openCard(page, committee);
-  await modal.getByRole('button', { name: 'Claim and start review' }).click();
-  await confirm(page, 'Start review');
+  const select = modal.locator('select[name=assigned_reviewer_id]');
+  ok(await select.count() === 1, committee.abbr + ' Project Head can assign a Committee Member reviewer');
+  await select.selectOption(await select.locator('option').nth(1).getAttribute('value'));
+  await modal.getByRole('button', { name: 'Submit request for review' }).click();
+  await confirm(page, 'Submit for review');
   const { card } = await openCard(page, committee);
-  ok((await card.innerText()).toLowerCase().includes('in review'), `${committee.abbr} review is now assigned`);
+  ok((await card.innerText()).toLowerCase().includes('committee member review'), committee.abbr + ' is assigned for Committee Member review');
 }
 
 async function completeReview(page, committee) {
   const { modal } = await openCard(page, committee);
-  ok(await modal.getByRole('button', { name: 'Complete review' }).count() === 1, `${committee.abbr} reviewer can hand off for decision`);
+  ok(await modal.getByRole('button', { name: 'Complete review' }).count() === 1, committee.abbr + ' assigned Committee Member can hand off for decision');
   const select = modal.locator('select[name="approval_assignee_id"]');
   const approverId = await select.locator('option').nth(1).getAttribute('value');
   await select.selectOption(approverId);
-  await modal.locator('textarea[name="review_note"]').fill('Browser Project Head review completed.');
+  await modal.locator('textarea[name="review_note"]').fill('Browser Committee Member review completed.');
   await modal.getByRole('button', { name: 'Complete review' }).click();
   await confirm(page, 'Complete review');
   const { card } = await openCard(page, committee);
@@ -141,11 +145,13 @@ async function decide(page, committee) {
 
 try {
   const submitter = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const projectHead = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const reviewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const approver = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const outsider = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   await login(submitter, 'browser.submitter@example.test');
+  await login(projectHead, 'browser.projecthead@example.test');
   await login(reviewer, 'browser.reviewer@example.test');
   await login(approver, 'browser.approver@example.test');
   await login(outsider, 'browser.outsider@example.test');
@@ -158,7 +164,8 @@ try {
   const cfimCard = submitter.locator('.cr-card', { hasText: subjectFor(cfim) }).first();
   const cfimReference = (await cfimCard.locator('.cr-reference').textContent()).trim();
   const cfimModal = await openCard(submitter, cfim);
-  ok(await cfimModal.modal.getByRole('button', { name: 'Claim and start review' }).count() === 0, 'creator cannot claim their own review');
+  ok(await cfimModal.modal.getByRole('button', { name: 'Submit request for review' }).count() === 0, 'request creator without Project Head authority cannot submit for review');
+  ok(await cfimModal.modal.getByRole('button', { name: 'Complete review' }).count() === 0, 'request creator cannot review');
   ok(await cfimModal.modal.getByRole('button', { name: 'Record final decision' }).count() === 0, 'creator cannot decide their own request');
   await cfimModal.modal.getByRole('button', { name: 'Close request details' }).click();
 
@@ -169,7 +176,7 @@ try {
   ok(outsiderText.includes(subjectFor(COMMITTEES.find((c) => c.key === 'demo-core'))), 'member still sees their own committee request');
 
   for (const committee of COMMITTEES) {
-    await claimReview(reviewer, committee);
+    await submitForReview(projectHead, committee);
   }
   for (const committee of COMMITTEES) {
     await completeReview(reviewer, committee);

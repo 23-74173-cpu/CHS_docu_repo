@@ -19,8 +19,8 @@
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
 <x-page-header plain title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
-  <x-slot:info><x-request-workflow-help /></x-slot:info>
 </x-page-header>
+<x-request-workflow-help />
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'status', 'kind', 'committee', 'date_from', 'date_to', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
@@ -91,7 +91,6 @@
   {{ $activeShares->links() }}
 </x-ui.card>
 @push('quick-actions')
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Toggle filters</span></button>
   <button type="button" class="qa-item" data-qa-reload><x-icon name="refresh" /><span>Refresh</span></button>
 @endpush
 </div>

@@ -122,6 +122,5 @@
   @can('manageMembers', \App\Models\User::class)
   <a class="qa-item" href="{{ route('admin.members.create') }}"><x-icon name="plus" /><span>Add member</span></a>
   @endcan
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
 @endpush
 @endsection

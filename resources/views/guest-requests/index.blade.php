@@ -3,11 +3,11 @@
 @section('content')
 <div class="stack ui-stack admin-redesign">
 <x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery.">
-  <x-slot:info>
-    <x-request-workflow-help />
-    <p>Review and approve the request first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery.</p>
-  </x-slot:info>
 </x-page-header>
+<x-request-workflow-help />
+@push('quick-actions')
+  <button type="button" class="qa-item" data-qa-info-title="Guest request handling" data-qa-info-message="Review and approve first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery."><x-icon name="info" /><span>Guest request handling</span></button>
+@endpush
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('guest-requests.index') }}" class="header-search" role="search" aria-label="Search guest requests" data-page-search data-header-search data-sync-target="[data-guest-filters]">
       @foreach(['status', 'date_from', 'date_to'] as $filterKey)@if(request()->filled($filterKey))<input type="hidden" name="{{ $filterKey }}" value="{{ request($filterKey) }}" />@endif @endforeach

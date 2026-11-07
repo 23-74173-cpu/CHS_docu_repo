@@ -151,14 +151,18 @@ class DocumentsTest extends TestCase
         $owner = $this->member('owner@x.test', 'cfim');
         $doc = $this->uploadAs($owner, 'cfim');
         // Only approved documents may be shared (workflow rule).
-        $this->actingAs($owner)->post(route('member.documents.transitions', $doc), ['to_status' => 'pending_review'])->assertRedirect();
-        $reviewer = $this->member('reviewer@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('reviewer@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('committee-member-reviewer@x.test', 'cfim');
         $approver = $this->member('approver@x.test', 'cfim', 'Facilitating Officer');
         $this->actingAs($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
             'committee_key' => 'cfim',
             'reviewer_ids' => [$reviewer->id],
             'approver_ids' => [$approver->id],
         ])->assertRedirect();
+        $this->actingAs($projectHead)->post(route('member.documents.transitions', $doc), [
+            'to_status' => 'pending_review',
+            'assigned_reviewer_id' => $reviewer->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($reviewer)->post(route('member.documents.transitions', $doc), [
             'to_status' => 'pending_approval',
         ])->assertRedirect();

@@ -85,9 +85,11 @@ class AllCommitteeActivationTest extends TestCase
     public function test_each_operational_committee_completes_the_full_workflow(string $key): void
     {
         $submitter = $this->member($key, '-submitter', 'Member');
-        $reviewer = $this->member($key, '-reviewer', 'Project Head');
+        $projectHead = $this->member($key, '-project-head', 'Project Head');
+        $reviewer = $this->member($key, '-reviewer', 'Member');
+        $unassignedReviewer = $this->member($key, '-unassigned-reviewer', 'Member');
         $approver = $this->member($key, '-approver', 'Facilitating Officer');
-        $this->configureAuthorities($key, [$reviewer], [$approver]);
+        $this->configureAuthorities($key, [$projectHead], [$approver]);
 
         $outsiderKey = collect(CommitteeRegistry::keys())->first(fn (string $candidate): bool => $candidate !== $key);
         $outsider = $this->member((string) $outsiderKey, '-outsider', 'Member');
@@ -96,7 +98,7 @@ class AllCommitteeActivationTest extends TestCase
 
         $this->assertSame($key, $request->committee_key);
         $this->assertSame(CommitteeRegistry::kind($key), $request->kind);
-        $this->assertSame(CommitteeRequest::STAGE_SUBMITTED, $request->workflow_stage);
+        $this->assertSame(CommitteeRequest::STAGE_DRAFT, $request->workflow_stage);
 
         $this->actingAs($outsider)
             ->get(route('member.committee-requests'))
@@ -112,10 +114,18 @@ class AllCommitteeActivationTest extends TestCase
             ->get(route('member.committee-requests.attachment', $request))
             ->assertNotFound();
 
-        $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.claim', $request))
+        $this->actingAs($unassignedReviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), [
+                'assigned_reviewer_id' => $reviewer->id,
+            ])
             ->assertRedirect();
-        $this->assertSame(CommitteeRequest::STAGE_REVIEW, $request->fresh()->workflow_stage);
+        $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $request->fresh()->workflow_stage);
         $this->assertSame($reviewer->id, $request->fresh()->assigned_to);
 
         $this->actingAs($reviewer)
