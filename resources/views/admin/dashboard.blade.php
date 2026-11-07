@@ -12,7 +12,6 @@
   </summary>
   <div class="explorer-menu-popover explorer-view-popover dashboard-workload-popover" id="workload-committee-menu" aria-label="Workload filters">
     <div class="filter-panel-heading"><strong>Dashboard filters</strong><x-ui.icon-button icon="x" label="Close filters" data-workload-close /></div>
-    <span class="muted" data-workload-hidden-count aria-label="0 committees hidden">0 committees hidden</span>
     <form method="GET" action="{{ route('admin.dashboard') }}" class="dashboard-workload-range-form" data-workload-range>
       <div class="dashboard-workload-date-range">
         <div class="field"><label for="dashboard-from">From</label><input id="dashboard-from" type="date" name="from" value="{{ $dashboardFrom->toDateString() }}" /></div>
@@ -25,12 +24,6 @@
         <a href="{{ route('admin.dashboard', ['from' => now()->subDays(89)->toDateString(), 'to' => now()->toDateString()]) }}">Last 90 days</a>
       </nav>
     </form>
-    <fieldset>
-      <legend>Visible committees</legend>
-      @foreach($committeeWorkload as $committeeKey => $row)
-        <label><input type="checkbox" value="{{ $committeeKey }}" data-workload-filter checked />{{ $row['label'] }}</label>
-      @endforeach
-    </fieldset>
   </div>
 </details>
 
@@ -102,7 +95,6 @@
   $allWorkloadRows = collect($committeeWorkload);
   $hasOpenWork = fn (array $row): bool => collect(array_keys($workloadStates))->sum(fn (string $key): int => (int) ($row[$key] ?? 0)) > 0;
   $activeWorkloadRows = $allWorkloadRows->filter($hasOpenWork);
-  $inactiveWorkloadRows = $allWorkloadRows->reject($hasOpenWork);
 
   $activityVerbs = [
       'submitted' => 'submitted',
@@ -158,51 +150,18 @@
 
 <div class="v26-dashboard-columns">
 <x-ui.card kicker="Operations" title="Committee workload" subtitle="Requests by workflow stage, rather than one undifferentiated bar" info="Requests submitted in the selected period; status counts reflect their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests, which are disjoint statuses." data-dashboard-workload data-workload-view="bars">
-  <x-slot:help><p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. Use the workload controls to choose visible committees or switch to the data table.</p></x-slot:help>
-  <x-slot:actions>
-    <div class="dashboard-workload-controls" aria-label="Workload controls">
-      <div class="dashboard-workload-view-toggle" role="group" aria-label="Workload view">
-        <button type="button" data-workload-view-button="bars" aria-label="Show bars view" title="Bars" aria-pressed="true"><x-icon name="chart" /></button>
-        <button type="button" data-workload-view-button="table" aria-label="Show table view" title="Table" aria-pressed="false"><x-icon name="list" /></button>
-      </div>
-      <button type="button" class="dashboard-workload-icon-button" data-workload-all-toggle aria-label="Show all committees" title="Show all committees" aria-pressed="false"><x-icon name="committees" /></button>
-    </div>
-  </x-slot:actions>
+  <x-slot:help><p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p></x-slot:help>
   <div class="dashboard-workload-summary" role="group" aria-label="Workload summary for the selected period">
     <div><strong>{{ number_format($allWorkloadRows->sum(fn (array $row): int => (int) $row['pending'] + (int) $row['awaiting_completion'])) }}</strong><span>Open requests</span></div>
     <div><strong>{{ number_format($activeWorkloadRows->count()) }}</strong><span>{{ \Illuminate\Support\Str::plural('Active committee', $activeWorkloadRows->count()) }}</span></div>
     <div><strong>{{ number_format($allWorkloadRows->sum('overdue')) }}</strong><span>Overdue</span></div>
   </div>
-  <p class="muted dashboard-workload-hidden-note" data-workload-hidden-note aria-live="polite" hidden></p>
   <div class="dashboard-workload-legend" aria-label="Workload states">
     @foreach(['pending', 'assigned', 'awaiting_completion', 'overdue'] as $key)<span><i class="is-{{ $workloadStates[$key][1] }}" aria-hidden="true"></i>{{ $workloadStates[$key][0] }}</span>@endforeach
   </div>
   <p class="muted dashboard-workload-empty" data-workload-no-open @if($activeWorkloadRows->isNotEmpty()) hidden @endif>No open work in this period.</p>
-  <p class="muted dashboard-workload-empty" data-workload-no-selected hidden>No committees selected.</p>
   <div class="dashboard-workload-view-panel" data-workload-view-panel="bars" aria-label="Open workload by committee">
     @include('admin._workload-bars', ['rows' => $allWorkloadRows, 'states' => $workloadStates])
-  </div>
-  <div class="dashboard-workload-view-panel" data-workload-view-panel="table" hidden>
-    <div class="table-scroll">
-      <table aria-label="Committee workload by status">
-        <caption class="visually-hidden">Live committee workload counts. Use the workload controls to choose visible committees.</caption>
-        <thead><tr><th scope="col">Committee</th><th scope="col">Pending</th><th scope="col">Overdue</th><th scope="col">Assigned</th><th scope="col">Awaiting completion</th></tr></thead>
-        <tbody>
-          @foreach($allWorkloadRows as $committeeKey => $row)
-            @php
-              $hasOpenWork = (int) $row['pending'] + (int) $row['overdue'] + (int) $row['assigned'] + (int) $row['awaiting_completion'] > 0;
-            @endphp
-            <tr data-workload-entry data-workload-row="{{ $row['label'] }}" data-workload-committee="{{ $committeeKey }}" data-workload-open="{{ $hasOpenWork ? 'true' : 'false' }}" @unless($hasOpenWork) hidden @endunless>
-              <th scope="row" data-label="Committee">{{ $row['label'] }}</th>
-              <td data-workload-state="pending" data-workload-value="{{ $row['pending'] }}" data-label="Pending" class="{{ (int) $row['pending'] === 0 ? 'muted-zero' : '' }}">{{ $row['pending'] }}</td>
-              <td data-workload-state="overdue" data-workload-value="{{ $row['overdue'] }}" data-label="Overdue" class="{{ (int) $row['overdue'] === 0 ? 'muted-zero' : '' }}">{{ $row['overdue'] }}</td>
-              <td data-workload-state="assigned" data-workload-value="{{ $row['assigned'] }}" data-label="Assigned" class="{{ (int) $row['assigned'] === 0 ? 'muted-zero' : '' }}">{{ $row['assigned'] }}</td>
-              <td data-workload-state="awaiting_completion" data-workload-value="{{ $row['awaiting_completion'] }}" data-label="Awaiting completion" class="{{ (int) $row['awaiting_completion'] === 0 ? 'muted-zero' : '' }}">{{ $row['awaiting_completion'] }}</td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    </div>
   </div>
 </x-ui.card>
 

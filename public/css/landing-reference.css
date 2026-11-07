@@ -287,3 +287,245 @@ body{--paper:#fbfaf7;--paper-2:#eaf0e5;--ink:#092b26;--ink-soft:#46504f;--line:#
   .logo-dots{width:100%;flex:1 1 100%;flex-wrap:wrap;justify-content:center}
   .logo-dot{width:44px;min-width:44px}
 }
+
+/* Supplied leadership/committee reference: quiet campus paper, editorial serif,
+   one featured adviser, and committee request/head above the complete roster. */
+#leadership{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:0;padding-block:48px 62px;
+  background:#f5f5ef url('/assets/committee-canvas.svg') center/100% 100% no-repeat;
+}
+#leadership::before,#leadership::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;}
+#leadership::before{width:120%;height:260px;left:-10%;top:-190px;background:linear-gradient(176deg,#dfe7d8 0 38%,#f5f4ed 39% 58%,transparent 59%)}
+#leadership::after{width:130%;height:230px;left:-15%;bottom:-190px;background:linear-gradient(4deg,#dfe8d9 0 36%,#f2f3ea 37% 57%,transparent 58%)}
+#leadership>.wrap{position:relative;max-width:1440px;padding-inline:clamp(24px,4.5vw,68px)}
+#leadership .section-head,#leadership .leader-grid{position:relative;z-index:1}
+#leadership .section-head{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:34px;margin-bottom:0}
+#leadership .section-head h2{max-width:18ch;font-family:Georgia,"Times New Roman",serif;font-size:clamp(42px,4.35vw,68px);font-weight:700;line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+#leadership .section-head .standfirst{max-width:49ch;align-self:center;margin-left:auto;padding:20px 24px;border:1px solid #d4ddcc;border-left:3px solid #8eaa80;border-radius:0 18px 18px 0;background:#f8f9f1ed;box-shadow:0 5px 18px #314b3010;color:#48524f;font-size:clamp(15px,1.18vw,19px);line-height:1.55}
+#leadership .leader-grid{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));align-items:stretch;gap:20px;margin-top:58px}
+#leadership .adviser{min-width:0;max-width:none;width:auto;margin:0}
+#leadership .exec-list{display:contents;list-style:none;margin:0;padding:0}
+#leadership .adviser .leader-card--adviser{position:relative;display:flex;flex-direction:column;gap:0;height:100%;max-width:none;min-height:520px;margin:0;padding:10px;overflow:hidden;border:1px solid #bed69a;border-radius:28px;background:linear-gradient(160deg,#fffef8,#f0f2e7);box-shadow:0 14px 32px #233b2719}
+#leadership .leader-photo-wrap{position:relative;min-width:0;overflow:hidden;border-radius:21px;background:#172822}
+#leadership .leader-card--adviser .leader-photo-wrap{aspect-ratio:1.47;border-radius:21px 21px 12px 12px}
+#leadership .leader-photo-wrap .leader-frame{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:inherit;background:#172822}
+#leadership .leader-photo-wrap .leader-frame>img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+#leadership .leader-ribbon{position:absolute;top:0;left:24px;display:grid;place-items:center;width:62px;height:100px;padding-bottom:13px;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%);background:linear-gradient(180deg,#6da16f,#2b7148);color:#f8f7ed}
+#leadership .leader-ribbon svg{width:31px;height:31px}
+#leadership .leader-meta{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;min-width:0}
+#leadership .leader-card--adviser .leader-meta{flex:1;padding:24px 20px 20px;text-align:center}
+#leadership .leader-card--adviser .nm,#leadership .leader-card--executive .nm{margin:0;color:#123a30;font-family:Georgia,"Times New Roman",serif;font-size:clamp(19px,1.65vw,27px);font-weight:700;line-height:1.13;letter-spacing:-.025em;overflow-wrap:break-word}
+#leadership .leader-role{display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;padding:8px 15px;border-radius:999px;background:#e5ecd9;color:#17452f;font-size:14px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:break-word}
+#leadership .leader-role-icon{display:block;flex:none;width:20px;height:20px}
+#leadership .leader-contact{position:static;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:250px;min-height:50px;margin-top:auto;padding:11px 16px;border:1px solid #376e4d;border-radius:13px;background:#fffdf6;color:#17452f;font-size:15px;font-weight:700;line-height:1.25;white-space:normal}
+#leadership .leader-contact.btn-primary{border-color:#1c6844;background:linear-gradient(120deg,#34835d,#10533a);box-shadow:0 8px 16px #193f2b22;color:#fff}
+#leadership .leader-contact:hover{filter:brightness(.97);text-decoration:none}
+#leadership .leader-contact-icon,#leadership .leader-contact-arrow{display:block;flex:none;width:20px;height:20px}
+#leadership .exec-list .leader-card--executive{display:flex;flex-direction:column;align-items:stretch;gap:0;height:100%;min-width:0;max-width:none;padding:10px 10px 14px;overflow:hidden;border:1px solid #e1e1d9;border-radius:24px;background:#fffef8c9;box-shadow:0 10px 24px #253b2612}
+#leadership .leader-card--executive .leader-photo-wrap{aspect-ratio:1.16;border-radius:18px 18px 12px 12px;background:#eeede6}
+#leadership .leader-card--executive .leader-photo-wrap .leader-frame>img{object-position:center 20%}
+#leadership .leader-card--executive .leader-meta{flex:1;align-items:center;gap:13px;padding:18px 10px 2px;text-align:center}
+#leadership .leader-card--executive .nm{font-size:clamp(16px,1.35vw,22px)}
+#leadership .leader-card--executive .leader-role{padding-inline:13px;font-size:13px}
+#leadership .leader-card--executive .leader-contact{max-width:none;margin-top:auto}
+
+/* Leadership shares the illustrated paper/foliage language of committee panels. */
+#leadership .section-head .kicker{display:flex;align-items:center;gap:12px;color:#24513d;letter-spacing:.22em}
+#leadership .section-head .kicker::before{content:"";width:12px;height:12px;background:#8ca622}
+#leadership .leader-grid{gap:22px;margin-top:44px}
+#leadership .adviser .leader-card--adviser{isolation:isolate;padding:10px;border:2px solid #fffef5;background:linear-gradient(155deg,#eef2e5,#e2ebd7);box-shadow:0 16px 30px #243e2929,inset 0 0 0 1px #b7cba7}
+#leadership .exec-list .leader-card--executive{position:relative;isolation:isolate;padding:9px 9px 18px;border:2px solid #fffef5;background:linear-gradient(155deg,#f9faf2,#e5eddb);box-shadow:0 12px 26px #243e291c,inset 0 0 0 1px #d6dfcb}
+#leadership .leader-card--adviser::before,#leadership .leader-card--executive::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:url('/assets/committee-portrait-frame.svg') center/100% 100% no-repeat;opacity:.8;pointer-events:none}
+#leadership .leader-photo-wrap,#leadership .leader-card--executive .leader-photo-wrap{background:transparent}
+#leadership .leader-photo-wrap .leader-frame{background:transparent}
+#leadership .leader-card--adviser .leader-photo-wrap{aspect-ratio:1.18}
+#leadership .leader-card--executive .leader-photo-wrap{aspect-ratio:.91}
+#leadership .leader-photo-wrap .leader-frame>img{object-fit:cover;object-position:center 18%;mix-blend-mode:multiply;mask-image:linear-gradient(#000 0 87%,transparent 100%)}
+#leadership .leader-ribbon{left:20px;width:58px;height:94px;background:linear-gradient(145deg,#a5c28a,#4a8755 50%,#1d5d3b);filter:drop-shadow(0 4px 5px #123c352b)}
+#leadership .leader-card--adviser .leader-meta{position:relative;gap:15px;padding:20px 18px 16px}
+#leadership .leader-card--executive .leader-meta{gap:14px;padding:18px 10px 0}
+#leadership .leader-role{border:1px solid #f8fbf0;background:linear-gradient(135deg,#e1ebd4,#d2e1c5);box-shadow:inset 0 1px 0 #fff9;color:#24513d}
+#leadership .leader-contact{border-color:#709a7b;background:#fafcf4cc;box-shadow:inset 0 1px 0 #fff;font-size:16px}
+#leadership .leader-contact.btn-primary{background:linear-gradient(130deg,#428d63,#085536);box-shadow:inset 0 1px 0 #ffffff66,0 7px 14px #234d3026}
+
+/* Committee canvas follows the supplied open composition rather than a nested
+   outer card. The only elevated surfaces are the head and individual members. */
+#mainPanels{max-width:none;padding:0;margin:0}
+#mainPanels .committee-panel{position:relative;isolation:isolate;overflow:hidden;margin:0;border:0;border-radius:0;background:#f5f5ef url('/assets/committee-canvas.svg') center top/100% 100% no-repeat;box-shadow:none}
+#mainPanels .committee-panel::before,#mainPanels .committee-panel::after{content:"";position:absolute;z-index:-1;left:-12%;width:124%;height:190px;pointer-events:none;border-radius:50%}
+#mainPanels .committee-panel::before{top:0;left:0;width:100%;height:100%;border-radius:0;background:radial-gradient(ellipse at 30% 13%,#ffffffb8,transparent 43%);opacity:.6}
+#mainPanels .committee-panel::after{bottom:-145px;background:linear-gradient(2deg,#c2d4bb 0 38%,#eef1e6 39% 60%,transparent 61%)}
+#mainPanels .committee-panel>.wrap{position:relative;max-width:1440px;display:block;padding:42px clamp(24px,3vw,48px) 50px;border:0}
+#mainPanels .committee-panel .committee-top{display:grid;grid-template-columns:minmax(0,2.08fr) minmax(330px,1fr);grid-template-areas:"overview head" "request head";align-items:stretch;gap:22px 22px;padding:0 0 12px;border:0}
+#mainPanels .committee-panel .committee-overview{grid-area:overview;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:250px;padding:10px 24px 10px 12px;border:0}
+#mainPanels .committee-panel .committee-overview>.kicker{margin:0 0 14px}
+#mainPanels .committee-panel .committee-overview .comm-head-block{position:relative;z-index:1;max-width:100%}
+#mainPanels .committee-panel .comm-title-row{align-items:center;gap:16px;margin:0}
+#mainPanels .committee-panel .comm-logo{width:116px;height:116px;flex:none;object-fit:contain;padding:0;border-radius:18px}
+#mainPanels .committee-panel .comm-head-block h3{font-family:var(--font-body);font-size:clamp(27px,2.6vw,40px);font-weight:750;line-height:1.08;letter-spacing:-.04em}
+#mainPanels .committee-panel .comm-blurb{margin-top:12px;font-size:16px;line-height:1.45}
+#mainPanels .committee-panel .comm-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+#mainPanels .committee-panel .comm-facts>span{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 13px;border-radius:999px;background:#e8eddf;color:#17452f;font-size:13px;line-height:1.3}
+#mainPanels .committee-panel .comm-facts .committee-icon{width:20px;height:20px;color:#176444}
+#mainPanels .committee-panel .committee-art{position:absolute;z-index:-1;right:0;bottom:0;width:min(32vw,390px);height:230px;color:#64846c;opacity:.14;pointer-events:none}
+#mainPanels .committee-panel .committee-art svg{display:block;width:100%;height:100%;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#mainPanels .committee-panel .comm-head-card{grid-area:head;position:relative;isolation:isolate;order:0;display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;min-height:0;padding:12px;border:1px solid #dce4d7;border-radius:25px;background:#e9eddf;box-shadow:0 14px 25px #293c2b30,inset 0 0 0 2px #ffffffe6;overflow:hidden}
+#mainPanels .committee-panel .comm-head-card .comm-head-photo{position:relative;width:100%;max-width:none;aspect-ratio:1.32;align-self:auto;border:0;border-radius:17px;background:transparent;object-position:center 18%;mix-blend-mode:multiply}
+#mainPanels .committee-panel .comm-head-card>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:9px;width:100%;min-width:0;padding:16px 12px 9px}
+#mainPanels .committee-panel .committee-head-badge{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border-radius:999px;background:#176747;color:#fff;font-size:12px;font-weight:700;line-height:1.25}
+#mainPanels .committee-panel .comm-head-card .nm{margin:0;color:#143a30;font-family:var(--font-body);font-size:clamp(19px,1.85vw,28px);font-weight:750;line-height:1.1;letter-spacing:-.03em;overflow-wrap:break-word}
+#mainPanels .committee-panel .comm-head-card .ps{margin:0;color:#56645c;font-size:14px;line-height:1.35}
+#mainPanels .committee-panel .comm-head-card .committee-contact{min-width:180px;min-height:48px;margin:2px 0 0;padding:10px 16px;border:0;border-radius:11px;background:linear-gradient(120deg,#34835d,#10533a);color:#fff;font-size:14px;font-weight:700}
+#mainPanels .committee-panel .committee-request-strip{grid-area:request;min-width:0;align-self:stretch}
+#mainPanels .committee-panel .committee-request-strip .request-strip{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:170px minmax(0,1fr) auto;align-items:center;gap:24px;height:100%;min-height:208px;margin:0;padding:26px 24px;border:2px solid #fffdf2;border-radius:28px;background:radial-gradient(ellipse at 0 0,#9bc2a0aa,transparent 52%),linear-gradient(115deg,#47936f,#145d42 74%,#2d7652);box-shadow:0 12px 26px #163c2922;color:#fff}
+#mainPanels .committee-panel .committee-request-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:15px;background:#ffffff26;color:#eff5e8}
+#mainPanels .committee-panel .committee-request-icon .committee-icon{width:34px;height:34px}
+#mainPanels .committee-panel .committee-request-copy h4{font-size:clamp(18px,1.8vw,27px);font-weight:750;line-height:1.2;overflow-wrap:break-word}
+#mainPanels .committee-panel .committee-request-copy p{margin-top:7px;color:#edf4eb;font-size:15px;line-height:1.4}
+#mainPanels .committee-panel .committee-request-strip .request-strip>.btn,#mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child .btn{min-width:190px;min-height:48px;padding:11px 18px;border:0;border-radius:999px;background:#f4f4e9;color:#173c30;font-size:14px;font-weight:750}
+#mainPanels .committee-panel .committee-roster-heading{display:block;margin:26px 0 20px;padding:0;border:0}
+#mainPanels .committee-panel .committee-roster-title{gap:14px}
+#mainPanels .committee-panel .committee-roster-icon{width:58px;height:58px;border-radius:14px}
+#mainPanels .committee-panel .committee-roster-icon .committee-icon{width:32px;height:32px}
+#mainPanels .committee-panel .committee-roster-title h4{font-size:clamp(23px,2vw,31px);font-weight:750;line-height:1.15}
+#mainPanels .committee-panel .committee-roster-title p{font-size:14px}
+#mainPanels .committee-panel .committee-roster-rule{border-color:#aebcaf}
+#mainPanels .committee-panel .comm-roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border:0}
+#mainPanels .committee-panel .member-card{grid-template-columns:minmax(88px,39%) minmax(0,1fr);min-height:198px;gap:20px;padding:13px 14px;border:1px solid #d5d9cb;border-radius:24px;background:linear-gradient(145deg,#ffffffc9,#f1f2eacc);box-shadow:inset 0 1px 0 #fff,0 9px 20px #223a270b}
+#mainPanels .committee-panel .member-card .member-photo{width:100%;max-width:160px;aspect-ratio:.96;border:0;border-radius:19px;background:#eeede7}
+#mainPanels .committee-panel .member-info{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;gap:10px}
+#mainPanels .committee-panel .member-card .mn{font-family:var(--font-body);font-size:clamp(14px,1.2vw,19px);font-weight:750;line-height:1.22}
+#mainPanels .committee-panel .member-role{min-height:36px;padding:6px 11px;background:#e9eedf;color:#19432f}
+#mainPanels .committee-panel .member-card .committee-contact{grid-column:1;justify-self:start;min-height:44px;padding:7px 10px;border:1px solid #93ae99;border-radius:10px;background:transparent;color:#17452f;font-size:12px}
+/* Shared screenshot treatment for every featured committee; no identity or action changes. */
+#mainPanels .committee-panel .committee-overview>.kicker{display:flex;align-items:center;gap:14px;color:#143a30;font-size:16px;font-weight:750;letter-spacing:.22em}
+#mainPanels .committee-panel .committee-overview>.kicker::before{content:"";width:13px;height:13px;background:#8ca622}
+#mainPanels .committee-panel .committee-request-strip .request-strip::after{content:"";position:absolute;z-index:-1;inset:auto -8% -100px 36%;height:140px;border-radius:50%;border-top:1px solid #cee4bf55;background:#a2c49e26;transform:rotate(-8deg);pointer-events:none}
+#mainPanels .committee-panel .committee-request-copy{padding-left:26px;border-left:2px solid #cfe4cc88}
+#mainPanels .committee-panel .committee-request-icon{position:relative;isolation:isolate;width:170px;height:160px;border-radius:0;background:url('/assets/committee-request-art.svg') center/contain no-repeat;transform:none}
+#mainPanels .committee-panel .committee-request-icon::before{content:none}
+#mainPanels .committee-panel .committee-request-icon .committee-icon{visibility:hidden}
+#mainPanels .committee-panel .comm-head-card::before{content:"";position:absolute;z-index:-1;inset:0;background:url('/assets/committee-portrait-frame.svg') center/100% 100% no-repeat;pointer-events:none}
+#mainPanels .committee-panel .comm-head-card::after{content:"";position:absolute;z-index:-2;top:5%;left:17%;width:66%;aspect-ratio:1;background:url('/assets/logos/chs-sc-logo.webp') center/contain no-repeat;filter:grayscale(1);opacity:.055;pointer-events:none}
+#mainPanels .committee-panel .comm-head-photo>img{object-fit:contain;object-position:center bottom;mask-image:linear-gradient(#000 0 89%,transparent 100%),linear-gradient(90deg,transparent,#000 14% 86%,transparent);mask-composite:intersect}
+#mainPanels .committee-panel .committee-roster-rule{position:relative;border-color:#a7bca5}
+#mainPanels .committee-panel .committee-roster-rule::after{content:"";position:absolute;right:0;top:-19px;width:210px;height:38px;background:#bfd2b5aa;clip-path:path('M0 24 C80 30 100 -12 210 12 C110 -2 115 48 0 24Z');pointer-events:none}
+@media(min-width:1100px){
+  #mainPanels .committee-panel>.wrap{padding:40px 38px 56px}
+  #mainPanels .committee-panel .committee-overview{justify-content:flex-start;min-height:230px;padding:0 20px 8px 24px}
+  #mainPanels .committee-panel .committee-overview>.kicker{margin-bottom:34px}
+  #mainPanels .committee-panel .comm-head-block h3{font-size:clamp(32px,2.85vw,44px)}
+  #mainPanels .committee-panel .comm-facts{margin-left:132px}
+  #mainPanels .committee-panel .comm-facts>span{font-size:15px;background:#dfe7d7}
+  #mainPanels .committee-panel .comm-head-card{position:relative;padding:5px;border:3px solid #fffdf2;border-radius:28px;background:#e9eddf;box-shadow:0 12px 24px #293c2b33}
+  #mainPanels .committee-panel .comm-head-card .comm-head-photo{aspect-ratio:1.22;border-radius:22px 22px 0 0;background:transparent}
+  #mainPanels .committee-panel .comm-head-card>div:last-child{position:relative;flex:1;gap:7px;padding:0 24px 18px;margin-top:-24px}
+  #mainPanels .committee-panel .committee-head-badge{margin-bottom:6px;border:2px solid #fffdf2;border-radius:13px;font-size:14px}
+  #mainPanels .committee-panel .comm-head-card .ps{font-size:17px}
+  #mainPanels .committee-panel .comm-head-card .committee-contact{font-size:17px}
+  #mainPanels .committee-panel .committee-request-copy h4{font-size:clamp(22px,2vw,29px)}
+  #mainPanels .committee-panel .committee-request-copy p{font-size:18px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip{grid-template-columns:170px minmax(0,1fr) auto;gap:20px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child{grid-column:3;align-self:end;margin-bottom:30px;justify-self:end}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>.committee-request-icon{grid-row:1}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child .btn{min-width:0;padding-inline:22px;font-size:17px;box-shadow:inset 0 2px 2px #fff9,0 5px 12px #14372b26;background:linear-gradient(145deg,#fafbf0,#d4e1c9)}
+  #mainPanels .committee-panel .committee-request-copy{margin-right:-170px;align-self:start;margin-top:12px;padding-bottom:36px}
+  #mainPanels .committee-panel .committee-request-copy h4{max-width:29ch}
+  #mainPanels .committee-panel .committee-request-copy p{max-width:none}
+  #mainPanels .committee-panel .member-card .committee-contact{min-width:170px;font-size:16px}
+  #mainPanels .committee-panel .member-card .mn{font-size:20px}
+  #mainPanels .committee-panel .member-role{font-size:15px;background:#dfe7d5}
+}
+@media(max-width:1099px){
+  #mainPanels .committee-panel .committee-request-strip .request-strip{grid-template-columns:58px minmax(0,1fr);gap:14px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child{grid-column:2}
+  #mainPanels .committee-panel .committee-request-icon{width:58px;height:64px}
+  #mainPanels .committee-panel .committee-request-icon::before{width:43px;height:58px;border-radius:8px}
+  #mainPanels .committee-panel .committee-request-icon .committee-icon{width:30px;height:36px}
+  #mainPanels .committee-panel .committee-request-copy{padding-left:0;border:0}
+}
+@media(max-width:1050px){
+  #leadership .leader-grid{grid-template-columns:minmax(220px,.92fr) minmax(0,1.08fr);gap:16px}
+  #leadership .exec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #leadership .leader-card--adviser{min-height:0}
+  #leadership .leader-card--executive .nm{font-size:18px}
+  #mainPanels .committee-panel .committee-top{grid-template-columns:minmax(0,1.05fr) minmax(280px,.9fr);gap:18px}
+  #mainPanels .committee-panel .committee-overview .comm-head-block{max-width:100%}
+  #mainPanels .committee-panel .comm-facts{gap:7px}
+  #mainPanels .committee-panel .comm-roster{gap:12px}
+}
+@media(max-width:899px){
+  #leadership .section-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+  #leadership .leader-grid{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:34px}
+  #leadership .adviser{grid-column:auto;width:min(100%,460px);margin-inline:auto}
+  #leadership .exec-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #leadership .leader-card--executive .leader-meta{padding-inline:7px}
+  #leadership .leader-card--executive .leader-role{font-size:12px;padding-inline:8px}
+  #mainPanels .committee-panel>.wrap{padding:32px 28px 38px}
+  #mainPanels .committee-panel .committee-top{grid-template-columns:minmax(0,1.05fr) minmax(260px,.9fr);gap:16px}
+  #mainPanels .committee-panel .comm-head-card{grid-area:head}
+  #mainPanels .committee-panel .committee-request-strip .request-strip{grid-template-columns:48px minmax(0,1fr);min-height:148px;padding:18px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child{grid-column:2}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>.btn,#mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child .btn{min-width:0}
+  #mainPanels .committee-panel .comm-roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:639px){
+  #leadership{padding-block:38px 44px}
+  #leadership>.wrap{padding-inline:20px}
+  #leadership .section-head{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:0}
+  #leadership .section-head h2{max-width:none;font-size:clamp(35px,10.5vw,48px)}
+  #leadership .section-head .standfirst{padding:0;border:0;font-size:15px}
+  #leadership .leader-grid{margin-top:26px}
+  #leadership .adviser{width:100%;max-width:440px}
+  #leadership .adviser .leader-card--adviser{min-height:0;padding:9px;border-radius:24px}
+  #leadership .leader-card--adviser .leader-photo-wrap{aspect-ratio:1.35;border-radius:17px 17px 10px 10px}
+  #leadership .leader-ribbon{left:18px;width:52px;height:84px}
+  #leadership .leader-card--adviser .leader-meta{gap:12px;padding:19px 12px 12px}
+  #leadership .leader-card--adviser .nm{font-size:23px}
+  #leadership .exec-list{grid-template-columns:minmax(0,1fr);gap:14px}
+  #leadership .exec-list .leader-card--executive{display:grid;grid-template-columns:minmax(108px,.8fr) minmax(0,1.2fr);align-items:stretch;min-height:170px;padding:9px;border-radius:19px}
+  #leadership .leader-card--executive .leader-photo-wrap{height:100%;min-height:154px;aspect-ratio:auto;border-radius:13px}
+  #leadership .leader-card--executive .leader-meta{align-items:flex-start;gap:9px;padding:9px 8px 2px;text-align:left}
+  #leadership .leader-card--executive .nm{font-size:18px}
+  #leadership .leader-card--executive .leader-role{justify-content:flex-start;min-height:40px;padding:7px 10px;text-align:left}
+  #leadership .leader-card--executive .leader-contact{min-height:44px;padding:8px 10px;font-size:13px}
+  #mainPanels .committee-panel>.wrap{padding:30px 20px 34px}
+  #mainPanels .committee-panel .committee-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"overview" "head" "request";gap:14px;padding-bottom:20px}
+  #mainPanels .committee-panel .committee-overview{min-height:0;padding:6px 0 10px}
+  #mainPanels .committee-panel .committee-overview .comm-head-block{max-width:100%;padding-right:28px}
+  #mainPanels .committee-panel .comm-title-row{align-items:flex-start;gap:12px}
+  #mainPanels .committee-panel .comm-logo{width:58px;height:58px}
+  #mainPanels .committee-panel .comm-head-block h3{font-size:clamp(22px,6vw,30px)}
+  #mainPanels .committee-panel .comm-blurb{font-size:14px}
+  #mainPanels .committee-panel .comm-facts{gap:6px;margin-top:13px}
+  #mainPanels .committee-panel .comm-facts>span{min-height:38px;padding:6px 9px;font-size:11px}
+  #mainPanels .committee-panel .committee-art{width:150px;height:125px;right:-10px;opacity:.09}
+  #mainPanels .committee-panel .comm-head-card{grid-area:head;display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);align-items:center;gap:12px;padding:10px;border-radius:19px}
+  #mainPanels .committee-panel .comm-head-card .comm-head-photo{aspect-ratio:.82;border-radius:13px}
+  #mainPanels .committee-panel .comm-head-card>div:last-child{gap:7px;padding:6px 4px}
+  #mainPanels .committee-panel .comm-head-card .nm{font-size:18px}
+  #mainPanels .committee-panel .comm-head-card .ps{font-size:12px}
+  #mainPanels .committee-panel .comm-head-card .committee-contact{min-width:0;min-height:44px;padding:8px 11px;font-size:12px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip{grid-template-columns:40px minmax(0,1fr);gap:10px;min-height:0;padding:14px;border-radius:15px}
+  #mainPanels .committee-panel .committee-request-icon{width:40px;height:40px}
+  #mainPanels .committee-panel .committee-request-icon .committee-icon{width:24px;height:24px}
+  #mainPanels .committee-panel .committee-request-copy h4{font-size:16px}
+  #mainPanels .committee-panel .committee-request-copy p{font-size:12px}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child{grid-column:2}
+  #mainPanels .committee-panel .committee-request-strip .request-strip>div:last-child .btn{width:auto;min-height:44px;padding:9px 14px}
+  #mainPanels .committee-panel .committee-roster-heading{margin:20px 0 12px;padding-bottom:12px}
+  #mainPanels .committee-panel .committee-roster-icon{width:48px;height:48px}
+  #mainPanels .committee-panel .committee-roster-icon .committee-icon{width:28px;height:28px}
+  #mainPanels .committee-panel .committee-roster-title h4{font-size:22px}
+  #mainPanels .committee-panel .committee-roster-title p{font-size:12px}
+  #mainPanels .committee-panel .comm-roster{grid-template-columns:minmax(0,1fr);gap:10px}
+  #mainPanels .committee-panel .member-card{grid-template-columns:92px minmax(0,1fr);min-height:138px;gap:12px;padding:10px;border-radius:15px}
+  #mainPanels .committee-panel .member-card .member-photo{max-width:92px;border-radius:11px}
+  #mainPanels .committee-panel .member-card .mn{font-size:15px}
+  #mainPanels .committee-panel .member-role{min-height:34px;padding:5px 8px;font-size:11px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #leadership .leader-contact{transition:none}
+  #mainPanels .committee-panel .member-card,#mainPanels .committee-panel .committee-contact{transition:none}
+}

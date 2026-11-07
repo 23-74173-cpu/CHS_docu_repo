@@ -61,7 +61,6 @@
   </div>
   </section>
   <aside class="institutional-visual" aria-label="Council workspace">
-    <div class="institutional-window" aria-hidden="true"><div class="institutional-window-bar"></div><div class="institutional-window-tile"></div><div class="institutional-window-tile"></div><div class="institutional-window-tile"></div></div>
     <div class="institutional-visual-copy">
       <div class="institutional-kicker">One council · One workspace</div>
       <h2>Your council, connected.</h2>

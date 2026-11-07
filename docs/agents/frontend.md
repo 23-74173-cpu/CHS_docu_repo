@@ -12,6 +12,21 @@ request disclosure retain their existing owners. Contact overlay submission/focu
 retry ownership is unchanged. This is presentation source work, not rendered-browser
 or runtime acceptance.
 
+The 7 November screenshot-fidelity correction uses the shared local
+`public/assets/committee-{canvas,portrait-frame,request-art}.svg` artwork for all
+three featured committees: layered sage waves/campus foliage, framed portraits
+and an illustrated document banner, not a bare wireframe building. Keep member
+details in one explicit grid column and their Contact button in column 1 so the
+legacy mobile button rule cannot create an implicit column. The focused
+`committee-landing-source.test.mjs` and offline `committee-landing.mjs` enforce
+artwork reuse, card-content bounds and responsive layout without app/DB access.
+Leadership now shares the illustrated canvas and foliage/wave card frames, with
+a featured ribboned adviser and compact mobile executive rows. Keep Contact
+buttons in normal flow so legacy absolute positioning cannot obscure role badges.
+The focused `leadership-landing-source.test.mjs` and offline
+`leadership-landing.mjs` guard the artwork, responsive bounds and non-overlap;
+they do not verify live published records or contact submissions.
+
 ## B5 public form lifecycle
 When changing the public contact overlay, its submit lifecycle or the member
 committee-request form, follow the B5 contract in
@@ -31,6 +46,56 @@ network writes. Do not change recipient routing, async submission or request-ove
 presentation when editing this visual treatment.
 
 ## B4 confirmation risk policy
+The 7 November modal reference adds filemtime-versioned
+`public/css/modal-reference.css` after shell/Document styles and on the public
+landing page. Shared UIM dialogs use ivory surfaces, green/gold corner art,
+sage icons and bordered member/request sections. Workspace navigation geometry
+is excluded. This supersedes the older plain-white/Focused-logout-only visual
+treatment, not the B4 risk policy: native submission, proof, accurate outcome/
+retry copy, H-risk Cancel-first focus/order and logout-only primary-first order
+remain owned by the existing runtime. Do not convert toasts to success/error
+dialogs or infer successful writes from the reference. Custom public contact/
+request overlay owners remain unchanged. `modal-reference-source.test.mjs` and
+`modal-reference.mjs` guard source contracts and offline dialog/tab/scroll/focus
+presentation; rendered authenticated/security acceptance remains separate.
+
+The subsequent client correction supersedes the first skin's compact geometry:
+member create/edit uses a centered 68px icon and large title, centered caution,
+980px maximum panel, 56px section icons, 48px controls and centered footer actions.
+Document Request (`requests/_detail-modal`) is distinct from Committee Request:
+its title/status now live once in the header, with large icon tabs and individual
+metadata cards. Folder Information keeps its own dynamic `data-folder-info-*`
+owner but uses a centered header and the same readable cards. Both metadata
+families use 15px labels/17px values, not inherited tiny uppercase tables. Keep
+hidden controls/forms hidden even when applying flex/grid display. Member
+visibility buttons reuse `profile-password.js`; never render/restore password
+values. The expanded offline modal fixture loads actual legacy/workspace rules
+and checks all four dialog families, hidden state, typography and scrolling.
+
+The approved New-Member composition is a separate create-only layer: `panel-class`
+adds `member-create-reference` in create mode only, with a 960px/32px-radius ivory
+panel, `new-member-corners.svg`, 64px header icon, 38px title, 54px section icons,
+rounded section cards, 44px controls, 148×134 photo preview and centered 158px/260px
+footer actions. Required markers exist only on create. The repeated assignment group
+label stays present for assistive tech but is visually hidden. Delete/undo removal
+keeps a readable "Undo removal" label instead of the icon-only state. V26's
+`#memberModal` overrides require the higher-specificity
+`.uim-modal#memberModal .uim-modal-panel.member-create-reference` selector; keep
+`modal-reference.css` loaded after V26. Edit mode keeps its portal width but now
+shares the section rhythm: V26's stacked section heads are overridden with
+`#memberModal`-scoped icon-beside-heading rules (56px desktop, 46px mobile), so
+both member modes read as the same design.
+
+Edit mode's `.member-danger-section` is a bounded two-column grid
+(`minmax(0,1fr) minmax(0,340px)`) that stacks below 760px. It must not be a flex
+row: the delete form contains the actor-password component whose percentage-width
+input made the form's max-content width exceed the panel, squeezing the danger copy
+to a 0px column (character-per-line text and a multi-thousand-pixel panel). Keep
+the form `display:grid;min-width:0;max-width:100%` and the copy cell `min-width:0`;
+the fixture renders the edit markup (including `<x-actor-password>` structure) and
+asserts a readable copy column, bounded form and reachable delete action. All other
+dialogs are unchanged.
+
 When changing confirmation copy, risk treatment or modal review, follow the B4
 contract in
 [FRONTEND-CONVENTIONS §7](../FRONTEND-CONVENTIONS.md#b4-confirmation-risk-policy).
@@ -84,7 +149,14 @@ not an inline `@php(...)` followed by a later block.
   buttons only in local/testing when `demo.shortcuts === true`, never production.
   Autofill stays white; no forced autofocus or green focus glow. Neutral keyboard
   focus outlines remain. Modal backdrops are neutral charcoal, not green. Real auth
-  fields, CSRF, errors, visibility toggle and Google route stay intact.
+   fields, CSRF, errors, visibility toggle and Google route stay intact.
+  The 7 November replacement reference supersedes the glass illustration: use an
+  ivory split card with local `login-campus.svg` watermark and `login-waves.svg`
+  green/gold framing. Below 800px, hide the decorative aside and retain the
+  single-column form with bottom waves. The icon-only visibility button retains
+  its changing accessible label and pressed state. `login-reference-offline.mjs`
+  checks five widths, keyboard order, white inputs and visibility with no app/DB
+  or live authentication requests; live login acceptance remains separate.
 - Only logout uses Focused confirmation (`data-presentation=focused-logout`),
   primary-first DOM/visual order. Other confirmation states reset skin/order;
   shared native form callbacks and modal accessibility remain authoritative.
@@ -102,8 +174,14 @@ not an inline `@php(...)` followed by a later block.
   bottom/right regardless of body length. Due dates remain; the generic
   access/receipt sentence was removed from document-request card footers.
 - Operations uses the reference label/bar/right-total layout. The right total is
-  pending plus awaiting completion, never the sum of overlapping signals;
-  signal detail remains available in help and the existing table view.
+    pending plus awaiting completion, never the sum of overlapping signals;
+    signal detail remains available in help and each row's accessible summary.
+    The 7 November client correction makes dashboard Committee Workload bars-only
+    and always shows every committee in the existing dashboard scope, including
+    zero-work rows. No table/show-all/committee-hiding controls or restoration of
+    legacy localStorage visibility settings. Keep date filters and lifecycle
+    teardown. `dashboard-workload-source.test.mjs` and `b3-navigation-runtime.mjs`
+    guard these contracts offline; Analytics is unchanged.
 
 Part of the [agent guide](../../AGENTS.md) (§8 Frontend and Design-System
 Rules). Read [AGENTS.md](../../AGENTS.md) first.

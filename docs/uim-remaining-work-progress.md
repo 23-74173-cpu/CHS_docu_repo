@@ -1,5 +1,512 @@
 # UIM remaining-work consolidated progress
 
+### New Member reference composition — 7 November 2026
+
+The approved New-Member reference required a create-only composition rather than
+the shared member geometry. `member-modal.blade.php` now switches `panel-class`
+to `member-editor-modal member-create-reference` for create only, uses the
+reference caution copy, adds create-only required markers and the create photo icon.
+
+`modal-reference.css` supplies a 960px/32px-radius ivory panel with
+`public/assets/new-member-corners.svg`, 64px header icon, 38px title, 54px section
+icons inside rounded cards, 44px controls, a 148×134 dashed photo preview,
+eye/eye-off visibility icons and centered 158px/260px footer actions. The repeated
+assignment group label is visually hidden but stays for assistive tech, and the
+pending-removal state keeps a readable "Undo removal" label.
+
+V26 already targets `#memberModal` with width 750px/radius 16px, so every create
+rule uses `.uim-modal#memberModal .uim-modal-panel.member-create-reference`
+(specificity tie resolved by `modal-reference.css` loading after V26). The offline
+fixture now renders the real create markup, `_assignment-row` and inline picker
+structure with workspace/V26 rules and asserts panel width, section icon sizes,
+card radius, preview geometry, remove-control size, required markers, footer group
+centering and proportions, hidden descendants and password toggling at
+1440/768/390/320px. Focused source checks **4/4 PASS**; modal fixture, B3
+folder-info and B4 confirmation fixtures **PASS**; dirty Pint **PASS**. No
+Laravel/DB, live request, authenticated rendering or B9 acceptance.
+
+Regression note: the create-only required markers initially wrote `Name@if(...)`
+directly after a word character. Blade leaves that opener literal but still
+compiles the `@endif`, so `admin/members` failed with an unmatched-endif parse
+error. Markers now use `Name @if(...)` spacing; the source guard rejects any
+directive glued to a word character and `php artisan view:cache` compiles all
+Blade templates.
+
+### Edit Member danger-zone layout fix — 7 November 2026
+
+The rendered Edit Member dialog squeezed the danger copy to a character-per-line
+column and stretched the panel. `.member-danger-section` was a flex row whose
+second item is the delete form; the actor-password component's percentage-width
+input made that form's max-content wider than the panel, leaving the copy cell at
+0px. The section is now a bounded two-column grid
+(`minmax(0,1fr) minmax(0,340px)`, stacked below 760px) with a grid delete form
+(`min-width:0;max-width:100%`), a compact visible danger card and a full-width
+delete action. No proof, confirmation, route or validation change.
+
+Edit mode also now shares the approved section rhythm: `#memberModal`-scoped rules
+beat V26's stacked section heads so edit shows icon-beside-heading cards at the
+portal width (56px icons desktop, 46px mobile) instead of the old stacked layout.
+
+Edit is measured on a second offline page that keeps the real `#memberModal` id
+(and therefore V26 geometry). It renders the edit form, actor-password structure,
+footer and danger zone and asserts the two-column non-overlapping layout, copy
+width, bounded form, compact card height, section-head display/icon size,
+create-only marker absence and scroll-reachable delete action at
+1440/768/390/320px. Source checks **5/5 PASS**; modal fixture **PASS**; dirty Pint
+**PASS**. No Laravel/DB, live request, authenticated rendering or B9 acceptance.
+
+### Modal layout parity correction — 7 November 2026
+
+Client screenshots showed the first modal pass was insufficient: the separate
+Document Request and Folder Information layouts still inherited compact gray
+headers/tables, and the member layout did not match the centered reference.
+Reworked `modal-reference.css` geometry rather than applying artwork alone:
+
+- Member panel maximum 980px; centered 68px icon/large heading and caution,
+  rounded sections with 56px icons, larger typography/48px inputs, aligned
+  assignment controls, portrait picker and centered footer actions. Visibility
+  buttons reuse existing `profile-password.js`; no password values are rendered.
+- Document Request preserves its actual fields/policies/recovery tab state but
+  moves its title/status once into a custom header and uses larger icon tabs
+  and individual summary cards. Committee Request remains a separate dossier.
+- Folder Information retains all dynamic hooks, authorized actions and its
+  hidden/disabled deletion/proof form, with centered heading, eight readable
+  metadata cards and separate activity/action sections. No new info endpoint.
+- Neutral blurred backdrop; readable shared type; hidden descendants stay hidden
+  despite authored display rules. Metadata labels are 15px, values 17px.
+
+The offline fixture now includes the real member header, Document Request header,
+Folder Information inner markup, representative assignment/picker widgets, and
+legacy plus workspace CSS; prior dossier-only evidence did not cover these
+separate layouts. New checks cover typography, card geometry, hidden descendants,
+password visibility and scroll-reachable footer alongside existing tab/focus checks.
+Focused source/security checks **19/19 PASS**, expanded offline modal fixture,
+existing B3 folder-info and B4 confirmation runtime fixtures **PASS**, and dirty
+Pint **PASS**. Modal widths cover 1440/768/390/320px. Desktop member preview uses 1400px
+height for reference comparison; shorter windows retain bounded scrolling.
+Screenshots inspected at `/tmp/opencode/modal-reference-{member,document-request,folder}-*.png`.
+No Laravel/DB, live requests, real writes, authenticated rendering or B9 acceptance.
+
+### Shared modal and confirmation reference — 7 November 2026
+
+Applied the supplied modal visual language through new last-loaded,
+filemtime-versioned `public/css/modal-reference.css` and local
+`public/assets/modal-corners.svg`. Shared UIM dialogs/confirmations use ivory
+surfaces, green/gold corner sweeps, sage icon badges, outlined secondary actions
+and green/red primary actions. Member editor gets a named/icon header and bordered
+sections; Committee Request dossier retains all existing fields with icon tabs,
+two-column summary groups and framed import metadata. Workspace navigation geometry
+is excluded. Existing custom public overlay submission/focus ownership is unchanged.
+
+Updated base and landing stylesheet links, member and committee-request markup,
+and added four decorative icons. No routes, backend, proof, policies, modal/tab
+runtime, submission or notification-result behavior changed. Existing permission
+warnings (positions never grant admin privileges), unknown-outcome retry cautions,
+H-risk Cancel-first order/focus and logout-only primary-first order remain.
+The screenshot's generic retry/success copy is not substituted for real outcomes.
+
+Verification: **14 focused source checks PASS**, new offline modal fixture **PASS**
+at 1440/768/390/320px, existing B4 review/runtime fixture **PASS**, dirty Pint **PASS**.
+The new fixture exercises actual shared confirmation/tab owners with synthetic
+member/dossier records, including inactive-tab hiding, scroll-reachable form
+footer, bounded panels, 44px confirmation targets, Escape and H-risk Cancel focus.
+Desktop/mobile screenshots inspected under `/tmp/opencode/modal-reference-*.png`.
+Allowlisted local SVG responses only; no Laravel/DB, live network, real form
+submissions, authenticated portal or B9 acceptance. Full live visual acceptance
+remains pending; existing success/error toast ownership is not converted to dialogs.
+
+### Dashboard workload simplification — 7 November 2026
+
+Removed the dashboard Committee Workload table view, show-all toggle and
+committee-hiding checkboxes. All rows in the existing server-authorized dashboard
+scope now render visibly, including committees with zero work. Historical saved
+table/hidden settings are ignored; date filters, accessible signal summaries,
+disjoint open totals and module teardown remain. Analytics and backend scope are
+unchanged. Updated dashboard/partial, workload module, B3 synthetic fixture and
+the existing AdminAnalyticsTest presentation expectations; added
+`dashboard-workload-source.test.mjs`.
+
+Focused source checks **5/5 PASS**, B3 offline navigation/runtime fixture **PASS**,
+dirty Pint **PASS**. Database-backed AdminAnalyticsTest was not executed (separate
+authorization remains required). No app/DB, authenticated browser or B9 acceptance
+run; runtime acceptance remains pending.
+
+### Login replacement reference — 7 November 2026
+
+Replaced the former green glass-panel login treatment with the supplied ivory
+split-card composition, green/gold outer waves, architectural campus watermark,
+green heading accents and icon-only password visibility control. Mobile hides
+the decorative aside and keeps the form within an ivory card with bottom waves.
+Existing POST action, CSRF, errors, autocomplete, Google redirect, password-toggle
+script and local/testing-only demo-account gate remain unchanged.
+
+Changed `resources/views/auth/login.blade.php`, the login-scoped rules in
+`public/css/selected-reworks.css`, added `public/assets/login-{waves,campus}.svg`,
+updated `selected-reworks-source.test.mjs` and added `login-reference-offline.mjs`.
+Source checks **7/7 PASS**; offline browser fixture **PASS** at
+1440/1024/768/390/320px, including 44px controls, keyboard order, visibility state,
+white input backgrounds and empty-form invalidity. Inspected desktop/mobile
+screenshots at `/tmp/opencode/login-redesign-{1440,390}.png`. No Laravel/DB boot,
+live network, authentication, OAuth/demo submissions or B9 execution. Campus art
+is authored SVG, not the reference's campus photograph; live visual acceptance
+and authentication acceptance remain pending.
+
+### Leadership screenshot-fidelity follow-up — 7 November 2026
+
+Reworked Advisers and Higher Executives with the shared illustrated sage canvas,
+shaded campus/foliage artwork, ivory/green framed portraits, adviser ribbon,
+dimensional role badges and Contact controls. Removed the bare header wireframe
+and separated the introduction from the artwork. Existing published-data renderer
+and recipient hooks remain unchanged. Fixed inherited absolute Contact positioning
+that obscured roles and corrected mobile executive-row selector specificity.
+
+Focused leadership/committee source guards **8/8 PASS**. Offline leadership browser
+fixture **PASS** at 1440/1024/768/390/320px, including contact/role non-overlap,
+44px targets and no page overflow. Desktop and mobile screenshots inspected at
+`/tmp/opencode/leadership-landing-{1440,390}.png`; fixtures use committed public
+images with allowlisted in-memory responses only. No app/DB boot, live network,
+submissions or B9 execution; published-content visual acceptance remains pending.
+
+### Committee screenshot fidelity follow-up — 7 November 2026
+
+Second correction replaces the bare building outline with authored local SVG
+artwork: layered sage waves, shaded campus/foliage, document illustration and
+head-card foliage/sweeps. Shared styling applies to CFIM/CHEAR/CADS, preserves
+existing identities/contact/request hooks, and softens portrait edges without
+editing source photographs. Fixed the legacy mobile Contact grid-column rule
+creating an unintended second column inside member details. Added explicit
+single-column/card-bound checks and artwork-reuse checks for all three panels.
+Focused source tests **7/7 PASS**; offline browser fixture **PASS** at
+1440/1024/768/390/320px with allowlisted committed assets and no live network,
+Laravel, database or submissions. Desktop/mobile screenshots were inspected;
+this remains synthetic visual evidence, not published-content or B9 acceptance.
+
+Updated only `public/css/landing-reference.css` to bring all featured committee
+panels closer to the latest supplied screenshot: wider overview/request column,
+larger committee logos, sans-serif head names, framed head portrait, illustrated
+green request banner and taller three-column member cards. Existing responsive
+stacking, published identities and contact/request owners remain unchanged.
+Other landing regions and existing uncommitted work were preserved. No checks or
+rendered browser runs in this small CSS-only follow-up; visual acceptance remains
+pending. This does not authorize or complete B9 execution.
+
+## Landing leadership and committee reference refresh — 7 November 2026
+
+**IMPLEMENTED — PENDING RENDERED VISUAL ACCEPTANCE.** The supplied adviser/exec
+and committee references now lead the two corresponding landing-page regions.
+
+- Leadership uses a large serif section title, subtle campus line-art/wave canvas,
+  one featured adviser card with portrait ribbon and prominent Contact action, and
+  separate higher-executive portrait/role/contact cards. At desktop the adviser is
+  the wide first card; tablet/mobile layouts adapt without horizontal overflow.
+- Featured committees use the open overview + head composition, a prominent green
+  request banner before the member directory, full member cards, and restrained
+  campus/wave accents. Existing published committee/leader records, stable image
+  handling, request destinations, `data-contact` recipient IDs and contact-modal
+  ownership are unchanged; no identities or image assets were invented.
+- Focused source guards passed **6/6**. `committee-landing.mjs` and the new
+  `leadership-landing.mjs` passed with synthetic published data at
+  1440/1024/768/390/320px, including identity/contact checks, no page overflow,
+  contact target bounds and no JavaScript errors/network. Existing anonymous B8,
+  login-reference and B5 contact-visual browser regressions passed again.
+  Screenshots were inspected at `/tmp/opencode/leadership-landing-{1440,390}.png`
+  and `/tmp/opencode/committee-landing-{1440,390}.png`.
+- These are synthetic/anonymous visual fixtures; current published-content imagery,
+  actual contact interactions, authenticated SQA/UAT and complete Phase 8 acceptance
+  remain pending. No backend, routes, roles, storage, policy, database, contact
+  submission, credential, deployment, commit or push changes.
+
+Changed for this continuation: `resources/views/uim-alternative.blade.php`,
+`public/css/landing-reference.css`, `tests/browser/committee-landing-source.test.mjs`,
+`tests/browser/committee-landing.mjs`, new `tests/browser/leadership-landing-source.test.mjs`,
+new `tests/browser/leadership-landing.mjs`, and this tracker.
+
+## B9 acceptance readiness — 7 November 2026
+
+**ACCEPTANCE PREPARATION COMPLETE — EXECUTION PENDING APPROVAL.** No B9 runtime,
+authenticated, database, storage, service or migration operation was performed.
+
+Current implementation states remain: B1a/B1b through B7 implemented pending full
+SQA/UAT; B8's approved accessibility scope implemented pending full SQA/UAT; the
+landing/login/contact/committee visual work is implemented pending rendered
+acceptance; the shared-template HTTP 500 is fixed. Other B8 proposals are deferred.
+B9 has not started. This section does not accept Phase 8 or production readiness.
+
+### Acceptance checklist (runtime evidence pending)
+
+**Frontend and UI/UX**
+
+- [ ] Login, password visibility/validation, session-expiry and logout with synthetic
+  roles; OAuth/provider behavior only in the approved sandbox.
+- [ ] Published landing content, committee identity/rosters, request/contact links and
+  draft-versus-published separation at approved widths; no private draft leakage.
+- [ ] Contact modal focus/inert/keyboard/viewport behavior, one POST, linked 422
+  recovery, queued acknowledgement, and unknown-outcome no-replay with a mail sink.
+- [ ] Member/admin navigation, role-appropriate surfaces, committee switching,
+  notifications, partial/full navigation, Back/Forward and surviving focus.
+- [ ] Document/folder create, upload, search/filter/sort, grid/list, properties,
+  versioning, shares, archive/restore and policy-denial behavior in both portals.
+- [ ] Forms, submitter values, confirmations, pending/loading state, validation
+  recovery, committed-pending and unknown outcomes, including safe secret/file handling.
+- [ ] Portal layout/accessibility at 320/360/390/768/899/900/901/1024/1440px; 44px
+  controls, contrast/forced colors, zoom/reflow, keyboard and screen reader, reduced
+  motion, no clipping or page overflow.
+- [ ] Real browser Back/Forward and persisted BFCache restoration; distinguish a
+  `pageshow.persisted` return from reload. Confirm no protected POST replay or stale
+  proof after restoration.
+
+**Backend and security**
+
+- [ ] Authenticated role/policy matrix, active-session changes, cross-committee and
+  object-ID denial, CSRF and safe 403/404 behavior.
+- [ ] Document/CMS upload bytes, private storage, validation and effect ordering;
+  rollback preserves old/referenced bytes, while committed cleanup failures warn and
+  never invite replay. Include the B7 published-image-retention scenario.
+- [ ] Duplicate submissions and uncertain outcomes: one active dispatch, no automatic
+  replay, and deliberate second creation remains distinct.
+- [ ] Database-backed Feature tests on an accepted isolated MySQL target; verify actual
+  transaction, audit/history, constraints, permissions and per-case isolation.
+- [ ] Workflow, grants, notifications and queued mail semantics; queue acknowledgement
+  is not delivery, and fakes are not real provider acceptance.
+- [ ] Error status/copy, validation, rollback and storage-fault behavior for known
+  noncommit, committed-pending and ambiguous outcomes.
+
+### Existing safe evidence and QA readiness
+
+- Source/offline checks in this readiness pass: **113 Node checks**, **14 isolated
+  Python launcher tests**, and **33 pure PHP source tests / 356 assertions** passed.
+  They did not boot Laravel, open PDO, read private inputs or launch infrastructure.
+- The immediately preceding Phase 8 checkpoint also ran the B1–B8 synthetic browser
+  fixtures, the anonymous login/landing checks, **18 pure PHP tests / 78 assertions**,
+  PHP/JS syntax, scoped Pint, `git diff --check` and the frontend build. These are
+  source/synthetic evidence, not authenticated portal or persistence acceptance.
+  `b1-history-integration.mjs` was **INCONCLUSIVE**: it observed reload, not BFCache.
+- Safe to run without special infrastructure: existing `node --test` source guards,
+  explicitly pure PHPUnit/Python tests in their documented isolated modes, zero-network
+  synthetic browser fixtures and the frontend build. Avoid rerunning passing batches
+  without a scoped reason.
+- Gated: every Feature/HTTP/DB test; `scripts/qa/local-qa.sh` runtime modes; all default
+  PHPUnit/browser suites; authenticated member/admin browsers; UAT seed/serve/reset;
+  storage-fault injection; migrations; and real mail/queue effects. `test-phpunit.sh`
+  performs `migrate:fresh` and fixture setup. Browser smoke/full suites include
+  database setup/reset. The responsive UAT audit requires an existing guarded server
+  and private synthetic-role login material; it was not run.
+- `BatchDProtectedActionsTest.php` remains **unarmed**: its `createApplication()` always
+  refuses before app boot. The current per-case schema/application harness is not
+  integrated into the runner. The source inventory is 27 methods / 51 intended cases,
+  not executed test evidence. Never bypass the refusal, add it to the Batch A runner or
+  use a default/reset suite.
+
+### Concrete prerequisites and next execution order
+
+1. **Stage N startup-safety/readiness is blocked.** The latest consolidated evidence
+   records the selected local QA container as stopped; host `lstat` of the candidate
+   MySQL data marker returned EACCES. Effective datadir/includes and image/baked init
+   hooks remain unverified. No startup, relay, DB connection or private-state access
+   is authorized here. A marker-only administrator check has been prepared but is not
+   sufficient by itself to clear effective-config/hooks safety.
+2. Obtain a separately approved, independently reviewed, metadata-only method for an
+   already-authorized operator to establish the target/volume marker, effective
+   MySQL option-file chain and init-hook presence without reading private contents,
+   secrets or logs. If that cannot be established safely, Stage N remains blocked.
+3. Only after that evidence, request separate exact approval for any existing-target
+   startup and fixed 3315 transport/readiness/isolation verification. The prior probe
+   success is not a standing relay approval; no SQL/authentication is implied.
+4. Then separately review/authorize the exact schema/account/grant setup, reviewed
+   52-migration baseline, and audit-ledger migration. The narrow fresh launcher currently
+   refuses `apply-baseline` because no external approval verifier/issuer is integrated.
+5. Independently review and integrate the per-case Batch D application/schema harness
+   while preserving its preboot refusal. Only then request one exact Feature selection:
+   `tests/Feature/BatchDProtectedActionsTest.php` (27 methods / 51 intended cases) on
+   the accepted target, with isolated storage, fixtures, grants, lock and rollback plan.
+6. After database evidence, run separately approved Phase 8 Feature selections,
+   including the Phase8 workspace selection and focused B6 `DocumentWorkflowTest`, B7
+   `PublishingTest`, B5 `ContactTest`, and error/load-state checks. `PublishingTest`
+   has image/draft coverage but no dedicated Feature assertion of a published old
+   image remaining readable across draft replace/remove and rollback; include that
+   acceptance case in the reviewed test plan.
+7. Finally request separate approval for the synthetic role-based portal/browser matrix
+   (including `tests/browser/accessibility-responsive.mjs` and Documents/workflow cases),
+   storage fault injection, real BFCache capture, and owner sign-off. Do not use the
+   historical 3313 acceptance commands as current authority or invoke broad reset
+   scripts.
+
+**Precise next approval requested:** none is assumed by this preparation. The next
+bounded proposal should be for the reviewed administrator-assisted metadata-only
+startup-safety observation in item 2—not a container start, relay, credential access,
+SQL, migration, Feature run or authenticated browser. That observation must not be
+represented as complete transport/database acceptance. Each later mutation and test
+category needs its own exact target, selection, expected effects, rollback and approval.
+
+### Phase 8.9 final startup-safety checks — owner-reported STOP, 7 November 2026
+
+| Check | Current status | Evidence / limitation |
+| --- | --- | --- |
+| 1. Effective MySQL datadir and option-file precedence | **UNVERIFIED** | No reviewed effective-configuration collector or new effective-config evidence. Configured candidate paths and empty include directories do not establish the full precedence chain. |
+| 2. Private bind-source identity | **STOP / UNVERIFIED** | Owner reports manually executing the previously reviewed comparison command and receiving exactly `STOP: bind-source verification unavailable or mismatched.` No specific failing condition or numeric exit status was supplied. |
+
+**Evidence attribution:** the owner previously reported the existing QA container
+running, matching container/network/volume identities, a present nonsymlink MySQL
+initialization marker, no unexpected writable-layer changes, and zero entries in
+the configuration-include and entrypoint-init directories. These are owner-reported
+observations, not independently revalidated here. They do not resolve either remaining
+check or supersede historical snapshots with a new agent runtime observation.
+
+**What the STOP establishes:** the comparison did not produce a PASS. The reviewed
+command deliberately maps input/TTY exceptions, Docker failure/timeout, metadata
+parsing failures and any predicate mismatch to the same message. Its predicates
+include exact container ID, running state, two mounts, expected named data volume,
+one read-only secret bind and exact source-path equality. Thus STOP is not evidence
+that the private source path specifically mismatched, that a secret was invalid,
+or that the container stopped. Hidden-input unavailability/invalid input, inspection
+failure, metadata/state/mount mismatch and source-path mismatch remain possibilities,
+not diagnosed causes. No failing branch can be identified from this message alone.
+
+**Existing documentation can clarify expectations, not the result:** the master
+runbook's handoff and Option B creation documentation establish intended resource
+identities and private-input handling. The startup-safety packet explicitly says
+the marker procedure does not pin the second bind source; historical mount counts,
+read-only flags and resource matches do not independently prove source equality.
+Historical running/stopped snapshots also cannot establish state at the manual
+attempt. No reviewed evidence identifies which branch failed. The comparison checks
+configured source-path equality, not inode identity, secret contents or mounted bytes.
+
+**Smallest next action:** owner-only review of the already-approved creation record
+and whether an independently documented expected source was available and entered
+as requested, without disclosing the path or contents. Do not infer the expected
+source from current inspection. If that review cannot clarify the result, retain
+STOP and request separate owner approval to prepare/review a bounded, stage-labelled,
+boolean-only diagnostic replacement; execution would require separate explicit
+approval. Do not rerun the opaque command, expose raw diagnostics, repair anything,
+or expand into effective-config/runtime investigation under this documentation task.
+
+Only this tracker was updated. No Docker/MySQL/privileged commands, verification
+rerun, private-path/content inspection, service/container changes, SQL, migrations,
+QA runners or other diagnostics were performed. **Phase 8.9 remains incomplete;
+startup-safety acceptance remains blocked.** Historical evidence below is preserved.
+
+### Phase 8.9 startup-safety packet — prepared, not authorized
+
+**Historical state reconciliation:** the fresh-QA plan's “created/never-started” and
+the master handoff's “last reported running” refer to earlier snapshots. The progress
+tracker records a later approved start/relay feasibility observation where the exact
+container was running, then a subsequent selected-field inspection on 6 November where
+that same target was `exited`, `running=false`, restart count 0, exit code 0 and
+`OOMKilled=false`. The relay was stopped after its bounded probe. These are time-bound
+historical observations only; there is **no current container-state observation** from
+this B9 preparation. Do not repeat “running” or “stopped” as a fact about the present.
+
+**Evidence already available:** the stopped container's command and `/etc/my.cnf` were
+previously inspected read-only; the entrypoint checks `[ -d "$DATADIR/mysql" ]` and
+then runs initialization and `/docker-entrypoint-initdb.d/*` when that directory is
+absent. The inspected config sets `/var/lib/mysql` and includes `/etc/mysql/conf.d`,
+but the effective include chain was not established. Later `docker diff` showed no
+selected writable-layer changes in config/hook paths, but cannot reveal image-baked
+files. Nonrecursive host `lstat` of the volume root and candidate `mysql` marker
+returned EACCES. The prior relay experiment's resource equality is historical; it did
+not authenticate MySQL or establish current isolation.
+
+**Proposed commands for independent review (not executed):** use the exact immutable
+container/network IDs and volume name already recorded in this tracker. Do not replace
+the ID with a name lookup or print `.Config.Env`, mount source paths, process environment,
+logs, or file contents. Every Docker call is bounded and read-only:
+
+```bash
+set -euo pipefail
+C='264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd'
+V='uim-mysql-local-b4d-20261106-data'
+N='a4498be70c367c1dcd09f607d2721d63d45b246ff7044c56329525c1139ab4cf'
+D=(/usr/bin/timeout 10s /usr/bin/docker --host unix:///var/run/docker.sock)
+
+"${D[@]}" info --format '{{json .ID}}'
+"${D[@]}" container inspect --format \
+'{"id":{{json .Id}},"name":{{json .Name}},"status":{{json .State.Status}},"running":{{json .State.Running}},"restarts":{{json .RestartCount}},"started_at":{{json .State.StartedAt}},"finished_at":{{json .State.FinishedAt}},"exit_code":{{json .State.ExitCode}},"oom":{{json .State.OOMKilled}},"configured_image":{{json .Config.Image}},"image_id":{{json .Image}},"entrypoint":{{json .Config.Entrypoint}},"command":{{json .Config.Cmd}},"labels":{{json .Config.Labels}},"network_mode":{{json .HostConfig.NetworkMode}},"privileged":{{json .HostConfig.Privileged}},"restart_policy":{{json .HostConfig.RestartPolicy}},"memory":{{json .HostConfig.Memory}},"memory_swap":{{json .HostConfig.MemorySwap}},"nano_cpus":{{json .HostConfig.NanoCpus}},"pids_limit":{{json .HostConfig.PidsLimit}},"requested_ports":{{json .HostConfig.PortBindings}},"runtime_ports":{{json .NetworkSettings.Ports}},"mounts":[{{range $i,$m := .Mounts}}{{if $i}},{{end}}{"type":{{json $m.Type}},"name":{{json $m.Name}},"destination":{{json $m.Destination}},"rw":{{json $m.RW}}}{{end}}],"networks":{{json .NetworkSettings.Networks}}}' \
+"$C"
+I=$("${D[@]}" container inspect --format '{{.Image}}' "$C")
+"${D[@]}" image inspect --format \
+'{"id":{{json .Id}},"repo_digests":{{json .RepoDigests}},"os":{{json .Os}},"architecture":{{json .Architecture}}}' \
+"$I"
+"${D[@]}" volume inspect --format \
+'{"name":{{json .Name}},"driver":{{json .Driver}},"created_at":{{json .CreatedAt}},"labels":{{json .Labels}}}' "$V"
+"${D[@]}" network inspect --format \
+'{"id":{{json .Id}},"name":{{json .Name}},"driver":{{json .Driver}},"internal":{{json .Internal}},"ipv6":{{json .EnableIPv6}},"ipam":{{json .IPAM.Config}},"labels":{{json .Labels}},"containers":{{json .Containers}}}' \
+"$N"
+"${D[@]}" container ls --all --filter "volume=$V" --format '{{.ID}} {{.Names}} {{.State}}'
+/usr/bin/ss -H -ltn 'sport = :3315'
+/usr/bin/ip -j -4 route get 172.30.90.2
+"${D[@]}" container diff "$C" | /usr/bin/awk \
+'$2 ~ /^\/(etc\/my\.cnf|etc\/mysql|docker-entrypoint-initdb\.d|usr\/local\/bin\/docker-entrypoint\.sh)(\/|$)/ {found=1} END {print "selected_config_or_hook_diff=" (found ? "present" : "none")}'
+```
+
+Expected selected outputs: recorded daemon and exact container ID/name/image digest and
+observed lifecycle state (do not assume it is still `exited`); configured ports versus
+runtime ports; only the approved mount destinations/types/modes; exact internal
+network identity/subnet and attached endpoints; the exact volume name/driver/creation
+metadata and sole container user; no unexpected 3315 listener; route source and selected
+config/hook writable-layer diff boolean. The existing bounded Python `lstat` procedure
+under “Administrator-assisted startup safety — procedure prepared” later in this tracker
+checks the exact volume root and candidate marker, emitting only type/containment/UID/GID/
+mode or sanitized refusal. Any identity/configuration drift,
+additional mount/volume user, external network attachment, listener, route mismatch,
+marker symlink/absence/EACCES, or command failure is STOP; do not retry or repair.
+For the read-only root-secret bind, verify its source against the independently approved
+private expected path in-memory and report only a match boolean; never print the source
+or read the file. The existing marker procedure checks the data-volume source but does
+not pin this second bind source. If a sanitized comparison method/expected value is not
+available without private-state access, STOP rather than infer it from mount count.
+
+These metadata commands do **not** reveal effective option-file precedence or image-baked
+hook contents. There is no existing independently reviewed, allowlist-only collector for
+those. Do not substitute raw `docker cp`, `docker export`, `cat`, `docker exec`, or a
+helper container: they may expose private config/data or alter the environment. Before
+the packet can pass startup safety, an independent reviewer must approve a narrowly
+scoped method that derives only `datadir`, include-chain, startup-init directives and
+hook-presence/effect status without emitting unrelated values or reading DB contents.
+If a verified marker makes the exact inspected entrypoint's initialization branch
+unreachable, record that condition; otherwise hook effects require separate review.
+
+**Minimum read-only administrator observations, in this order:**
+
+1. Revalidate the exact recorded container and volume identities, lifecycle, image,
+   labels, sole volume use, mount source/target and mount count. Read only selected
+   Docker metadata; never inspect process environments or logs.
+2. Establish effective datadir and option-file include/precedence using a reviewed
+   allowlist-only method. Report only relevant nonsecret directives and source-file
+   metadata; do not dump config files or values outside the allowlist. If the effective
+   datadir cannot be established, STOP before inspecting a guessed marker path.
+3. With existing authorized host access, `lstat` the exact volume root and the
+   effective datadir's `mysql` marker without following symlinks. Return only type,
+   containment, owner/mode metadata and sanitized error class. Require a real directory
+   at the expected contained path; absent, symlinked, inaccessible or mismatched state
+   is STOP.
+4. Establish whether the exact image/container has entrypoint init hooks and classify
+   their startup condition from the inspected entrypoint: if the verified marker makes
+   the initialization branch unreachable, record that; otherwise hook effects must be
+   safely reviewed before any start. Also check for effective-config startup hooks.
+   Use metadata-only inventory first. If relevant effects cannot be established without
+   reading unapproved content, STOP; do not infer safety from `docker diff` alone.
+5. Recheck selected network/resource facts: exact internal network and membership,
+   configured versus native port publication, mounts, sole volume user, resource and
+   privilege settings, and current relevant host listener/route observations. Do not
+   infer a live relay or use a historical snapshot as a current PASS.
+
+The existing tracker procedure provides a bounded selected-field Docker/`lstat`
+candidate for container/volume identity and the configured marker path; it is **not**
+a complete effective-config/hook verifier, and its prior `lstat` failed with EACCES.
+No existing safe method was established for items 2 and 4. Do not execute the candidate,
+read private volume/config contents, use a helper container, change permissions,
+start/stop/recreate resources, run SQL, launch a service, or retry an ambiguous
+observation under this packet.
+
+**Approval boundary:** before any administrator runs even this read-only packet, obtain
+separate owner authorization naming the exact existing target, the administrator's
+already-authorized access method, the reviewed nonsecret config/hook metadata method,
+bounded output, and stop conditions. This is not authorization for startup or relay.
+If safe effective-config/hook evidence cannot be obtained, remain blocked. Only after
+all observations pass may a new, separate owner approval request cover one exact
+startup/readiness/Stage N transport operation; DB/bootstrap/migration/Feature/browser
+approvals remain later independent gates.
+
 ## B8 accessibility scope — 7 November 2026
 
 **B8 ACCESSIBILITY SCOPE — IMPLEMENTED, PENDING FULL SQA/UAT.** This completion

@@ -57,15 +57,17 @@ test('login autofill stays white and modal backdrops are neutral', () => {
     assert.doesNotMatch(source('resources/views/auth/login.blade.php'), /autofocus/);
 });
 
-test('login image reference uses a bounded split card and decorative glass without changing auth', () => {
+test('login image reference uses an ivory split card, campus watermark and green/gold waves without changing auth', () => {
     const view = source('resources/views/auth/login.blade.php');
     const css = source('public/css/selected-reworks.css');
     assert.match(view, /class="institutional-login-stage"/);
     assert.match(view, /class="institutional-input-icon" aria-hidden="true"/);
-    assert.match(view, /institutional-window" aria-hidden="true"/);
+    assert.doesNotMatch(view, /institutional-window/);
     assert.match(css, /body \.institutional-login\{[^}]*max-width:1300px[^}]*border-radius:36px/);
     assert.match(css, /body \.institutional-login-stage\{[^}]*radial-gradient/);
-    assert.match(css, /body \.institutional-window\{[^}]*aspect-ratio/);
+    assert.match(css, /body \.institutional-login-stage\{[^}]*login-waves\.svg/);
+    assert.match(css, /body \.institutional-login::before\{[^}]*login-campus\.svg/);
+    assert.match(css, /body \.institutional-visual\{display:none\}/);
     assert.doesNotMatch(view, /name="password"[^>]*value=/);
     assert.doesNotMatch(view, /admin@test\.com/);
 });

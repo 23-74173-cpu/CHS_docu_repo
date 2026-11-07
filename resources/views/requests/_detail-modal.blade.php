@@ -12,21 +12,20 @@
   $restoreWorkflow = $restoreRequest && $errors->any();
 @endphp
 <x-modal id="reqModal-{{ $req->id }}" title="{{ $req->subject }}" size="large" panel-class="request-detail-modal" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $req->subject }}">
+  <x-slot:header>
+    <div class="modal-reference-heading"><span class="modal-heading-icon" aria-hidden="true"><x-icon name="file-text" /></span><div><p class="modal-reference-kicker">{{ ucfirst($req->kind) }}</p><h2 class="uim-modal-title" id="reqModal-{{ $req->id }}-title">{{ $req->subject }}</h2><x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" /></div></div>
+    <button type="button" class="uim-modal-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
+  </x-slot:header>
   <div class="request-detail-tabs" data-doc-tabs>
     <div class="document-modal-tabs" role="tablist" aria-label="Document request information">
-      <button type="button" role="tab" id="req-{{ $req->id }}-tab-overview" aria-selected="{{ $restoreWorkflow ? 'false' : 'true' }}" aria-controls="req-{{ $req->id }}-overview" @if($restoreWorkflow) tabindex="-1" @endif data-doc-tab="overview">Overview</button>
-      <button type="button" role="tab" id="req-{{ $req->id }}-tab-workflow" aria-selected="{{ $restoreWorkflow ? 'true' : 'false' }}" aria-controls="req-{{ $req->id }}-workflow" @unless($restoreWorkflow) tabindex="-1" @endunless data-doc-tab="workflow">Workflow</button>
-      @if(($req->requestHistory ?? collect())->isNotEmpty())<button type="button" role="tab" id="req-{{ $req->id }}-tab-activity" aria-selected="false" aria-controls="req-{{ $req->id }}-activity" tabindex="-1" data-doc-tab="activity">Activity</button>@endif
+      <button type="button" role="tab" id="req-{{ $req->id }}-tab-overview" aria-selected="{{ $restoreWorkflow ? 'false' : 'true' }}" aria-controls="req-{{ $req->id }}-overview" @if($restoreWorkflow) tabindex="-1" @endif data-doc-tab="overview"><x-icon name="file-text" />Overview</button>
+      <button type="button" role="tab" id="req-{{ $req->id }}-tab-workflow" aria-selected="{{ $restoreWorkflow ? 'true' : 'false' }}" aria-controls="req-{{ $req->id }}-workflow" @unless($restoreWorkflow) tabindex="-1" @endunless data-doc-tab="workflow"><x-icon name="network" />Workflow</button>
+      @if(($req->requestHistory ?? collect())->isNotEmpty())<button type="button" role="tab" id="req-{{ $req->id }}-tab-activity" aria-selected="false" aria-controls="req-{{ $req->id }}-activity" tabindex="-1" data-doc-tab="activity"><x-icon name="activity" />Activity</button>@endif
     </div>
     <div id="req-{{ $req->id }}-overview" role="tabpanel" aria-labelledby="req-{{ $req->id }}-tab-overview" data-doc-panel="overview" tabindex="0" @if($restoreWorkflow) hidden @endif>
-  <div class="document-section-head">
-    <div><span>{{ ucfirst($req->kind) }}</span><h4>{{ $req->subject }}</h4></div>
-    <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
-  </div>
-
   <p class="muted">The receiving committee reviews the request. If an existing approved document is selected, access is shared after approval. For a new document, the receiving committee prepares it below; it must complete the separate document review and approval before access is shared. Receipt confirmation remains separate.</p>
 
-  <section aria-label="Request summary"><h3>Request summary</h3>
+  <section class="request-summary-section" aria-label="Request summary"><h3><x-icon name="layers" />Request summary</h3>
   <dl class="document-detail-grid">
     <div><dt>Direction</dt><dd><span class="document-committee">{{ $committeeAbbr[$req->from_committee_key] ?? $req->from_committee_key }} → {{ $committeeAbbr[$req->to_committee_key] ?? $req->to_committee_key }}</span></dd></div>
     <div><dt>Filed by</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>

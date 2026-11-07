@@ -2622,6 +2622,7 @@ body:has(.layout) .wrap{max-width:none}
 @if(request()->routeIs('member.documents*', 'member.folders*', 'admin.documents*', 'admin.folders*'))
 <link rel="stylesheet" href="{{ asset('css/documents-workspace-v2.css') }}?v={{ filemtime(public_path('css/documents-workspace-v2.css')) }}" />
 @endif
+<link rel="stylesheet" href="{{ asset('css/modal-reference.css') }}?v={{ filemtime(public_path('css/modal-reference.css')) }}" />
 <noscript><style>.request-detail-tabs>[data-doc-panel][hidden]{display:block!important}.request-detail-tabs>.document-modal-tabs{display:none}</style></noscript>
 </head>
 <body>
