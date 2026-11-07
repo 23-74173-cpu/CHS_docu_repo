@@ -15,13 +15,19 @@
   };
   $submitted = $payload['submitted_at'] ?? $req->created_at;
   $reviewStarted = $req->activities->firstWhere('action', 'review_started');
+  $projectHeadSubmission = $req->activities->sortBy('id')->last(fn ($activity) => $activity->action === \App\Models\CommitteeRequestActivity::ACTION_PROJECT_HEAD_SUBMITTED);
+  $threeStageWorkflow = $req->source === \App\Models\CommitteeRequest::SOURCE_INTERNAL
+    && ($req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT)
+      || $req->isInStage(\App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW)
+      || $req->activities->contains('action', \App\Models\CommitteeRequestActivity::ACTION_DRAFT_CREATED)
+      || $projectHeadSubmission !== null);
   $hasReview = $req->reviewed_at !== null;
   $hasDecision = $req->decided_at !== null && in_array($req->status, ['approved', 'declined'], true);
   $overrideDecision = $req->activities->contains('action', 'approval_override');
-  $reviewState = $hasReview ? 'done' : ($req->isInStage('review') ? 'current' : 'pending');
+  $reviewState = $hasReview ? 'done' : ($req->isInStage('review') || $req->isInStage(\App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW) ? 'current' : 'pending');
   $decisionState = $hasDecision ? ($req->status === 'declined' ? 'declined' : 'done') : ($req->isInStage('approval') ? 'current' : 'pending');
   $fieldLabels = ['org' => 'Organization', 'request_type' => 'Request type', 'amount' => 'Amount', 'requesting_officer' => 'Requesting officer', 'assistance_type' => 'Assistance type', 'event_date' => 'Event date', 'document_type' => 'Document type', 'document_link' => 'Document link', 'project_title' => 'Project title', 'position_category' => 'Position category', 'specified_position' => 'Specified position', 'finalization_status' => 'Finalization status'];
-  $activityLabels = ['submitted' => 'Request submitted', 'status_changed' => 'Status changed', 'remarks_updated' => 'Secretariat remarks updated', 'assigned' => 'Assignment updated', 'deadline_updated' => 'Deadline updated', 'comment_added' => 'Comment added', 'clarification_requested' => 'Clarification requested', 'review_started' => 'Review started', 'review_completed' => 'Review completed', 'approval_assigned' => 'Final approval assigned', 'approval_reassigned' => 'Final approval reassigned', 'approval_override' => 'Adviser emergency override', 'completed' => 'Request completed'];
+  $activityLabels = ['submitted' => 'Request submitted', 'draft_created' => 'Request draft saved', 'project_head_submitted' => 'Project Head submitted for review', 'status_changed' => 'Status changed', 'remarks_updated' => 'Secretariat remarks updated', 'assigned' => 'Assignment updated', 'deadline_updated' => 'Deadline updated', 'comment_added' => 'Comment added', 'clarification_requested' => 'Clarification requested', 'review_started' => 'Review started', 'review_completed' => 'Review completed', 'approval_assigned' => 'Final approval assigned', 'approval_reassigned' => 'Final approval reassigned', 'approval_override' => 'Adviser emergency override', 'completed' => 'Request completed'];
 @endphp
 <x-modal :id="$modalId" size="large" :labelled-by="$modalId.'-title'" panel-class="cr-modal-panel" body-class="cr-modal-body" header-class="cr-modal-head" data-request-details-modal class="cr-modal" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $req->reference() }} / {{ $req->subject }}">
     <x-slot:header>
@@ -39,20 +45,35 @@
       <div id="{{ $modalId }}-overview-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-overview" data-doc-panel="overview" tabindex="0">
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview"><x-icon name="layers" />Request summary</h3></div>
-        <p class="muted">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p>
+        @if($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT))
+          <p class="muted">Current stage: Project Head submission. Next responsible role: an authorized Project Head assigns an active Committee Member reviewer.</p>
+        @elseif($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW))
+          <p class="muted">Current stage: Committee Member review. Next responsible reviewer: {{ $req->assignee?->name ?? 'assigned Committee Member unavailable' }}. The configured Facilitating Officer acts after review.</p>
+        @elseif($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_APPROVAL))
+          <p class="muted">Current stage: Facilitating Officer approval. Next responsible approver: {{ $req->approvalAssignee?->name ?? 'assigned Facilitating Officer unavailable' }}.</p>
+        @elseif($req->status === 'approved')
+          <p class="muted">The decision is recorded. Approved work remains open until it is marked complete.</p>
+        @else
+          <p class="muted">What happens next: existing submissions follow their recorded workflow; the assigned Facilitating Officer makes the final decision after review.</p>
+        @endif
         <div class="request-overview-groups">
         <section><h4><x-icon name="members" />Requester and contact</h4><dl class="cr-info-grid">
           <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? $req->requester_name ?? 'Former member' }}</dd></div>
           <div><dt>Email</dt><dd>@if($req->requester_email ?? $req->creator?->email){!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($req->requester_email ?? $req->creator?->email)) !!}@else Not recorded @endif</dd></div>
         </dl></section>
         <section><h4><x-icon name="calendar" />Submission and deadline</h4><dl class="cr-info-grid">
-          <div><dt>Submitted</dt><dd>{{ $formatDate($submitted) }}</dd></div>
+          @if($threeStageWorkflow)
+            <div><dt>Request draft saved</dt><dd>{{ $formatDate($req->created_at) }}</dd></div>
+            @if($projectHeadSubmission)<div><dt>Project Head submitted</dt><dd>{{ $projectHeadSubmission->user?->name ?? 'Former member' }} · {{ $formatDate($projectHeadSubmission->created_at) }}</dd></div>@else<div><dt>Next responsible role</dt><dd>Project Head submission</dd></div>@endif
+          @else
+            <div><dt>Submitted</dt><dd>{{ $formatDate($submitted) }}</dd></div>
+          @endif
           @if($req->source === 'imported')<div><dt>Received by UIM</dt><dd>{{ $formatDate($req->created_at) }}</dd></div>@endif
           <div><dt>Due date</dt><dd>{{ $req->due_at ? $formatDate($req->due_at) : 'No deadline' }}</dd></div>
         </dl></section>
         <section><h4><x-icon name="committees" />Committee and responsible officers</h4><dl class="cr-info-grid">
           <div><dt>Committee / category</dt><dd>{{ $abbr }} / {{ ucfirst($req->kind) }}</dd></div>
-          <div><dt>Project Head reviewer</dt><dd>{{ $req->assignee?->name ?? $req->reviewedBy?->name ?? 'Unassigned' }}</dd></div>
+          <div><dt>{{ $threeStageWorkflow ? 'Committee Member reviewer' : 'Project Head reviewer' }}</dt><dd>{{ $req->reviewedBy?->name ?? $req->assignee?->name ?? 'Unassigned' }}</dd></div>
           <div><dt>Final approver</dt><dd>{{ $req->approvalAssignee?->name ?? 'Unassigned' }}@if($req->approval_position_snapshot)<span class="cr-subtext">{{ $req->approval_position_snapshot }}</span>@endif</dd></div>
           @if($req->approval_assigned_at)<div><dt>Final approval assigned</dt><dd>{{ $formatDate($req->approval_assigned_at) }}</dd></div>@endif
         </dl></section>
@@ -89,7 +110,7 @@
           @endforeach
         </dl>
         @if($req->source === 'imported')</details>@endif
-        @if($req->review_note)<div class="cr-note"><h4>Project Head review note</h4><p>{{ $req->review_note }}</p></div>@endif
+        @if($req->review_note)<div class="cr-note"><h4>{{ $threeStageWorkflow ? 'Committee Member review note' : 'Project Head review note' }}</h4><p>{{ $req->review_note }}</p></div>@endif
         @if($req->response_note)<div class="cr-note"><h4>Decision note</h4><p>{{ $req->response_note }}</p></div>@endif
         @if($req->approval_reassignment_reason)<div class="cr-note"><h4>Approval reassignment</h4><p>{{ $req->approval_reassignment_reason }}</p><span class="cr-subtext">{{ $req->approvalReassignedBy?->name ?? 'Officer unavailable' }}</span></div>@endif
         @if($req->resolution_notes)<div class="cr-note"><h4>Resolution notes</h4><p>{{ $req->resolution_notes }}</p></div>@endif
@@ -119,10 +140,10 @@
       </section>
 
       <section class="cr-section" aria-labelledby="{{ $modalId }}-workflow">
-        <div class="cr-section-heading"><h3 id="{{ $modalId }}-workflow">Approval workflow</h3><p>Project Head review precedes the Facilitating Officer’s final decision. Exceptional overrides are recorded in history.</p></div>
+        <div class="cr-section-heading"><h3 id="{{ $modalId }}-workflow">Approval workflow</h3><p>{{ $threeStageWorkflow ? 'Project Head submission → assigned Committee Member review → Facilitating Officer approval. Approved work is completed separately.' : 'This existing or imported request keeps its recorded workflow. Exceptional overrides are recorded in history.' }}</p></div>
         <ol class="cr-stepper" aria-label="Approval workflow">
-          <li class="is-done" @if($req->isInStage('submitted')) aria-current="step" @endif><span class="cr-step-dot" aria-hidden="true">1</span><div><strong>Request submitted</strong><span>{{ $formatDate($submitted) }}</span></div><span class="cr-step-state">{{ $req->isInStage('submitted') ? 'Awaiting review' : 'Recorded' }}</span></li>
-          <li class="is-{{ $reviewState }}" @if($reviewState === 'current') aria-current="step" @endif><span class="cr-step-dot" aria-hidden="true">2</span><div><strong>Project Head review</strong><span>{{ $req->reviewedBy?->name ?? $req->assignee?->name ?? 'Unassigned' }}</span><span>{{ $hasReview ? $formatDate($req->reviewed_at) : ($reviewStarted ? 'Started '.$formatDate($reviewStarted->created_at) : 'No recorded review') }}</span></div><span class="cr-step-state">{{ $hasReview ? 'Reviewed' : ($reviewState === 'current' ? 'In progress' : ($req->isPending() ? 'Pending' : 'Not recorded')) }}</span></li>
+          <li class="is-{{ $threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'current' : 'done' }}" @if($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT)) aria-current="step" @endif><span class="cr-step-dot" aria-hidden="true">1</span><div><strong>{{ $threeStageWorkflow ? 'Project Head submission' : 'Request submitted' }}</strong><span>{{ $projectHeadSubmission ? ($projectHeadSubmission->user?->name ?? 'Former member').' · '.$formatDate($projectHeadSubmission->created_at) : ($threeStageWorkflow ? 'Authorized Project Head submits this draft' : $formatDate($submitted)) }}</span></div><span class="cr-step-state">{{ $threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'Awaiting Project Head' : 'Recorded' }}</span></li>
+          <li class="is-{{ $reviewState }}" @if($reviewState === 'current') aria-current="step" @endif><span class="cr-step-dot" aria-hidden="true">2</span><div><strong>{{ $threeStageWorkflow ? 'Committee Member review' : 'Project Head review' }}</strong><span>{{ $req->reviewedBy?->name ?? $req->assignee?->name ?? 'Unassigned' }}</span><span>{{ $hasReview ? $formatDate($req->reviewed_at) : ($reviewStarted ? 'Started '.$formatDate($reviewStarted->created_at) : 'No recorded review') }}</span></div><span class="cr-step-state">{{ $hasReview ? 'Reviewed' : ($reviewState === 'current' ? 'In progress' : ($req->isPending() ? 'Pending' : 'Not recorded')) }}</span></li>
           <li class="is-{{ $decisionState }}" @if($decisionState === 'current') aria-current="step" @endif><span class="cr-step-dot" aria-hidden="true">3</span><div><strong>{{ $overrideDecision ? 'Adviser emergency decision' : 'Facilitating Officer final decision' }}</strong><span>{{ ($hasDecision ? $req->decider?->name : $req->approvalAssignee?->name) ?? 'Unassigned' }}</span><span>{{ $hasDecision ? $formatDate($req->decided_at) : 'No recorded final decision' }}</span></div><span class="cr-step-state">{{ $hasDecision ? ucfirst($req->status) : ($decisionState === 'current' ? 'Awaiting decision' : ($req->isPending() ? 'Pending' : 'Not reached')) }}</span></li>
         </ol>
         @if($req->status === 'cancelled')<p class="cr-note">Request cancelled. Unrecorded workflow steps have not been marked complete.</p>@endif

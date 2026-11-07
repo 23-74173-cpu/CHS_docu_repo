@@ -10,6 +10,7 @@ use App\Http\Requests\Document\RevisionDocumentRequest;
 use App\Http\Requests\Document\StoreDocumentRequest;
 use App\Http\Requests\Document\TransitionDocumentRequest;
 use App\Http\Requests\Document\UpdateDocumentRequest;
+use App\Models\CommitteeWorkflowAuthority;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentVersion;
@@ -17,6 +18,7 @@ use App\Models\Folder;
 use App\Models\FolderActivity;
 use App\Models\FolderPlacement;
 use App\Models\User;
+use App\Models\UserCommitteeAssignment;
 use App\Models\UserPinnedFolder;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
@@ -182,6 +184,42 @@ class DocumentController extends Controller
         // Eager-load details for the per-row modals.
         $documents->load(['activities.user', 'statusHistories.actor', 'uploader', 'versions.uploader', 'versions.approver', 'currentVersion', 'latestApprovedVersion']);
 
+        $workflowReviewerIds = $documents->getCollection()
+            ->map(fn (Document $document): int => (int) (DocumentWorkflow::workflowContext($document)['assigned_reviewer_id'] ?? 0))
+            ->filter()
+            ->unique()
+            ->values();
+        $workflowReviewers = User::query()->whereKey($workflowReviewerIds)->get()->keyBy('id');
+        $committeeMemberReviewers = [];
+        $eligibleApproverIdsByCommittee = [];
+        foreach ($user->committeeKeys() as $committeeKey) {
+            $committeeMemberReviewers[$committeeKey] = CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Member')
+                ->map(fn (User $reviewer): array => ['id' => (int) $reviewer->id, 'name' => (string) $reviewer->name])
+                ->all();
+            $eligibleApproverIdsByCommittee[$committeeKey] = CommitteeWorkflowAuthorities::activeAuthorities($committeeKey, CommitteeWorkflowAuthority::STAGE_APPROVAL)
+                ->filter(fn (CommitteeWorkflowAuthority $authority): bool => $authority->user !== null
+                    && $authority->user->isMember()
+                    && $authority->user->activeCommitteeAssignments->contains(fn (UserCommitteeAssignment $assignment): bool => $assignment->committee_key === $committeeKey
+                        && $assignment->active
+                        && strcasecmp(trim((string) $assignment->position), 'Facilitating Officer') === 0))
+                ->map(fn (CommitteeWorkflowAuthority $authority): int => (int) $authority->user_id)
+                ->values()
+                ->all();
+        }
+        $reviewerOptionsByDocument = [];
+        foreach ($documents->getCollection() as $document) {
+            $reviewerOptionsByDocument[$document->id] = collect($committeeMemberReviewers[$document->committee_key] ?? [])
+                ->reject(fn (array $reviewer): bool => in_array((int) $reviewer['id'], [(int) $document->uploaded_by, (int) $user->id], true))
+                ->filter(fn (array $reviewer): bool => collect($eligibleApproverIdsByCommittee[$document->committee_key] ?? [])
+                    ->contains(fn (int $approverId): bool => ! in_array($approverId, [
+                        (int) $document->uploaded_by,
+                        (int) $user->id,
+                        (int) $reviewer['id'],
+                    ], true)))
+                ->values()
+                ->all();
+        }
+
         $copyFrom = null;
         if ($request->filled('copy_from')) {
             $copyFrom = Document::visibleTo($user)->find($request->query('copy_from'));
@@ -211,6 +249,8 @@ class DocumentController extends Controller
             'tab' => $tab,
             'tabs' => $this->tabsWithCounts($user, $activeCommittee, $personalMode ? null : $currentFolder, $personalMode ? false : $folderScoped),
             'showQueue' => $this->hasQueueAuthority($user),
+            'workflowReviewers' => $workflowReviewers,
+            'committeeMemberReviewers' => $reviewerOptionsByDocument,
             'typeKinds' => $this->typeKinds(),
             'otherCommittees' => $this->otherCommittees($user->committeeKeys()),
             'activeCommittee' => $activeCommittee,
@@ -297,7 +337,8 @@ class DocumentController extends Controller
 
         foreach ($user->committeeKeys() as $committeeKey) {
             if (CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Project Head')->isNotEmpty()
-                || CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Facilitating Officer')->isNotEmpty()) {
+                || CommitteeWorkflowAuthorities::eligibleUsers($committeeKey, 'Facilitating Officer')->isNotEmpty()
+                || CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($user, $committeeKey)) {
                 return true;
             }
         }
@@ -309,28 +350,66 @@ class DocumentController extends Controller
     {
         $reviewable = [];
         $approvable = [];
+        $memberReviewable = [];
         foreach ($user->committeeKeys() as $committeeKey) {
             if (CommitteeWorkflowAuthorities::isEligibleReviewer($user, $committeeKey)) {
                 $reviewable[] = $committeeKey;
+            }
+            if (CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($user, $committeeKey)) {
+                $memberReviewable[] = $committeeKey;
             }
             if (CommitteeWorkflowAuthorities::isEligibleApprover($user, $committeeKey)) {
                 $approvable[] = $committeeKey;
             }
         }
 
-        $query->where('uploaded_by', '!=', $user->id)->where(function ($w) use ($reviewable, $approvable): void {
+        $query->where('uploaded_by', '!=', $user->id)->where(function ($w) use ($reviewable, $memberReviewable, $approvable, $user): void {
             $matched = false;
             if ($reviewable !== []) {
                 $w->where(function ($r) use ($reviewable): void {
-                    $r->where('status', DocumentStatus::PendingReview->value)->whereIn('committee_key', $reviewable);
+                    $r->where('status', DocumentStatus::PendingReview->value)
+                        ->whereIn('committee_key', $reviewable)
+                        ->whereDoesntHave('statusHistories', fn ($history) => $history->where('meta->workflow', DocumentWorkflow::THREE_STAGE_WORKFLOW));
                 });
                 $matched = true;
             }
+            if ($memberReviewable !== []) {
+                $w->when($matched, fn ($q) => $q->orWhere(function ($r) use ($memberReviewable, $user): void {
+                    $r->where('status', DocumentStatus::PendingReview->value)
+                        ->whereIn('committee_key', $memberReviewable)
+                        ->whereHas('statusHistories', fn ($history) => $history
+                            ->where('to_status', DocumentStatus::PendingReview->value)
+                            ->where('meta->workflow', DocumentWorkflow::THREE_STAGE_WORKFLOW)
+                            ->where('meta->assigned_reviewer_id', (int) $user->id));
+                }), fn ($q) => $q->where(function ($r) use ($memberReviewable, $user): void {
+                    $r->where('status', DocumentStatus::PendingReview->value)
+                        ->whereIn('committee_key', $memberReviewable)
+                        ->whereHas('statusHistories', fn ($history) => $history
+                            ->where('to_status', DocumentStatus::PendingReview->value)
+                            ->where('meta->workflow', DocumentWorkflow::THREE_STAGE_WORKFLOW)
+                            ->where('meta->assigned_reviewer_id', (int) $user->id));
+                }));
+                $matched = true;
+            }
             if ($approvable !== []) {
-                $w->when($matched, fn ($q) => $q->orWhere(function ($r) use ($approvable): void {
-                    $r->where('status', DocumentStatus::PendingApproval->value)->whereIn('committee_key', $approvable);
-                }), fn ($q) => $q->where(function ($r) use ($approvable): void {
-                    $r->where('status', DocumentStatus::PendingApproval->value)->whereIn('committee_key', $approvable);
+                $w->when($matched, fn ($q) => $q->orWhere(function ($r) use ($approvable, $user): void {
+                    $r->where('status', DocumentStatus::PendingApproval->value)
+                        ->whereIn('committee_key', $approvable)
+                        ->whereDoesntHave('statusHistories', fn ($history) => $history
+                            ->where('meta->workflow', DocumentWorkflow::THREE_STAGE_WORKFLOW)
+                            ->where(function ($actors) use ($user): void {
+                                $actors->where('meta->submitted_by', (int) $user->id)
+                                    ->orWhere('meta->assigned_reviewer_id', (int) $user->id);
+                            }));
+                }), fn ($q) => $q->where(function ($r) use ($approvable, $user): void {
+                    $r->where('status', DocumentStatus::PendingApproval->value)
+                        ->whereIn('committee_key', $approvable)
+                        ->whereDoesntHave('statusHistories', fn ($history) => $history
+                            ->where('meta->workflow', DocumentWorkflow::THREE_STAGE_WORKFLOW)
+                            ->where(function ($actors) use ($user): void {
+                                $actors->where('meta->submitted_by', (int) $user->id)
+                                    ->orWhere('meta->assigned_reviewer_id', (int) $user->id);
+                            }));
                 }));
             }
             if (! $matched && $approvable === []) {
@@ -408,11 +487,18 @@ class DocumentController extends Controller
             default => 'submit',
         }, $doc);
 
+        $workflowMeta = [];
+        if (! $isOverride && $user->isMember() && $to === DocumentStatus::PendingReview
+            && in_array($from, [DocumentStatus::Draft, DocumentStatus::RevisionRequired], true)) {
+            $assignment = $request->validate(['assigned_reviewer_id' => ['required', 'integer']]);
+            $workflowMeta = ['assigned_reviewer_id' => (int) $assignment['assigned_reviewer_id']];
+        }
+
         try {
             if ($isOverride) {
                 DocumentWorkflow::override($user, $doc, $to, (string) $request->feedbackText());
             } else {
-                DocumentWorkflow::transition($user, $doc, $to, $request->feedbackText(), false);
+                DocumentWorkflow::transition($user, $doc, $to, $request->feedbackText(), false, $workflowMeta);
             }
         } catch (DocumentTransitionException $e) {
             return back()->withErrors(['workflow' => $e->getMessage()]);

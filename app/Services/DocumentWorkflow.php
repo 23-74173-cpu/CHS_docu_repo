@@ -27,11 +27,14 @@ use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
  * cannot apply twice. Each transition writes a status-history row, an activity
  * log entry, and notifies the next actor or the uploader.
  *
- * ASSUMPTION: when the Facilitating Officer returns a document it goes back
- * to the Project Head stage (pending_review), not directly to the member.
+ * New member submissions return to their assigned Committee Member reviewer
+ * when an FO requests reconsideration. Legacy pending records keep the
+ * recorded Project Head review path.
  */
 class DocumentWorkflow
 {
+    public const THREE_STAGE_WORKFLOW = 'ph_committee_member_fo';
+
     public static function uploadDraft(User $actor, string $committee, UploadedFile $file, array $data, ?Folder $folder = null, ?Document $copySource = null): Document
     {
         $connection = DB::connection();
@@ -143,14 +146,14 @@ class DocumentWorkflow
         return self::TRANSITIONS[$from->value] ?? [];
     }
 
-    public static function submit(User $user, Document $document): Document
+    public static function submit(User $user, Document $document, int $assignedReviewerId): Document
     {
-        return self::transition($user, $document, DocumentStatus::PendingReview, null, false);
+        return self::transition($user, $document, DocumentStatus::PendingReview, null, false, ['assigned_reviewer_id' => $assignedReviewerId]);
     }
 
-    public static function resubmit(User $user, Document $document): Document
+    public static function resubmit(User $user, Document $document, int $assignedReviewerId): Document
     {
-        return self::transition($user, $document, DocumentStatus::PendingReview, null, false);
+        return self::transition($user, $document, DocumentStatus::PendingReview, null, false, ['assigned_reviewer_id' => $assignedReviewerId]);
     }
 
     public static function forwardToApproval(User $user, Document $document, ?string $feedback = null): Document
@@ -211,15 +214,51 @@ class DocumentWorkflow
         ]);
     }
 
-    public static function transition(User $actor, Document $document, DocumentStatus $to, ?string $feedback, bool $isOverride): Document
+    public static function workflowContext(Document $document): array
+    {
+        if ($document->relationLoaded('statusHistories')) {
+            $history = $document->statusHistories
+                ->sortBy('id')
+                ->reverse()
+                ->first(fn (DocumentStatusHistory $history): bool => ($history->meta['workflow'] ?? null) === self::THREE_STAGE_WORKFLOW);
+        } else {
+            $history = $document->statusHistories()
+                ->where('meta->workflow', self::THREE_STAGE_WORKFLOW)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        return is_array($history?->meta) ? $history->meta : [];
+    }
+
+    public static function transition(
+        User $actor,
+        Document $document,
+        DocumentStatus $to,
+        ?string $feedback,
+        bool $isOverride,
+        array $workflowMeta = [],
+    ): Document
     {
         $documentId = $document->getKey();
         $feedback = $feedback !== null && trim($feedback) !== '' ? trim($feedback) : null;
 
-        return DB::transaction(function () use ($actor, $documentId, $to, $feedback, $isOverride): Document {
+        return DB::transaction(function () use ($actor, $documentId, $to, $feedback, $isOverride, $workflowMeta): Document {
             /** @var Document $doc */
             $doc = Document::query()->lockForUpdate()->findOrFail($documentId);
             $from = $doc->statusEnum();
+
+            if (! $isOverride && $actor->isMember()
+                && $to === DocumentStatus::PendingReview
+                && in_array($from, [DocumentStatus::Draft, DocumentStatus::RevisionRequired], true)) {
+                $workflowMeta = [
+                    'workflow' => self::THREE_STAGE_WORKFLOW,
+                    'assigned_reviewer_id' => (int) ($workflowMeta['assigned_reviewer_id'] ?? 0),
+                    'submitted_by' => (int) $actor->id,
+                ];
+            } elseif ($workflowMeta === []) {
+                $workflowMeta = self::workflowContext($doc);
+            }
 
             if ($from->value === $to->value) {
                 throw new DocumentTransitionException('This document is already in that state.');
@@ -228,7 +267,7 @@ class DocumentWorkflow
             if ($isOverride) {
                 self::assertOverrideAllowed($actor, $doc, $from, $to, $feedback);
             } else {
-                self::assertTransitionAllowed($actor, $doc, $from, $to, $feedback);
+                self::assertTransitionAllowed($actor, $doc, $from, $to, $feedback, $workflowMeta);
             }
 
             // Ownership is immutable: workflow never changes committee or uploader.
@@ -241,7 +280,9 @@ class DocumentWorkflow
                 'actor_id' => $actor->id,
                 'feedback' => $feedback,
                 'is_override' => $isOverride,
-                'meta' => $isOverride ? ['override' => true, 'previous' => $from->value] : null,
+                'meta' => $isOverride
+                    ? ['override' => true, 'previous' => $from->value]
+                    : ($workflowMeta !== [] ? $workflowMeta : null),
             ]);
 
             DocumentActivity::create([
@@ -256,7 +297,7 @@ class DocumentWorkflow
                 ]),
             ]);
 
-            self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride);
+            self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride, $workflowMeta);
             if ($to === DocumentStatus::Approved) {
                 DocumentVersions::markCurrentApproved($doc, $actor);
                 DocumentRequests::deliverPreparedDocument($actor, $doc);
@@ -266,7 +307,14 @@ class DocumentWorkflow
         }, attempts: 3);
     }
 
-    private static function assertTransitionAllowed(User $actor, Document $doc, DocumentStatus $from, DocumentStatus $to, ?string $feedback): void
+    private static function assertTransitionAllowed(
+        User $actor,
+        Document $doc,
+        DocumentStatus $from,
+        DocumentStatus $to,
+        ?string $feedback,
+        array $workflowMeta,
+    ): void
     {
         if (! in_array($to->value, self::allowedTargets($from), true)) {
             throw new DocumentTransitionException('This document cannot move from '.$from->label().' to '.$to->label().'.');
@@ -283,12 +331,12 @@ class DocumentWorkflow
         $isUploader = (int) $doc->uploaded_by === (int) $actor->id;
 
         match (true) {
-            // Member/uploader: draft -> pending_review, revision_required -> pending_review.
-            $to === DocumentStatus::PendingReview && ($from === DocumentStatus::Draft || $from === DocumentStatus::RevisionRequired) => self::assertCanSubmit($actor, $doc),
-            // Project Head: pending_review -> pending_approval | revision_required.
-            $from === DocumentStatus::PendingReview && in_array($to->value, [DocumentStatus::PendingApproval->value, DocumentStatus::RevisionRequired->value], true) => self::assertCanReview($actor, $doc),
+            // Project Head: draft/revision_required -> pending_review, assigning the Committee Member reviewer.
+            $to === DocumentStatus::PendingReview && ($from === DocumentStatus::Draft || $from === DocumentStatus::RevisionRequired) => self::assertCanSubmit($actor, $doc, $workflowMeta),
+            // Assigned Committee Member (new path) or legacy Project Head: pending_review -> next stage.
+            $from === DocumentStatus::PendingReview && in_array($to->value, [DocumentStatus::PendingApproval->value, DocumentStatus::RevisionRequired->value], true) => self::assertCanReview($actor, $doc, $workflowMeta),
             // Facilitating Officer: pending_approval -> approved | pending_review | rejected.
-            $from === DocumentStatus::PendingApproval && in_array($to->value, [DocumentStatus::Approved->value, DocumentStatus::PendingReview->value, DocumentStatus::Rejected->value], true) => self::assertCanDecide($actor, $doc),
+            $from === DocumentStatus::PendingApproval && in_array($to->value, [DocumentStatus::Approved->value, DocumentStatus::PendingReview->value, DocumentStatus::Rejected->value], true) => self::assertCanDecide($actor, $doc, $workflowMeta),
             default => throw new DocumentTransitionException('You cannot perform this transition.'),
         };
 
@@ -302,8 +350,9 @@ class DocumentWorkflow
             : 'review or approve own document';
 
         if ($from === DocumentStatus::Draft || $from === DocumentStatus::RevisionRequired) {
-            // Uploaders may always submit their own drafts; reviewers/approvers
-            // are checked on later stages.
+            // A document uploader may submit only when they are also an
+            // authorized Project Head; the assigned reviewer and approver
+            // must remain separate actors.
             return;
         }
 
@@ -329,24 +378,44 @@ class DocumentWorkflow
         }
     }
 
-    private static function assertCanSubmit(User $actor, Document $doc): void
+    private static function assertCanSubmit(User $actor, Document $doc, array $workflowMeta): void
     {
         if ($actor->canBypassCommitteeScope()) {
             return;
         }
 
-        if (! $actor->isMember() || ! $actor->belongsToCommittee($doc->committee_key)) {
-            throw new DocumentTransitionException('Only a member of the owning committee can submit this document.');
+        if (! $actor->isMember() || ! CommitteeWorkflowAuthorities::isEligibleReviewer($actor, $doc->committee_key)) {
+            throw new DocumentTransitionException('Only an authorized Project Head can submit this document for review.');
         }
 
-        if ((int) $doc->uploaded_by !== (int) $actor->id) {
-            throw new DocumentTransitionException('Only the uploader can submit this document.');
+        $reviewerId = (int) ($workflowMeta['assigned_reviewer_id'] ?? 0);
+        $reviewer = $reviewerId > 0 ? User::query()->find($reviewerId) : null;
+        if ($reviewer === null
+            || ! CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($reviewer, $doc->committee_key)
+            || in_array($reviewerId, [(int) $actor->id, (int) $doc->uploaded_by], true)) {
+            throw new DocumentTransitionException('Choose a different active Committee Member from the owning committee as reviewer.');
+        }
+
+        if (! CommitteeWorkflowAuthorities::hasEligibleApproverOutside($doc->committee_key, [$actor->id, $reviewerId, $doc->uploaded_by])) {
+            throw new DocumentTransitionException('This workflow needs an eligible Facilitating Officer distinct from the uploader, submitter, and assigned reviewer.');
         }
     }
 
-    private static function assertCanReview(User $actor, Document $doc): void
+    private static function assertCanReview(User $actor, Document $doc, array $workflowMeta): void
     {
         if ($actor->canBypassCommitteeScope()) {
+            return;
+        }
+
+        if (($workflowMeta['workflow'] ?? null) === self::THREE_STAGE_WORKFLOW) {
+            if (! $actor->isMember()
+                || (int) ($workflowMeta['assigned_reviewer_id'] ?? 0) !== (int) $actor->id
+                || (int) ($workflowMeta['submitted_by'] ?? 0) === (int) $actor->id
+                || (int) $doc->uploaded_by === (int) $actor->id
+                || ! CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($actor, $doc->committee_key)) {
+                throw new DocumentTransitionException('Only the assigned active Committee Member reviewer may review this document.');
+            }
+
             return;
         }
 
@@ -355,7 +424,7 @@ class DocumentWorkflow
         }
     }
 
-    private static function assertCanDecide(User $actor, Document $doc): void
+    private static function assertCanDecide(User $actor, Document $doc, array $workflowMeta): void
     {
         if ($actor->canBypassCommitteeScope()) {
             return;
@@ -363,6 +432,15 @@ class DocumentWorkflow
 
         if (! CommitteeWorkflowAuthorities::isEligibleApprover($actor, $doc->committee_key)) {
             throw new DocumentTransitionException('You are not an authorized Facilitating Officer approver for this committee.');
+        }
+
+        if (($workflowMeta['workflow'] ?? null) === self::THREE_STAGE_WORKFLOW
+            && in_array((int) $actor->id, [
+                (int) $doc->uploaded_by,
+                (int) ($workflowMeta['submitted_by'] ?? 0),
+                (int) ($workflowMeta['assigned_reviewer_id'] ?? 0),
+            ], true)) {
+            throw new DocumentTransitionException('The uploader, submitter, reviewer, and approver must be different actors.');
         }
     }
 
@@ -384,14 +462,25 @@ class DocumentWorkflow
         };
     }
 
-    private static function notifyForTransition(Document $doc, User $actor, DocumentStatus $from, DocumentStatus $to, ?string $feedback, bool $isOverride): void
+    private static function notifyForTransition(
+        Document $doc,
+        User $actor,
+        DocumentStatus $from,
+        DocumentStatus $to,
+        ?string $feedback,
+        bool $isOverride,
+        array $workflowMeta,
+    ): void
     {
+        $isThreeStageWorkflow = ($workflowMeta['workflow'] ?? null) === self::THREE_STAGE_WORKFLOW;
         $event = $isOverride ? 'override' : match (true) {
+            $isThreeStageWorkflow && in_array($from, [DocumentStatus::Draft, DocumentStatus::RevisionRequired], true) && $to === DocumentStatus::PendingReview => 'committee_member_review_assigned',
             $from === DocumentStatus::Draft && $to === DocumentStatus::PendingReview => 'submitted',
             $from === DocumentStatus::RevisionRequired && $to === DocumentStatus::PendingReview => 'resubmitted',
             $from === DocumentStatus::PendingReview && $to === DocumentStatus::PendingApproval => 'review_forwarded',
             $from === DocumentStatus::PendingReview && $to === DocumentStatus::RevisionRequired => 'review_returned',
             $from === DocumentStatus::PendingApproval && $to === DocumentStatus::Approved => 'approved',
+            $isThreeStageWorkflow && $from === DocumentStatus::PendingApproval && $to === DocumentStatus::PendingReview => 'approval_returned_to_committee_member',
             $from === DocumentStatus::PendingApproval && $to === DocumentStatus::PendingReview => 'approval_returned',
             $from === DocumentStatus::PendingApproval && $to === DocumentStatus::Rejected => 'rejected',
             default => 'submitted',
@@ -400,8 +489,10 @@ class DocumentWorkflow
         $notification = new DocumentWorkflowUpdated($doc->id, $doc->title, $event, $feedback);
 
         $recipients = match ($event) {
+            'committee_member_review_assigned' => self::assignedCommitteeMember($workflowMeta, $doc->committee_key),
             'submitted', 'resubmitted' => self::reviewerRecipients($doc, $actor),
-            'review_forwarded' => self::approverRecipients($doc, $actor),
+            'review_forwarded' => self::approverRecipients($doc, $actor, $isThreeStageWorkflow ? $workflowMeta : []),
+            'approval_returned_to_committee_member' => self::assignedCommitteeMember($workflowMeta, $doc->committee_key),
             'approval_returned' => self::reviewerRecipients($doc, $actor),
             'override' => self::uploaderAndCommittee($doc, $actor),
             default => self::uploaderRecipients($doc, $actor),
@@ -414,8 +505,19 @@ class DocumentWorkflow
         // Separation-of-duties routing: if the uploader is the only holder of
         // the next stage, route to the Adviser and log it (status unchanged).
         if (in_array($event, ['submitted', 'resubmitted', 'review_forwarded'], true)) {
-            self::routeToAdviserWhenSoleHolder($doc, $actor, $event);
+            self::routeToAdviserWhenSoleHolder($doc, $actor, $event, $isThreeStageWorkflow ? $workflowMeta : []);
         }
+    }
+
+    /** @return array<int, User> */
+    private static function assignedCommitteeMember(array $workflowMeta, string $committeeKey): array
+    {
+        $reviewerId = (int) ($workflowMeta['assigned_reviewer_id'] ?? 0);
+        $reviewer = $reviewerId > 0 ? User::query()->find($reviewerId) : null;
+
+        return $reviewer !== null && CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($reviewer, $committeeKey)
+            ? [$reviewer]
+            : [];
     }
 
     /** @return array<int, User> */
@@ -435,12 +537,18 @@ class DocumentWorkflow
     }
 
     /** @return array<int, User> */
-    private static function approverRecipients(Document $doc, User $actor): array
+    private static function approverRecipients(Document $doc, User $actor, array $workflowMeta = []): array
     {
         // The uploader is excluded alongside the actor: separation of duties
         // bars self-approval, so notifying them would route work nowhere.
         $approvers = CommitteeWorkflowAuthorities::eligibleUsers($doc->committee_key, 'Facilitating Officer')
-            ->reject(fn (User $user): bool => (int) $user->id === (int) $actor->id || (int) $user->id === (int) $doc->uploaded_by)
+            ->reject(fn (User $user): bool => (int) $user->id === (int) $actor->id
+                || (int) $user->id === (int) $doc->uploaded_by
+                || in_array((int) $user->id, [
+                    (int) ($workflowMeta['submitted_by'] ?? 0),
+                    (int) ($workflowMeta['assigned_reviewer_id'] ?? 0),
+                ], true)
+                || ($workflowMeta !== [] && ! CommitteeWorkflowAuthorities::isEligibleApprover($user, $doc->committee_key)))
             ->values();
 
         if ($approvers->isNotEmpty()) {
@@ -479,13 +587,22 @@ class DocumentWorkflow
             ->all();
     }
 
-    private static function routeToAdviserWhenSoleHolder(Document $doc, User $actor, string $event): void
+    private static function routeToAdviserWhenSoleHolder(Document $doc, User $actor, string $event, array $workflowMeta = []): void
     {
         $nextStageHolders = $event === 'review_forwarded'
             ? CommitteeWorkflowAuthorities::eligibleUsers($doc->committee_key, 'Facilitating Officer')
             : CommitteeWorkflowAuthorities::eligibleUsers($doc->committee_key, 'Project Head');
+        if ($workflowMeta !== [] && $event === 'review_forwarded') {
+            $nextStageHolders = $nextStageHolders
+                ->filter(fn (User $user): bool => CommitteeWorkflowAuthorities::isEligibleApprover($user, $doc->committee_key));
+        }
 
-        $others = $nextStageHolders->reject(fn (User $user): bool => (int) $user->id === (int) $doc->uploaded_by);
+        $excluded = [(int) $doc->uploaded_by];
+        if ($workflowMeta !== []) {
+            $excluded[] = (int) ($workflowMeta['submitted_by'] ?? 0);
+            $excluded[] = (int) ($workflowMeta['assigned_reviewer_id'] ?? 0);
+        }
+        $others = $nextStageHolders->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true));
         if ($others->isNotEmpty()) {
             return;
         }
@@ -496,7 +613,12 @@ class DocumentWorkflow
             'document_id' => $doc->id,
             'user_id' => $actor->id,
             'action' => DocumentActivity::ROUTED_TO_ADVISER,
-            'meta' => ['event' => $event, 'reason' => 'Uploader holds the only stage authority; separation of duties applies.'],
+            'meta' => [
+                'event' => $event,
+                'reason' => $workflowMeta !== []
+                    ? 'No eligible next-stage actor remains after separation of duties.'
+                    : 'Uploader holds the only stage authority; separation of duties applies.',
+            ],
         ]);
     }
 }

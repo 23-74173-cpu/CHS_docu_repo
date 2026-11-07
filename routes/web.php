@@ -141,6 +141,7 @@ Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')
     Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
     Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
     Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');
+    Route::post('/committee-requests/{committeeRequest}/submit', [MemberCommitteeRequestController::class, 'submitForReview'])->name('committee-requests.submit');
     Route::post('/committee-requests/{committeeRequest}/claim', [MemberCommitteeRequestController::class, 'claim'])->name('committee-requests.claim');
     Route::post('/committee-requests/{committeeRequest}/review/complete', [MemberCommitteeRequestController::class, 'completeReview'])->name('committee-requests.review.complete');
     Route::post('/committee-requests/{committeeRequest}/decide', [MemberCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');

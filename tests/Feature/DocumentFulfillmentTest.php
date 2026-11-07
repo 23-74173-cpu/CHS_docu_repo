@@ -185,13 +185,14 @@ class DocumentFulfillmentTest extends TestCase
             ->assertSee('Prepare a new document for this request', false)
             ->assertSee('Upload draft for this request', false)
             ->assertSee('full document approval workflow', false);
+        $projectHead = $this->member('chear');
         $reviewer = $this->member('chear');
         $approver = $this->member('chear');
-        foreach ([[$reviewer, 'Project Head'], [$approver, 'Facilitating Officer']] as [$user, $position]) {
+        foreach ([[$projectHead, 'Project Head'], [$approver, 'Facilitating Officer']] as [$user, $position]) {
             UserCommitteeAssignment::create(['user_id' => $user->id, 'committee_key' => 'chear', 'position' => $position, 'active' => true]);
         }
         $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
-        $this->actingAs($admin)->put(route('admin.committee-workflow-authorities.update'), ['committee_key' => 'chear', 'reviewer_ids' => [$reviewer->id], 'approver_ids' => [$approver->id]])->assertRedirect();
+        $this->actingAs($admin)->put(route('admin.committee-workflow-authorities.update'), ['committee_key' => 'chear', 'reviewer_ids' => [$projectHead->id], 'approver_ids' => [$approver->id]])->assertRedirect();
         $path = tempnam(sys_get_temp_dir(), 'request-pdf');
         file_put_contents($path, "%PDF-1.4\n%test\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n");
         $this->actingAs($owner)->post(route('member.documents.store'), ['title' => 'Prepared for request', 'file' => new UploadedFile($path, 'prepared.pdf', 'application/pdf', null, true), 'fulfillment_request_id' => $req->id])->assertRedirect();
@@ -199,9 +200,11 @@ class DocumentFulfillmentTest extends TestCase
         $this->assertSame($doc->id, $req->fresh()->fulfillment_document_id);
         $this->assertNull($req->fresh()->delivered_at);
         $this->assertSame(0, $doc->shares()->count());
-        foreach ([[$owner, 'pending_review'], [$reviewer, 'pending_approval'], [$approver, 'approved']] as [$actor, $status]) {
-            $this->actingAs($actor)->post(route('member.documents.transitions', $doc), ['to_status' => $status])->assertRedirect()->assertSessionHasNoErrors();
-        }
+        $this->actingAs($projectHead)->post(route('member.documents.transitions', $doc), [
+            'to_status' => 'pending_review', 'assigned_reviewer_id' => $reviewer->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($reviewer)->post(route('member.documents.transitions', $doc), ['to_status' => 'pending_approval'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($approver)->post(route('member.documents.transitions', $doc), ['to_status' => 'approved'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNotNull($req->fresh()->delivered_at);
         $this->assertNull($req->fresh()->fulfilled_at);
         $this->assertSame(1, $doc->shares()->where('committee_key', 'cfim')->count());

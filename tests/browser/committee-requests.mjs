@@ -6,11 +6,12 @@ const { base, stop } = await bootApp({
   seeds: [
     { name: 'CFIM Browser Member', email: 'browser.cfim@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Auditor' }, { committee_key: 'chear', position: 'Member' }] },
     { name: 'CADS Browser Officer', email: 'browser.cads@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Facilitating Officer', assignments: [{ committee_key: 'cads', position: 'Facilitating Officer' }] },
-    { name: 'CADS Browser Reviewer', email: 'browser.cads.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Project Head', assignments: [{ committee_key: 'cads', position: 'Project Head' }] },
+    { name: 'CADS Browser Project Head', email: 'browser.cads.projecthead@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Project Head', assignments: [{ committee_key: 'cads', position: 'Project Head' }] },
+    { name: 'CADS Browser Committee Reviewer', email: 'browser.cads.reviewer@g.batstate-u.edu.ph', password: 'pw123456', role: 'member', committee: 'cads', position: 'Member', assignments: [{ committee_key: 'cads', position: 'Member' }] },
     { name: 'Admin Browser User', email: 'browser.admin@g.batstate-u.edu.ph', password: 'pw123456', role: 'admin' },
   ],
   workflowAuthorities: [
-    { committee_key: 'cads', stage: 'review', email: 'browser.cads.reviewer@g.batstate-u.edu.ph' },
+    { committee_key: 'cads', stage: 'review', email: 'browser.cads.projecthead@g.batstate-u.edu.ph' },
     { committee_key: 'cads', stage: 'approval', email: 'browser.cads@g.batstate-u.edu.ph' },
   ],
 });
@@ -51,7 +52,7 @@ try {
     await login(submitter, 'browser.cfim@g.batstate-u.edu.ph');
     await submitter.goto(`${base}/member/committee-requests/cads/create`);
     if (width === 320) {
-      await submitter.getByRole('button', { name: 'Submit request', exact: true }).click();
+      await submitter.getByRole('button', { name: 'Save request draft', exact: true }).click();
       ok(await submitter.locator('form[action*="/member/committee-requests/cads"]').evaluate((form) => !form.checkValidity()), '[320px] empty request submission is blocked by required-field validation');
       ok(new URL(submitter.url()).pathname === '/member/committee-requests/cads/create', '[320px] invalid request remains on the form');
     }
@@ -68,24 +69,30 @@ try {
     await submitter.fill('#specified-position', 'Project officer');
     await submitter.fill('#finalization-status', 'Final');
     await submitter.check('#consent');
-    await submitter.getByRole('button', { name: 'Submit request', exact: true }).click();
-    await confirm(submitter, 'Submit request');
+    await submitter.getByRole('button', { name: 'Save request draft', exact: true }).click();
+    await confirm(submitter, 'Save draft');
     await submitter.waitForURL((url) => url.pathname === '/member/committee-requests', { waitUntil: 'commit' });
     await submitter.waitForLoadState('networkidle');
     ok((await submitter.locator('body').textContent()).includes('CADS'), `[${width}px] submitted request appears in member workspace`);
     await submitter.close();
   }
 
+  const projectHead = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await login(projectHead, 'browser.cads.projecthead@g.batstate-u.edu.ph');
+  const draft = await openCard(projectHead, 'Browser request 1280');
+  const assignedReviewer = draft.modal.locator('select[name=assigned_reviewer_id]');
+  await assignedReviewer.selectOption(await assignedReviewer.locator('option').nth(1).getAttribute('value'));
+  await draft.modal.getByRole('button', { name: 'Submit request for review' }).click();
+  await confirm(projectHead, 'Submit for review');
+  await projectHead.close();
+
   const reviewer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await login(reviewer, 'browser.cads.reviewer@g.batstate-u.edu.ph');
-  const claim = await openCard(reviewer, 'Browser request 1280');
-  await claim.modal.getByRole('button', { name: 'Claim and start review' }).click();
-  await confirm(reviewer, 'Start review');
   const claimed = await openCard(reviewer, 'Browser request 1280');
-  ok((await claimed.card.innerText()).toLowerCase().includes('in review'), 'target committee reviewer can claim the submission');
+  ok((await claimed.card.innerText()).toLowerCase().includes('committee member review'), 'Project Head assigns the request to a Committee Member reviewer');
   const approverSelect = claimed.modal.locator('select[name="approval_assignee_id"]');
   await approverSelect.selectOption(await approverSelect.locator('option').nth(1).getAttribute('value'));
-  await claimed.modal.locator('textarea[name="review_note"]').fill('Browser Project Head review completed.');
+  await claimed.modal.locator('textarea[name="review_note"]').fill('Browser Committee Member review completed.');
   await claimed.modal.getByRole('button', { name: 'Complete review' }).click();
   await confirm(reviewer, 'Complete review');
   const reviewed = await openCard(reviewer, 'Browser request 1280');

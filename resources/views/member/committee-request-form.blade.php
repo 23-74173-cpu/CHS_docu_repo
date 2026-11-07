@@ -4,11 +4,11 @@
 
 @section('content')
 <div class="stack committee-request-form ui-stack">
-  <x-page-header title="{{ $committeeAbbr }} request" subtitle="{{ $committeeName }}. Your submission is stored in the member workspace and routed to the {{ $committeeAbbr }} committee." />
+  <x-page-header title="{{ $committeeAbbr }} request" subtitle="{{ $committeeName }}. Save this internal draft for an authorized Project Head to submit." />
   @if($isDemo)
     <div class="alert alert-warning" role="status"><strong>DEMO / UNVERIFIED committee slot.</strong> This committee key, roster, and authority are synthetic UAT fixtures. Do not treat submissions or decisions as real council records.</div>
   @endif
-  <p class="muted">What happens next: a configured Project Head reviews your submission, then a configured Facilitating Officer makes the final decision. You can follow the stage and any updates in Committee Requests.</p>
+  <p class="muted">What happens next: a Project Head submits the draft and assigns an active Committee Member reviewer. The assigned member reviews it, then a configured Facilitating Officer makes the final decision. Approved requests still need separate completion.</p>
 
   @if($errors->any())
     <div class="alert alert-danger" role="alert">
@@ -20,7 +20,7 @@
   @endif
 
   <div class="card">
-    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Submit request?" data-confirm-message="Submitting stores this request and routes it to {{ $committeeAbbr }}. Use one submission; if you are unsure whether it was saved, check Committee Requests before submitting again." data-confirm-action="Submit request" data-confirm-pending="Submitting…">
+    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Save request draft?" data-confirm-message="This stores a draft for an authorized Project Head to submit. The request will not enter Committee Member review yet." data-confirm-action="Save draft" data-confirm-pending="Saving…">
       @csrf
       <input type="hidden" name="kind" value="{{ $kind }}" />
       <input type="hidden" name="submission_key" value="{{ old('submission_key', $submissionKey) }}" />
@@ -48,7 +48,7 @@
         <div class="field"><label for="finalization-status">Document finalization status</label><input id="finalization-status" type="text" name="finalization_status" value="{{ old('finalization_status') }}" required maxlength="80" @error('finalization_status') aria-invalid="true" aria-describedby="finalization-status-error" @enderror />@error('finalization_status')<p class="field-error" id="finalization-status-error" role="alert">{{ $message }}</p>@enderror</div>
       @endif
 
-      <div class="uim-modal-foot"><a class="btn btn-quiet" href="{{ route('member.committee-requests') }}">Cancel</a><button type="submit" class="btn btn-primary">Submit request</button></div>
+      <div class="uim-modal-foot"><a class="btn btn-quiet" href="{{ route('member.committee-requests') }}">Cancel</a><button type="submit" class="btn btn-primary">Save request draft</button></div>
     </form>
   </div>
 </div>

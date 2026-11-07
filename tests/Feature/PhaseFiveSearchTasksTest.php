@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\Folder;
+use App\Models\CommitteeRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\CommitteeWorkflowAuthorities;
@@ -57,6 +58,14 @@ class PhaseFiveSearchTasksTest extends TestCase
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],
             ])->assertRedirect();
+    }
+
+    private function submitDocument(User $projectHead, Document $document, User $committeeMemberReviewer): void
+    {
+        $this->actingAs($projectHead)->post(route('member.documents.transitions', $document), [
+            'to_status' => 'pending_review',
+            'assigned_reviewer_id' => $committeeMemberReviewer->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
     }
 
     private function upload(User $uploader, string $committee, string $title, ?Folder $folder = null): Document
@@ -175,15 +184,14 @@ class PhaseFiveSearchTasksTest extends TestCase
     public function test_action_center_counts_reviews_and_access_decisions_only_for_active_committee(): void
     {
         $uploader = $this->member('tasks-uploader@example.test', 'cfim');
-        $reviewer = $this->member('tasks-reviewer@example.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('tasks-project-head@example.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('tasks-reviewer@example.test', 'cfim');
         $approver = $this->member('tasks-approver@example.test', 'cfim', 'Facilitating Officer');
         $otherUploader = $this->member('tasks-other-uploader@example.test', 'chear');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
 
         $document = $this->upload($uploader, 'cfim', 'Waiting for review');
-        $this->actingAs($uploader)->post(route('member.documents.transitions', $document), [
-            'to_status' => 'pending_review',
-        ])->assertRedirect();
+        $this->submitDocument($projectHead, $document, $reviewer);
 
         $otherDocument = $this->upload($otherUploader, 'chear', 'Other committee review');
         $otherDocument->update(['status' => 'pending_review']);
@@ -211,18 +219,61 @@ class PhaseFiveSearchTasksTest extends TestCase
         $this->assertSame(2, $tasks['tasks']['counts']['open']);
     }
 
+    public function test_action_center_shows_project_head_submission_and_assigned_committee_member_actions(): void
+    {
+        $requester = $this->member('workflow-action-requester@example.test', 'cfim');
+        $projectHead = $this->member('workflow-action-project-head@example.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('workflow-action-reviewer@example.test', 'cfim');
+        $approver = $this->member('workflow-action-approver@example.test', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, $approver);
+
+        $document = $this->upload($requester, 'cfim', 'Action center draft');
+        $request = CommitteeRequest::create([
+            'committee_key' => 'cfim',
+            'kind' => CommitteeRequest::KIND_FUNDS,
+            'submission_key' => 'workflow-action-request-1',
+            'created_by' => $requester->id,
+            'subject' => 'Action center request draft',
+            'payload' => ['description' => 'Action center fixture.'],
+            'status' => CommitteeRequest::STATUS_PENDING,
+            'workflow_stage' => CommitteeRequest::STAGE_DRAFT,
+        ]);
+
+        $projectHeadTasks = $this->actingAs($projectHead)->get(route('member.tasks'))
+            ->assertOk()
+            ->assertSee('Action center draft')
+            ->assertSee('Action center request draft')
+            ->assertSee('Submit to Committee Member review')
+            ->assertSee('Submit for review');
+        $this->assertSame(1, $projectHeadTasks['tasks']['counts']['reviews']);
+        $this->assertSame(1, $projectHeadTasks['tasks']['counts']['committee']);
+
+        $this->submitDocument($projectHead, $document, $reviewer);
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+            ->assertRedirect();
+
+        $reviewerTasks = $this->actingAs($reviewer)->get(route('member.tasks'))
+            ->assertOk()
+            ->assertSee('Action center draft')
+            ->assertSee('Action center request draft')
+            ->assertSee('Review assigned document')
+            ->assertSee('Complete Committee Member review');
+        $this->assertSame(1, $reviewerTasks['tasks']['counts']['reviews']);
+        $this->assertSame(1, $reviewerTasks['tasks']['counts']['committee']);
+    }
+
     public function test_my_tasks_does_not_give_unassigned_member_workflow_authority(): void
     {
         $uploader = $this->member('unassigned-uploader@example.test', 'cfim');
-        $reviewer = $this->member('unassigned-reviewer@example.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('unassigned-project-head@example.test', 'cfim', 'Project Head');
+        $assignedReviewer = $this->member('unassigned-assigned-reviewer@example.test', 'cfim');
         $approver = $this->member('unassigned-approver@example.test', 'cfim', 'Facilitating Officer');
         $regular = $this->member('unassigned-regular@example.test', 'cfim');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
 
         $document = $this->upload($uploader, 'cfim', 'Private queue item');
-        $this->actingAs($uploader)->post(route('member.documents.transitions', $document), [
-            'to_status' => 'pending_review',
-        ])->assertRedirect();
+        $this->submitDocument($projectHead, $document, $assignedReviewer);
 
         $response = $this->actingAs($regular)->get(route('member.tasks'))->assertOk()->assertDontSee('Private queue item');
         $this->assertSame(0, $response['tasks']['counts']['reviews']);
@@ -234,25 +285,23 @@ class PhaseFiveSearchTasksTest extends TestCase
     {
         $cfimUploader = $this->member('switch-cfim-uploader@example.test', 'cfim');
         $chearUploader = $this->member('switch-chear-uploader@example.test', 'chear');
-        $reviewer = $this->member('switch-reviewer@example.test', 'cfim', 'Project Head');
+        $cfimProjectHead = $this->member('switch-cfim-project-head@example.test', 'cfim', 'Project Head');
+        $chearProjectHead = $this->member('switch-chear-project-head@example.test', 'chear', 'Project Head');
+        $reviewer = $this->member('switch-reviewer@example.test', 'cfim');
         $reviewer->committeeAssignments()->create([
             'committee_key' => 'chear',
-            'position' => 'Project Head',
+            'position' => 'Member',
             'active' => true,
         ]);
         $cfimApprover = $this->member('switch-cfim-approver@example.test', 'cfim', 'Facilitating Officer');
         $chearApprover = $this->member('switch-chear-approver@example.test', 'chear', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $cfimApprover);
-        $this->configure('chear', $reviewer, $chearApprover);
+        $this->configure('cfim', $cfimProjectHead, $cfimApprover);
+        $this->configure('chear', $chearProjectHead, $chearApprover);
 
         $cfimDocument = $this->upload($cfimUploader, 'cfim', 'CFIM private task');
-        $this->actingAs($cfimUploader)->post(route('member.documents.transitions', $cfimDocument), [
-            'to_status' => 'pending_review',
-        ])->assertRedirect();
+        $this->submitDocument($cfimProjectHead, $cfimDocument, $reviewer);
         $chearDocument = $this->upload($chearUploader, 'chear', 'CHEAR private task');
-        $this->actingAs($chearUploader)->post(route('member.documents.transitions', $chearDocument), [
-            'to_status' => 'pending_review',
-        ])->assertRedirect();
+        $this->submitDocument($chearProjectHead, $chearDocument, $reviewer);
 
         $this->withSession(['active_committee_key' => 'cfim'])
             ->actingAs($reviewer)

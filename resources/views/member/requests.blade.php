@@ -20,8 +20,8 @@
 @endphp
 <div class="stack ui-stack">
 <x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents.">
-  <x-slot:info><x-request-workflow-help /></x-slot:info>
 </x-page-header>
+<x-request-workflow-help />
 <div class="page-search-source" data-page-search-source data-topbar-control>
     <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
@@ -94,12 +94,12 @@
 </x-ui.connected>
 </div>
 
-<x-modal id="newRequestModal" title="New request" size="large">
+<x-modal id="newRequestModal" title="New request" panel-class="request-create-modal">
   <p class="muted" style="margin-bottom:1rem">Ask another committee for document access. They choose what to share, if anything.</p>
-  <form method="POST" action="{{ route('member.requests.store') }}"
+  <form class="request-create-form" method="POST" action="{{ route('member.requests.store') }}"
     data-confirm data-confirm-title="Send request?" data-confirm-message="The target committee can approve or decline." data-confirm-action="Send request" data-confirm-variant="default">
     @csrf
-    <div class="field">
+    <div class="field request-create-target">
       <label for="nr-to">Target committee</label>
       <select id="nr-to" name="to_committee_key" required>
         <option value="">Select a committee</option>
@@ -108,7 +108,7 @@
         @endforeach
       </select>
     </div>
-    <div class="field">
+    <div class="field request-create-type">
       <label for="nr-type">Requested item</label>
       <select id="nr-type" name="type" required data-request-type>
         <option value="document_access" {{ old('type', 'document_access') === 'document_access' ? 'selected' : '' }}>General document access</option>
@@ -122,28 +122,28 @@
         <option value="other" {{ old('type') === 'other' ? 'selected' : '' }}>Other</option>
       </select>
     </div>
-    <div class="field" data-request-other hidden>
+    <div class="field request-create-description" data-request-other hidden>
       <label for="nr-requested-item">Requested item description</label>
       <input id="nr-requested-item" type="text" name="requested_item" value="{{ old('requested_item') }}" maxlength="160" placeholder="Describe the document or form" />
       @error('requested_item')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
     </div>
-    <div class="field">
+    <div class="field request-create-subject">
       <label for="nr-subject">Subject</label>
       <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" placeholder="Q3 budget figures" />
     </div>
-    <div class="field"><label for="nr-known-document">Specific known document (optional)</label><select id="nr-known-document" name="requested_document_id"><option value="">Describe the request without choosing a document</option>
+    <div class="field request-create-document"><label for="nr-known-document">Specific known document (optional)</label><select id="nr-known-document" name="requested_document_id"><option value="">Describe the request without choosing a document</option>
     @foreach($knownDocuments as $known)<option value="{{ $known->id }}">{{ strtoupper($known->committee_key) }} · {{ $known->title }}</option>@endforeach
     </select><p class="muted">Only approved, non-restricted documents already accessible to your acting committee are listed. Match the target committee, or use free text for unknown documents.</p></div>
-    <div class="field">
+    <div class="field request-create-purpose">
       <label for="nr-purpose">Purpose</label>
       <textarea id="nr-purpose" name="purpose" required maxlength="2000" placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
     </div>
-    <div class="field">
+    <div class="field request-create-reference">
       <label for="nr-ref">Reference number (optional)</label>
       <input id="nr-ref" type="text" name="reference_no" value="{{ old('reference_no') }}" maxlength="60" />
     </div>
-    <div class="field"><label for="nr-due">Requested by date (optional, PHT)</label><input id="nr-due" type="date" name="due_at" value="{{ old('due_at') }}" /></div>
-    <div class="uim-modal-foot">
+    <div class="field request-create-due"><label for="nr-due">Requested by date (optional, PHT)</label><input id="nr-due" type="date" name="due_at" value="{{ old('due_at') }}" /></div>
+    <div class="uim-modal-foot request-create-footer">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
       <button type="submit" class="btn btn-primary">Send request</button>
     </div>
@@ -186,8 +186,5 @@
   @can('createOffer', \App\Models\DocumentRequest::class)
     <a class="qa-item" href="{{ route('member.documents') }}"><x-icon name="share" /><span>New offer</span></a>
   @endcan
-  @if(auth()->user()->can('createRequest', \App\Models\DocumentRequest::class) || auth()->user()->can('createOffer', \App\Models\DocumentRequest::class))
-      <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
-  @endif
 @endpush
 @endsection

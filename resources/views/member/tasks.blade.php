@@ -4,11 +4,11 @@
 
 @section('content')
 <div class="ui-stack member-tasks-page">
-  <x-page-header title="My Tasks" subtitle="Your review, approval, access, and committee work in {{ $activeCommitteeName }}." :crumbs="[['label' => 'Dashboard', 'url' => route('member.dashboard')], ['label' => 'My Tasks']]" />
+  <x-page-header title="My Tasks" subtitle="Your submission, review, approval, access, and committee work in {{ $activeCommitteeName }}." :crumbs="[['label' => 'Dashboard', 'url' => route('member.dashboard')], ['label' => 'My Tasks']]" />
 
   <x-ui.stat-grid label="Action summary">
     <x-ui.stat-card :value="$tasks['counts']['open']" label="Open actions" icon="check-circle" tone="pending" description="Actions available under your current committee and permissions. Deadline watch is counted separately to avoid double-counting." />
-    <x-ui.stat-card :value="$tasks['counts']['reviews']" label="Document reviews" icon="documents" :description="$tasks['groups']['document_reviews']['description']" />
+    <x-ui.stat-card :value="$tasks['counts']['reviews']" label="Document actions" icon="documents" :description="$tasks['groups']['document_reviews']['description']" />
     <x-ui.stat-card :value="$tasks['counts']['approvals']" label="Document approvals" icon="check" :description="$tasks['groups']['document_approvals']['description']" />
     <x-ui.stat-card :value="$tasks['counts']['access']" label="Access decisions" icon="inbox" :description="$tasks['groups']['access_requests']['description']" />
     <x-ui.stat-card :value="$tasks['counts']['committee']" label="Committee actions" icon="content" :description="$tasks['groups']['committee_actions']['description']" />

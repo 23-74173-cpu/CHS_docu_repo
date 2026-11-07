@@ -76,6 +76,10 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
   document access, and moving a document must not alter owner, status, shares,
   binary path/hash, request links, or history.
 - Document/workflow transitions must retain activity rows and notifications.
+  New internal document submissions keep the assigned reviewer and Project Head
+  actor in status-history metadata; only that active same-committee reviewer may
+  act, and FO actions exclude prior actors. Committee-request stage changes use
+  activity rows and preserve existing pending/imported stages without conversion.
 - Error views must not reveal records, SQL, stack traces, paths, env values,
   tokens, or secrets; `bootstrap/app.php` supplies safe references and links.
 - `App\Http\Middleware\SecurityHeaders` sets nosniff, `X-Frame-Options`,

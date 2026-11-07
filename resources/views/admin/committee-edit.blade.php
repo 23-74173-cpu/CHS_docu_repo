@@ -33,10 +33,10 @@
   <section class="ui-connected__panel" data-editor-panel="overview" role="tabpanel" aria-label="Overview">
     <div class="panel-block">
       <div class="editor-tab-heading">
-        <h2>Committee details</h2>
-        <x-ui.info-popover label="About committee details">
-          <p>These details save to the draft. Publish makes public changes live.</p>
-        </x-ui.info-popover>
+        <div class="editor-tab-heading-copy">
+          <h2>Committee details</h2>
+          <p class="editor-tab-heading-help">These details save to the draft. Publish makes public changes live.</p>
+        </div>
       </div>
       <div class="committee-logo-editor">
         <h3>Committee logo</h3>
@@ -103,13 +103,13 @@
   <section class="ui-connected__panel" data-editor-panel="members" role="tabpanel" aria-label="Members" hidden>
     <div class="panel-block">
       <div class="editor-tab-heading">
-        <h2>Members</h2>
+        <div class="editor-tab-heading-copy">
+          <h2>Members</h2>
+          <p class="editor-tab-heading-help">Member details save with Save draft. Portrait changes save to the draft immediately and stay linked to each member.</p>
+          <p class="editor-tab-heading-help">Display order changes directory position only; it never grants permissions.</p>
+        </div>
         <div class="editor-tab-heading-actions">
           <button class="btn btn-small btn-primary" type="button" id="add-member"><x-icon name="plus" />Add member</button>
-          <x-ui.info-popover label="About committee members">
-            <p>Member details save with Save draft. Portrait changes save to the draft immediately and stay linked to each member.</p>
-            <p>Display order changes directory position only; it never grants permissions.</p>
-          </x-ui.info-popover>
         </div>
       </div>
       <div class="profile-card-head">

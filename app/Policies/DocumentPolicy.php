@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\User;
 use App\Services\CommitteeWorkflowAuthorities;
+use App\Services\DocumentWorkflow;
 use App\Services\DocumentVersions;
 use App\Services\UimContent;
 
@@ -115,7 +116,7 @@ class DocumentPolicy
             && $user->belongsToCommittee($document->committee_key);
     }
 
-    /** Submit a draft (or resubmit after revision) for Project Head review. */
+    /** An authorized Project Head submits a draft and selects its Committee Member reviewer. */
     public function submit(User $user, Document $document): bool
     {
         $status = $document->statusEnum();
@@ -129,8 +130,7 @@ class DocumentPolicy
         }
 
         return $user->isMember()
-            && $user->belongsToCommittee($document->committee_key)
-            && (int) $document->uploaded_by === (int) $user->id;
+            && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $document->committee_key);
     }
 
     /** Project Head review step: forward to approval or return for revision. */
@@ -142,6 +142,15 @@ class DocumentPolicy
 
         if ($user->canBypassCommitteeScope()) {
             return true;
+        }
+
+        $workflowMeta = DocumentWorkflow::workflowContext($document);
+        if (($workflowMeta['workflow'] ?? null) === DocumentWorkflow::THREE_STAGE_WORKFLOW) {
+            return $user->isMember()
+                && (int) ($workflowMeta['assigned_reviewer_id'] ?? 0) === (int) $user->id
+                && (int) ($workflowMeta['submitted_by'] ?? 0) !== (int) $user->id
+                && (int) $document->uploaded_by !== (int) $user->id
+                && CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($user, $document->committee_key);
         }
 
         return $user->isMember()
@@ -160,9 +169,18 @@ class DocumentPolicy
             return true;
         }
 
-        return $user->isMember()
-            && (int) $document->uploaded_by !== (int) $user->id
-            && CommitteeWorkflowAuthorities::isEligibleApprover($user, $document->committee_key);
+        if (! $user->isMember() || (int) $document->uploaded_by === (int) $user->id
+            || ! CommitteeWorkflowAuthorities::isEligibleApprover($user, $document->committee_key)) {
+            return false;
+        }
+
+        $workflowMeta = DocumentWorkflow::workflowContext($document);
+
+        return ($workflowMeta['workflow'] ?? null) !== DocumentWorkflow::THREE_STAGE_WORKFLOW
+            || ! in_array((int) $user->id, [
+                (int) ($workflowMeta['submitted_by'] ?? 0),
+                (int) ($workflowMeta['assigned_reviewer_id'] ?? 0),
+            ], true);
     }
 
     /** Adviser emergency override of any non-terminal workflow state. */

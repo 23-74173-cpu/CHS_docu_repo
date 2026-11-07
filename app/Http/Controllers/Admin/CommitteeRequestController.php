@@ -48,6 +48,7 @@ class CommitteeRequestController extends Controller
             'committees' => UimContent::knownCommitteeIds(),
             'committeeAbbr' => $this->committeeAbbr(),
             'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee(UimContent::knownCommitteeIds()),
+            'committeeMemberReviewerOptions' => CommitteeRequests::eligibleCommitteeMemberReviewersByCommittee(UimContent::knownCommitteeIds()),
             'approverOptions' => CommitteeRequests::eligibleApproversByCommittee(UimContent::knownCommitteeIds()),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'committee-request-results');
     }

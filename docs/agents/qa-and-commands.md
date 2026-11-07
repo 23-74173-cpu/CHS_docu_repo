@@ -133,8 +133,9 @@ PHP tests:
 - `DocumentWorkflowTest` covers the approval workflow and sharing guards;
   `tests/browser/document-workflow.mjs` covers the rendered flow.
 - `AllCommitteeActivationTest` covers all ten configured committee keys,
-  submit/review/approve, isolation, separation of duties, expiry, demo guards,
-  and admin readiness.
+  Project Head submission → assigned Committee Member review → Facilitating
+  Officer decision, isolation, separation of duties, expiry, demo guards, and
+  admin readiness.
 - `FolderDmsTest` covers private roots, shared grants, IDOR, cycles/depth,
   archived destinations, count leakage, upload abuse, stale tabs, move
   preservation, concurrent-move losers, and transaction rollback.

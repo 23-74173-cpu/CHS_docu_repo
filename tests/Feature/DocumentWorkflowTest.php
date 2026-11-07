@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Internal document approval workflow: draft -> Project Head review ->
- * Facilitating Officer approval, plus sharing guards and request integration.
+ * Internal document approval workflow: Project Head submission -> assigned
+ * Committee Member review -> Facilitating Officer approval, plus sharing
+ * guards and request integration.
  * Authority always comes from CommitteeWorkflowAuthorities (position +
  * configured authority row), never from hardcoded role checks.
  */
@@ -72,13 +73,13 @@ class DocumentWorkflowTest extends TestCase
         ]);
     }
 
-    private function configure(string $committee, User $reviewer, User $approver): void
+    private function configure(string $committee, User|array $reviewer, User|array $approver): void
     {
         $this->actingAs($this->adviser())
             ->put(route('admin.committee-workflow-authorities.update'), [
                 'committee_key' => $committee,
-                'reviewer_ids' => [$reviewer->id],
-                'approver_ids' => [$approver->id],
+                'reviewer_ids' => array_map(fn (User $user): int => (int) $user->id, is_array($reviewer) ? $reviewer : [$reviewer]),
+                'approver_ids' => array_map(fn (User $user): int => (int) $user->id, is_array($approver) ? $approver : [$approver]),
             ])
             ->assertRedirect();
     }
@@ -102,12 +103,13 @@ class DocumentWorkflowTest extends TestCase
         return Document::where('title', $title)->firstOrFail();
     }
 
-    private function transitionAs(User $user, Document $doc, string $to, ?string $feedback = null, bool $override = false)
+    private function transitionAs(User $user, Document $doc, string $to, ?string $feedback = null, bool $override = false, ?int $assignedReviewerId = null)
     {
         $payload = array_filter([
             'to_status' => $to,
             'feedback' => $feedback,
             'override' => $override ? '1' : null,
+            'assigned_reviewer_id' => $assignedReviewerId,
         ], fn ($v): bool => $v !== null);
 
         $route = $user->isAdmin() ? 'admin.documents.transitions' : 'member.documents.transitions';
@@ -115,19 +117,30 @@ class DocumentWorkflowTest extends TestCase
         return $this->actingAs($user)->post(route($route, $doc), $payload);
     }
 
+    private function submitAs(User $projectHead, Document $doc, User $committeeMemberReviewer)
+    {
+        return $this->transitionAs($projectHead, $doc, 'pending_review', assignedReviewerId: (int) $committeeMemberReviewer->id);
+    }
+
     public function test_full_path_draft_review_approval_approved(): void
     {
         Notification::fake();
         $uploader = $this->member('uploader@x.test', 'cfim');
-        $reviewer = $this->member('ph@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm-reviewer@x.test', 'cfim');
         $approver = $this->member('fo@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
 
         $doc = $this->uploadAs($uploader);
         $this->assertSame('draft', $doc->status);
 
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
         $this->assertSame('pending_review', $doc->refresh()->status);
+        $this->actingAs($reviewer)->get('/member/documents?tab=pending_review')
+            ->assertOk()
+            ->assertSee('Current stage: Committee Member review', false)
+            ->assertSee('Assigned Committee Member reviewer: '.$reviewer->name, false)
+            ->assertSee('Forward for FO approval', false);
 
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
         $this->assertSame('pending_approval', $doc->refresh()->status);
@@ -161,12 +174,13 @@ class DocumentWorkflowTest extends TestCase
     {
         foreach (['chear', 'cads'] as $committee) {
             $uploader = $this->member("up-{$committee}@x.test", $committee);
-            $reviewer = $this->member("ph-{$committee}@x.test", $committee, 'Project Head');
+            $projectHead = $this->member("ph-{$committee}@x.test", $committee, 'Project Head');
+            $reviewer = $this->member("cm-{$committee}@x.test", $committee);
             $approver = $this->member("fo-{$committee}@x.test", $committee, 'Facilitating Officer');
-            $this->configure($committee, $reviewer, $approver);
+            $this->configure($committee, $projectHead, $approver);
 
             $doc = $this->uploadAs($uploader, "Doc {$committee}");
-            $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+            $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
             $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
             $this->transitionAs($approver, $doc, 'approved')->assertRedirect();
             $this->assertSame('approved', $doc->refresh()->status);
@@ -176,12 +190,13 @@ class DocumentWorkflowTest extends TestCase
     public function test_return_and_reject_paths_with_resubmission(): void
     {
         $uploader = $this->member('up2@x.test', 'cfim');
-        $reviewer = $this->member('ph2@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph2@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm2@x.test', 'cfim');
         $approver = $this->member('fo2@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
         $doc = $this->uploadAs($uploader, 'Return Doc');
 
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
 
         // Return without feedback is rejected by validation (toast errors).
         $activitiesBeforeInvalidReturn = DocumentActivity::query()->where('document_id', $doc->id)->count();
@@ -193,9 +208,9 @@ class DocumentWorkflowTest extends TestCase
         $this->transitionAs($reviewer, $doc, 'revision_required', 'Fix the totals')->assertRedirect();
         $this->assertSame('revision_required', $doc->refresh()->status);
 
-        // Resubmit, forward, then the officer sends it back to the Project
-        // Head stage (not directly to the member).
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        // The Project Head resubmits to the same assigned Committee Member;
+        // an FO send-back returns directly to Committee Member review.
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
         $this->transitionAs($approver, $doc, 'pending_review', 'Recheck section two')->assertRedirect();
         $this->assertSame('pending_review', $doc->refresh()->status);
@@ -232,11 +247,12 @@ class DocumentWorkflowTest extends TestCase
     {
         Storage::fake('documents');
         $uploader = $this->member('up3@x.test', 'cfim');
-        $reviewer = $this->member('ph3@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph3@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm3@x.test', 'cfim');
         $approver = $this->member('fo3@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
         $doc = $this->uploadAs($uploader, 'Doomed Doc');
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
         $this->transitionAs($approver, $doc, 'rejected', 'Wrong file')->assertRedirect();
 
@@ -347,11 +363,12 @@ class DocumentWorkflowTest extends TestCase
     {
         $uploader = $this->member('up4@x.test', 'cfim');
         $regular = $this->member('reg4@x.test', 'cfim');
-        $reviewer = $this->member('ph4@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph4@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm4@x.test', 'cfim');
         $approver = $this->member('fo4@x.test', 'cfim', 'Facilitating Officer');
         $other = $this->member('chear4@x.test', 'chear');
         $loner = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => null]);
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
         $doc = $this->uploadAs($uploader, 'Gated Workflow Doc');
 
         // Guests have no access.
@@ -363,33 +380,53 @@ class DocumentWorkflowTest extends TestCase
         // Unassigned members see nothing.
         $this->actingAs($loner)->get("/member/documents/{$doc->id}/download")->assertNotFound();
 
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->transitionAs($uploader, $doc, 'pending_review', assignedReviewerId: (int) $reviewer->id)->assertForbidden();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
 
         // Regular members and other committees cannot review.
         $this->transitionAs($regular, $doc, 'pending_approval')->assertForbidden();
         $this->transitionAs($other, $doc, 'pending_approval')->assertNotFound();
 
-        // Nobody reviews their own upload: the uploader acting as reviewer is
-        // unauthorized (403, separation of duties); stage skipping by an
-        // authorized reviewer surfaces as a toast error instead.
+        // An unassigned member and the uploader cannot review. Stage skipping
+        // by the Project Head submitter surfaces as a transition error.
         $this->transitionAs($uploader, $doc, 'pending_approval')->assertForbidden();
-        $this->transitionAs($reviewer, $doc, 'approved')->assertRedirect()->assertSessionHasErrors('workflow');
+        $this->transitionAs($projectHead, $doc, 'approved')->assertRedirect()->assertSessionHasErrors('workflow');
 
         // Separation of duties is enforced inside the service too.
         $this->assertSame('pending_review', $doc->refresh()->status);
     }
 
+    public function test_assigned_committee_member_must_still_have_an_active_committee_assignment(): void
+    {
+        $uploader = $this->member('inactive-review-uploader@x.test', 'cfim');
+        $projectHead = $this->member('inactive-review-ph@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('inactive-review-cm@x.test', 'cfim');
+        $approver = $this->member('inactive-review-fo@x.test', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, $approver);
+        $doc = $this->uploadAs($uploader, 'Inactive Reviewer Doc');
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
+
+        UserCommitteeAssignment::query()
+            ->where('user_id', $reviewer->id)
+            ->where('committee_key', 'cfim')
+            ->update(['active' => false]);
+
+        $this->transitionAs($reviewer, $doc, 'pending_approval')->assertForbidden();
+        $this->assertSame(DocumentStatus::PendingReview->value, $doc->refresh()->status);
+    }
+
     public function test_double_submit_applies_once(): void
     {
         $uploader = $this->member('up5@x.test', 'cfim');
-        $reviewer = $this->member('ph5@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph5@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm5@x.test', 'cfim');
         $approver = $this->member('fo5@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
         $doc = $this->uploadAs($uploader, 'Double Doc');
 
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
         // Double click is idempotent: success message, no duplicate history.
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect()->assertSessionHasNoErrors();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertSame(1, DocumentStatusHistory::where('document_id', $doc->id)->count());
         $this->assertSame('pending_review', $doc->refresh()->status);
@@ -398,11 +435,12 @@ class DocumentWorkflowTest extends TestCase
     public function test_concurrent_transitions_produce_one_winner(): void
     {
         $uploader = $this->member('up6@x.test', 'cfim');
-        $reviewer = $this->member('ph6@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph6@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm6@x.test', 'cfim');
         $approver = $this->member('fo6@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
         $doc = $this->uploadAs($uploader, 'Race Doc');
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
 
         // Two reviewers racing to forward: row lock + status re-check means
         // the second attempt lands on the new state and fails cleanly.
@@ -676,11 +714,12 @@ class DocumentWorkflowTest extends TestCase
         $admin = $this->legacyAdmin();
         $president = $this->executive();
         $uploader = $this->member('up14@x.test', 'cfim');
-        $doc = $this->uploadAs($uploader, 'Exec Doc');
-        $this->transitionAs($uploader, $doc, 'pending_review')->assertRedirect();
-        $reviewer = $this->member('exec-reviewer@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('exec-project-head@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('exec-reviewer@x.test', 'cfim');
         $approver = $this->member('exec-approver@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
+        $doc = $this->uploadAs($uploader, 'Exec Doc');
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
         $this->transitionAs($approver, $doc, 'approved')->assertRedirect();
 
@@ -702,12 +741,13 @@ class DocumentWorkflowTest extends TestCase
     public function test_library_tabs_counts_badges_and_queue(): void
     {
         $uploader = $this->member('up15@x.test', 'cfim');
-        $reviewer = $this->member('ph15@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('ph15@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('cm15@x.test', 'cfim');
         $approver = $this->member('fo15@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $approver);
+        $this->configure('cfim', $projectHead, $approver);
 
         $draft = $this->uploadAs($uploader, 'Tab Draft');
-        $this->transitionAs($uploader, $draft, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $draft, $reviewer)->assertRedirect();
         FolderService::placeDocumentUnfiled($uploader, $draft);
 
         // Workflow state does not replace or erase a user's personal placement.
@@ -717,70 +757,50 @@ class DocumentWorkflowTest extends TestCase
 
         // Reviewer queue shows the awaiting item; URL sync works per tab.
         $this->actingAs($reviewer)->get('/member/documents?tab=queue')->assertOk()->assertSee('Tab Draft', false);
+        $this->actingAs($projectHead)->get('/member/documents?tab=queue')->assertOk()->assertDontSee('Tab Draft', false);
         $this->actingAs($approver)->get('/member/documents?tab=queue')->assertOk()->assertDontSee('Tab Draft', false);
     }
 
-    public function test_sole_project_head_uploader_routes_to_adviser_with_notification(): void
+    public function test_project_head_cannot_submit_without_a_different_active_committee_member_reviewer(): void
     {
         Notification::fake();
         $adviser = $this->adviser();
         $solePh = $this->member('sole-ph@x.test', 'cfim', 'Project Head');
+        UserCommitteeAssignment::create([
+            'user_id' => $solePh->id,
+            'committee_key' => 'cfim',
+            'position' => 'Member',
+            'active' => true,
+        ]);
         $approver = $this->member('sole-ph-fo@x.test', 'cfim', 'Facilitating Officer');
         $this->configure('cfim', $solePh, $approver);
 
         $doc = $this->uploadAs($solePh, 'Sole PH Doc');
-        $this->transitionAs($solePh, $doc, 'pending_review')->assertRedirect();
+        $this->transitionAs($solePh, $doc, 'pending_review', assignedReviewerId: (int) $solePh->id)
+            ->assertRedirect()->assertSessionHasErrors('workflow');
 
-        // Status advances but no eligible reviewer can act: the uploader is
-        // the only Project Head and self-review is barred.
-        $this->assertSame('pending_review', $doc->refresh()->status);
-        $this->assertTrue(
-            DocumentActivity::where('document_id', $doc->id)
-                ->where('action', DocumentActivity::ROUTED_TO_ADVISER)
-                ->where('meta->reason', 'Uploader holds the only stage authority; separation of duties applies.')
-                ->exists()
-        );
-
-        // The Adviser — never the conflicted uploader — is notified...
-        Notification::assertSentTo($adviser, DocumentWorkflowUpdated::class);
-        Notification::assertNotSentTo($solePh, DocumentWorkflowUpdated::class);
-
-        // ...and sees the document in the admin library (their working queue).
-        $this->actingAs($adviser)->get('/admin/documents?committee=cfim&status=pending_review')
-            ->assertOk()
-            ->assertSee('Sole PH Doc', false);
+        $this->assertSame('draft', $doc->refresh()->status);
+        $this->assertSame(0, DocumentStatusHistory::where('document_id', $doc->id)->count());
+        Notification::assertNotSentTo($adviser, DocumentWorkflowUpdated::class);
     }
 
-    public function test_sole_facilitating_officer_uploader_routes_to_adviser_on_forward(): void
+    public function test_facilitating_officer_uploader_cannot_make_the_final_decision(): void
     {
         Notification::fake();
         $adviser = $this->adviser();
-        $reviewer = $this->member('sole-fo-ph@x.test', 'cfim', 'Project Head');
+        $projectHead = $this->member('sole-fo-ph@x.test', 'cfim', 'Project Head');
+        $reviewer = $this->member('sole-fo-cm@x.test', 'cfim');
         $soleFo = $this->member('sole-fo@x.test', 'cfim', 'Facilitating Officer');
-        $this->configure('cfim', $reviewer, $soleFo);
+        $backupFo = $this->member('backup-fo@x.test', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, [$soleFo, $backupFo]);
 
         $doc = $this->uploadAs($soleFo, 'Sole FO Doc');
-        $this->transitionAs($soleFo, $doc, 'pending_review')->assertRedirect();
+        $this->submitAs($projectHead, $doc, $reviewer)->assertRedirect();
 
-        // A different reviewer forwards; the only eligible approver is the
-        // uploader, who is barred from self-approval.
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
-
-        $this->assertSame('pending_approval', $doc->refresh()->status);
-        $this->assertTrue(
-            DocumentActivity::where('document_id', $doc->id)
-                ->where('action', DocumentActivity::ROUTED_TO_ADVISER)
-                ->where('meta->event', 'review_forwarded')
-                ->exists()
-        );
-
-        // The Adviser — never the conflicted uploader — is notified...
-        Notification::assertSentTo($adviser, DocumentWorkflowUpdated::class);
-        Notification::assertNotSentTo($soleFo, DocumentWorkflowUpdated::class);
-
-        // ...and sees the document in the admin library (their working queue).
-        $this->actingAs($adviser)->get('/admin/documents?committee=cfim&status=pending_approval')
-            ->assertOk()
-            ->assertSee('Sole FO Doc', false);
+        $this->transitionAs($soleFo, $doc, 'approved')->assertForbidden();
+        $this->transitionAs($backupFo, $doc, 'approved')->assertRedirect();
+        $this->assertSame(DocumentStatus::Approved->value, $doc->refresh()->status);
+        Notification::assertNotSentTo($adviser, DocumentWorkflowUpdated::class);
     }
 }

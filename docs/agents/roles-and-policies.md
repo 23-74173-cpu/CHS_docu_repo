@@ -34,7 +34,10 @@ Policy source of truth:
 
 - `DocumentPolicy`: view, upload, edit, delete, direct share, revoke, shares,
   plus workflow `submit`/`review`/`decide`/`override`/`copyFromRejected`.
-  Only `approved` documents pass `share`/`offer`.
+  New internal member submissions use Project Head submission, an explicitly
+  selected active Committee Member reviewer, then an eligible Facilitating
+  Officer decision. Existing pending records keep their recorded Project Head
+  review path. Only `approved` documents pass `share`/`offer`.
 - `FolderPolicy`: folder view, manage, create-in, shared grant, and document
   acceptance. Committee folders require active membership in the folder's
   committee; Council Shared requires an unexpired explicit grant; grant
@@ -51,12 +54,14 @@ Policy source of truth:
   admins may recover stalled stages with reasons. Public receipt capability is
   separate from login/download access; only guest POST confirmation fulfills.
 - `CommitteeRequestPolicy`: visibility, review, approval, assignment, override,
-  comments, remarks, completion, and cancellation. `decide()` is intentionally
-  false; workflow methods are explicit. Optional document request association
-  requires owning acting context or sensitive admin and independent visibility
-  of the linked record; it never drives workflow transitions. Review completion
-  rejects selecting the reviewer or creator as final approver, and approval
-  reassignment rejects the reviewer as replacement.
+  comments, remarks, completion, and cancellation. New internal requests start
+  as drafts for an authorized Project Head to submit to a selected active
+  Committee Member, then go to a configured Facilitating Officer. Existing and
+  imported pending records retain their stored stages. `decide()` is
+  intentionally false; workflow methods are explicit. Optional document
+  request association requires owning acting context or sensitive admin and
+  independent visibility of the linked record; it never drives workflow
+  transitions. Review completion and approval enforce actor separation.
 - `UserPolicy`: self-profile updates, member administration, and authority admin.
 - `SiteContentPolicy`: CMS management by sensitive administrators only.
 

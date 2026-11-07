@@ -9,7 +9,11 @@ test('portal headers omit breadcrumbs and decorative icons but retain help and D
     assert.match(view, /page-head-editorial/);
     const portal = view.split('@if($v26Header)')[1].split('@else')[0];
     assert.doesNotMatch(portal, /editorial-crumbs|editorial-header-icon|Breadcrumb/);
-    assert.match(portal, /<x-ui.info-popover/);
+    assert.doesNotMatch(portal, /<x-ui\.info-popover/);
+    assert.match(portal, /class="page-header-help"/);
+    const card = source('resources/views/components/ui/card.blade.php');
+    assert.doesNotMatch(card, /<x-ui\.info-popover/);
+    assert.match(card, /class="card-header-help"/);
     assert.match(portal, /class="page-title"/);
     assert.match(portal, /class="page-subtitle"/);
     assert.match(view, /member\.documents\*.*member\.folders\*.*admin\.documents\*.*admin\.folders\*/);

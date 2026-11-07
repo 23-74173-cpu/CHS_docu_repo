@@ -3,7 +3,7 @@
   $v26Header = !request()->routeIs('member.documents*', 'member.folders*', 'admin.documents*', 'admin.folders*');
 @endphp
 {{--
-  Simplified portal card: title, subtitle and optional info, without breadcrumbs
+  Simplified portal card: title, subtitle and optional inline help, without breadcrumbs
   or decorative icons. Legacy props remain accepted for caller compatibility;
   Documents retains its existing header. Actions stay outside the portal card.
 --}}
@@ -13,12 +13,7 @@
     <h1 class="page-title">{{ $title }}</h1>
     @if($subtitle)<p class="page-subtitle">{{ $subtitle }}</p>@endif
   </div>
-  @if($subtitle || isset($info))
-    <x-ui.info-popover :label="'About '.$title">
-      @if($subtitle)<p>{{ $subtitle }}</p>@endif
-      @isset($info)<div class="ui-info-extra">{{ $info }}</div>@endisset
-    </x-ui.info-popover>
-  @endif
+  @isset($info)<div class="page-header-help" role="note">{{ $info }}</div>@endisset
 </header>
 @isset($actions)
   <div class="page-header-actions">{{ $actions }}</div>
@@ -46,12 +41,7 @@
     @if($v26Header && $subtitle)<p class="page-subtitle">{{ $subtitle }}</p>@endif
     @if($v26Header)</div>@endif
   </div>
-  @if($subtitle || isset($info))
-    <x-ui.info-popover :label="'About '.$title">
-      @if($subtitle)<p>{{ $subtitle }}</p>@endif
-      @isset($info)<div class="ui-info-extra">{{ $info }}</div>@endisset
-    </x-ui.info-popover>
-  @endif
+  @isset($info)<div class="page-header-help" role="note">{{ $info }}</div>@endisset
   @isset($actions)
     <div class="page-head-actions">{{ $actions }}</div>
   @endisset

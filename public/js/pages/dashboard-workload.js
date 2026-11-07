@@ -3,13 +3,13 @@
 
   function initRoot(root) {
   if (root.dataset.dashboardWorkloadReady) return;
-  var scope = root.closest('.wrap') || document;
-
   var rows = Array.prototype.slice.call(root.querySelectorAll('[data-workload-entry]'));
   var bars = root.querySelector('[data-workload-view-panel="bars"]');
-  var menu = scope.querySelector('[data-workload-menu]');
+  // The shell moves topbar controls out of .wrap. Find the moved disclosure
+  // globally, then resolve its form from the disclosure itself.
+  var menu = document.querySelector('[data-workload-menu]');
   var menuButton = menu && menu.querySelector('summary');
-  var rangeForm = scope.querySelector('[data-workload-range]');
+  var rangeForm = menu && menu.querySelector('[data-workload-range]');
   if (!bars || !menu) return;
   root.dataset.dashboardWorkloadReady = '1';
   var listeners = new AbortController();
@@ -40,7 +40,7 @@
   function positionMenu() {
     var panel = menu.querySelector('.dashboard-workload-popover');
     var anchor = menuButton.getBoundingClientRect();
-    var width = Math.min(380, window.innerWidth - 24);
+    var width = Math.min(360, window.innerWidth - 24);
     var top = Math.max(12, anchor.bottom + 8);
     panel.style.width = width + 'px';
     panel.style.left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12)) + 'px';

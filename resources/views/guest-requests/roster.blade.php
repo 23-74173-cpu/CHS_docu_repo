@@ -154,6 +154,5 @@
   @can('manageMembers', \App\Models\User::class)
     <a class="qa-item" href="{{ route('council-roster.index', array_merge(request()->only(['q', 'committee', 'status']), ['modal' => 'councilRosterModal'])) }}"><x-icon name="plus" /><span>Add roster entry</span></a>
   @endcan
-  <button type="button" class="qa-item" data-qa-click="[data-filter-toggle]"><x-icon name="filter" /><span>Filters</span></button>
 @endpush
 @endsection

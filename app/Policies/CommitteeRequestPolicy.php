@@ -35,6 +35,15 @@ class CommitteeRequestPolicy
         return $user->isAdmin() || ($user->isMember() && $user->committeeKeys() !== []);
     }
 
+    public function submitForReview(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return $committeeRequest->isInStage(CommitteeRequest::STAGE_DRAFT)
+            && $committeeRequest->source === CommitteeRequest::SOURCE_INTERNAL
+            && $user->isMember()
+            && $user->belongsToCommittee($committeeRequest->committee_key)
+            && CommitteeWorkflowAuthorities::isEligibleReviewer($user, $committeeRequest->committee_key);
+    }
+
     public function update(User $user, CommitteeRequest $committeeRequest): bool
     {
         return $this->view($user, $committeeRequest) && $committeeRequest->isPending();
@@ -60,6 +69,15 @@ class CommitteeRequestPolicy
 
     public function completeReview(User $user, CommitteeRequest $committeeRequest): bool
     {
+        if ($committeeRequest->isInStage(CommitteeRequest::STAGE_COMMITTEE_REVIEW)) {
+            return $committeeRequest->source === CommitteeRequest::SOURCE_INTERNAL
+                && $user->isMember()
+                && (int) $committeeRequest->assigned_to === (int) $user->id
+                && (int) $committeeRequest->created_by !== (int) $user->id
+                && $committeeRequest->projectHeadSubmitterId() !== (int) $user->id
+                && CommitteeWorkflowAuthorities::isEligibleCommitteeMemberReviewer($user, $committeeRequest->committee_key);
+        }
+
         return $committeeRequest->isInStage(CommitteeRequest::STAGE_REVIEW)
             && $user->isMember()
             && (int) $committeeRequest->assigned_to === (int) $user->id
@@ -72,7 +90,9 @@ class CommitteeRequestPolicy
         return $committeeRequest->isInStage(CommitteeRequest::STAGE_APPROVAL)
             && CommitteeWorkflowAuthorities::isEligibleApproverForAssignment($user, $committeeRequest->committee_key, $committeeRequest->approval_assignment_id)
             && (int) $committeeRequest->approval_assignee_id === (int) $user->id
-            && (int) $committeeRequest->created_by !== (int) $user->id;
+            && (int) $committeeRequest->created_by !== (int) $user->id
+            && (int) $committeeRequest->reviewed_by !== (int) $user->id
+            && $committeeRequest->projectHeadSubmitterId() !== (int) $user->id;
     }
 
     public function decline(User $user, CommitteeRequest $committeeRequest): bool

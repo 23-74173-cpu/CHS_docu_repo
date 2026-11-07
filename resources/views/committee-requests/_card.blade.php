@@ -5,7 +5,9 @@
   $requester = $req->creator?->name ?? $req->requester_name ?? 'Former member';
   $waitingOn = match ($req->workflow_stage) {
       \App\Models\CommitteeRequest::STAGE_REVIEW => $req->relationLoaded('assignee') ? $req->assignee?->name : null,
+      \App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW => $req->relationLoaded('assignee') ? $req->assignee?->name : null,
       \App\Models\CommitteeRequest::STAGE_APPROVAL => $req->relationLoaded('approvalAssignee') ? $req->approvalAssignee?->name : null,
+      \App\Models\CommitteeRequest::STAGE_DRAFT => 'Project Head submission',
       default => null,
   };
   $unassigned = $req->isInStage(\App\Models\CommitteeRequest::STAGE_SUBMITTED) && $req->assigned_to === null;
@@ -27,7 +29,7 @@
       <dt>Requester</dt>
       <dd>@if($req->creator)<x-avatar :user="$req->creator" size="sm" />@endif<span>{{ $requester }}</span></dd>
     </div>
-    <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
+    <div><dt>{{ $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'Draft saved' : 'Submitted' }}</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
     <div><dt>Committee</dt><dd>{{ $abbr }}</dd></div>
     @if($waitingOn)<div><dt>Waiting on</dt><dd>{{ $waitingOn }}</dd></div>
     @elseif($unassigned)<div><dt>Assignment</dt><dd>Unassigned</dd></div>

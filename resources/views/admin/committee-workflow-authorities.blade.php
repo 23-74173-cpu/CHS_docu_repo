@@ -32,11 +32,12 @@
 
       <x-ui.stat-grid :label="$committee['abbr'].' workflow counts'">
         <x-ui.stat-card :value="$committee['rosterCount']" label="Roster" icon="members" description="Roster count reported for this committee." />
-        <x-ui.stat-card :value="$committee['reviewAuthorities']->count().' / '.$committee['reviewers']->count()" label="Reviewers" icon="profile" description="Configured Project Head review authorities / eligible reviewers. Eligibility alone does not configure an authority." />
+        <x-ui.stat-card :value="$committee['reviewAuthorities']->count().' / '.$committee['reviewers']->count()" label="Project Head submitters" icon="profile" description="Configured Project Head submitters / eligible Project Heads. Eligibility alone does not configure an authority." />
         <x-ui.stat-card :value="$committee['approvalAuthorities']->count().' / '.$committee['approvers']->count()" label="Approvers" icon="check" description="Configured Facilitating Officer approval authorities / eligible approvers. Eligibility alone does not configure an authority." />
-        <x-ui.stat-card :value="$committee['pending']['submitted']" label="Submitted" icon="inbox" description="Current pending requests in the submitted stage for this committee." />
-        <x-ui.stat-card :value="$committee['pending']['review']" label="In review" icon="documents" description="Current pending requests in the review stage for this committee." />
-        <x-ui.stat-card :value="$committee['pending']['approval']" label="Awaiting approval" icon="timer" description="Current pending requests in the approval stage for this committee." />
+        <x-ui.stat-card :value="$committee['pending']['draft']" label="Awaiting Project Head" icon="inbox" description="Internal request drafts waiting for authorized Project Head submission." />
+        <x-ui.stat-card :value="$committee['pending']['committee_review']" label="Committee Member review" icon="documents" description="Internal requests assigned to a Committee Member reviewer." />
+        <x-ui.stat-card :value="$committee['pending']['submitted'] + $committee['pending']['review']" label="Legacy review" icon="clock" description="Existing submissions retain their recorded Project Head review workflow." />
+        <x-ui.stat-card :value="$committee['pending']['approval']" label="Awaiting FO decision" icon="timer" description="Pending requests assigned for Facilitating Officer decision." />
       </x-ui.stat-grid>
 
       @if($committee['directoryId'])
@@ -48,7 +49,7 @@
         <input type="hidden" name="committee_key" value="{{ $committee['key'] }}" />
         <div class="filter-grid filter-grid-2">
           <div class="field">
-            <label for="reviewers-{{ $committee['key'] }}">Project Head reviewers</label>
+            <label for="reviewers-{{ $committee['key'] }}">Authorized Project Head submitters</label>
             <select id="reviewers-{{ $committee['key'] }}" name="reviewer_ids[]" multiple size="{{ min(6, max(3, $committee['reviewers']->count())) }}" aria-describedby="reviewers-help-{{ $committee['key'] }}">
               @foreach($committee['reviewers'] as $user)
                 <option value="{{ $user->id }}" @selected(in_array($user->id, $reviewAuthorityIds, true))>{{ $user->name }} · Project Head</option>

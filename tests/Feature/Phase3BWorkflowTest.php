@@ -25,6 +25,156 @@ class Phase3BWorkflowTest extends TestCase
         $this->assertDatabaseCount('committee_requests', 0);
     }
 
+    public function test_internal_request_uses_project_head_committee_member_facilitating_officer_sequence(): void
+    {
+        $requester = $this->member('three-stage-requester@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $projectHead = $this->member('three-stage-ph@g.batstate-u.edu.ph', 'cfim', 'Project Head');
+        $reviewer = $this->member('three-stage-cm@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $unassignedReviewer = $this->member('three-stage-unassigned-cm@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $approver = $this->member('three-stage-fo@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, $approver);
+
+        $this->actingAs($requester)
+            ->post(route('member.committee-requests.store', 'cfim'), $this->submissionData('cfim'))
+            ->assertRedirect();
+        $request = CommitteeRequest::query()->firstOrFail();
+        $this->assertSame(CommitteeRequest::STAGE_DRAFT, $request->workflow_stage);
+
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+            ->assertForbidden();
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $requester->id])
+            ->assertUnprocessable();
+
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $request->refresh();
+        $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $request->workflow_stage);
+        $this->assertSame($reviewer->id, $request->assigned_to);
+        $this->assertSame($projectHead->id, $request->projectHeadSubmitterId());
+        $this->actingAs($unassignedReviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+                'review_note' => 'Unassigned reviewers cannot review this request.',
+            ])
+            ->assertForbidden();
+        $this->actingAs($reviewer)->get(route('member.committee-requests'))
+            ->assertOk()
+            ->assertSee('Committee Member review', false)
+            ->assertSee('Committee Member reviewer', false)
+            ->assertSee($reviewer->name, false)
+            ->assertSee('Complete Committee Member review', false);
+
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+                'review_note' => 'Ready for decision.',
+            ])
+            ->assertForbidden();
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $reviewer->id,
+                'review_note' => 'A reviewer cannot approve their own review.',
+            ])
+            ->assertUnprocessable();
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $projectHead->id,
+                'review_note' => 'The Project Head submitter cannot approve this request.',
+            ])
+            ->assertUnprocessable();
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+                'review_note' => 'Ready for decision.',
+            ])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(CommitteeRequest::STAGE_APPROVAL, $request->refresh()->workflow_stage);
+        $this->assertSame($reviewer->id, $request->reviewed_by);
+
+        $this->actingAs($approver)
+            ->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
+        $this->assertNull($request->completed_at);
+
+        $this->actingAs($requester)
+            ->post(route('member.committee-requests.complete', $request), ['resolution_notes' => 'Work delivered.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
+        $this->assertNotNull($request->completed_at);
+    }
+
+    public function test_facilitating_officer_clarification_returns_new_internal_request_to_its_assigned_committee_member(): void
+    {
+        $requester = $this->member('clarification-requester@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $projectHead = $this->member('clarification-ph@g.batstate-u.edu.ph', 'cfim', 'Project Head');
+        $reviewer = $this->member('clarification-cm@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $approver = $this->member('clarification-fo@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, $approver);
+
+        $this->actingAs($requester)
+            ->post(route('member.committee-requests.store', 'cfim'), $this->submissionData('cfim'))
+            ->assertRedirect();
+        $request = CommitteeRequest::query()->firstOrFail();
+
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+            ->assertRedirect();
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+                'review_note' => 'Ready for the FO decision.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($approver)
+            ->post(route('member.committee-requests.comments.store', $request), [
+                'kind' => 'clarification',
+                'body' => 'Please check the attached calculation.',
+            ])
+            ->assertRedirect();
+
+        $request->refresh();
+        $clarification = $request->activities()->where('action', CommitteeRequestActivity::ACTION_CLARIFICATION_REQUESTED)->firstOrFail();
+        $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $request->workflow_stage);
+        $this->assertSame($reviewer->id, $request->assigned_to);
+        $this->assertNull($request->approval_assignee_id);
+        $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $clarification->meta['to_stage']);
+    }
+
+    public function test_assigned_committee_member_must_still_have_an_active_assignment_to_review(): void
+    {
+        $requester = $this->member('inactive-cm-requester@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $projectHead = $this->member('inactive-cm-ph@g.batstate-u.edu.ph', 'cfim', 'Project Head');
+        $reviewer = $this->member('inactive-cm-reviewer@g.batstate-u.edu.ph', 'cfim', 'Member');
+        $approver = $this->member('inactive-cm-fo@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
+        $this->configure('cfim', $projectHead, $approver);
+
+        $this->actingAs($requester)
+            ->post(route('member.committee-requests.store', 'cfim'), $this->submissionData('cfim'))
+            ->assertRedirect();
+        $request = CommitteeRequest::query()->firstOrFail();
+        $this->actingAs($projectHead)
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+            ->assertRedirect();
+
+        UserCommitteeAssignment::query()
+            ->where('user_id', $reviewer->id)
+            ->where('committee_key', 'cfim')
+            ->update(['active' => false]);
+
+        $this->actingAs($reviewer)
+            ->post(route('member.committee-requests.review.complete', $request), [
+                'approval_assignee_id' => $approver->id,
+                'review_note' => 'An inactive reviewer cannot complete this step.',
+            ])
+            ->assertForbidden();
+        $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $request->fresh()->workflow_stage);
+    }
+
     public function test_adviser_can_configure_only_project_heads_and_facilitating_officers(): void
     {
         $adviser = $this->adviser();
@@ -99,10 +249,7 @@ class Phase3BWorkflowTest extends TestCase
         $approver = $this->member('approver2@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
         $this->configure('cfim', $reviewer, $approver);
 
-        $this->actingAs($submitter)
-            ->post(route('member.committee-requests.store', 'cfim'), $this->submissionData('cfim'))
-            ->assertRedirect();
-        $request = CommitteeRequest::query()->firstOrFail();
+        $request = $this->routedSubmission($submitter, 'cfim');
 
         $this->actingAs($reviewer)
             ->post(route('member.committee-requests.claim', $request))
@@ -211,6 +358,12 @@ class Phase3BWorkflowTest extends TestCase
     public function test_self_review_is_denied_even_when_the_submitter_is_configured(): void
     {
         $submitter = $this->member('self-review@g.batstate-u.edu.ph', 'cfim', 'Project Head');
+        UserCommitteeAssignment::create([
+            'user_id' => $submitter->id,
+            'committee_key' => 'cfim',
+            'position' => 'Member',
+            'active' => true,
+        ]);
         $approver = $this->member('self-review-approver@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
         $this->configure('cfim', $submitter, $approver);
 
@@ -220,8 +373,8 @@ class Phase3BWorkflowTest extends TestCase
         $request = CommitteeRequest::query()->firstOrFail();
 
         $this->actingAs($submitter)
-            ->post(route('member.committee-requests.claim', $request))
-            ->assertForbidden();
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $submitter->id])
+            ->assertUnprocessable();
     }
 
     public function test_executive_and_legacy_admins_cannot_decide_a_phase3b_submission(): void
@@ -293,11 +446,25 @@ class Phase3BWorkflowTest extends TestCase
 
     private function routedSubmission(User $submitter, string $committee): CommitteeRequest
     {
-        $this->actingAs($submitter)
-            ->post(route('member.committee-requests.store', $committee), $this->submissionData($committee))
-            ->assertRedirect();
+        $data = $this->submissionData($committee);
+        $request = CommitteeRequest::create([
+            'committee_key' => $committee,
+            'kind' => $committee === 'cads' ? CommitteeRequest::KIND_TRACKING : ($committee === 'chear' ? CommitteeRequest::KIND_ASSISTANCE : CommitteeRequest::KIND_FUNDS),
+            'submission_key' => $data['submission_key'],
+            'created_by' => $submitter->id,
+            'subject' => 'Legacy workflow submission',
+            'payload' => ['requesting_officer' => $submitter->name],
+            'status' => CommitteeRequest::STATUS_PENDING,
+            'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
+        ]);
+        CommitteeRequestActivity::create([
+            'committee_request_id' => $request->id,
+            'user_id' => $submitter->id,
+            'action' => CommitteeRequestActivity::ACTION_SUBMITTED,
+            'meta' => ['workflow_stage' => CommitteeRequest::STAGE_SUBMITTED],
+        ]);
 
-        return CommitteeRequest::query()->latest('id')->firstOrFail();
+        return $request;
     }
 
     private function member(string $email, string $committee, string $position): User
