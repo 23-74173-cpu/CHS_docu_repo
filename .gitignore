@@ -71,3 +71,8 @@ credentials.env*
 **/auth-state*.json
 **/storage-state*.json
 **/auth/*.json
+
+# Local editor history (may contain .env snapshots) and local env overrides
+.history/
+.env.local
+.env.*.local
