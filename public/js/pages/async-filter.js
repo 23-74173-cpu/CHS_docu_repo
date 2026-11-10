@@ -14,6 +14,17 @@
 (function () {
   'use strict';
 
+  // A results region inside .results-panel is display:contents (its toolbar joins
+  // the search row) and cannot take focus; land on its result count instead.
+  function focusRegion(region) {
+    var target = region;
+    if (window.getComputedStyle(region).display === 'contents') {
+      target = region.querySelector('.list-count') || region;
+      if (target !== region && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    }
+    target.focus({ preventScroll: true });
+  }
+
   function initForm(form) {
     var regionId = form.getAttribute('aria-controls');
     var region = regionId ? document.getElementById(regionId) : null;
@@ -152,7 +163,7 @@
           }
 
           document.dispatchEvent(new CustomEvent('uim:results-updated', { detail: { region: region, fragment: fragment } }));
-          if (options.focus) region.focus({ preventScroll: true });
+          if (options.focus) focusRegion(region);
         })
         .catch(function (error) {
           if (error.name === 'AbortError' || sequence !== requestSequence || error.message === 'Redirected') return;

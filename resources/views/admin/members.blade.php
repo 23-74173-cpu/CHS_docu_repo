@@ -13,8 +13,17 @@
   ])->filter(fn ($value): bool => $value !== null && $value !== '')->all();
 @endphp
 <div class="stack admin-members admin-redesign ui-stack">
-<x-page-header plain title="Member accounts" subtitle="Manage accounts and committee assignments" />
-<div class="page-search-source" data-page-search-source data-topbar-control>
+<x-page-header plain title="Member accounts" subtitle="Manage accounts and committee assignments">
+  <x-slot:titleAside>
+    <div class="page-title-actions">
+      @can('manageMembers', \App\Models\User::class)
+        <button class="btn btn-primary" type="button" data-open-modal="memberModal"><x-icon name="plus" />Add member</button>
+      @endcan
+    </div>
+  </x-slot:titleAside>
+</x-page-header>
+<div class="results-panel">
+<div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('admin.members') }}" class="header-search" role="search" aria-label="Search members" data-page-search data-header-search data-sync-target="[data-member-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
       @if($selectedPosition)<input type="hidden" name="position" value="{{ $selectedPosition }}" />@endif
@@ -53,9 +62,6 @@
     <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
     <div class="document-list-tools">
       <x-ui.list-view-toggle label="Member view" />
-      @can('manageMembers', \App\Models\User::class)
-        <button class="btn btn-primary" type="button" data-open-modal="memberModal"><x-icon name="plus" />Add member</button>
-      @endcan
     </div>
   </div>
   <x-ui.list-context :filters="$memberFilters" sort="Name · A–Z" />
@@ -103,7 +109,7 @@
             </div>
           </div>
           <footer class="person-card-footer">
-            <x-member-assignment-list :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" />
+            <x-member-assignment-list part="card" :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" />
             <a class="btn btn-outline member-card-action" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
           </footer>
         </article>
@@ -111,10 +117,16 @@
     </div>
     <div style="margin-top:1rem">{{ $members->links() }}</div>
   @else
-    <x-ui.empty-state icon="members" title="No member accounts match your filters." description="Adjust the search or committee filter above to see more members.">
-    </x-ui.empty-state>
+    @if(request()->filled('q') || request()->filled('committee') || request()->filled('position'))
+      <x-ui.empty-state icon="search" title="No member accounts match your filters." description="Adjust the search or committee filter above to see more members." size="sm">
+        <x-slot:action><a class="btn btn-outline" href="{{ route('admin.members') }}">Clear filters</a></x-slot:action>
+      </x-ui.empty-state>
+    @else
+      <x-ui.empty-state icon="members" title="No member accounts yet" description="Member accounts appear here once they are added." size="sm" />
+    @endif
   @endif
 </x-ui.card>
+</div>
 </div>
 
 @include('admin.member-modal', ['modalMember' => $modalMember, 'committees' => $committees, 'modalMode' => $modalMode])

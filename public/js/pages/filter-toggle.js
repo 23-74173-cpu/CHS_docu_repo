@@ -4,9 +4,22 @@
   'use strict';
 
   var MOBILE = '(max-width: 767px)';
+  // Below this width the navbar panel renders as the shared bottom sheet
+  // (public/css/mobile-bottom-sheets.css); the popover geometry is CSS-owned.
+  var SHEET = '(max-width: 639px)';
+  var SHEET_CLASS = 'uim-filter-sheet-open';
 
   function isMobile() {
     return window.matchMedia && window.matchMedia(MOBILE).matches;
+  }
+
+  function isSheet(panel) {
+    return !!panel.closest('[data-topbar-contextual]') && window.matchMedia && window.matchMedia(SHEET).matches;
+  }
+
+  function syncSheetLock() {
+    var open = Array.prototype.some.call(document.querySelectorAll('[data-filter-panel]:not([data-collapsed])'), isSheet);
+    document.documentElement.classList.toggle(SHEET_CLASS, open);
   }
 
   function countActive(form) {
@@ -44,6 +57,7 @@
     var body = panel.querySelector('[data-filter-body]');
     if (body) body.inert = !expanded;
     if (expanded) positionPanel(panel);
+    syncSheetLock();
     paintToggle(panel);
   }
 
@@ -52,6 +66,13 @@
     var toggle = panel.querySelector('[data-filter-toggle]');
     var body = panel.querySelector('[data-filter-body]');
     if (!toggle || !body) return;
+    if (isSheet(panel)) {
+      body.style.width = '';
+      body.style.left = '';
+      body.style.top = '';
+      body.style.maxHeight = '';
+      return;
+    }
     var anchor = toggle.getBoundingClientRect();
     var width = Math.min(360, window.innerWidth - 24);
     var top = Math.max(12, anchor.bottom + 8);
@@ -101,6 +122,14 @@
       toggle.focus();
     });
 
+    // The sheet backdrop is the panel's own ::before, so its clicks target the
+    // panel element itself; values stay in the form, nothing is reset.
+    panel.addEventListener('click', function (event) {
+      if (event.target !== panel || !isSheet(panel)) return;
+      setExpanded(panel, false);
+      toggle.focus();
+    });
+
     panel.querySelector('[data-filter-apply]')?.addEventListener('click', function () {
       var form = panel.querySelector('form');
       if (!form) return;
@@ -113,7 +142,8 @@
       form.addEventListener('input', function () { sync(panel); });
       form.addEventListener('change', function (event) {
         sync(panel);
-        if (!form.hasAttribute('data-async-filter') && event.target.matches('select, input[type="date"], input[type="checkbox"]')) {
+        // In the mobile sheet, non-async forms wait for Apply so several filters can be chosen.
+        if (!form.hasAttribute('data-async-filter') && !isSheet(panel) && event.target.matches('select, input[type="date"], input[type="checkbox"]')) {
           if (typeof form.requestSubmit === 'function') form.requestSubmit();
           else form.submit();
         }
@@ -149,6 +179,7 @@
 
   window.addEventListener('resize', function () {
     document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(positionPanel);
+    syncSheetLock();
   });
 
   if (window.matchMedia) {

@@ -1,7 +1,7 @@
 @extends('layouts.base')
 
 @push('quick-actions')
-  @if(!request()->routeIs('member.dashboard', 'member.requests*') && auth()->user()->can('createRequest', \App\Models\DocumentRequest::class))
+  @if(!request()->routeIs('member.dashboard', 'member.requests*', 'member.committee-requests*') && auth()->user()->can('createRequest', \App\Models\DocumentRequest::class))
     <a class="qa-item" href="{{ route('member.requests') }}"><x-icon name="plus" /><span>New request</span></a>
   @endif
 @endpush

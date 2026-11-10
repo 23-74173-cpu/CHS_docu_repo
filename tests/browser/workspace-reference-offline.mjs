@@ -26,6 +26,8 @@ const browser = await chromium.launch({ headless:true });
 try {
   for (const shell of ['portal', 'workspace']) {
     const page = await browser.newPage();
+    // Chromium applies media/selector-dependent styles a frame after viewport or class changes.
+    const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     let requests = 0;
     await page.route('**/*', route => { requests++; return route.abort(); });
     const mark = `data:image/webp;base64,${readFileSync(new URL('../../public/assets/logos/chs-sc-logo.webp', import.meta.url)).toString('base64')}`;
@@ -36,6 +38,7 @@ try {
     for (const width of [1440, 1024, 900, 768, 390, 375, 320]) {
       await page.setViewportSize({ width, height:1000 });
       await page.emulateMedia({ reducedMotion:'reduce' });
+      await settle();
       const metrics = await page.evaluate(() => ({ overflow:document.documentElement.scrollWidth > innerWidth, overview:document.querySelector('.v26-dashboard-overview .ui-stat-grid') && getComputedStyle(document.querySelector('.v26-dashboard-overview .ui-stat-grid')).gridTemplateColumns.split(' ').length, attention:document.querySelector('#pending-work .ui-stat-grid') && getComputedStyle(document.querySelector('#pending-work .ui-stat-grid')).gridTemplateColumns.split(' ').length }));
       assert.equal(metrics.overflow, false, `${shell} ${width}: no horizontal overflow`);
       if (shell === 'portal' && width <= 720) {
@@ -57,12 +60,14 @@ try {
       await page.screenshot({ path:`/tmp/opencode/workspace-reference-${shell}-${width}.png`, fullPage:true });
     }
     await page.setViewportSize({ width:1440, height:900 });
+    await settle();
     if (shell === 'portal') {
       for (const section of ['admin-analytics', 'member-tasks-page', 'members-page', 'requests-page', 'profile-page', 'committees-page', 'notifications-page', 'cms-editor-page']) {
         await page.locator('.admin-dashboard, [data-theme-section]').evaluate((node, section) => {
           node.className = `ui-stack ${section}`;
           node.setAttribute('data-theme-section', section);
         }, section);
+        await settle();
         const headerStyle = await page.locator('.page-head-editorial').evaluate(node => ({ background:getComputedStyle(node).backgroundColor, border:getComputedStyle(node).borderTopWidth }));
         assert.equal(headerStyle.background, 'rgba(0, 0, 0, 0)', `${section}: shared unboxed heading`);
         assert.equal(headerStyle.border, '0px', `${section}: no old header border`);

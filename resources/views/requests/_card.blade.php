@@ -8,12 +8,14 @@
     <div class="request-card-type"><span class="request-type-icon" aria-hidden="true"><x-icon name="file" /></span>{{ $req->isOffer() ? 'Document offer' : 'Document request' }}</div>
     <div class="request-row-state">
       <span class="cr-reference cr-token">DR-{{ $req->id }}</span>
+      <span class="request-card-committee">{{ $direction }}</span>
       <x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />
       @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
     </div>
   </header>
   <div class="request-row-main">
     <h2 class="document-title request-card-title" id="request-card-DR-{{ $req->id }}">{{ $req->subject }}</h2>
+    @if(!$req->isOffer())<p class="request-card-kind">{{ $req->requestedItemLabel() }}</p>@endif
     @if($req->purpose)
       <div class="request-card-description"><span>Description</span><p class="document-description">{{ \Illuminate\Support\Str::limit($req->purpose, 120) }}</p></div>
     @endif
@@ -21,8 +23,6 @@
   <dl class="document-meta request-row-meta">
     <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>
     <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
-    <div><dt>Direction</dt><dd>{{ $direction }}</dd></div>
-    @if(!$req->isOffer())<div><dt>Category</dt><dd>{{ $req->requestedItemLabel() }}</dd></div>@endif
     @if($req->reference_no)<div><dt>Reference</dt><dd class="cr-token">{{ $req->reference_no }}</dd></div>@endif
   </dl>
   </div>

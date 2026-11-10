@@ -20,9 +20,22 @@
 @endphp
 <div class="stack ui-stack">
 <x-page-header title="Requests" subtitle="Ask other committees for access, or offer your documents.">
+  <x-slot:titleAside>
+    <x-request-workflow-help label="About requests">
+      <p><strong>Incoming</strong> requests are for your committee to review. <strong>Outgoing</strong> shows document requests submitted by your committee. <strong>Offers</strong> lists document offers you can see, sent or received.</p>
+      <p>For your own submissions across both workflows, open <a href="{{ route('member.my-requests') }}">My requests</a>.</p>
+      <p>What happens next: the receiving committee reviews the request and may approve, decline, or ask for clarification. Approval shares only the selected documents; receipt confirmation remains a separate step when delivery requires it.</p>
+    </x-request-workflow-help>
+  </x-slot:titleAside>
 </x-page-header>
-<x-request-workflow-help />
-<div class="page-search-source" data-page-search-source data-topbar-control>
+<x-ui.connected label="Requests">
+<x-ui.tabs label="Request tabs" data-link-tabs>
+  <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'" :badge="$tab === 'incoming' ? $requests->total() : null">Incoming</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'" :badge="$tab === 'outgoing' ? $requests->total() : null">Outgoing</x-ui.tab>
+  <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'" :badge="$tab === 'offers' ? $requests->total() : null">Offers</x-ui.tab>
+</x-ui.tabs>
+<x-ui.tab-panels class="results-panel results-panel--embedded">
+<div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'tab', 'status', 'committee', 'date_from', 'date_to', 'mine', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
@@ -30,17 +43,6 @@
       <span class="search-wrap"><x-icon name="search" /><input id="member-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
 </div>
-
-<x-ui.connected label="Requests">
-<x-ui.tabs label="Request tabs" data-link-tabs>
-  <x-ui.tab :href="$tabQuery('incoming')" :active="$tab === 'incoming'" :badge="$tab === 'incoming' ? $requests->total() : null">Incoming</x-ui.tab>
-  <x-ui.tab :href="$tabQuery('outgoing')" :active="$tab === 'outgoing'" :badge="$tab === 'outgoing' ? $requests->total() : null">Outgoing</x-ui.tab>
-  <x-ui.tab :href="$tabQuery('offers')" :active="$tab === 'offers'" :badge="$tab === 'offers' ? $requests->total() : null">Offers</x-ui.tab>
-</x-ui.tabs>
-<x-ui.tab-panels>
-<x-ui.card kicker="About" title="How request tabs work" subtitle="Incoming requests are for your committee to review. Outgoing shows document requests submitted by your committee." />
-<p class="muted">For your own submissions across both workflows, open <a href="{{ route('member.my-requests') }}">My requests</a>.</p>
-<p class="muted">What happens next: the receiving committee reviews the request and may approve, decline, or ask for clarification. Approval shares only the selected documents; receipt confirmation remains a separate step when delivery requires it.</p>
 
 <x-ui.filter-card label="Filters" label-id="reqFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('member.requests') }}" class="filter-grid" aria-labelledby="reqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
@@ -81,7 +83,7 @@
   </form>
 </x-ui.filter-card>
 
-<x-ui.lazy-section label="Request list" minHeight="12rem">
+<x-ui.lazy-section label="Request list" minHeight="10rem" loading-label="Loading requests…">
   @fragment('request-results')
     @include('requests._results', [
       'prefix' => 'member',
@@ -179,12 +181,14 @@
 })();
 </script>
 
+{{-- Page-scoped floating actions (owner request, 11 November): same gates as before. --}}
 @push('quick-actions')
   @can('createRequest', \App\Models\DocumentRequest::class)
-    <button type="button" class="qa-item" data-qa-click="[data-open-modal='newRequestModal']"><x-icon name="plus" /><span>New request</span></button>
+    <button type="button" class="qa-item" data-open-modal="newRequestModal"><x-icon name="plus" /><span>New request</span></button>
   @endcan
   @can('createOffer', \App\Models\DocumentRequest::class)
     <a class="qa-item" href="{{ route('member.documents') }}"><x-icon name="share" /><span>New offer</span></a>
   @endcan
 @endpush
+<x-quick-actions />
 @endsection

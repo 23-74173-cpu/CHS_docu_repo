@@ -19,16 +19,16 @@
 @endphp
 <div class="stack admin-requests admin-redesign ui-stack">
 <x-page-header plain title="Document requests" subtitle="Cross-committee access requests and offers. Executive oversight is read-only; it does not grant file access.">
+  <x-slot:titleAside><x-request-workflow-help /></x-slot:titleAside>
 </x-page-header>
-<x-request-workflow-help />
-<div class="page-search-source" data-page-search-source data-topbar-control>
+<div class="results-panel">
+<div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'status', 'kind', 'committee', 'date_from', 'date_to', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="admin-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
 </div>
-
   <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">
     <input type="hidden" name="q" value="{{ request('q') }}" />
@@ -70,7 +70,7 @@
   </form>
 </x-ui.filter-card>
 
-<x-ui.lazy-section label="Request list" minHeight="12rem">
+<x-ui.lazy-section label="Request list" minHeight="10rem" loading-label="Loading requests…">
   @fragment('request-results')
     @include('requests._results', [
       'prefix' => 'admin',
@@ -80,6 +80,7 @@
     ])
   @endfragment
 </x-ui.lazy-section>
+</div>
 <x-ui.card>
   <h2>Active cross-committee shares</h2>
   <p class="muted">Grant metadata only. File access requires independent authorization.</p>

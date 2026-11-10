@@ -9,7 +9,14 @@
 <div class="stack ui-stack my-requests-workspace">
   <x-page-header title="My requests" subtitle="Your own committee and document submissions. Committee queues remain separate." />
 
-  <div class="page-search-source" data-page-search-source data-topbar-control>
+  <x-ui.connected label="My requests">
+    <x-ui.tabs label="My request types" data-link-tabs>
+      <x-ui.tab :href="$typeUrl('all')" :active="$type === 'all'">All Requests</x-ui.tab>
+      <x-ui.tab :href="$typeUrl('committee')" :active="$type === 'committee'">Committee Requests</x-ui.tab>
+      <x-ui.tab :href="$typeUrl('document')" :active="$type === 'document'">Document Requests</x-ui.tab>
+    </x-ui.tabs>
+    <x-ui.tab-panels class="results-panel results-panel--embedded">
+  <div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('member.my-requests') }}" class="header-search" role="search" aria-label="Search my requests" data-page-search data-header-search data-sync-target="[data-my-request-filter]">
       @foreach(request()->except(['q', 'page']) as $key => $value)
         @if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif
@@ -18,14 +25,6 @@
       <span class="search-wrap"><x-icon name="search" /><input id="my-request-search" type="search" name="q" value="{{ request('q') }}" maxlength="100" placeholder="Search title or CR / DR reference" /></span>
     </form>
   </div>
-
-  <x-ui.connected label="My requests">
-    <x-ui.tabs label="My request types" data-link-tabs>
-      <x-ui.tab :href="$typeUrl('all')" :active="$type === 'all'">All Requests</x-ui.tab>
-      <x-ui.tab :href="$typeUrl('committee')" :active="$type === 'committee'">Committee Requests</x-ui.tab>
-      <x-ui.tab :href="$typeUrl('document')" :active="$type === 'document'">Document Requests</x-ui.tab>
-    </x-ui.tabs>
-    <x-ui.tab-panels>
       <x-ui.filter-card label="Filters" label-id="myRequestFiltersLabel" data-topbar-control>
         <form method="GET" action="{{ route('member.my-requests') }}" class="filter-grid" aria-labelledby="myRequestFiltersLabel" data-my-request-filter>
           <input type="hidden" name="type" value="{{ $type }}" />
@@ -45,11 +44,17 @@
       <section class="request-results is-card-view" data-list-view data-list-view-key="member-my-requests" data-list-view-default="cards" aria-label="My request results">
         <x-ui.list-context :filters="array_filter(['Search' => request('q'), 'Status' => request('status'), 'From' => request('date_from'), 'To' => request('date_to')])" sort="Date · newest first" />
         <div class="document-list-head">
-          <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('request', $requests->total()) }}</p>
+          <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('request', $requests->total()) }}<span class="list-count-order"> · Newest first</span></p>
           <x-ui.list-view-toggle label="My request view" />
         </div>
         @if($requests->isEmpty())
-          <x-ui.empty-state icon="inbox" title="No requests to show." description="Only your own submissions that remain accessible under your current permissions appear here. Try another request type or clear your filters." variant="section" />
+          @if(request()->filled('q') || request()->filled('status') || request()->filled('date_from') || request()->filled('date_to'))
+            <x-ui.empty-state icon="search" title="No matching requests" description="Try adjusting your search or clearing your filters." size="sm">
+              <x-slot:action><a class="btn btn-outline" href="{{ route('member.my-requests', ['type' => $type]) }}">Clear filters</a></x-slot:action>
+            </x-ui.empty-state>
+          @else
+            <x-ui.empty-state icon="inbox" title="No submissions yet" description="Your requests will appear here after submission. Only submissions you can still access are listed." size="sm" />
+          @endif
         @else
           <div class="request-list">
             @foreach($requests as $req)

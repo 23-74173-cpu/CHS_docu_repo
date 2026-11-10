@@ -63,12 +63,14 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($member)->get('/member/committee-requests')
             ->assertOk()
-            ->assertSee('No committee submissions yet.', false)
+            ->assertSee('No submissions yet', false)
+            ->assertDontSee('No matching submissions', false)
             ->assertDontSee('Reset filters', false);
 
         $this->actingAs($member)->get('/member/committee-requests?q=missing')
             ->assertOk()
-            ->assertSee('No submissions match your search or filters.', false)
+            ->assertSee('No matching submissions', false)
+            ->assertSee('Clear filters', false)
             ->assertDontSee('Reset filters', false);
     }
 

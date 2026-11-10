@@ -18,21 +18,11 @@
 @endphp
 <div class="stack ui-stack">
   <x-page-header title="Committee requests" subtitle="Operational submissions routed to all configured committees. Demo / unverified slots are labelled and are not official council identities.">
+    <x-slot:titleAside>
+      <x-request-workflow-help />
+    </x-slot:titleAside>
   </x-page-header>
-  <x-request-workflow-help />
-      <div class="page-search-source" data-page-search-source data-topbar-control>
-      <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
-        @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
-        <label class="visually-hidden" for="member-committee-request-search">Search committee requests</label>
-        <span class="search-wrap"><x-icon name="search" /><input id="member-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
-      </form>
-      </div>
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-  <x-ui.card kicker="New submission" title="Start a request" id="start-request">
-    <x-ui.toolbar label="New committee requests">
-      <button type="button" class="btn btn-primary" data-open-modal="committeePickerModal" aria-haspopup="dialog">Start a request</button>
-    </x-ui.toolbar>
-  </x-ui.card>
 
   <x-modal id="committeePickerModal" title="Choose a committee">
     <p class="muted">Select which committee should receive your request. You will continue to that committee's request form.</p>
@@ -49,6 +39,14 @@
     </x-slot:footer>
   </x-modal>
 
+<div class="results-panel">
+      <div class="page-search-source" data-page-search-source>
+      <form method="GET" action="{{ route('member.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
+        @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
+        <label class="visually-hidden" for="member-committee-request-search">Search committee requests</label>
+        <span class="search-wrap"><x-icon name="search" /><input id="member-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
+      </form>
+      </div>
   <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel" data-topbar-control>
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">
       @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
@@ -73,10 +71,12 @@
       'resetUrl' => route('member.committee-requests'),
     ])
   @endfragment
+</div>
 @push('quick-actions')
   @can('create', \App\Models\CommitteeRequest::class)
-    <button type="button" class="qa-item" data-qa-scroll="#start-request"><x-icon name="plus" /><span>New submission</span></button>
+    <button type="button" class="qa-item" data-open-modal="committeePickerModal" aria-haspopup="dialog"><x-icon name="plus" /><span>Start a request</span></button>
   @endcan
 @endpush
 </div>
+<x-quick-actions />
 @endsection

@@ -68,7 +68,9 @@ try {
           if (row.http !== 200 || row.finalPath !== path) { row.status = 'fail'; check(row, 'expectedPageResponse', false); continue; }
           await page.waitForTimeout(120);
           check(row, 'noPageOverflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-          check(row, 'noQuickActions', await page.locator('[data-qa-root],.v25-fab').count() === 0);
+          // Owner decision (11 November): only member Requests and Committee Requests carry a
+          // page-scoped quick-action dial for their create actions; every other page stays FAB-free.
+          if (!['/member/requests', '/member/committee-requests'].includes(path)) check(row, 'noQuickActions', await page.locator('[data-qa-root],.v25-fab').count() === 0);
           check(row, 'oneHeader', await page.locator('.page-head-editorial').count() === 1);
           check(row, 'noDecorativeBreadcrumbs', await page.locator('.editorial-crumbs,.editorial-header-icon').count() === 0);
           const filters = page.locator('[data-topbar-contextual] [data-filter-toggle]');

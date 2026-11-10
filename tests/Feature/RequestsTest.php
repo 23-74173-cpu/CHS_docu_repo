@@ -307,12 +307,14 @@ class RequestsTest extends TestCase
 
         $this->actingAs($member)->get('/member/requests?tab=incoming')
             ->assertOk()
-            ->assertSee('No incoming document requests yet.', false)
+            ->assertSee('No incoming requests', false)
+            ->assertDontSee('No matching requests', false)
             ->assertDontSee('Reset filters', false);
 
         $this->actingAs($member)->get('/member/requests?tab=incoming&q=missing')
             ->assertOk()
-            ->assertSee('No requests match your search or filters.', false)
+            ->assertSee('No matching requests', false)
+            ->assertSee('Clear filters', false)
             ->assertDontSee('Reset filters', false);
     }
 

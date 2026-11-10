@@ -11,14 +11,17 @@
   ])->filter(fn ($value): bool => $value !== null && $value !== '')->all();
 @endphp
 <div class="admin-roster admin-redesign ui-stack">
-  <x-page-header title="Council roster" subtitle="Private email roster used to verify guest-request eligibility. Use the same email and committee to update an entry." />
-  @can('manageMembers', \App\Models\User::class)
-    <x-ui.toolbar label="Council roster actions">
-      <button type="button" class="btn btn-primary" data-open-modal="councilRosterModal"><x-icon name="plus" />Add or update roster entry</button>
-    </x-ui.toolbar>
-  @endcan
-
-  <div class="page-search-source" data-page-search-source data-topbar-control>
+  <x-page-header title="Council roster" subtitle="Private email roster used to verify guest-request eligibility. Use the same email and committee to update an entry.">
+    <x-slot:titleAside>
+      <div class="page-title-actions">
+      @can('manageMembers', \App\Models\User::class)
+        <button type="button" class="btn btn-primary" data-open-modal="councilRosterModal"><x-icon name="plus" />Add or update roster entry</button>
+      @endcan
+      </div>
+    </x-slot:titleAside>
+  </x-page-header>
+  <div class="results-panel">
+  <div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('council-roster.index') }}" class="header-search" role="search" aria-label="Search council roster" data-page-search data-header-search data-sync-target="[data-roster-filters]">
       @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
       @if(request()->filled('status'))<input type="hidden" name="status" value="{{ request('status') }}" />@endif
@@ -97,10 +100,16 @@
       </div>
       {{ $entries->links() }}
     @else
-      <x-ui.empty-state icon="members" title="No council roster entries match these filters." description="Try another search or filter, or choose Add or update roster entry above.">
-      </x-ui.empty-state>
+      @if(request()->filled('q') || request()->filled('committee') || request()->filled('status'))
+        <x-ui.empty-state icon="search" title="No council roster entries match these filters." description="Try another search or filter, or choose Add or update roster entry above." size="sm">
+          <x-slot:action><a class="btn btn-outline" href="{{ route('council-roster.index') }}">Clear filters</a></x-slot:action>
+        </x-ui.empty-state>
+      @else
+        <x-ui.empty-state icon="members" title="No roster entries yet" description="Roster entries used to verify guest requests appear here once added." size="sm" />
+      @endif
     @endif
   </x-ui.table-card>
+  </div>
 </div>
 
 <x-modal id="councilRosterModal" title="Add or update roster entry" size="default">

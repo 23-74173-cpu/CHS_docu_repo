@@ -416,6 +416,44 @@
 
   window.UIMModal = { open: openModal, close: closeModal };
 
+  /* Item modals (ids ending in -<number>: committee, document, guest and access
+     request details, document details) post ordinary forms that redirect back.
+     Remember the modal and its active tab for that one round trip so a save does
+     not drop the user out of the record. Create/rename/move dialogs never reopen,
+     XHR/async submits (defaultPrevented) are ignored, and the entry is single-use,
+     same-path and short-lived. */
+  var REOPEN_KEY = 'uim:reopen-modal';
+  var ITEM_MODAL = /-\d+$/;
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || !form || (form.getAttribute('method') || '').toLowerCase() !== 'post' || form.target) return;
+    var submitter = event.submitter || null;
+    var root = (submitter && submitter.closest('.uim-modal[id]')) || form.closest('.uim-modal[id]');
+    if (!root || root.id === 'uimConfirmModal' || !ITEM_MODAL.test(root.id) || root.hidden) return;
+    var tab = root.querySelector('[data-doc-tab][aria-selected="true"]');
+    var entry = { id: root.id, path: window.location.pathname, tab: tab ? tab.getAttribute('data-doc-tab') : null, at: Date.now() };
+    try { window.sessionStorage.setItem(REOPEN_KEY, JSON.stringify(entry)); } catch (err) { return; }
+    // A later listener may still cancel this submit (async or XHR handling).
+    window.setTimeout(function () {
+      if (event.defaultPrevented) { try { window.sessionStorage.removeItem(REOPEN_KEY); } catch (err) { /* ignore */ } }
+    }, 0);
+  });
+  function reopenAfterRoundTrip() {
+    var entry = null;
+    try {
+      entry = JSON.parse(window.sessionStorage.getItem(REOPEN_KEY) || 'null');
+      window.sessionStorage.removeItem(REOPEN_KEY);
+    } catch (err) { return; }
+    if (!entry || entry.path !== window.location.pathname || Date.now() - entry.at > 120000) return;
+    var root = modalEl(entry.id);
+    if (!root || modalStack.length) return;
+    openModal(entry.id);
+    if (entry.tab) {
+      var tab = root.querySelector('[data-doc-tab="' + entry.tab.replace(/["\\]/g, '') + '"]');
+      if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
+    }
+  }
+
   // Async filtering can replace a region containing a dialog. Release its
   // focus/inert/scroll ownership even when the old backdrop is detached.
   document.addEventListener('uim:results-updated', function () {
@@ -972,6 +1010,7 @@
       var requestModalId = requestModal.getAttribute('data-open-request-modal');
       if (requestModalId && modalEl(requestModalId)) openModal(requestModalId);
     }
+    reopenAfterRoundTrip();
 
     // Toasts: auto-dismiss after 6s; manual close buttons.
     Array.prototype.forEach.call(document.querySelectorAll('[data-toast]'), function (toast) {

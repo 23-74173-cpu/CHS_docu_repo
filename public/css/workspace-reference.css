@@ -196,3 +196,353 @@ html[data-uim-shell=workspace] body .layout--workspace .docs-list__name { white-
 @media(prefers-reduced-motion:reduce) {
   html[data-uim-shell=workspace] body .layout--workspace .docs-card { transition:none; }
 }
+
+/* Minimal topbar filter panel (10 November client correction). One quiet
+   eyebrow line (FILTERS · count · close), flat hairline controls in a single
+   rhythm, sort as another field, text Reset beside one filled Apply. Scoped to
+   the navbar filter card; the dashboard workload popover is unchanged. */
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible {
+  padding:14px 18px 16px; border:1px solid #d9e2db; border-radius:12px; background:#fff; color:#17211d;
+  box-shadow:0 12px 32px #1a2f2614, 0 1px 2px #1a2f260f;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible-inner {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:10px; row-gap:0;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading { display:contents; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading>strong {
+  grid-row:1; grid-column:1; color:#1e4e3c; font-size:12px; font-weight:700; line-height:1.4; letter-spacing:.1em; text-transform:uppercase;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-count-summary {
+  grid-row:1; grid-column:2; margin:0; color:#6a7a71; font-size:12px; font-weight:500; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-count-summary::before { content:"· "; color:#b4c0b8; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading .icon-btn {
+  grid-row:1; grid-column:3; width:32px; height:32px; margin:-2px -6px -2px 0; border:0; border-radius:8px; background:transparent; color:#6a7a71;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading .icon-btn:hover { background:#eef3ef; color:#1e4e3c; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading .icon-btn .icon { width:16px; height:16px; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible-inner>form,
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible-inner>.topbar-sort-slot,
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-collapsible-inner>.filter-panel-footer { grid-column:1 / -1; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid { gap:12px; margin-top:14px; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field { display:grid; gap:4px; margin:0; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field label,
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-label { margin:0; padding:0; color:#5f6f67; font-size:12px; font-weight:600; line-height:1.35; letter-spacing:0; text-transform:none; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input:not([type=checkbox]),select),
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-menu select {
+  width:100%; min-width:0; height:40px; min-height:40px; margin:0; padding:0 10px; border:1px solid #d9e2db; border-radius:8px;
+  background:#fff; color:#17211d; font:500 13px/1.4 var(--font-body); box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input:not([type=checkbox]),select):hover,
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-menu select:hover { border-color:#b9c8bf; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input,select):focus-visible,
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-menu select:focus-visible { outline:0; border-color:#1e4e3c; box-shadow:0 0 0 3px #1e4e3c1f; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid .field:has(>.filter-check),
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid>.filter-check { display:flex; align-items:center; min-height:0; margin:0; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-check { gap:8px; min-height:24px; color:#3e4f47; font-size:13px; font-weight:500; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-check input[type=checkbox] { width:16px; height:16px; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-slot { border:0; margin-top:12px; padding:0; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-menu { display:grid; gap:4px; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; padding-top:12px; border-top:1px solid #e6ece8;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn {
+  min-width:0; min-height:36px; padding:0 2px; border:0; border-radius:6px; background:transparent; color:#1e4e3c; font-size:13px; font-weight:600; text-decoration:none;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn:hover { background:transparent; text-decoration:underline; text-underline-offset:3px; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn-primary {
+  min-height:38px; padding:0 18px; border-radius:8px; background:#1e4e3c; color:#fff; font-weight:650;
+}
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn-primary:hover { background:#163a2d; text-decoration:none; }
+html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn:focus-visible { outline:2px solid #1e4e3c; outline-offset:2px; }
+@media(max-width:767px) {
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-grid :is(input:not([type=checkbox]),select),
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .topbar-sort-menu select { height:44px; min-height:44px; }
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-heading .icon-btn { width:40px; height:40px; margin-right:-8px; }
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn { min-height:44px; }
+  html[data-uim-shell=portal] body .layout .topbar-contextual>.ui-filter-card .filter-panel-footer .btn-primary { padding:0 22px; }
+}
+
+/* 10 November mobile corrections: the analytics period summary groups its range
+   and activity chip, and column charts size their canvas to the data instead of
+   the desktop frame. */
+@media(max-width:767px) {
+  html[data-uim-shell=portal] body .layout .analytics-period-row {
+    display:grid; gap:8px; justify-items:start; margin:0 0 4px; padding:10px 12px;
+    border:1px solid #dfe6e0; border-radius:10px; background:#fff;
+  }
+  html[data-uim-shell=portal] body .layout .analytics-period { font-size:13px; line-height:1.45; }
+  html[data-uim-shell=portal] body .layout .analytics-period strong { white-space:nowrap; }
+  html[data-uim-shell=portal] body .layout .analytics-period-row .analytics-alert-chip {
+    margin:0; max-width:100%; min-height:32px; padding:4px 10px; font-size:12px; white-space:normal;
+  }
+  html[data-uim-shell=portal] body .layout .metric-chart { margin-top:2px; }
+  html[data-uim-shell=portal] body .layout .metric-chart-columns {
+    min-height:0; padding:4px 0 0; gap:6px 6px; grid-template-columns:repeat(auto-fit,minmax(28px,1fr));
+  }
+  html[data-uim-shell=portal] body .layout .metric-chart-column { grid-template-rows:auto 96px auto; gap:4px; }
+  html[data-uim-shell=portal] body .layout .metric-chart-column>strong { font-size:13px; }
+  html[data-uim-shell=portal] body .layout .metric-chart-column-track { width:min(100%,56px); border-radius:6px 6px 0 0; }
+  html[data-uim-shell=portal] body .layout .metric-chart-column-track i { border-radius:6px 6px 0 0; }
+  html[data-uim-shell=portal] body .layout .metric-chart-label { font-size:12px; }
+  html[data-uim-shell=portal] body .layout .metric-chart-columns:has(>.metric-chart-column:only-child) { grid-template-columns:minmax(0,120px); justify-content:center; }
+  html[data-uim-shell=portal] body .layout .metric-chart-columns:has(>.metric-chart-column:nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,84px)); justify-content:center; column-gap:20px; }
+  html[data-uim-shell=portal] body .layout .metric-chart-columns:has(>.metric-chart-column:nth-child(-n+2):last-child) .metric-chart-column { grid-template-rows:auto 72px auto; }
+  html[data-uim-shell=portal] body .layout .metric-chart-columns:has(>.metric-chart-column:nth-child(-n+2):last-child) .metric-chart-column-track { width:min(100%,64px); }
+  html[data-uim-shell=portal] body .layout .metric-chart-table { margin-top:8px; padding-top:2px; }
+}
+
+/* Documents grid, 11 November: purposeful folder and file cards. Folders are a
+   compact icon tile + name + "scope · count" row; Council Shared uses the muted
+   gold tile, DEMO / UNVERIFIED slots a dashed neutral card so they never read as
+   active committees. File cards drop the fixed empty height, tint the type tile
+   by kind and pin status to the card foot so a row of cards lines up. V2 geometry
+   in documents-workspace-v2.css stays the base; these only refine it. */
+html[data-uim-shell=workspace] body .layout--workspace .docs-group-heading:first-child { margin-top:4px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card-name { color:#17211d; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder {
+  display:block; min-height:0; padding:12px 52px 12px 12px;
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-folder-link { flex-direction:row; align-items:center; gap:12px; padding-right:0; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-file-icon {
+  display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:10px; background:#e7f0ea; color:#1e4e3c;
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-file-icon>.icon { width:20px; height:20px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-card-name { flex:1 1 auto; min-width:0; height:auto; font-size:14px; font-weight:650; line-height:1.35; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-folder-meta {
+  display:block; margin:8px 0 0; color:#5f6f67; overflow-wrap:break-word;
+}
+@media(max-width:639px) {
+  html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-folder-meta { margin:2px 0 0 52px; }
+}
+/* Wraps as text, never truncates: the scope carries the DEMO / UNVERIFIED label. */
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-folder-meta>span+span { white-space:nowrap; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .docs-folder-meta>span+span::before { content:"·"; margin:0 6px; color:#a5b2aa; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--folder .document-item-menu { top:50%; transform:translateY(-50%); }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--shared .docs-file-icon { background:#f5edd9; color:#7c5e17; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--demo { border-style:dashed; border-color:#b9c4bc; background:#fafbfa; box-shadow:none; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--demo .docs-file-icon { background:#eef0ee; color:#66716c; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--demo .docs-card-name { color:#3e4a44; }
+
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file { min-height:0; padding:14px; gap:10px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-card-icon { justify-content:flex-start; height:auto; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon {
+  display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:#eef1ef; color:#4c5752;
+}
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon>.icon { width:22px; height:22px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon--pdf { background:#f7e9e5; color:#93402f; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon--sheet { background:#e6f1ea; color:#1e6a43; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon--text { background:#e8eef6; color:#2f5786; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-icon--image { background:#f0ebf4; color:#664a80; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-card-body { flex:1 1 auto; gap:3px; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-card-name { height:auto; font-size:14px; font-weight:650; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-file-summary { color:#5f6f67; }
+html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-card-badges { margin-top:auto; padding-top:8px; gap:4px; }
+@media(max-width:639px) {
+  html[data-uim-shell=workspace] body .layout--workspace .docs-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  html[data-uim-shell=workspace] body .layout--workspace .docs-card--file {
+    display:grid; grid-template-columns:40px minmax(0,1fr); column-gap:12px; align-items:start; padding:12px 52px 12px 12px;
+  }
+  html[data-uim-shell=workspace] body .layout--workspace .docs-card--file .docs-card-badges { padding-top:6px; }
+}
+
+/* Short monthly series (≤3 points) render through the horizontal list branch of
+   x-ui.metric-chart: month | bar | exact value, scaled to the largest returned
+   count. Keep the column chart's info colour and give the label room. */
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-track i { background:var(--status-info-text); }
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-list { gap:10px; }
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-list li { grid-template-columns:max-content minmax(0,1fr) minmax(1.5rem,max-content); gap:10px; }
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-row-label { color:#3e4f47; font-size:13px; font-variant-numeric:tabular-nums; }
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-track { height:12px; }
+html[data-uim-shell=portal] body .layout .metric-chart--compact-series .metric-chart-list li>strong { font-size:14px; }
+
+/* Member account card footer (11 November): each assignment reads
+   "COMMITTEE · Role" as one group, stacked for multiple assignments and
+   vertically centred against Edit, which never shrinks over the text. */
+html[data-uim-shell=portal] body .layout .person-card-footer { flex-wrap:nowrap; align-items:center; gap:12px; }
+html[data-uim-shell=portal] body .layout .person-card-footer .member-table-assignments {
+  display:grid; flex:1 1 auto; gap:6px; min-width:0; margin:0;
+}
+/* Inline flow: the role (with its separator) stays attached to the committee's last word. */
+html[data-uim-shell=portal] body .layout .member-assignment--card { display:block; min-width:0; line-height:1.6; }
+html[data-uim-shell=portal] body .layout .member-assignment-role { display:inline-flex; align-items:center; gap:6px; margin-left:6px; white-space:nowrap; vertical-align:middle; }
+html[data-uim-shell=portal] body .layout .person-card-footer .member-unassigned-badge { justify-self:start; }
+html[data-uim-shell=portal] body .layout .member-assignment-committee { color:#1e4e3c; font-size:13px; font-weight:700; letter-spacing:.02em; overflow-wrap:anywhere; }
+html[data-uim-shell=portal] body .layout .member-assignment--card .member-assignment-sep { color:#a5b2aa; }
+html[data-uim-shell=portal] body .layout .member-assignment--card .member-assignment-badge { padding:3px 8px; font-size:11px; line-height:1.3; white-space:normal; }
+html[data-uim-shell=portal] body .layout .person-card-footer .member-card-action { flex:none; min-height:44px; }
+html[data-uim-shell=portal] body .layout .person-card-footer .member-assignment-more { margin:0; }
+
+/* Search + page actions in one toolbar (Members, Roster, Requests): the search
+   grows on the left, labelled actions sit right; below 640px the search takes
+   the full row and actions share the next one. */
+html[data-uim-shell=portal] body .layout .page-search-source.has-actions {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 12px; padding:10px 12px;
+}
+html[data-uim-shell=portal] body .layout .page-search-source.has-actions .header-search { flex:1 1 280px; width:auto; max-width:28rem; }
+html[data-uim-shell=portal] body .layout .page-search-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; }
+html[data-uim-shell=portal] body .layout .page-search-actions .btn { min-height:44px; white-space:nowrap; }
+html[data-uim-shell=portal] body .layout .page-search-actions:empty { display:none; }
+@media(max-width:639px) {
+  html[data-uim-shell=portal] body .layout .page-search-source.has-actions .header-search { flex-basis:100%; max-width:none; }
+  html[data-uim-shell=portal] body .layout .page-search-actions { width:100%; }
+  html[data-uim-shell=portal] body .layout .page-search-actions .btn { flex:1 1 0; justify-content:center; white-space:normal; }
+}
+
+/* One results panel (Committee Requests, Document Requests, Guest Requests,
+   Members): search (+ actions) is the panel's top row, the Filters/Sort context
+   and the list follow inside the same surface. The async results fragment stays
+   a child, so swaps and data-sync-target are unchanged; only inner boxes lose
+   their own borders. */
+html[data-uim-shell=portal] body .layout .results-panel {
+  min-width:0; padding:var(--card-padding,20px); border:1px solid var(--card-border-color,#d9e2db); border-radius:var(--card-radius,14px);
+  background:var(--workspace-surface,#fff); box-shadow:var(--workspace-shadow,0 1px 2px #1a2f260f);
+}
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source {
+  justify-content:flex-start; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; background:transparent; box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source .header-search { flex:1 1 280px; width:auto; max-width:32rem; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-shell,
+html[data-uim-shell=portal] body .layout .results-panel>.ui-card {
+  padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
+}
+html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.list-context,.ui-lazy),
+html[data-uim-shell=portal] body .layout .results-panel>.ui-card { margin-top:0; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context { margin-bottom:10px; }
+@media(max-width:767px) {
+  html[data-uim-shell=portal] body .layout .results-panel { padding:var(--card-padding-mobile,14px); }
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source .header-search { flex-basis:100%; max-width:none; }
+}
+
+/* Results panel row order (11 November): Sort/Filters context on top, then the
+   search and the list toolbar (count, sort select, Grid/List, actions) on one
+   row, then the list. Intermediate wrappers flatten with display:contents; the
+   async region keeps its id/aria-busy and async-filter.js moves focus to the
+   result count when the region itself cannot take focus. */
+html[data-uim-shell=portal] body .layout .results-panel { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:0; align-items:center; }
+html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.document-list-shell,.ui-lazy,.ui-lazy-body:not([hidden])),
+html[data-uim-shell=portal] body .layout .results-panel>:is(.ui-card,.ui-table-card) { display:contents; }
+html[data-uim-shell=portal] body .layout .results-panel :is(>*,.request-results>*,.document-list-shell>*,.ui-lazy>*,.ui-lazy-body>*,>.ui-card>*,>.ui-table-card>*) { grid-column:1/-1; min-width:0; }
+html[data-uim-shell=portal] body .layout .results-panel :is(.request-results-progress,.document-results-progress) { order:-3; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context { order:-2; margin:0 0 12px; }
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source,
+html[data-uim-shell=portal] body .layout .results-panel .document-list-head { order:-1; align-self:stretch; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; }
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-column:1; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:2; display:flex; align-items:center; justify-content:flex-end; gap:12px; padding-left:12px; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-head>.list-count { margin:0; white-space:nowrap; }
+html[data-uim-shell=portal] body .layout .results-panel .ui-lazy-skel { order:0; }
+@media(max-width:639px) {
+  html[data-uim-shell=portal] body .layout .results-panel { grid-template-columns:minmax(0,1fr); }
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { margin-bottom:10px; padding-bottom:0; border-bottom:0; }
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:1; padding-left:0; justify-content:space-between; }
+}
+
+/* Request-type help: one compact labelled info control under the page header. */
+html[data-uim-shell=portal] body .layout .request-workflow-help { display:flex; margin:-6px 0 0; }
+html[data-uim-shell=portal] body .layout .request-workflow-help>.ui-info-popover { margin-left:0; }
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button {
+  display:inline-flex; align-items:center; gap:8px; width:auto; height:auto; min-height:44px; padding:0 12px 0 4px;
+  border:0; border-radius:999px; background:transparent; color:#1e4e3c; font-size:13px; font-weight:600; line-height:1.2;
+}
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button:hover { background:#eef3ef; }
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button:focus-visible { outline:2px solid #1e4e3c; outline-offset:2px; }
+/* V26 paints the info circle as an absolute ::before over the whole button; on
+   this labelled control the circle belongs to the icon only. */
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button::before { display:none; }
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button .icon {
+  box-sizing:content-box; width:16px; height:16px; padding:5px; border:1.5px solid #c9d6cd; border-radius:50%; background:#f5f9f6;
+}
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-button::after { content:"About request types"; white-space:nowrap; }
+@media(min-width:640px) { html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-panel { max-width:min(26rem,calc(100vw - 32px)); } }
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-panel p { margin:0 0 8px; }
+html[data-uim-shell=portal] body .layout .request-workflow-help .ui-info-panel p:last-child { margin:0; }
+
+/* Info button beside the page title (x-page-header titleAside slot). */
+html[data-uim-shell=portal] body .layout .page-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-width:0; }
+html[data-uim-shell=portal] body .layout .page-title-row>.page-title { min-width:0; margin:0; }
+html[data-uim-shell=portal] body .layout .page-title-row .request-workflow-help { margin:0; }
+html[data-uim-shell=portal] body .layout .page-title-row .request-workflow-help .ui-info-button { width:44px; height:44px; padding:0; justify-content:center; }
+html[data-uim-shell=portal] body .layout .page-title-row .request-workflow-help .ui-info-button::after { content:none; }
+html[data-uim-shell=portal] body .layout .page-title-row .request-workflow-help .ui-info-panel { font-size:13px; font-weight:400; letter-spacing:0; }
+
+/* Results layout v2 (11 November): Tabs → Search + toolbar row → active filters →
+   results → pagination. The sort-only context line repeats the toolbar's sort
+   select, so it is hidden; active filters still show. --embedded reuses the
+   grid inside x-ui.connected panels, which already draw the container. */
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source,
+html[data-uim-shell=portal] body .layout .results-panel .document-list-head { order:-2; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context { order:-1; margin:-4px 0 12px; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context-sort { display:none; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context:not(:has(.list-context-item:not(.list-context-sort))) { display:none; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context-label { display:none; }
+html[data-uim-shell=portal] body .layout .results-panel .list-context::before { content:"Filtered by"; margin-right:8px; color:#5f6f67; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+html[data-uim-shell=portal] body .layout .results-panel--embedded { padding:16px; border:0; border-radius:0; background:transparent; box-shadow:none; }
+html[data-uim-shell=portal] body .layout .results-panel :is(.document-pagination,nav[role=navigation]) { order:1; margin-top:16px; }
+@media(max-width:767px) { html[data-uim-shell=portal] body .layout .results-panel--embedded { padding:12px; } }
+/* Page-specific background inside the shared request help popover. */
+html[data-uim-shell=portal] body .layout .request-workflow-help-page { margin:0 0 10px; padding:0 0 10px; border-bottom:1px solid #e3e9e5; }
+html[data-uim-shell=portal] body .layout .request-workflow-help-page p { margin:0 0 8px; }
+html[data-uim-shell=portal] body .layout .request-workflow-help-page p:last-child { margin:0; }
+/* Inside the results panel the search shrinks before the actions wrap. */
+@media(min-width:640px) {
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source.has-actions { flex-wrap:nowrap; }
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source.has-actions .header-search { flex:1 1 160px; min-width:140px; }
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source.has-actions .page-search-actions { flex:none; flex-wrap:nowrap; }
+}
+
+/* Request cards (11 November): reference · committee · status on top, title and
+   kind line, then a borderless metadata row (people and dates) with labels above
+   values, then updated time and Open details. Replaces the boxed V26 cell table. */
+html[data-uim-shell=portal] body .layout .request-structured-card .request-row-state { flex-wrap:wrap; justify-content:flex-end; gap:6px 8px; }
+html[data-uim-shell=portal] body .layout .request-card-committee { color:#1e4e3c; font-size:11px; font-weight:700; letter-spacing:.04em; }
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-row-main { padding:14px 16px 12px; }
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card :is(.request-card-title,.cr-card-title) { margin:0; font-size:16px; line-height:1.35; overflow-wrap:anywhere; }
+html[data-uim-shell=portal] body .layout .request-card-kind { margin:3px 0 0; color:#5f6f67; font-size:12px; line-height:1.4; }
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .document-meta {
+  display:flex; flex-wrap:wrap; gap:10px 24px; margin:12px 0 0; padding:12px 0 0; border:0; border-top:1px solid #e3e9e5; border-radius:0; background:transparent;
+}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta>div { min-width:0; padding:0; box-shadow:none; }
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dt { margin:0 0 2px; font-size:10px; letter-spacing:.06em; }
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dd { font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+html[data-uim-shell=portal] body .layout .request-structured-card .request-card-description { margin:10px 0 0; }
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-footer { padding:10px 16px; gap:12px; }
+html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-detail { min-height:44px; align-self:center; }
+
+/* Page-level primary actions in the title row (Requests, Committee Requests). */
+html[data-uim-shell=portal] body .layout .page-title-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
+html[data-uim-shell=portal] body .layout .page-title-actions:not(:has(*)) { display:none; }
+html[data-uim-shell=portal] body .layout .page-title-actions .btn { min-height:44px; white-space:nowrap; }
+@media(max-width:639px) {
+  html[data-uim-shell=portal] body .layout .page-title-row { display:grid; grid-template-columns:minmax(0,max-content) 44px; justify-content:start; align-items:center; }
+  /* With a header action: title + info, then subtitle, then the action row. */
+  html[data-uim-shell=portal] body .layout .editorial-header-copy:has(.page-title-actions .btn) { display:grid; grid-template-columns:minmax(0,max-content) 44px minmax(0,1fr); align-items:center; column-gap:4px; }
+  html[data-uim-shell=portal] body .layout .editorial-header-copy:has(.page-title-actions .btn)>.page-title-row { display:contents; }
+  html[data-uim-shell=portal] body .layout .editorial-header-copy:has(.page-title-actions .btn)>:not(.page-title-row) { grid-column:1/-1; }
+  html[data-uim-shell=portal] body .layout .editorial-header-copy:has(.page-title-actions .btn)>.page-subtitle { order:2; }
+  html[data-uim-shell=portal] body .layout .page-title-actions { grid-column:1/-1; order:3; margin:10px 0 0; }
+  html[data-uim-shell=portal] body .layout .page-title-actions .btn { flex:1 1 0; justify-content:center; }
+}
+
+/* Compact empty states inside result containers: centred, quiet, no tall box. */
+html[data-uim-shell=portal] body .layout :is(.results-panel,.ui-connected__panels) .ui-empty {
+  margin:4px 0; padding:22px 16px; border:1px dashed #d3ddd6; border-radius:12px; background:#fbfcfb; min-height:0;
+}
+html[data-uim-shell=portal] body .layout :is(.results-panel,.ui-connected__panels) .ui-empty__title { font-size:15px; }
+html[data-uim-shell=portal] body .layout :is(.results-panel,.ui-connected__panels) .ui-empty__text { max-width:42ch; font-size:13px; }
+html[data-uim-shell=portal] body .layout .list-count-order { color:#7a8a81; }
+
+/* Lazy list loading row (x-ui.lazy-section loading-label): a quiet centred
+   "Loading …" line inside the reserved placeholder instead of blank space. */
+html[data-uim-shell=portal] body .layout .ui-lazy-skel:has(>.ui-lazy-loading) { display:grid; place-items:center; }
+html[data-uim-shell=portal] body .layout .ui-lazy-loading { display:inline-flex; align-items:center; gap:10px; color:#5f6f67; font-size:13px; font-weight:600; }
+html[data-uim-shell=portal] body .layout .ui-lazy-spinner {
+  width:16px; height:16px; border:2px solid #d3ddd6; border-top-color:#1e4e3c; border-radius:50%; animation:uim-lazy-spin .8s linear infinite;
+}
+@keyframes uim-lazy-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { html[data-uim-shell=portal] body .layout .ui-lazy-spinner { animation:none; border-top-color:#d3ddd6; } }
+
+/* Page-scoped quick-action dial (member Requests and Committee Requests only):
+   reserve its lane so the button never covers the last card or pagination.
+   Base's html.qa-on .wrap rule loses to the layer's .wrap padding above. */
+html.qa-on[data-uim-shell=portal] body .layout .wrap { padding-bottom:calc(40px + 72px + env(safe-area-inset-bottom,0px)); }
+@media(max-width:767px) { html.qa-on[data-uim-shell=portal] body .layout .wrap { padding-bottom:calc(30px + 64px + env(safe-area-inset-bottom,0px)); } }
