@@ -118,6 +118,37 @@ background lock and form state. `tests/browser/mobile-bottom-sheets.mjs` covers
 synthetic dialogs at 320/375/390/430px with zero app/HTTP/DB access; this is not
 rendered authenticated-portal acceptance.
 
+The navbar filter panel joins that sheet below 640px (10 November). It is not a
+`.uim-modal`: `filter-toggle.js` keeps owning open/close, clears the popover's
+inline `left/top/width/maxHeight` on sheet widths and toggles
+`html.uim-filter-sheet-open`, which locks body scroll. The backdrop is
+`.ui-filter-card:not([data-collapsed])::before`; a click on it targets the card
+itself, which the panel's own click handler treats as dismissal. The grip is
+`.filter-collapsible::before`; the `.filter-collapsible-inner` grid scrolls between
+sticky heading cells and a sticky Reset/Apply footer. Closing never resets the form,
+so no dirty-dismissal prompt is needed. Because these rules out-specify base,
+`[data-collapsed] .filter-collapsible` and `.filter-count-summary[hidden]` are
+re-declared `display:none` in the sheet block. Desktop (≥640px) keeps the anchored
+popover and JS geometry. `tests/browser/mobile-analytics-filter-sheet.mjs` covers
+the sheet, the grouped analytics period strip, compact 1/2/6-point column charts and
+that pages without a dial reserve no FAB lane; it settles a frame after each `setViewportSize`
+because Chromium applies media-dependent styles one frame late.
+
+On the same phone breakpoint the portal result toolbar (`.document-list-head`)
+is one wrapping flex line with `align-items:center` and `justify-content:flex-end`.
+`.document-list-tools` is `display:contents`, so the count (`flex:1 1 auto`,
+natural width) and the `x-ui.list-view-toggle` (`order:0`) are items of the same
+line and centre on each other exactly; a sort select or primary action is
+`order:1`, follows the toggle and wraps beneath it when the row is full. Do not
+use `align-items:baseline`: the toggle's buttons are icon-only, their synthesised
+baseline is the icon's bottom edge, and the toggle rendered 4px below the count's
+centre. Centring the count against a wrapped two-row tools box was also wrong
+(26px at 320px), which is why the wrapper has no box of its own. Never restore the
+old column/wrapped-tools layout, which pushed the toggle below the count. The
+offline guard's toggle fixture is icon-only `<svg class="icon">` buttons like the
+real component, and asserts centre alignment (<2px), first-row placement and no
+horizontal overflow for the roster, requests, members and my-requests shapes.
+
 The subsequent client correction supersedes the first skin's compact geometry:
 member create/edit uses a centered 68px icon and large title, centered caution,
 980px maximum panel, 56px section icons, 48px controls and centered footer actions.
@@ -324,7 +355,8 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   remembers the choice per list and re-initializes after `uim:results-updated` fragment
   swaps. Pair it with `x-ui.list-context` so active filters, dates, and the current sort
   remain visible. Table alternatives must not force a `min-width` that creates horizontal
-  scrolling at mobile widths.
+  scrolling at mobile widths. Below 640px the toolbar keeps the toggle on the count's
+  line (see the mobile-sheet contract above); extra tools wrap beneath it.
 - The topbar account chip remains available across member/admin and workspace
   shells, with a circular avatar, first name on desktop and a compact avatar on
   mobile. Its existing menu owns Profile/Sign out; the sidebar does not duplicate

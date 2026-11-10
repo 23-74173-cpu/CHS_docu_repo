@@ -1,5 +1,252 @@
 # UIM remaining-work consolidated progress
 
+### UI batch closeout — 11 November 2026 (offline evidence only)
+
+The 10–11 November UI/UX batch (entries below, down to "Mobile result-toolbar Grid/List
+alignment") is **source- and offline-verified, not accepted**: source 242/242, 17 offline
+Chromium guards PASS, `FormRecoveryTest` 6/6, 0 of 143 compiled views fail `php -l`,
+JS syntax and `git diff --check` clean. Not run: database Feature tests (including the
+updated `RequestsTest` / `CommitteeRequestsTest` empty-state assertions), live-app browser
+suites (`phase8-completion.mjs`, `b8-public-accessibility.mjs`, `v26-visual-parity.mjs`),
+authenticated rendering. Two regressions this batch caused were found only in the live
+portal by the owner (Committee Requests 500, Document Requests stuck loading) and are
+fixed. Phase 8.9 remains blocked; Phase 8.10 remains pending.
+
+### Create actions in a page-scoped quick-action dial — 11 November 2026
+
+Owner request: Requests' New request / New offer and Committee Requests' Start a
+request leave the search row / header and live in the existing `<x-quick-actions>`
+dial, mounted **only on those two member pages** (app shell stays FAB-free; the
+v26 source contract still holds). Items keep their gates (`createRequest`,
+`createOffer`, `create` CommitteeRequest) and open the existing dialogs via
+`data-open-modal`; with no permitted item the dial stays hidden (runtime behaviour).
+The member layout's global "New request" item now also skips Committee Requests.
+CSS re-reserves the `html.qa-on` lane (workspace layer) and hides the dial under the
+filter and help sheets. `phase8-completion.mjs` (live, not run) exempts exactly those
+two paths from its no-FAB check. New `quick-actions-dial.mjs` PASS 320–1280 (real
+quick-actions.js + uim-confirm.js); other guards updated; source 242/242; 0 of 143
+compiled views fail `php -l`. Members/Roster keep header actions.
+
+### Regression fix: Document Requests stuck on "Loading requests…" — 11 November 2026
+
+Inside `.results-panel` the `x-ui.lazy-section` wrapper is `display:contents` (no box),
+so `ui.js`'s IntersectionObserver never reported it and the server-rendered list stayed
+hidden. It was masked until the `.ui-lazy-body:not([hidden])` fix, and the earlier guard
+hid it by scrolling and calling `hydrate()` manually. `observeLazySections` now hydrates
+boxless sections immediately (4 lines). `search-actions-toolbar.mjs` waits for ui.js's
+own reveal with no scroll or manual call: TimeoutError without the fix, PASS with it.
+Source 242/242; 0 compiled-view parse failures.
+
+### Requests actions back in the search row — 11 November 2026
+
+Owner request: New offer / New request sit beside the search inside the tabbed results
+container (Tabs → Search + actions + toolbar → results), same `createOffer` /
+`createRequest` gates, no header copy. Members, Roster and Committee Requests keep header
+actions. Guards updated (`search-actions-toolbar`, `request-workspace-cards`,
+`mobile-analytics-filter-sheet`); source 242/242; all 143 compiled views pass `php -l`.
+
+### Regression fix: Committee Requests HTTP 500 — 11 November 2026
+
+`GET member/committee-requests` returned 500 (refs c366a225b6a1, 433c074bbe98,
+2da445bc32db): "syntax error, unexpected end of file" in
+`committee-requests/_results.blade.php`. Cause: this session's empty-state edit put
+`@if(...)<x-slot:action>…</x-slot:action>@endif` on one line; Blade compiles it into PHP
+that does not parse. `view:cache` only compiles, so earlier "Blade compile OK" checks
+missed it. Fixed by splitting the directive and slot across lines; all 143 compiled
+views now pass `php -l`. New guard `blade-inline-slot-source.test.mjs` rejects the
+pattern (verified against the original line); source suite 242/242. Lesson: after Blade
+edits, lint compiled views (`php artisan view:cache` then `php -l` each file), not just
+compile them.
+
+### Header actions everywhere; lazy list loading state — 11 November 2026
+
+Source/offline only; Phase 8.9 blocked, 8.10 pending. No authorization/workflow change.
+
+- **Actions:** Members (Add member) and Roster (Add or update roster entry) moved from
+  the search container to the page header, same `@can('manageMembers', User)` gates and
+  modal triggers, no duplicates. All four list pages now share one pattern: title-row
+  action on desktop, full-width row under the subtitle on phones; the results container
+  holds only search/filters/records/pagination. Committee Requests' Start a request stays
+  gated by `@can('create', CommitteeRequest)`.
+- **Lazy lists:** cause was `minHeight="12rem"` (inline on `.ui-lazy-skel`) plus an
+  unlabeled bar skeleton. `x-ui.lazy-section` gained an opt-in `loading-label`: a centred
+  "Loading requests…" row and the same text in its `role=status`, which `ui.js` already
+  clears on hydrate. Request lists use `minHeight="10rem"` (≈ compact empty state, minimal
+  shift). Server-rendered results/empty states stay in the hidden body until hydration.
+  **Fixed:** inside `.results-panel` the `display:contents` rule overrode
+  `.ui-lazy-body[hidden]`, so unhydrated results could show beside the placeholder; now
+  `:not([hidden])`.
+- **Guard:** `search-actions-toolbar.mjs` rewritten for the header contract (all four
+  pages) and the loading row, including real `ui.js` (module) hydration; PASS 320–1280.
+  Other guards and source suite 241/241 PASS.
+
+### Request workspace refinement: cards, header actions, empty states, help sheet — 11 November 2026
+
+Source/offline only; Phase 8.9 blocked, 8.10 pending. No query, policy or workflow change.
+
+- **Header actions:** the standalone "New submission / Start a request" card is gone;
+  the button sits in the Committee Requests title row, gated by
+  `@can('create', CommitteeRequest)` (the card itself had no gate; the removed quick
+  action used this one). Requests' New offer / New request moved from the search row
+  to the title row with unchanged `createOffer` / `createRequest` gates. Phones: title
+  + ⓘ, subtitle, then a full-width action row. Members/Roster keep actions in the
+  search container (owner request, 10 November).
+- **Request cards:** committee and document cards show reference · committee (or
+  direction) · status on top, title + kind line ("Funds request · Imported", requested
+  item), then a borderless metadata row (requester, submitted/draft saved, waiting
+  on/assigned), then updated time + 44px Open details. Removed duplicate Committee /
+  Category / Source / Direction cells; no data or labels used by Feature tests lost.
+- **Empty states:** per state — No matching requests (+ Clear filters), No incoming
+  requests, No outgoing requests (+ New request only with `createRequest`), No offers
+  (+ New offer only with `createOffer`); committee: No matching submissions / No
+  submissions yet; My Requests: No matching requests / No submissions yet; Members and
+  Roster distinguish filtered vs none yet (filtered Roster copy kept for live tests).
+  **Fixed bug:** the Requests empty state offered New request with no permission check
+  and on the Offers tab. `RequestsTest` / `CommitteeRequestsTest` empty-state
+  assertions updated to the new copy (DB-gated, not executed here).
+- **My Requests:** count reads "N requests · Newest first" (no sort control there).
+- **Help:** `info-popover.js` opens as the shared bottom sheet below 640px (grip, title,
+  44px close, backdrop, Escape, Tab kept inside, focus return, scroll lock); desktop
+  keeps the anchored popover.
+- **Guard:** `request-workspace-cards.mjs` PASS at 320/375/390/430/768/1280 plus
+  sheet/popover behaviour; `search-actions-toolbar.mjs` and
+  `mobile-analytics-filter-sheet.mjs` updated to the header placement; source 241/241.
+- **Remaining:** lazy-section skeleton keeps its inline 12rem min-height before
+  hydration (inline style; the workspace layer forbids `!important`).
+
+### Unified results layout and help disclosures — 11 November 2026
+
+Source/offline only; Phase 8.9 blocked, 8.10 pending. No query, policy or workflow change.
+
+- **Layout:** `.results-panel` (`workspace-reference.css`) orders Search + toolbar
+  (count, sort select, Grid/List, actions) on one row → active filters ("Filtered by")
+  → results → pagination. The sort-only context line is hidden because the toolbar
+  carries the sort control; active filters stay. Intermediate wrappers flatten with
+  `display:contents`; `async-filter.js` focuses the result count when the region
+  cannot take focus. Applied to Committee Requests (member/admin), Document Requests
+  (admin), Guest Requests, Members, Roster; tabbed Requests and My Requests use
+  `results-panel--embedded` on `x-ui.tab-panels`, so Tabs → Search → toolbar → results
+  inside the existing connected container.
+- **Help:** `x-request-workflow-help` (one `x-ui.info-popover`, label prop + optional
+  page slot) sits beside the page title via the new `x-page-header` `titleAside` slot
+  on six request pages. Member Requests' "About — How request tabs work" card and its
+  two paragraphs moved into "About requests" (Offers wording matches the query:
+  offers visible to you, sent or received).
+- **Kept visible:** "Grant metadata only…" privacy notice, "What happens next" lines
+  in request/document detail modals and the committee request form, form
+  instructions, validation, warnings, status and next actions.
+- **Other fixes:** analytics "document activities" pill removed; item modals reopen on
+  their tab after a save round trip (`uim-confirm.js`); labelled info control no
+  longer covered by the V26 circle.
+- **Guards:** `results-panel.mjs` (5 non-tabbed + tabbed fixture at 320–1280),
+  `modal-reopen-after-save.mjs`; source suite 241/241.
+- **Not done:** Search (grouped result cards, different pattern) and Documents
+  (explorer shell) were not converted; result-card simplification (brief §5) and a
+  mobile bottom-sheet presentation for info popovers were not implemented.
+
+### QA-CHECK-001 resolved; Documents cards; short analytics series — 11 November 2026
+
+Source/offline only. Phase 8.9 remains blocked; Phase 8.10 pending.
+
+- **QA-CHECK-001 (all three resolved; `node --test tests/browser/*.test.mjs` 241/241):**
+  - `b2-error-status-source` — **real gap.** The three-stage reviewer `<select
+    name="assigned_reviewer_id">` was never added to `RestoreFormContext::FIELDS`,
+    so a failed submit dropped the chosen reviewer. Added; display-only recovery,
+    the server still validates eligibility (`CommitteeRequests::submitForReview`).
+    `FormRecoveryTest` 6/6 (pure, `--no-configuration`).
+  - `b5-public-contact-source` — **stale assertion plus a copy regression.**
+    `e9d9c77` changed the form to save a draft (Project Head submits later), so
+    `Saving…` is correct; the same commit dropped the duplicate-save warning.
+    Restored as "Save once; if you are unsure whether it was saved, check Committee
+    Requests before saving again." and the assertion now pins the draft contract.
+  - `modal-reference-source` — **wording mismatch.** The single sentence was split
+    into stage-specific copy; "approval is not completion" now shows on approved
+    requests. The assertion pins that branch instead of the retired sentence.
+- **Documents cards** (`workspace-reference.css`, `folder-card.blade.php` adds
+  presentational `docs-card--shared` / `docs-card--demo` from `isShared()` /
+  `CommitteeRegistry::isDemo()`): folders are icon tile + name + scope · count;
+  Council Shared gold tile, DEMO / UNVERIFIED dashed and never truncated; file
+  cards drop the fixed 190px floor, tint the type tile by kind, pin status to the
+  foot; one column below 640px; 52px reserved for the 44px actions control. V2
+  geometry in `documents-workspace-v2.css` untouched. Guard:
+  `documents-cards-offline.mjs` PASS at 320/375/390/430/768/1280.
+- **Analytics:** `x-ui.metric-chart` renders `columns` with ≤3 items through its
+  existing horizontal list branch (month | bar | exact value, scaled to the largest
+  returned count); the table is unchanged. Covered in
+  `mobile-analytics-filter-sheet.mjs` (values 7/2, ratio 2/7, one-line rows).
+- **Checked, no defect:** all nine `.page-search-source` blocks are consistently
+  inline (none half-hoisted); the landing drawer lives outside `.site-header`, so
+  inerting the header is safe, with close button/Escape/backdrop dismissal and
+  focus return (source-verified; the public a11y runner needs a live app).
+- **Not done / gaps:** the "oversized Documents header" from the owner screenshot
+  was not identified (screenshot unavailable here; the grid's own headings are
+  14px). Document-access and guest request modals have no "next step" line;
+  adding one needs owner-approved per-status lifecycle copy.
+
+### Mobile Stage A corrections: charts, period strip, filter sheet, FAB lane — 10 November 2026
+
+Client screenshots (Requests filter popover, Analytics on a phone) drove four
+targeted fixes; no business logic, workflow, policy or analytics values changed.
+
+- **Column charts** (`.metric-chart-columns`, `workspace-reference.css` ≤767px):
+  the desktop `min-height:11rem` / 7.5rem tracks / 1.8rem bars had no mobile
+  override. Now the canvas follows the data: one point renders as a single
+  centred 64×72px bar, two as a tight pair (84px columns, 20px gap), more share
+  the row with `minmax(28px,1fr)` columns and ≤56px bars; labels/values sit 4px
+  from the bar. Desktop tracks remain 120px. Values and the table are untouched.
+- **Period summary** (`.analytics-period-row` ≤767px): one bordered white strip,
+  the date range `white-space:nowrap`, the activity chip beneath instead of
+  pushed right by `margin-left:auto`.
+- **Filter sheet** (`mobile-bottom-sheets.css` + `filter-toggle.js`): below 640px
+  the navbar filter panel is a bottom sheet (90dvh cap, grip, backdrop, sticky
+  header and Reset/Apply, scrolling fields, 44px controls, body scroll lock, FAB
+  hidden). Escape/backdrop/close preserve values. Sheet rules out-specify base,
+  so `[data-collapsed]` and `[hidden]` are re-declared; this was found by
+  screenshot, not by the first assertions.
+- **FAB lane**: base's `html.qa-on .wrap{padding-bottom}` was overridden by the
+  more specific `.wrap` padding in `v26.css`/`workspace-reference.css`, so the
+  `+` covered the last card. Re-reserved at 112px desktop / 94px mobile plus
+  `env(safe-area-inset-bottom)`.
+
+Verification: new zero-network `tests/browser/mobile-analytics-filter-sheet.mjs`
+**PASS** at 320/375/390/430 (sheet) and 768/1280 (popover, desktop chart canvas
+unchanged); `mobile-bottom-sheets.mjs` PASS; `workspace-reference-source.test.mjs`
+7/7. `workspace-reference-offline.mjs` is **flaky** on unchanged code (PASS, then
+FAIL `admin-analytics: shared unboxed heading` on the next run): it reads computed
+style right after a className swap, and Chromium applies media/selector-dependent
+styles a frame late — the same lag the new guard settles for. The four
+`node --test` failures (`b2-error-status`, `b5-public-contact`, `modal-reference`,
+`v26-source-contracts`) are the pre-existing QA-CHECK-001 set in files not touched
+here; their assertions are now known: `committee-requests/_actions:
+assigned_reviewer_id must be recoverable`, missing
+`data-confirm-pending="Submitting…"`, missing "Approved requests remain open until
+the work is marked complete" copy, and `app-shell` mounting `<x-quick-actions>`.
+No authenticated rendering or Phase 8.10 acceptance.
+
+### Mobile result-toolbar Grid/List alignment — 10 November 2026
+
+`mobile-bottom-sheets.css` below 640px previously aligned `.document-list-head`
+on `baseline`. The real `x-ui.list-view-toggle` buttons are icon-only, so their
+synthesised baseline is the icon's bottom edge and the toggle rendered 4px below
+the count's centre in every toolbar shape. `align-items:center` alone was not
+enough either: when the tools wrap (Members at 320px, toggle + Add member) the
+count centred on the whole two-row tools box, 26px off.
+
+Correction: `.document-list-tools` is `display:contents` on mobile, so the count
+and toggle are items of one wrapping flex line (`align-items:center`,
+`justify-content:flex-end`, count `flex:1 1 auto`); the toggle keeps `order:0`
+and the other tools `order:1`, so sort/primary actions follow the toggle and wrap
+beneath it. No JS reads `.document-list-tools`; desktop rules are untouched.
+
+The offline fixture now renders icon-only `<svg class="icon">` buttons with the
+component's `data-list-view-button`/`aria-label`/`title` attributes instead of
+text labels, which is what exposed the gap. `node tests/browser/mobile-bottom-sheets.mjs`
+**PASS**: 40 sheet layouts and four toolbar shapes (roster, requests with sort,
+members with primary action, My Requests toggle outside tools) at 320/375/390/430,
+0px centre delta measured in all cases, zero network. Chromium launched normally
+on the owner's desktop; the earlier sandbox fatal was environment-specific.
+No authenticated rendering, Phase 8.10 acceptance or QA-environment change.
+
 ### New Member reference composition — 7 November 2026
 
 The approved New-Member reference required a create-only composition rather than
