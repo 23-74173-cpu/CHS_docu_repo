@@ -78,7 +78,7 @@ test('member and request styling preserves security copy, proofs and authoritati
   assert.equal((member.match(/class="member-form-icon"/g) || []).length, 4);
   const details = read('resources/views/committee-requests/_details.blade.php');
   for (const tab of ['overview', 'attachments', 'workflow', 'activity']) assert.ok(details.includes(`data-doc-tab="${tab}"`));
-  assert.match(details, /Approved requests remain open until the work is marked complete/);
+  assert.match(details, /@elseif\(\$req->status === 'approved'\)\s*<p class="muted">The decision is recorded\. Approved work remains open until it is marked complete\.<\/p>/);
   assert.match(details, /requester_email/);
   assert.match(details, /approvalAssignee/);
   assert.match(details, /@can\('linkFulfillment'/);
