@@ -19,9 +19,10 @@
 @endphp
 <div class="stack admin-submissions admin-redesign ui-stack">
   <x-page-header plain title="Committee requests" subtitle="Review CFIM, CHEAR, and CADS operational submissions.">
+    <x-slot:titleAside><x-request-workflow-help /></x-slot:titleAside>
   </x-page-header>
-  <x-request-workflow-help />
-      <div class="page-search-source" data-page-search-source data-topbar-control>
+<div class="results-panel">
+      <div class="page-search-source" data-page-search-source>
       <form method="GET" action="{{ route('admin.committee-requests') }}" class="header-search" role="search" aria-label="Search committee requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
         @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
         <label class="visually-hidden" for="admin-committee-request-search">Search committee requests</label>
@@ -63,6 +64,7 @@
       'resetUrl' => route('admin.committee-requests'),
     ])
   @endfragment
+</div>
 @push('quick-actions')
   <a class="qa-item" href="{{ route('admin.committee-requests', ['status' => 'pending']) }}"><x-icon name="clock" /><span>Open pending submissions</span></a>
 @endpush

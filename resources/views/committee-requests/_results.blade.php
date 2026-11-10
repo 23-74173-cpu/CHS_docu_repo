@@ -14,14 +14,6 @@
 
   <x-ui.list-context :filters="$contextFilters" :sort="$contextSort" />
 
-  @if($hasFilters)
-    <div class="chips request-filter-chips" aria-label="Active filters">
-      @foreach($chips as $chip)
-        <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
-      @endforeach
-    </div>
-  @endif
-
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('submission', $requests->total()) }}</p>
@@ -78,14 +70,17 @@
     @else
       @php
         if ($hasFilters) {
-            $emptyTitle = 'No submissions match your search or filters.';
-            $emptyDescription = 'Adjust the search or filters above to see more submissions.';
+            $emptyTitle = 'No matching submissions';
+            $emptyDescription = 'Try adjusting your search or clearing your filters.';
         } else {
-            $emptyTitle = 'No committee submissions yet.';
+            $emptyTitle = 'No submissions yet';
             $emptyDescription = 'Submissions appear here once your committee files them.';
         }
       @endphp
-      <x-ui.empty-state icon="content" :title="$emptyTitle" :description="$emptyDescription" variant="section">
+      <x-ui.empty-state :icon="$hasFilters ? 'search' : 'content'" :title="$emptyTitle" :description="$emptyDescription" variant="section" size="sm">
+        @if($hasFilters && !empty($resetUrl))
+          <x-slot:action><a class="btn btn-outline" href="{{ $resetUrl }}">Clear filters</a></x-slot:action>
+        @endif
       </x-ui.empty-state>
     @endif
   </div>

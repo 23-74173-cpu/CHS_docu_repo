@@ -30,10 +30,12 @@
   $hasValues = $itemTotal > 0 || $rowTotal > 0;
   $itemSummary = $items->map(fn (array $item): string => $item['label'].': '.$item['value'])->implode('; ');
   $rowSummary = $rows->map(fn (array $row): string => $row['label'].': '.$row['segments']->map(fn (array $segment): string => $segment['label'].' '.$segment['value'])->implode(', '))->implode('; ');
+  // One to three months read better as labelled horizontal bars than as a sparse column chart.
+  $compactSeries = $type === 'columns' && $items->count() <= 3;
   $activeRows = $rows->filter(fn (array $row): bool => (int) ($row['segments']->firstWhere('label', 'Submitted')['value'] ?? 0) > 0)->values();
 @endphp
 
-<figure class="metric-chart metric-chart--{{ $type }}" aria-label="{{ $label }}">
+<figure class="metric-chart metric-chart--{{ $type }}{{ $compactSeries ? ' metric-chart--compact-series' : '' }}" aria-label="{{ $label }}">
   @if(!$hasValues && !($type === 'stacked-rows' && $compactRows))
     <x-ui.empty-state icon="chart" :title="$emptyTitle" :description="$emptyDescription" size="sm" />
   @elseif($type === 'stacked-rows' && $compactRows)
@@ -80,7 +82,7 @@
         @endforeach
       </div>
     </div>
-  @elseif($type === 'columns')
+  @elseif($type === 'columns' && !$compactSeries)
     <div class="metric-chart-columns" role="img" aria-label="{{ $label }}. {{ $itemSummary }}">
       @foreach($items as $item)
         <div class="metric-chart-column">
@@ -124,7 +126,7 @@
       </ul>
     </div>
   @else
-    <ol class="metric-chart-list metric-chart-list--{{ $type }}">
+    <ol class="metric-chart-list metric-chart-list--{{ $compactSeries ? 'bars' : $type }}" @if($compactSeries) role="img" aria-label="{{ $label }}. {{ $itemSummary }}" @endif>
       @foreach($items as $index => $item)
         @php
           $barWidth = $item['percent'] ?? (($item['value'] / $maxValue) * 100);

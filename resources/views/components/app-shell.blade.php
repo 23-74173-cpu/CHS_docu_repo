@@ -129,7 +129,5 @@
   <x-modal id="workspaceNavModal" aria-label="UIM navigation" size="default" panel-class="workspace-nav-panel" body-class="workspace-nav-body">
     <x-sidebar-content workspace :brand="$brand" :brand-role="$brandRole" :brand-url="$brandUrl" :nav-label="$navLabel" :sections="$sections" :links="$links" :profile-url="$profileUrl" :live-site-url="$liveSiteUrl" :logout-action="$logoutAction" :logout-form-id="$logoutFormId" />
   </x-modal>
-  @else
-  <x-quick-actions />
   @endif
 </div>

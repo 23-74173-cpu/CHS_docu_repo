@@ -17,12 +17,14 @@
     <div class="request-card-type"><span class="request-type-icon" aria-hidden="true"><x-icon name="committees" /></span>Committee request</div>
     <div class="request-row-state">
       <span class="cr-reference cr-token">{{ $req->reference() }}</span>
+      <span class="request-card-committee">{{ $abbr }}</span>
       <x-ui.status-badge :status="$req->status" :label="$statusLabel" />
       @if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif
     </div>
   </header>
   <div class="request-row-main">
     <h2 class="document-title cr-card-title" id="{{ $modalId }}-card-title">{{ $req->subject }}</h2>
+    <p class="request-card-kind">{{ ucfirst($req->kind) }} request · {{ $req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED ? 'Imported' : 'Internal submission' }}</p>
 
   <dl class="document-meta request-row-meta">
     <div class="document-uploader">
@@ -30,13 +32,10 @@
       <dd>@if($req->creator)<x-avatar :user="$req->creator" size="sm" />@endif<span>{{ $requester }}</span></dd>
     </div>
     <div><dt>{{ $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'Draft saved' : 'Submitted' }}</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
-    <div><dt>Committee</dt><dd>{{ $abbr }}</dd></div>
     @if($waitingOn)<div><dt>Waiting on</dt><dd>{{ $waitingOn }}</dd></div>
     @elseif($unassigned)<div><dt>Assignment</dt><dd>Unassigned</dd></div>
     @elseif($req->assignee)<div><dt>Assigned to</dt><dd>{{ $req->assignee->name }}</dd></div>
     @else<div><dt>Assignment</dt><dd>Not recorded</dd></div>@endif
-    <div><dt>Category</dt><dd>{{ ucfirst($req->kind) }} request</dd></div>
-    <div><dt>Source</dt><dd>{{ $req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED ? 'Imported' : 'Internal submission' }}</dd></div>
   </dl>
   </div>
 

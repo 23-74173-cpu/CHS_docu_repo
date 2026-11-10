@@ -36,13 +36,24 @@ const tabMarkup = (id, type) => {
   return `<form id="${id}-form" method="post">${fields(id)}${type === 'nested' ? footer(id) : ''}</form>`;
 };
 const markup = configs.map(([id, cls, type]) => `<div class="uim-modal" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id}-title" hidden><div class="uim-modal-backdrop" data-close-modal></div><div class="uim-modal-panel uim-modal-size-large ${cls}">${['document','folder'].includes(type) ? '' : heading(id,type)}<div class="uim-modal-body ${type === 'document' ? 'document-modal-body' : type === 'folder' ? 'folder-info-modal-body' : ''}">${tabMarkup(id,type)}</div>${type === 'nested' ? '' : footer(id)}</div></div>`).join('');
+// Mirrors components/ui/list-view-toggle.blade.php: icon-only buttons (no text baseline).
+const icon = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/></svg>';
+const toggle = `<div class="list-view-toggle" role="group" aria-label="View"><button type="button" data-list-view-button="cards" aria-label="Card view" title="Card view" aria-pressed="false">${icon}</button><button type="button" data-list-view-button="table" aria-label="Table view" title="Table view" aria-pressed="true">${icon}</button></div>`;
+// Real toolbar shapes: roster/guest (toggle only), requests (sort + toggle),
+// members (toggle + primary action), my-requests (toggle outside tools).
+const toolbars = [
+  ['toolbarRoster', `<p class="list-count" role="status">12 entries</p><div class="document-list-tools">${toggle}</div>`],
+  ['toolbarRequests', `<p class="list-count" role="status">12 items</p><div class="document-list-tools"><div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests"><label class="topbar-sort-label" for="request-sort">Sort by</label><select id="request-sort" data-topbar-sort aria-label="Sort requests"><option>Date</option></select></div>${toggle}</div>`],
+  ['toolbarMembers', `<p class="list-count" role="status">12 members</p><div class="document-list-tools">${toggle}<button class="btn btn-primary" type="button">Add member</button></div>`],
+  ['toolbarMyRequests', `<p class="list-count" role="status">12 requests</p>${toggle}`],
+];
 const browser = await chromium.launch({ headless:true });
 try {
   const page = await browser.newPage();
   let requests = 0;
   await page.route('**/*', route => { requests++; return route.abort(); });
   await page.emulateMedia({ reducedMotion:'reduce' });
-  await page.setContent(`<html data-uim-shell="portal"><head><style>${legacy}\n${styles}</style></head><body><div class="layout"><aside class="sidebar"></aside><div class="main"><header class="topbar-main">Toolbar</header><main class="wrap"><button id="opener">Open</button><div class="document-list-head"><p class="list-count">1 item</p><div class="document-list-tools"><div class="list-view-toggle"><button>Grid</button><button>List</button></div></div></div>${markup}<div class="uim-modal" id="workspaceNavModal" hidden><div class="uim-modal-panel workspace-nav-panel">Navigation</div></div></main></div></div>${confirm}</body></html>`);
+  await page.setContent(`<html data-uim-shell="portal"><head><style>${legacy}\n${styles}</style></head><body><div class="layout"><aside class="sidebar"></aside><div class="main"><header class="topbar-main">Toolbar</header><main class="wrap"><button id="opener">Open</button>${toolbars.map(([id, inner]) => `<div class="document-list-head" id="${id}">${inner}</div>`).join('')}${markup}<div class="uim-modal" id="workspaceNavModal" hidden><div class="uim-modal-panel workspace-nav-panel">Navigation</div></div></main></div></div>${confirm}</body></html>`);
   await page.evaluate(() => {
     const viewport = new EventTarget();
     Object.assign(viewport, { height:812, offsetTop:0 });
@@ -55,12 +66,25 @@ try {
   for (const width of [320,375,390,430]) {
     await page.setViewportSize({ width, height:812 });
     await page.evaluate(() => { visualViewport.height = 812; visualViewport.offsetTop = 0; visualViewport.dispatchEvent(new Event('resize')); });
-    const align = await page.locator('.document-list-head').evaluate(node => {
-      const count = node.querySelector('.list-count').getBoundingClientRect();
-      const tools = node.querySelector('.document-list-tools').getBoundingClientRect();
-      return Math.abs((count.top + count.bottom) / 2 - (tools.top + tools.bottom) / 2);
-    });
-    assert.ok(align < 3, `${width}: result count and Grid/List controls align (${align}px)`);
+    for (const [id] of toolbars) {
+      const align = await page.locator(`#${id}`).evaluate(node => {
+        const count = node.querySelector('.list-count').getBoundingClientRect();
+        const view = node.querySelector('.list-view-toggle').getBoundingClientRect();
+        const extras = [...node.querySelectorAll('.document-list-tools>:not(.list-view-toggle)')].map(el => el.getBoundingClientRect());
+        const firstTop = Math.min(view.top, ...extras.map(box => box.top));
+        return {
+          delta: Math.abs((count.top + count.bottom) / 2 - (view.top + view.bottom) / 2),
+          viewRight: view.right, countRight: count.right,
+          // Taller neighbours (sort label + select) may overhang the first line.
+          firstRow: view.top - firstTop < 12,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+      assert.ok(align.delta < 2, `${width}/${id}: Grid/List centres on the count text (${align.delta.toFixed(2)}px)`);
+      assert.ok(align.viewRight > align.countRight, `${width}/${id}: view toggle sits opposite the count`);
+      assert.equal(align.firstRow, true, `${width}/${id}: toggle stays on the toolbar's first row`);
+      assert.equal(align.overflowX, false, `${width}/${id}: toolbar does not overflow`);
+    }
     for (const [id] of configs) {
       await page.evaluate(id => window.UIMModal.open(id, { trigger:document.querySelector('#opener') }), id);
       const bounds = await page.locator(`#${id}`).evaluate(root => {
@@ -154,5 +178,5 @@ try {
   const desktop = await page.locator('#councilRosterModal .uim-modal-panel').boundingBox();
   assert.ok(Math.abs(desktop.y + desktop.height / 2 - 500) < 2, 'desktop remains centered');
   assert.equal(requests, 0);
-  console.log('PASS: 40 mobile sheet layouts at 320/375/390/430, fixed sizing, grabbers, four-tab switching/scroll reset/form retention, keyboard-shaped viewport, sticky actions, dismissal/focus and desktop centering; zero app/DB/HTTP.');
+  console.log('PASS: 40 mobile sheet layouts at 320/375/390/430, four result-toolbar shapes (toggle aligned to the count, extra tools below), fixed sizing, grabbers, four-tab switching/scroll reset/form retention, keyboard-shaped viewport, sticky actions, dismissal/focus and desktop centering; zero app/DB/HTTP.');
 } finally { await browser.close(); }

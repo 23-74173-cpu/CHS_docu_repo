@@ -386,6 +386,10 @@
     }
     sections.forEach(function (s) {
       s.dataset.lazyObserved = '1';
+      // A section laid out with display:contents (inside .results-panel) has no box,
+      // so IntersectionObserver never reports it; its content is server-rendered,
+      // so reveal it now instead of leaving the placeholder up forever.
+      if (window.getComputedStyle(s).display === 'contents') { hydrate(s); return; }
       lazyObserver.observe(s);
     });
   }

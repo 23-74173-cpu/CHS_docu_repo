@@ -10,7 +10,9 @@
 @if($v26Header)
 <header {{ $attributes->class(['page-head', 'page-head-editorial']) }}>
   <div class="editorial-header-copy">
+    @isset($titleAside)<div class="page-title-row">@endisset
     <h1 class="page-title">{{ $title }}</h1>
+    @isset($titleAside){{ $titleAside }}</div>@endisset
     @if($subtitle)<p class="page-subtitle">{{ $subtitle }}</p>@endif
   </div>
   @isset($info)<div class="page-header-help" role="note">{{ $info }}</div>@endisset

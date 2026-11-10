@@ -81,9 +81,6 @@
 <x-page-header plain title="Analytics" subtitle="A focused view of committee requests, workload, and document activity." />
 <div class="analytics-period-row">
   <p class="analytics-period">Selected period: <strong>{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</strong> · {{ $selectedCommittee }}</p>
-  @if((int) $documentActivityCount > 0)
-    <span class="analytics-alert-chip is-info"><x-icon name="documents" />{{ $documentActivityCount }} document activities in range</span>
-  @endif
 </div>
 
 <x-ui.filter-card label="Analytics filters" label-id="analyticsFiltersLabel" class="analytics-topbar-filter" id="analytics-filters" data-topbar-control>

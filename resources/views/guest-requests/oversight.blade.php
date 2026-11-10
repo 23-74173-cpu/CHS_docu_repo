@@ -3,8 +3,8 @@
 @section('content')
 <div class="stack ui-stack">
 <x-page-header title="Guest request oversight" subtitle="Read-only queue metadata. Requester details, attachments and delivery links are not available.">
+  <x-slot:titleAside><x-request-workflow-help /></x-slot:titleAside>
 </x-page-header>
-<x-request-workflow-help />
 <div class="document-list">
 @forelse($requests as $guest)
   <article class="document-card">

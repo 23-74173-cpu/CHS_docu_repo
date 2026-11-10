@@ -11,13 +11,16 @@
   is never stolen. Anchor links to content inside are honored (ui.js hydrates
   the target section before the browser scrolls).
 --}}
-@props(['id' => null, 'label' => 'Content section', 'src' => null, 'minHeight' => null])
+@props(['id' => null, 'label' => 'Content section', 'src' => null, 'minHeight' => null, 'loadingLabel' => null])
 @php($id = $id ?: 'lz-'.\Illuminate\Support\Str::random(8))
 <div id="{{ $id }}" class="ui-lazy" role="region" aria-label="{{ $label }}"
   data-lazy-section @if($src) data-lazy-src="{{ $src }}" @endif aria-busy="true">
   <div class="ui-lazy-skel"@if($minHeight) style="min-height:{{ $minHeight }}"@endif aria-hidden="true">
     {{ $skeleton ?? '' }}
-    @if(!isset($skeleton))
+    @if($loadingLabel && !isset($skeleton))
+      {{-- Compact visible loading row; the status line below announces it. --}}
+      <div class="ui-lazy-loading"><span class="ui-lazy-spinner"></span><span>{{ $loadingLabel }}</span></div>
+    @elseif(!isset($skeleton))
       <x-ui.skeleton variant="line" width="40%" />
       <x-ui.skeleton variant="block" />
       <x-ui.skeleton variant="line" width="70%" />
@@ -26,6 +29,6 @@
   <div class="ui-lazy-body" hidden>
     {{ $slot }}
   </div>
-  <p class="ui-lazy-status ui-visually-hidden" role="status"></p>
+  <p class="ui-lazy-status ui-visually-hidden" role="status">{{ $loadingLabel }}</p>
   <noscript><style>#{{ $id }} .ui-lazy-body{display:block!important}#{{ $id }} .ui-lazy-skel{display:none!important}</style></noscript>
 </div>

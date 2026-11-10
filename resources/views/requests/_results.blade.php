@@ -15,14 +15,6 @@
 
   <x-ui.list-context :filters="$contextFilters" :sort="$contextSort" />
 
-  @if($hasFilters)
-    <div class="chips request-filter-chips" aria-label="Active filters">
-      @foreach($chips as $chip)
-        <span class="chip">{{ $chip['label'] }}<a href="{{ $chip['url'] }}" aria-label="Remove filter {{ $chip['label'] }}"><x-icon name="x" /></a></span>
-      @endforeach
-    </div>
-  @endif
-
   <div class="document-list-shell">
     <div class="document-list-head">
       <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
@@ -68,23 +60,30 @@
       <div class="document-pagination">{{ $requests->links() }}</div>
     @else
       @php
+        // One message per real state: filtered, or the empty tab itself.
         if ($hasFilters) {
-            $emptyTitle = 'No requests match your search or filters.';
-            $emptyDescription = 'Adjust the search or filters above to see more requests.';
-            $emptyAction = null;
+            [$emptyIcon, $emptyTitle, $emptyDescription] = ['search', 'No matching requests', 'Try adjusting your search or clearing your filters.'];
+        } elseif ($prefix === 'member' && $tab === 'incoming') {
+            [$emptyIcon, $emptyTitle, $emptyDescription] = ['inbox', 'No incoming requests', 'Your committee has no incoming document requests to review.'];
+        } elseif ($prefix === 'member' && $tab === 'outgoing') {
+            [$emptyIcon, $emptyTitle, $emptyDescription] = ['send', 'No outgoing requests', 'Requests your committee sends to other committees appear here.'];
         } elseif ($prefix === 'member') {
-            $emptyTitle = $tab === 'incoming' ? 'No incoming document requests yet.' : ($tab === 'outgoing' ? 'You have not sent any document requests yet.' : 'No document offers yet.');
-            $emptyDescription = 'New requests and offers appear here as they are filed.';
-            $emptyAction = 'new';
+            [$emptyIcon, $emptyTitle, $emptyDescription] = ['share', 'No offers', 'There are no document offers to display.'];
         } else {
-            $emptyTitle = 'No requests or offers.';
-            $emptyDescription = 'New requests and offers appear here as they are filed.';
-            $emptyAction = null;
+            [$emptyIcon, $emptyTitle, $emptyDescription] = ['inbox', 'No requests or offers', 'Cross-committee requests and offers appear here as they are filed.'];
         }
       @endphp
-      <x-ui.empty-state icon="inbox" :title="$emptyTitle" :description="$emptyDescription" variant="section">
-        @if($emptyAction === 'new')
-          <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></x-slot:action>
+      <x-ui.empty-state :icon="$emptyIcon" :title="$emptyTitle" :description="$emptyDescription" variant="section" size="sm">
+        @if($hasFilters && !empty($resetUrl))
+          <x-slot:action><a class="btn btn-outline" href="{{ $resetUrl }}">Clear filters</a></x-slot:action>
+        @elseif($prefix === 'member' && $tab === 'outgoing')
+          @can('createRequest', \App\Models\DocumentRequest::class)
+            <x-slot:action><button type="button" class="btn btn-outline" data-open-modal="newRequestModal"><x-icon name="plus" />New request</button></x-slot:action>
+          @endcan
+        @elseif($prefix === 'member' && $tab === 'offers')
+          @can('createOffer', \App\Models\DocumentRequest::class)
+            <x-slot:action><a class="btn btn-outline" href="{{ route('member.documents') }}"><x-icon name="share" />New offer</a></x-slot:action>
+          @endcan
         @endif
       </x-ui.empty-state>
     @endif
