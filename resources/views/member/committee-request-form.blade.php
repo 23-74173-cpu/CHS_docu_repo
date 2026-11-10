@@ -20,7 +20,7 @@
   @endif
 
   <div class="card">
-    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Save request draft?" data-confirm-message="This stores a draft for an authorized Project Head to submit. The request will not enter Committee Member review yet." data-confirm-action="Save draft" data-confirm-pending="Saving…">
+    <form method="POST" action="{{ route('member.committee-requests.store', $committee) }}" enctype="multipart/form-data" data-confirm data-confirm-title="Save request draft?" data-confirm-message="This stores a draft for an authorized Project Head to submit. The request will not enter Committee Member review yet. Save once; if you are unsure whether it was saved, check Committee Requests before saving again." data-confirm-action="Save draft" data-confirm-pending="Saving…">
       @csrf
       <input type="hidden" name="kind" value="{{ $kind }}" />
       <input type="hidden" name="submission_key" value="{{ old('submission_key', $submissionKey) }}" />

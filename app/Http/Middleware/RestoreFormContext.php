@@ -18,7 +18,7 @@ final class RestoreFormContext
         'archive_reason', 'note', 'notes', 'response_note', 'review_note',
         'recommendation', 'status', 'to_status', 'reason', 'body', 'resolution_notes',
         'secretariat_remarks', 'tracking_number', 'tracking_note', 'due_at',
-        'approval_assignee_id', 'assigned_to', 'folder_id', 'parent_id',
+        'approval_assignee_id', 'assigned_reviewer_id', 'assigned_to', 'folder_id', 'parent_id',
         'to_committee_key', 'committee_key', 'committees', 'users', 'document_ids',
         'expires_at', 'no_expiry', 'restricted', 'decision',
         'days', 'document_id', 'stage', 'user_id', 'document_request_id',

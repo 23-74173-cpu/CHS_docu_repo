@@ -88,8 +88,9 @@ test('dormant request overlay keeps generated labels associated and is not expos
 test('committee request retry and field messages are truthful and linked', () => {
   const form = read('resources/views/member/committee-request-form.blade.php');
   assert.match(form, /<strong>Nothing was saved\.<\/strong> Check the highlighted fields\./);
-  assert.match(form, /data-confirm-pending="Submitting…"/);
-  assert.match(form, /Use one submission; if you are unsure whether it was saved, check Committee Requests before submitting again\./);
+  // Since the three-stage workflow this form saves a draft; a Project Head submits later.
+  assert.match(form, /data-confirm-action="Save draft" data-confirm-pending="Saving…"/);
+  assert.match(form, /Save once; if you are unsure whether it was saved, check Committee Requests before saving again\./);
   assert.match(form, /value="\{\{ old\('submission_key', \$submissionKey\) \}\}"/);
   const fields = [
     'consent', 'org', 'request_type', 'amount', 'description', 'attachment',
