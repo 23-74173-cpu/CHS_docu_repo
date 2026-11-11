@@ -1,5 +1,169 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.9 COMPLETE — QA ENVIRONMENT READY, 11 November 2026
+
+**Owner decision (11 November 2026):** Phase 8.9 is formally complete under its original
+eight replacement acceptance criteria, all met and evidenced in the entry below; the criteria
+are unchanged. **Completion means the fresh 3316 QA environment is operational and verified.
+It does not mean application tests passed.** The first database-backed run stays recorded as
+**PHPUnit FAIL: 2 passed, 5 failed** (`tests/Feature/PasswordPolicyTest.php`).
+Option B: **SUPERSEDED — NOT VERIFIED**, untouched. Phase 8.10: **PENDING**.
+
+#### Outstanding QA findings — unresolved test-harness/application issues
+
+| ID | Finding | Scope |
+|---|---|---|
+| QA-8.9-01 | Four protected-action tests fail with HTTP 503: `RefreshDatabase`'s per-test transaction conflicts with `ProtectedCommand`/`SecurityAudit`, which must own a top-level transaction (`transactionLevel() === 0`) | `PasswordPolicyTest` (4 tests) |
+| QA-8.9-02 | No test-only `security-audit.origin_uuid` (from `SECURITY_AUDIT_ORIGIN_UUID`, unset in QA); audit inserts require a valid matching origin | Same tests; expected next failure once 01 is fixed |
+| QA-8.9-03 | Protected-route setup doesn't bind `active_session_id` to the request session, which `ProtectedCommand` requires | Same tests; expected next failure |
+| QA-8.9-04 | Profile assertion `At least 12 characters` is case-sensitively wrong; the page says "must be at least 12 characters…" and does meet the policy | 1 test |
+| QA-8.9-05 | About 20 other Feature files use `RefreshDatabase` on protected routes without an origin, so 01–03 are likely there too | Static scan only; **not executed** |
+
+None of these is an environment or safety failure. Production transaction, audit and session
+checks must not be relaxed to resolve them.
+
+#### Next correction task — prepared, NOT implemented, NOT authorized
+
+Proposed minimal change, confined to `tests/Feature/PasswordPolicyTest.php`:
+
+1. **Replace `RefreshDatabase` with `DatabaseTruncation`**, the existing pattern in
+   `DirectDocumentShareMigrationTest`, so each protected command opens its own top-level
+   transaction. To evaluate in review:
+   - Truncation runs on the default connection, which `TestCase` has already pinned and verified
+     before any test. That means the disposable `test_uim_qa3316_phpunit` schema, a scoped
+     account and grants on that schema only, so it cannot reach other schemas.
+   - Laravel's trait may run `migrate:fresh` on its first test, against that same guarded
+     schema.
+   - It truncates `security_audit_events` between tests. That is acceptable only in this
+     disposable schema and needs explicit owner approval. Batch A and Batch D keep their
+     non-reset, append-only evidence rules and are not changed.
+2. **Set a fixed synthetic origin** in `setUp()`, as `SecurityAuditTest` and
+   `BatchDProtectedActionsTest` do: `config(['security-audit.origin_uuid' => '<synthetic UUID>'])`.
+3. **Bind the session:** before `actingAs()`, set the actor's `active_session_id` to the test
+   session ID, following the Batch D pattern
+   (`forceFill(['active_session_id' => $this->app['session']->driver()->getId()])`). The bound
+   session must be the one the request uses.
+4. **Correct the wording assertion** to the actual policy text, for example
+   `at least 12 characters`. Do not change the page.
+
+Acceptance for that later task:
+- an offline review of the diff;
+- separate owner approval for one guarded rerun of this file only;
+- the result recorded exactly as reported.
+
+The wider QA-8.9-05 files need their own decision.
+
+### Phase 8.9 evidence — fresh 3316 environment provisioned, preflight PASS, first database-backed run executed (PHPUnit FAIL), 11 November 2026
+
+**Phase 8.9 replacement acceptance criteria 1–8: MET (see the assessment below). Completion is
+recommended but awaits owner sign-off. The PHPUnit result is FAIL (2 passed, 5 failed) and is not
+recorded as a pass. Phase 8.10 is PENDING.** Each step ran once, under its own owner approval,
+with no retries.
+
+| Step (UTC) | Result | Evidence |
+|---|---|---|
+| Pre-checks | PASS | Branch `dev/continue` at `56d1ac5`; `provision.sh` identical to the commit; no listener or container reservation on 3316; container, volume, network and secret directory all absent; image reference equals the verified digest |
+| Provisioning, 09:10:55–09:11:17 | **PASS** (exit 0) | Created exactly 1 volume, 1 bridge network, 1 container, 3 schemas, 3 accounts and the private handoff |
+| Docker identity | PASS | See the identity list below |
+| Server, schemas, grants | PASS | MySQL **8.0.45**; server UUID **`ce0ac410-ddaf-11f1-b0a3-d6b545af897c`**; schemas `test_uim_qa3316_{phpunit,browser,browser_write}` (0 tables at creation); each `uim_qa_*@%` account holds only `USAGE ON *.*` plus `ALL` on its own schema; no other non-system accounts or schemas |
+| PHPUnit-role preflight | **PASS** | `UIM QA preflight passed (secrets omitted).`; see the preflight checks below |
+| Guarded run, 09:15:26–09:17:08 | Runner exit 1 | Lock and repeated preflight PASS; `TestCase` connection, identity and grant guards PASS for every test; **`migrate:fresh` 54 steps DONE** on `test_uim_qa3316_phpunit` only (including the audit-ledger migration); folder provisioning done; temporary storage removed |
+| `tests/Feature/PasswordPolicyTest.php` | **FAIL: 2 passed, 5 failed** (7 tests, 16 assertions) | Passed: `test_admin_created_member_passwords_use_the_same_policy`, `test_admin_create_command_uses_the_same_policy`. Four failed with HTTP 503 and one with a wording assertion (root causes below) |
+
+Docker identity, checked from metadata only:
+- Container `uim-mysql-qa-3316-20261111`, ID `812961ac3191b18beda66f991d1f1089275daf7cb32d800927d97c6514595981`, running, 0 restarts, restart policy `no`.
+- Image `mysql:8.0.45@sha256:4af1f881…2c8ff`, kept exactly as given.
+- Limits: 768 MiB memory, 1 CPU, 256 processes.
+- Two mounts: the new volume and the read-only root secret.
+- Configured and active publication only `127.0.0.1:3316 → 3306/tcp`; 33060 not published; the only host listener is `127.0.0.1:3316`.
+- Network `uim-mysql-qa-3316-20261111-net`, ID `6365c799…36d6`: a non-internal local bridge whose only member is this container, attached by network ID.
+
+The preflight verified:
+- testing mode, MySQL driver and host `127.0.0.1`;
+- the PHPUnit role, schema and account;
+- port 3316 equal to the expected QA port;
+- a `test_uim_*` schema, with protected and browser schemas rejected;
+- no URL or socket override and no cached configuration;
+- the live `DATABASE()`, `CURRENT_USER()` = `uim_qa_phpunit@%`, version and UUID;
+- exactly one visible application schema.
+
+The handoff's identity fields matched the approved configuration in all 10 comparisons; only yes/no was printed.
+
+The log contained no credentials: a scan found and redacted 0 occurrences.
+Option B remained `exited` and untouched throughout and is still **SUPERSEDED — NOT VERIFIED**.
+Nothing was committed.
+
+**Environment readiness versus application correctness.** Every environment, safety and isolation
+check passed, and migrations completed. All five failures happen after those guards, inside
+application and test code. They are application/test-harness failures, not environment failures.
+
+**Acceptance criteria assessment** (criteria as recorded in the decision entry below):
+
+| Criterion | Status |
+|---|---|
+| 1. Owner acceptance of A–F and the runbook | Met (`56d1ac5` accepted) |
+| 2. Provisioning authorized | Met |
+| 3. Resources created | Met |
+| 4. Identity, isolation, grant and disposable-schema checks | Met |
+| 5. PHPUnit-role preflight | Met |
+| 6. Targeted execution authorized | Met |
+| 7. `PasswordPolicyTest` runs through the guarded runner | Met: executed, result FAIL |
+| 8. Result and evidence recorded | Met by this entry |
+
+The criteria require execution, not passing assertions, and the owner accepted this run as the
+required execution. The criteria are unchanged.
+
+**Root causes (read-only investigation; no code changed, no rerun):**
+1. **Four HTTP 503s: `RefreshDatabase` conflicts with the protected-action layer.**
+   - `RefreshDatabase` migrates once, then opens a database transaction around each test.
+   - `ProtectedCommand::run()` refuses unless `transactionLevel() === 0`, so it can own the commit;
+     two tests fail there.
+   - `SecurityAudit::appendObservation()` requires the same, so the denial audit is independent of
+     the request; `AuditProtectedDenials` turns that refusal into a 503; two more tests fail there.
+   - The protected-action layer arrived on 6 November. `PasswordPolicyTest` was last changed on
+     3 November and was never adapted.
+   - Two more prerequisites would fail next once the transaction issue is fixed:
+     - **a test origin UUID**: `security-audit.origin_uuid` comes from
+       `SECURITY_AUDIT_ORIGIN_UUID`, which is unset in QA. Audit inserts require a valid UUID that
+       matches the event. `SecurityAuditTest` and `BatchDProtectedActionsTest` set it with
+       `config([...])` in `setUp()`; this test doesn't.
+     - **a bound session**: `ProtectedCommand` requires `active_session_id` to equal the request's
+       session ID. Batch D sets it with `forceFill(...)` before `actingAs()`; this test doesn't.
+2. **One wording assertion: an incorrect test assertion since the test was written.**
+   - The test asserts `At least 12 characters`, but the page says "New passwords must be at least
+     12 characters and must not appear in known compromised-password lists."
+   - `assertSee` is case-sensitive.
+   - Both strings were introduced together in `95f23f3` (3 November) and have never matched.
+   - The page still states the 12-character and compromised-list policy, so the assertion is wrong,
+     not the interface.
+
+**Scope of the incompatibility:** a static scan found about 20 Feature files that use
+`RefreshDatabase`, call protected routes and don't set the origin. These include
+`AdministratorSafeguardsTest`, `DocumentWorkflowTest`, `DocumentsTest`, `Phase7ClosureSecurityTest`,
+`ProfilePhotoTest`, `RequestsTest`, `GuestDeliveryTest` and `MemberAccountsTest`. They are expected
+to fail the same way. This was not executed.
+
+**Recommended minimal fixes. These are proposals, not authorized, not implemented, and need
+review. Production code and guards stay unchanged.**
+- (a) In `PasswordPolicyTest` only:
+  - replace `RefreshDatabase` with the repository's existing non-transactional strategy,
+    `DatabaseTruncation` as used by `DirectDocumentShareMigrationTest`, so each command owns its
+    top-level transaction. The runner's `migrate:fresh` still provides a pristine schema per run;
+  - set a fixed synthetic `security-audit.origin_uuid` in `setUp()`, following the existing tests;
+  - bind `active_session_id` to the session before `actingAs()`, as Batch D does;
+  - correct the assertion to the actual policy text, for example `at least 12 characters`.
+- (b) Owner decision: truncating `security_audit_events` between tests is a disposable-schema
+  convenience. Batch A and Batch D must keep their non-reset, append-only evidence rules, so their
+  harnesses are not changed.
+- (c) Owner decision: a later, shared approach for the other about 20 files. Do not change the
+  transaction rule in `ProtectedCommand`/`SecurityAudit` to suit tests.
+
+**Remaining owner approvals:**
+1. Sign off Phase 8.9 completion on the criteria above.
+2. Separately, approve and review the `PasswordPolicyTest` fixes and any rerun.
+3. Separately, decide whether to fix the wider protected-route Feature tests.
+4. Separately, make the Phase 8.10 target decisions (a)–(d) in the decision entry below.
+
 ### Phase 8.9 owner decision — Option B approach superseded; fresh 3316 QA environment active, 11 November 2026
 
 **Owner decision (11 November 2026):** the original Phase 8.9 Option B startup/testing
@@ -15,6 +179,9 @@ connected or executed for this decision.**
 | Phase 8.9 | **IN PROGRESS** |
 | Phase 8.10 | **PENDING** |
 | Provisioning | **NOT YET AUTHORIZED** |
+
+> Status at the time of this decision. Later the same day, provisioning, preflight and the first
+> database-backed run were authorized and executed; see the evidence entry above.
 
 **Option B disposition.**
 - The container `uim-mysql-local-b4d-20261106`

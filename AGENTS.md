@@ -194,10 +194,15 @@ in `docs/uim-remaining-work-progress.md`. Offline guards are `local_qa_test.py` 
 **Active Phase 8.9 path (owner decision, 11 November 2026):** the fresh disposable MySQL
 8.0.45 environment on `127.0.0.1:3316` (`docs/QA_UNIFIED_ENVIRONMENT.md`). Option B
 startup and its effective-configuration collector are SUPERSEDED — NOT VERIFIED: preserved,
-inactive, never passed. Keep that container and its resources untouched. Provisioning,
-preflight and the first `PasswordPolicyTest` run each need explicit owner approval. Replacement
-acceptance criteria and the open Phase 8.10 decisions are in `docs/uim-remaining-work-progress.md`.
-Phase 8.9 is in progress; Phase 8.10 is pending. The paragraph below is historical.
+inactive, never passed. Keep that container and its resources untouched. On 11 November 2026
+it was provisioned, passed preflight and ran the first guarded `PasswordPolicyTest`: PHPUnit FAIL,
+2/7. Protected-route Feature tests using `RefreshDatabase` conflict with `ProtectedCommand`/`SecurityAudit`,
+which require a top-level transaction (`transactionLevel() === 0`). They also need a test origin UUID
+and a bound `active_session_id`. Never relax those production checks to suit tests. Every further
+run, fix or reset needs its own owner approval. Evidence, acceptance assessment and Phase 8.10
+decisions are in `docs/uim-remaining-work-progress.md`. **Phase 8.9 is COMPLETE — QA ENVIRONMENT
+READY** (owner decision, 11 November 2026). That is environment readiness, not passing tests; open
+findings QA-8.9-01 to 05 are tracked there. Phase 8.10 is pending. The paragraph below is historical.
 
 Historical: Phase 8.9 selected QA path was fresh-instance preparation in
 `docs/phase8-b4-fresh-qa-environment-plan.md`; historical recovery packets are superseded,
