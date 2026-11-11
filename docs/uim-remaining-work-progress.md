@@ -1,5 +1,54 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 preparation — guarded browser-write UAT seeding added, 11 November 2026
+
+**Source and offline verification only; seeding not yet run.** Phase 8.9 stays **COMPLETE — QA
+ENVIRONMENT READY**; Phase 8.10 stays **PENDING**.
+
+Earlier on 11 November (live, not recorded until now):
+- The synthetic UAT credential (`UAT_PASSWORD` = `UIM_QA_SEED_PASSWORD`) was added atomically to
+  the private 3316 handoff. Database credentials were unchanged.
+- `prepare-browser-write.sh` migrated `test_uim_qa3316_browser_write` once: preflight PASS,
+  54 steps, no reset.
+- The planned `uat-roles.mjs` smoke test was **STOPPED before invocation**. In unified mode it
+  doesn't seed, and that schema had no UAT accounts.
+
+What changed:
+- **`scripts/qa/prepare-browser-write.sh`:**
+  - New flag `UIM_QA_ALLOW_BROWSER_WRITE_SEED=1`. It requires `UIM_QA_ALLOW_BROWSER_WRITE_RESET=1`,
+    so seeding always follows `migrate:fresh`: the seeder upserts its own rows but can't undo
+    browser-run state.
+  - It also requires an allowlisted disposable target that isn't the persistent-browser,
+    PHPUnit or protected schema; `UAT_PASSWORD` of at least 16 characters, equal to
+    `UIM_QA_SEED_PASSWORD`; and a 0700 owner-controlled `UIM_QA_SECRET_DIR`.
+  - All of these are checked before preflight. The existing role, fixture, migration and
+    endpoint guards and the preflight still apply.
+  - It then runs the existing `UatTestSeeder` (whose browser-write gate still re-checks
+    everything) on private 0700 `browser-write-storage`, and verifies 10 accounts.
+  - Without the flag, behaviour is unchanged.
+- **`tests/browser/uat-roles.mjs`:** screenshots go to a private per-run `mkdtemp` directory
+  instead of the shared `/tmp/uim-uat`. Assertions are unchanged.
+- **New `tests/browser/browser-write-seed-source.test.mjs`:** 6 tests that run a copy of the
+  script against a fake preflight and a fake `php`, so they can't reach MySQL.
+- Offline source suite **256/256**; mutation checks 6/6 caught.
+
+Lifecycle checked against the source: the smoke run through `test-browser.sh` with
+`UIM_QA_ALLOW_BROWSER_RESET=1` does **not** migrate, reset, truncate, reseed or delete accounts.
+- `test-browser.sh` only runs preflight and then `node`.
+- The unified `bootApp()` path only checks that the schema is already migrated; it never runs
+  `migrate:fresh` or `SiteContentSeeder`.
+- `uat-roles.mjs` seeds only outside unified mode. It logs in with `UAT_PASSWORD` as the same 10
+  seeded accounts, and its fixture names match the seeder's.
+- That run must also set `UIM_QA_ALLOW_BROWSER_FIXTURES=1`, which browser-write preflight
+  requires.
+- Its own writes (one committee-request decision, login session markers) stay in the disposable
+  schema. Repeating it needs a fresh reset-and-seed first.
+
+**Pending:**
+1. One live guarded seeding run.
+2. The first Playwright run, `uat-roles.mjs` (browser-write role).
+3. Everything else as listed in the harness entry below.
+
 ### Phase 8.10 preparation — unified browser harness runtime corrected, 11 November 2026
 
 **Test infrastructure only; offline-verified, not yet run live.** Phase 8.9 stays **COMPLETE —
