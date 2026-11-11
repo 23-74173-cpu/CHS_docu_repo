@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
@@ -14,8 +15,9 @@ const password = process.env.UIM_UNIFIED_QA === '1'
 if (!password) throw new Error('UAT_PASSWORD is required for unified browser QA.');
 const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const browser = await launchBrowser(chromium);
-const screenshotDir = '/tmp/uim-uat';
-fs.mkdirSync(screenshotDir, { recursive: true });
+// Private (0700) per-run evidence directory; kept after the run and reported below.
+const screenshotDir = fs.mkdtempSync(path.join(tmpdir(), 'uim-uat-'));
+console.log(`UAT screenshots: ${screenshotDir}`);
 
 if (process.env.UIM_UNIFIED_QA !== '1') {
   artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
