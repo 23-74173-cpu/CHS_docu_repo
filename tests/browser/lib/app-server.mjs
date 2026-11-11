@@ -12,7 +12,7 @@
 //   await stop();
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,79 @@ export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 // protected-action Feature tests). Fixed, not per run, so a persistent QA dataset keeps one
 // origin; never a production identity.
 export const QA_SECURITY_AUDIT_ORIGIN = '019a52bc-0000-7000-8000-000000000001';
+
+// True while any non-zombie process still belongs to this process group. Linux /proc is read
+// directly so a reaped or zombie leader does not count; elsewhere fall back to signal 0.
+export function processGroupAlive(pgid) {
+  let entries;
+  try {
+    entries = readdirSync('/proc');
+  } catch {
+    try {
+      process.kill(-pgid, 0);
+      return true;
+    } catch (error) {
+      return error.code === 'EPERM';
+    }
+  }
+  for (const entry of entries) {
+    if (!/^\d+$/.test(entry)) continue;
+    let stat;
+    try {
+      stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
+    } catch {
+      continue; // exited while scanning
+    }
+    // Fields after the parenthesised command name: state ppid pgrp ...
+    const [state, , pgrp] = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    if (Number(pgrp) === pgid && state !== 'Z' && state !== 'X') return true;
+  }
+  return false;
+}
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// `artisan serve` runs its `php -S` worker as a child process, so signalling only the artisan
+// parent can orphan the worker. Start the command as the leader of a new process group and stop
+// that whole group: it contains only processes descended from this spawn. Once the group has
+// been seen empty it is never signalled again, so a reused group id cannot be hit. Idempotent.
+export function startOwnedProcessGroup(command, args, options = {}) {
+  const child = spawn(command, args, { ...options, detached: true });
+  const pgid = child.pid;
+  let gone = !Number.isInteger(pgid);
+  const alive = () => {
+    if (!gone && !processGroupAlive(pgid)) gone = true;
+    return !gone;
+  };
+  const signal = (name) => {
+    if (!alive()) return;
+    try {
+      process.kill(-pgid, name);
+    } catch {
+      /* group already gone */
+    }
+  };
+  const stop = async ({ graceMs = 5000, killMs = 5000 } = {}) => {
+    for (const [name, limit] of [['SIGTERM', graceMs], ['SIGKILL', killMs]]) {
+      signal(name);
+      for (const deadline = Date.now() + limit; alive() && Date.now() < deadline;) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      if (!alive()) return true;
+    }
+    return !alive();
+  };
+  // Synchronous variant for process 'exit' handlers, where no event loop is available.
+  const stopSync = ({ graceMs = 3000, killMs = 2000 } = {}) => {
+    for (const [name, limit] of [['SIGTERM', graceMs], ['SIGKILL', killMs]]) {
+      signal(name);
+      for (const deadline = Date.now() + limit; alive() && Date.now() < deadline;) pause(50);
+      if (!alive()) return true;
+    }
+    return !alive();
+  };
+  return { child, pgid, alive, stop, stopSync };
+}
 
 // Unified-QA serving needs what ActorStepUp requires: a durable, lock-capable cache
 // (FileStore), not the array store. The file store follows storage_path(), so storage must be
@@ -232,24 +305,10 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   }
   let server = null;
 
-  const killServer = () =>
-    new Promise((resolve) => {
-      if (!server) return resolve();
-      server.once('exit', resolve);
-      try {
-        server.kill('SIGTERM');
-      } catch {
-        resolve();
-      }
-      setTimeout(() => {
-        try {
-          server.kill('SIGKILL');
-        } catch {
-          /* already gone */
-        }
-        resolve();
-      }, 15000);
-    });
+  // Stops the whole owned server process group (artisan parent and its php -S worker).
+  const killServer = async () => {
+    if (server) await server.stop({ graceMs: 15000 });
+  };
   const scrub = () => {
     try {
       rmSync(scratch, { recursive: true, force: true });
@@ -257,14 +316,19 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
       /* ignore */
     }
   };
+  // Storage is removed only after the owned server group has stopped (or been killed).
   process.on('exit', () => {
-    try {
-      server?.kill('SIGTERM');
-    } catch {
-      /* ignore */
-    }
+    server?.stopSync();
     scrub();
   });
+  // With its own process group the server no longer receives terminal signals, so stop it here.
+  for (const [name, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+    process.once(name, () => {
+      server?.stopSync();
+      scrub();
+      process.exit(code);
+    });
+  }
 
   const appKey = artisan(['key:generate', '--show'], {}, true).trim();
   const serveEnv = {
@@ -381,7 +445,7 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   // --no-reload matters: without it, `serve` strips every env var except a
   // small whitelist before spawning the server whenever a .env file exists,
   // silently dropping DB_*/SESSION_*/APP_KEY overrides (and watching files).
-  server = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`, '--no-reload'], {
+  server = startOwnedProcessGroup('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`, '--no-reload'], {
     cwd: REPO,
     env: { ...process.env, ...serveEnv },
     stdio: 'ignore',

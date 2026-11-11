@@ -1,5 +1,81 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 evidence — first database-backed rendered-browser smoke test PASS, 11 November 2026
+
+**One smoke test passed; this is not Phase 8.10 acceptance.** Phase 8.9 stays **COMPLETE — QA
+ENVIRONMENT READY**; Phase 8.10 stays **PENDING**. Each run below was a single owner-approved
+invocation of `scripts/qa/test-browser.sh tests/browser/uat-roles.mjs` on 3316
+(`test_uim_qa3316_browser_write`, `uim_qa_browser_write@%`, server UUID
+`ce0ac410-ddaf-11f1-b0a3-d6b545af897c`), with no retries. Credentials were loaded only in a
+temporary subshell, and the logs were redacted.
+
+Earlier runs, kept as recorded at the time (each followed by an offline-only correction):
+1. **FAIL:** six dashboard heading checks expected `/UAT/` (the pages read "Member workspace"
+   or "Admin workspace"), and the CADS "View details" locator didn't exist. Afterwards
+   `artisan serve` stopped but its `php -S` worker was orphaned, and that one confirmed PID
+   was stopped by hand. **Fix:** current headings, the seeded request card's own
+   "Open details for" button, and owned process-group server cleanup (`startOwnedProcessGroup`).
+2. **FAIL:** the decision field stayed hidden. It sits in the dialog's Workflow tab panel.
+   **Fix:** select that tab first.
+3. **Exit 0, but a FALSE POSITIVE.** "Approved" matched static page text, while the database
+   still showed the request as pending. Cause: **QA-8.10-01** (below). **Fix:** wait for this
+   request's own decide POST, handle the review explicitly, and assert the status badge on the
+   seeded card.
+4. **FAIL:** `workflowPanel.locator('form', { has: decision })` timed out, because a `has:`
+   locator resolves inside each candidate form and an already-scoped field never matches.
+   The database stayed pending. **Fix:** a shared `tests/browser/lib/request-dialog.mjs`
+   uses `decision.locator('xpath=ancestor::form[1]')`. New checks require exactly one
+   containing form posting to the opened request's own decide endpoint. A new offline
+   Chromium fixture test (`uat-roles-locator-fixture.test.mjs`, 2/2) covers the same locator
+   code, and the offline source suite passed 266/266.
+
+**Run 5 — PASS** (21:50:08–21:52:49 UTC):
+- Pre-run guards matched:
+  - container, database identity, schema and account;
+  - the grant limited to its own schema;
+  - request 1 pending at the approval stage;
+  - 10 UAT accounts;
+  - no conflicting server, Chromium or `DATABASE_URL`/`DB_URL`/`DB_SOCKET` overrides.
+- Runner exit 0; **268 passed, 0 failed**; nothing needed redacting.
+- **What was verified:**
+  - All 10 synthetic accounts logged in, and 75 HTTP status checks passed.
+  - Dashboards; committee-scoped document visibility, including CHEAR's shared document.
+  - Direct document access on the admin dashboards; requests limited to authorized committees.
+  - Admin-route 403 denials for member and non-adviser accounts.
+  - Multi-committee selection and switching.
+- **The CADS decision:**
+  - The seeded card's dialog opened, its Workflow tab was selected, and the decision field had
+    one containing form posting to `/member/committee-requests/1/decide`.
+  - QA-8.10-01 appeared as expected: the review still showed "Decision: Approve.", and the
+    second confirmation submitted the form.
+  - The decide POST returned **302**, and the seeded card then showed the server-rendered
+    **Approved** badge.
+- **Read-only persistence check (agrees with the browser):**
+  - Exactly one row: id 1, CADS.
+  - Status `approved`, workflow stage now null.
+  - `decided_at` 2026-11-11 21:52:48, decided by `uat.cads.member@example.test`.
+  - Activity: `submitted` (13:04:15, CFIM member), then `status_changed` (21:52:48, CADS member).
+- **Cleanup: PASS.**
+  - No `artisan serve`, `php -S` or headless Chromium remained.
+  - The set of listening ports was the same before and after, and the per-run scratch storage
+    was removed.
+  - 12 screenshots are kept privately (0700) outside the repository.
+
+**Fixture state:** request 1 is now approved. Another `uat-roles` run needs a separately
+authorized reset and reseed first.
+
+Open findings:
+- **QA-8.10-01 — OPEN.** `uim-confirm.js` fingerprints the form when confirmation opens. Later,
+  `form-errors.js` adds a hidden `_uim_form_context`. So the first confirmation re-opens as
+  "Selections changed. Review them before continuing." with the same decision, and users must
+  confirm twice. The test handles this review; the application is **not** fixed.
+- Guarded serving for the persistent browser schema — outstanding.
+- Seeded document storage versus serve-storage mismatch (document downloads) — outstanding.
+- Batch A append-only runtime evidence on 3316 — outstanding.
+- Batch D preparation — outstanding.
+- QA-8.9-05 — OPEN.
+- PasswordPolicyTest session-isolation assertion gap — outstanding.
+
 ### Phase 8.10 preparation — guarded browser-write UAT seeding added, 11 November 2026
 
 **Source and offline verification only; seeding not yet run.** Phase 8.9 stays **COMPLETE — QA
