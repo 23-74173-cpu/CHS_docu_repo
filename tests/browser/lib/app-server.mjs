@@ -19,6 +19,32 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
+// Synthetic logical dataset identity for unified-QA audit rows (same constant as the
+// protected-action Feature tests). Fixed, not per run, so a persistent QA dataset keeps one
+// origin; never a production identity.
+export const QA_SECURITY_AUDIT_ORIGIN = '019a52bc-0000-7000-8000-000000000001';
+
+// Unified-QA serving needs what ActorStepUp requires: a durable, lock-capable cache
+// (FileStore), not the array store. The file store follows storage_path(), so storage must be
+// QA-private. bootApp() always uses the per-run tree inside the scratch directory, so no
+// cache, compiled view or log survives from an earlier run; stop() removes it.
+export function unifiedQaRuntime({ scratch, storage = null }) {
+  const root = storage ?? path.join(scratch, 'storage');
+  if (!path.isAbsolute(root) || [REPO, path.join(REPO, 'storage')].includes(path.resolve(root))) {
+    throw new Error('Unified UIM QA storage must be a private QA tree, never the checkout storage.');
+  }
+  return {
+    root,
+    directories: ['framework/cache/data', 'framework/cache/locks', 'framework/sessions', 'framework/views', 'logs', 'app/private/documents'],
+    env: {
+      CACHE_STORE: 'file',
+      SECURITY_AUDIT_ORIGIN_UUID: QA_SECURITY_AUDIT_ORIGIN,
+      LARAVEL_STORAGE_PATH: root,
+      VIEW_COMPILED_PATH: path.join(root, 'framework/views'),
+    },
+  };
+}
+
 export function artisan(args, env, capture = false) {
   const database = env.DB_DATABASE || process.env.DB_DATABASE || '';
   const destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
@@ -258,8 +284,8 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     DATABASE_URL: '',
     // Cookie sessions keep auth state client-side (plain `serve` runs one
     // request per PHP execution, so in-memory array sessions cannot survive
-    // across requests). The array cache only costs recomputation on misses.
-    // No storage directories or extra services are needed either way.
+    // across requests). The array cache only costs recomputation on misses;
+    // unified-QA runs replace it with a private file cache (unifiedQaRuntime).
     SESSION_DRIVER: 'cookie',
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
@@ -270,9 +296,10 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   if (process.env.BROWSER_DB_PASSWORD) serveEnv.DB_PASSWORD = process.env.BROWSER_DB_PASSWORD;
 
   if (uatPassword !== null) {
+    // Unified-QA UAT logins get fresh per-run storage; legacy and Phase 2 keep theirs.
     const storage = phase2
       ? '/tmp/opencode/uim-documents-phase2-storage'
-      : path.join(REPO, 'storage', 'uat');
+      : unifiedQa ? unifiedQaRuntime({ scratch }).root : path.join(REPO, 'storage', 'uat');
     for (const directory of ['framework/cache/data', 'framework/sessions', 'framework/views', 'logs', 'app/private/documents']) {
       mkdirSync(path.join(storage, directory), { recursive: true, mode: 0o700 });
     }
@@ -296,6 +323,14 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   }
 
   mkdirSync(scratch, { recursive: true, mode: 0o700 });
+
+  if (unifiedQa) {
+    const runtime = unifiedQaRuntime({ scratch });
+    for (const directory of runtime.directories) {
+      mkdirSync(path.join(runtime.root, directory), { recursive: true, mode: 0o700 });
+    }
+    Object.assign(serveEnv, runtime.env);
+  }
 
   if (!phase2 && !unifiedQa) {
     artisan(['migrate:fresh', '--force', '--no-interaction'], serveEnv);

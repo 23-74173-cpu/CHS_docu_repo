@@ -74,7 +74,10 @@ export APP_SERVICES_CACHE="$storage/framework/services.php"
 export APP_PACKAGES_CACHE="$storage/framework/packages.php"
 export DOCUMENTS_DISK=local
 export SESSION_DRIVER=cookie
-export CACHE_STORE=array
+# ActorStepUp needs a durable, lock-capable store; the file cache lives in this private storage.
+export CACHE_STORE=file
+# Same fixed synthetic QA dataset origin as tests/browser/lib/app-server.mjs (never production).
+export SECURITY_AUDIT_ORIGIN_UUID=019a52bc-0000-7000-8000-000000000001
 export QUEUE_CONNECTION=sync
 export MAIL_MAILER=array
 export UIM_ALLOW_DEMO_COMMITTEES=true
