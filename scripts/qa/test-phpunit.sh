@@ -36,6 +36,8 @@ flock --exclusive --nonblock "$UIM_QA_LOCK_FD" || fail 'QA schema is locked or l
 export UIM_QA_ALLOW_UAT_FIXTURES=1
 export UIM_QA_ALLOW_DEMO_FIXTURES=1
 export UIM_QA_UAT_STORAGE_PATH="$(mktemp -d /tmp/uim-qa-uat.XXXXXXXXXX)"
+# Refuse before the cleanup trap exists, so rm -rf can only ever target this mktemp dir.
+[[ "$UIM_QA_UAT_STORAGE_PATH" == /tmp/uim-qa-uat.* && -d "$UIM_QA_UAT_STORAGE_PATH" && ! -L "$UIM_QA_UAT_STORAGE_PATH" ]] || fail 'temporary QA storage is not an isolated /tmp directory'
 trap 'rm -rf -- "$UIM_QA_UAT_STORAGE_PATH"' EXIT
 chmod 700 "$UIM_QA_UAT_STORAGE_PATH"
 mkdir -p "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
@@ -45,6 +47,15 @@ chmod 700 \
     "$UIM_QA_UAT_STORAGE_PATH/app/private" \
     "$UIM_QA_UAT_STORAGE_PATH/app/private/documents" \
     "$UIM_QA_UAT_STORAGE_PATH/framework"
+# Laravel relocates storage_path() only through LARAVEL_STORAGE_PATH (bootstrap/app.php).
+# Without it, logs, compiled views, file sessions/cache and the local/public disks would
+# still use the checkout's storage/. Same tree as prepare-browser-persistent.sh; exported
+# before the first artisan/phpunit process boots Laravel.
+for directory in app/public framework/cache/data framework/cache/locks framework/sessions framework/views logs; do
+    mkdir -m 700 -p "$UIM_QA_UAT_STORAGE_PATH/$directory"
+done
+export LARAVEL_STORAGE_PATH="$UIM_QA_UAT_STORAGE_PATH"
+export VIEW_COMPILED_PATH="$UIM_QA_UAT_STORAGE_PATH/framework/views"
 
 php artisan migrate:fresh --force --no-interaction
 php artisan tinker --execute='App\Services\FolderProvisioner::ensureAll();' >/dev/null
