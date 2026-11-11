@@ -153,7 +153,14 @@ port, MySQL version, server UUID, schemas, account identities, grants, and
 isolation results without recording secrets. Published reports should omit
 machine-specific values and use role-based schema/account descriptions.
 
-## Fresh disposable instance on port 3316 — prepared, NOT provisioned
+## Fresh disposable instance on port 3316 — provisioned 11 November 2026
+
+> **Status:** Phase 8.9 COMPLETE — QA ENVIRONMENT READY (owner decision, 11 November 2026).
+> Provisioned and preflight PASS. The first guarded `PasswordPolicyTest` run executed:
+> 54 migrations completed and PHPUnit returned FAIL (2 passed, 5 failed) from application/test-harness
+> causes, not environment causes. Evidence and root causes are in the 11 November evidence entry of
+> [`uim-remaining-work-progress.md`](uim-remaining-work-progress.md). The steps below are each
+> single-use approvals that have now been used; another provisioning or run needs a new approval.
 
 This is a separate, new QA server for running database-backed PHPUnit. It is
 independent of the Option B container `uim-mysql-local-b4d-20261106` (port 3315),
