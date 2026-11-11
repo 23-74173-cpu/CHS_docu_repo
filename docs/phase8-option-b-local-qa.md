@@ -75,7 +75,7 @@ PASS**, plus Python AST and whitespace checks. Regressions first reproduced offs
 rejection, unequal formatting and acceptance of impossible calendar/clock values.
 No app boot, secret reads, MySQL connections or guarded Feature tests were used.
 
-Stage 2 metadata preflight **PASS** against the existing created/never-started container:
+Stage 2 metadata preflight **PASS** against the existing container (created 2026-11-06T02:23Z; Docker lifecycle metadata later shows one run, 2026-11-06T09:03Z to 2026-11-07T03:04Z, exit 0, restarts 0 — see the 11 November entry in the consolidated tracker; it is not "never-started"):
 
 - Container ID: `264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd`.
 - Network ID: `a4498be70c367c1dcd09f607d2721d63d45b246ff7044c56329525c1139ab4cf`.

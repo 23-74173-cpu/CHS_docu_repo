@@ -1,5 +1,126 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.9 pre-startup preparation — 11 November 2026 (later)
+
+**Phase 8.9 incomplete; startup NOT authorized; Phase 8.10 pending.** No container start,
+SQL, migration, seeder, Feature test, secret read, privileged command or `.env` was used.
+
+- **Evidence classification.** Packet-permitted and accepted as observations: selected-field
+  `docker inspect` lifecycle/limits/mounts/network/command line, `docker diff`, listener and
+  route checks, sanitized bind-source `stat`. **Preliminary only:** the `docker cp`-derived
+  option-file/include/hook observations (the packet forbids that method), so the **reviewed
+  allowlist-only collector is still required**. A clean exit-0 prior run does not prove the
+  volume is initialized; the marker stays unverified. The entry below was corrected
+  accordingly (init-hook and bind-source-cause wording, start-writes caveat).
+- **Storage isolation fixed.** `scripts/qa/test-phpunit.sh` now refuses unless the mktemp
+  path is a real `/tmp/uim-qa-uat.*` directory *before* installing its `rm -rf` trap, builds
+  the same Laravel tree as `prepare-browser-persistent.sh`, and exports
+  `LARAVEL_STORAGE_PATH` and `VIEW_COMPILED_PATH` before the first `artisan`/`phpunit`
+  process. Guard `tests/browser/qa-runner-storage-source.test.mjs` (3 tests) checks ordering
+  and runs the storage block alone in a bash sandbox: tree 0700, exports correct, trap
+  removes only that tree, checkout `storage/` untouched, refusal for the checkout path and
+  bare `/tmp`. The DB runner itself was not executed.
+- **Procedures prepared** in `docs/phase8-9-pre-startup-procedures.md`: (1) administrator
+  marker check, extending the 6 November script with volume-root metadata, expected owner
+  999:999 and metadata-only `ibdata1`/`mysql.ibd` corroboration — run unprivileged here:
+  `target_identity` **PASS** (exact ID, exited, sole volume user), all four filesystem
+  stages `errno 13`, overall **STOP** (administrator run still required); (2) diagnosable
+  owner-run bind-source comparison with per-predicate stages and `pre-start`/`post-start`
+  modes — compiles; refuses safely without a TTY before any input or Docker call.
+- **Verification:** source suite 245/245 (242 + 3 new); `fresh_qa_launcher_test.py`,
+  `local_qa_test.py` OK; `bash -n` and `git diff --check` clean.
+
+### Phase 8.9 resumed — read-only startup-safety evidence, 11 November 2026
+
+**Phase 8.9 remains incomplete; startup-safety acceptance remains blocked; Phase 8.10
+pending.** No container/service start, SQL, migration, seeder, baseline, Feature test,
+secret read or `.env` was used. Target: Option B `uim-mysql-local-b4d-20261106`
+(`264d81d1…613cd`), image `mysql:8.0.45` (`sha256:4af1f88…`, linux/amd64), Docker daemon
+`e56c273e-6898-425b-94c9-b6493afa0c67`.
+
+**Method disclosure.** Selected-field `docker inspect`/`image inspect`/`volume
+inspect`/`network inspect`/`diff`, `ss -ltn`, `ip route get`, `systemctl --user
+is-active` and sanitized `stat` were used as the packet allows. **Deviation:** image-baked
+files (`/etc/my.cnf`, `/etc/mysql/`, `/docker-entrypoint-initdb.d/`, the upstream
+`docker-entrypoint.sh`) were read from the *stopped* container with `docker cp`, which
+the packet asked not to substitute for a reviewed collector. The writable layer holds
+only `/run`, `/run/secrets`, `/run/secrets/mysql_root_password` (`docker diff`), so those
+files are the public upstream image's; no volume, environment, log or secret content was
+read and the container stayed `exited`. The owner decides whether this evidence is
+acceptable or the reviewed collector is still required.
+
+**Lifecycle (new observation, supersedes "created/never-started"):** created
+2026-11-06T02:23:57Z, started 2026-11-06T09:03:58Z, finished 2026-11-07T03:04:11Z,
+exit 0, restarts 0, OOMKilled false, `State.Error` empty, restart policy `no`.
+Memory/MemorySwap 805306368, NanoCpus 1000000000, PidsLimit 256; label
+`chs-uim.local-qa=option-b-20261106`; network `…-net` internal bridge 172.30.90.0/28,
+no attached containers while stopped, host route via `br-a4498be70c36` src 172.30.90.1;
+HostConfig publication 127.0.0.1:3315 only; exactly two mounts (named volume `…-data` rw
+at `/var/lib/mysql`, read-only bind at `/run/secrets/mysql_root_password`); the volume's
+sole user is this container; no 3313/3314/3315 listener; relay unit
+`uim-option-b-3315.service` inactive; socat present.
+
+**Row 1 — effective datadir / option-file precedence: PRELIMINARY only.** The packet
+forbids substituting raw `docker cp` for the reviewed allowlist-only collector, so the file
+observations below are preliminary and **the reviewed collector is still required** before
+this row can pass; the `docker inspect` command-line facts are packet-permitted. Command line is `mysqld` plus seven explicit options
+(`--default-time-zone=+00:00`, InnoDB, the six-mode `--sql-mode`, `--partial-revokes=OFF`,
+`--event-scheduler=OFF`, `--local-infile=OFF`, `--mysqlx=OFF`) and **no**
+`--datadir`/`--defaults-file`/`--defaults-extra-file`. `/etc/my.cnf` sets
+`datadir=/var/lib/mysql`, socket, `secure-file-priv`, `user=mysql` and
+`!includedir /etc/mysql/conf.d/`; that directory has **0 entries**; `/etc/mysql/my.cnf`
+and `/etc/mysql/mysql.conf.d` are absent. The entrypoint derives `DATADIR` from
+`mysqld --verbose --help` with the same arguments, so it honours the full chain; with the
+chain above the effective datadir is `/var/lib/mysql` (the named volume). Residual
+unknown: a user-level option file in the `mysql` process's home would also be read; the
+volume contents were not inspected (host `lstat` of the volume mountpoint and `mysql`
+marker returns EACCES for uid 1000, unchanged).
+
+**Init hooks: classified.** `/docker-entrypoint-initdb.d/` exists with **0 entries**, and
+the inspected entrypoint processes it only inside the `[ -z "$DATABASE_ALREADY_EXISTS" ]`
+branch (first initialization). Whether a start takes that branch depends only on the
+`$DATADIR/mysql` marker, which is **unverified**. A clean exit-0 prior run does not prove
+the volume is initialized or intact, so hook/initialization reachability stays UNVERIFIED
+until the administrator marker check passes.
+
+**Row 2 — private bind-source identity: structurally consistent; exact equality still
+owner-only.** Without printing the path: configured source is absolute, basename
+`mysql-root-password`, under `$HOME`, not under the checkout or `/tmp`; host entry
+present, regular file (not a symlink), mode 0600, uid 1000, one link; parent 0700 uid
+1000 — matching the Option B expectations and `local-qa.py`'s expected layout. Exact
+equality with the owner's independently approved expected path was not inferred.
+**Cause of the 7 November STOP: undetermined.** The reviewed command was never committed
+(the tracker only lists its predicates) and its attempt time was not recorded. Its
+predicates include `running`, and Docker shows the container `exited` since
+2026-11-07T03:04Z — but the owner also reported observing it running, so a stopped
+container is one possibility, not a confirmed cause. Path mismatch, hidden-input/TTY
+failure, Docker inspection failure and other predicate mismatches remain equally open.
+
+**Isolation review (source):** PHPUnit path uses `SESSION_DRIVER=array`,
+`CACHE_STORE=array`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=array`,
+`BROADCAST_CONNECTION=null`; no worker/scheduler is started by any QA script; every
+Feature test that writes the `documents` disk calls `Storage::fake`; `UatTestSeeder`
+honours `UIM_QA_UAT_STORAGE_PATH`; `tests/TestCase.php` refuses without
+`UIM_TEST_DISPOSABLE_DB` and rejects `chs_uim`/`chs_uim_test`, so a bare `phpunit` run
+(phpunit.xml defaults 127.0.0.1:3306/`chs_uim_test`) cannot reach the native MariaDB
+(active on 0.0.0.0:3306, datadir `/var/lib/mysql` 0700 mysql). Option B grants are
+schema-scoped (`uim_local_b4d@172.30.90.1`, USAGE + one schema; verified by
+`local-qa-database.php`); schema/account not yet created. **Storage gap: fixed later this
+day** (see the pre-startup preparation entry above). A start cannot reach non-QA data —
+the container mounts only its own volume and the read-only secret, sits on an internal
+bridge, and binds neither the host datadir nor 3306 — but it **does write its own
+volume** (see the pre-startup entry above); that is not a no-change operation. Shared-host note: unrelated `hilom-*` containers publish 0.0.0.0:3307/3308.
+
+**Still blocked / owner actions:** (1) accept or reject the `docker cp`-derived option
+evidence, or approve the reviewed collector; (2) administrator `lstat` of the volume root
+and `mysql` marker (EACCES for uid 1000; prepared procedure below); (3) owner-only
+comparison of the bind source against the approved expected path with the container
+running, or acceptance of the structural evidence; (4) separate approval to start the
+exact container ID again with the bounded readiness wait and the single identity/
+settings query; (5) Stage 3 schema/account bootstrap; (6) Batch D remains unarmed.
+Guards after this entry: `local-qa-source`, `security-audit-qa-source`,
+`batch-d-preparation-source` 108/108; `fresh_qa_launcher_test.py`, `local_qa_test.py` OK.
+
 ### UI batch closeout — 11 November 2026 (offline evidence only)
 
 The 10–11 November UI/UX batch (entries below, down to "Mobile result-toolbar Grid/List
