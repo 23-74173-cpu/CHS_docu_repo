@@ -1,5 +1,13 @@
 # Phase 8.9 — pre-startup procedures (prepared, NOT executed, NOT an approval)
 
+> **SUPERSEDED — NOT VERIFIED (owner decision, 11 November 2026).** The Option B startup
+> approach these procedures served is no longer the active Phase 8.9 path. It was replaced
+> by the fresh disposable 3316 environment (see `docs/QA_UNIFIED_ENVIRONMENT.md` and the
+> decision entry at the top of `docs/uim-remaining-work-progress.md`). None of the checks
+> below was completed or passed. The §4 collector is preserved but inactive; its last
+> (same-agent) review returned CHANGES REQUIRED. This document is kept as history only. It
+> is not authority to run these procedures or to start the Option B container.
+
 Target: Option B container `264d81d10e5243c62ca74e4167389039e126dfde24fd95b069fb9f1205a613cd`
 (`uim-mysql-local-b4d-20261106`), volume `uim-mysql-local-b4d-20261106-data`, image
 `mysql:8.0.45`. Both procedures are read-only: no container start, no helper container,
@@ -155,3 +163,77 @@ A start **will write** the volume even when it is initialized (InnoDB redo/undo 
 temporary tablespaces, possible crash recovery, server-state files such as `auto.cnf` if
 missing, and upgrade steps if the data-directory version differs). It is not reversible and
 is not a read-only verification.
+
+## 4. Effective-configuration collector — corrected after review, NOT re-reviewed, NOT approved, NOT run
+
+- Implementation: `scripts/qa/effective-config-collector.py`
+  (SHA-256 `753e1a47a815f44850a6daee84fe26d73af808bc4d95804d2a4d98bcb8772f86` at writing; the
+  reviewed `5875d808…f620` revision returned CHANGES REQUIRED). Synthetic tests:
+  `tests/Unit/effective_config_collector_test.py`
+  (`python3 -I -B tests/Unit/effective_config_collector_test.py`). Output schema `uim-effective-config/2`.
+- **A collector PASS is not startup authorization.** Every result carries
+  `startup_authorized: false` and the fixed `companion_checks_required` list
+  (`administrator_volume_marker`, `bind_source_comparison`, `volume_home_my_cnf_absent`,
+  `volume_mysqld_auto_cnf_absent`, `owner_startup_authorization`); the formatter rejects any
+  other value. The volume-side checks (`$DATADIR/mysqld-auto.cnf`, `.my.cnf` in a mysql home
+  inside the datadir) and Sections 1–3 stay required after a PASS.
+- **Disabled by default; approval record (owner-controlled, separately reviewable).** There is no
+  approval flag in the source. `main()` accepts only `--approval <path>`; anything else is
+  `STOP not_approved` and starts no process. Before any process, `load_approval` requires: an
+  absolute path outside the checkout; a parent directory owned by the invoking user and not
+  group/world-writable, opened with `O_NOFOLLOW`; the record opened with `O_NOFOLLOW|O_NONBLOCK`,
+  a regular file owned by the user, mode exactly `0600`, one link, ≤ 4 KiB; JSON with exactly
+  `schema` (`uim-collector-approval/1`), `collector_sha256` (must equal the collector file's
+  digest, re-read at run time), `container_id`, `image_id` (both the pinned constants),
+  `entrypoint_sha256` (reviewer-supplied upstream entrypoint digest), `nonce` (32 hex, echoed as
+  `approval_nonce`) and integer `expires_at` with `now < expires_at ≤ now + 3600`; duplicate keys
+  refused. **Expiry is the only built-in bound: the record is NOT single-use.** The collector never
+  writes, renames or deletes it; the owner deletes it after the run and records the nonce, and a
+  copy could be replayed until expiry. No live record has been created.
+- **Command line (H1, L1).** The container `Cmd` must be `mysqld` followed only by exact
+  allowlisted long options (`COMMAND_OPTIONS_ALLOWED`, `_` ≡ `-`): value options as `--name=value`,
+  flags (`skip-name-resolve`, `skip-host-cache`) bare. Abbreviations, `loose-`/`skip-`/`maximum-`
+  forms, any single-dash or positional argument and every defaults/datadir/init-file/
+  grant-tables/persisted-globals option are `STOP command_override`. **The reviewer must confirm
+  the allowlist against the real container's `Cmd`;** anything outside it STOPs.
+- **Option files (H2).** In `[mysqld*]`/`[server*]` groups, keys must be `[a-z0-9-]` after
+  case/underscore folding; a key that is a strict prefix of a protected option (init-file,
+  datadir, user, skip-grant-tables/grant-tables, persisted-globals-load, skip-networking,
+  defaults options) is `STOP ambiguous_option`; defaults options inside a file are
+  `startup_directive`. Only `!include ` / `!includedir ` with one space are recognized; tab, case
+  or other `!` variants are `option_syntax`; include targets must be clean paths under `/etc/`.
+- **PATH (H3/H4).** Image config and container env must each carry exactly
+  `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` (`REVIEWED_PATH`, an assumed
+  upstream value the reviewer confirms; the container side is a boolean computed inside the inspect
+  template), otherwise `path_unestablished`. `docker-entrypoint.sh`, `gosu` and `mysqld` must each
+  resolve to exactly one real, executable regular file across all PATH directories (aliases to the
+  same file are fine; shadows, wrappers, divergent aliases, directories or unresolved hardlinks are
+  `path_resolution`), and the entrypoint must be the hashed `/usr/local/bin/docker-entrypoint.sh`.
+- **Layer reconstruction (H5).** Any entry, whiteout or opaque marker beneath a symlink or
+  non-directory present at that point (lower layer or earlier in the same layer) is
+  `STOP symlink_ancestor`; a non-directory replacing an explicit or implicit directory removes its
+  descendants; a same-layer whiteout at or above a same-layer entry is `whiteout_conflict`; a
+  hardlink to a later member is `hardlink`. Gzip layers are read member by member: complete
+  members are accepted, trailing garbage, zero padding and truncation are `layer_format`; tar or
+  name-encoding errors are `layer_format` / `archive_format`.
+- **SYSCONFDIR (M2)** is not guessed: any `my.cnf`, `.my.cnf` or `mysqld-auto.cnf` anywhere in the
+  image other than `/etc/my.cnf` is `unexpected_option_file`, on top of the explicit
+  `/etc/mysql/my.cnf`, `/usr/etc/my.cnf`, `/usr/local/etc/my.cnf`, `/usr/local/mysql/etc/my.cnf`,
+  `/opt/mysql/etc/my.cnf`, `/root/.my.cnf` checks. A SYSCONFDIR file supplied only by a runtime
+  mount is outside the image and is covered by the bind-source comparison, not by the collector.
+- **HOME (M5).** Instead of assuming gosu's HOME behaviour, the collector requires no `HOME` key in
+  image or container env and an empty user in both (`home_env`, `runtime_user`). HOME is then
+  `/root` before gosu and `/root` or the passwd home afterwards; `/root/.my.cnf` and an image-side
+  home are covered by the scan, a home inside the datadir by `volume_home_my_cnf_absent`.
+- **Inspect template (M4) remains UNVERIFIED** for the installed Docker CLI (`split`, variable
+  reassignment, `and`/`not`). Facts must match an exact key/type schema (`inspect_schema`); a
+  failing or malformed template is `docker_failed` / `inspect_schema`, never a PASS.
+- **Output (L2, L3).** Option-file and include paths must match `/etc/…` patterns; the mysql home
+  a short clean path; counts are range-checked integers (booleans rejected); all regexes anchor
+  with `\Z`; STOP stages come from the fixed `STAGES` set only.
+- Verification at writing (offline, synthetic only): 43 test methods OK; all 13 reproduced review
+  counterexamples (7 H1, 3 H2, H3, H4, H5) were PASS on the reviewed revision and are now STOP
+  with the categories above; in-memory mutation check 46/46 new and 11/11 earlier safeguards
+  detected. This is self-verification by the implementer, not an independent review.
+- The post-start `@@datadir`/`@@init_file`/`variables_info` confirmation is a proposal for the
+  Stage 2 settings query only; it is not implemented here and requires a separately authorized start.

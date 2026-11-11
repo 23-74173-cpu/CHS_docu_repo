@@ -1,5 +1,14 @@
 # Option B — owner-controlled local QA
 
+> **Startup/testing approach SUPERSEDED — NOT VERIFIED (owner decision, 11 November 2026).**
+> Phase 8.9 now uses the fresh disposable 3316 environment in
+> [`QA_UNIFIED_ENVIRONMENT.md`](QA_UNIFIED_ENVIRONMENT.md). The container, volume, network,
+> secrets and evidence below remain untouched. The Stage 2/3 startup steps were never
+> authorized or completed; nothing here is a pass, and nothing here is authority to start
+> or relay to that container. §4's Batch D and Phase 8.10 requirements are not changed by this
+> decision. Whether they may use the 3316 environment is an open owner decision; see the
+> 11 November entry in [`uim-remaining-work-progress.md`](uim-remaining-work-progress.md).
+
 ## Current transport amendment — source only, 6 November 2026
 
 The historical pre-startup status below is superseded only by the actual evidence in

@@ -8,7 +8,10 @@ mode="${1:-create}"
 [[ "${UIM_QA_ALLOW_PROVISION:-}" == 1 ]] || fail 'UIM_QA_ALLOW_PROVISION=1 is required'
 [[ "${UIM_QA_CONTAINER:-}" =~ ^uim-mysql-[a-z0-9-]+$ ]] || fail 'explicit container name required'
 [[ "${UIM_QA_VOLUME:-}" =~ ^uim-mysql-[a-z0-9-]+-data$ ]] || fail 'explicit volume name required'
-[[ "${UIM_QA_PORT:-}" =~ ^[0-9]+$ ]] || fail 'explicit host port required'
+[[ "${UIM_QA_NETWORK:-}" =~ ^uim-mysql-[a-z0-9-]+-net$ ]] || fail 'explicit dedicated network name required'
+# The digest must be independently verified by the owner; none is assumed here.
+[[ "${UIM_QA_IMAGE:-}" =~ ^mysql:8\.0\.45@sha256:[0-9a-f]{64}$ ]] || fail 'explicit digest-pinned mysql:8.0.45 image required'
+[[ "${UIM_QA_PORT:-}" =~ ^[1-9][0-9]{0,4}$ ]] && (( UIM_QA_PORT <= 65535 )) || fail 'explicit host port required'
 [[ "${UIM_QA_PHPUNIT_DB:-}" =~ ^test_uim_[a-z0-9_]{1,48}$ ]] || fail 'invalid PHPUnit schema'
 [[ "${UIM_QA_BROWSER_DB:-}" =~ ^test_uim_[a-z0-9_]{1,48}$ ]] || fail 'invalid browser schema'
 [[ "${UIM_QA_BROWSER_WRITE_DB:-}" =~ ^test_uim_[a-z0-9_]{1,48}$ ]] || fail 'invalid browser-write schema'
@@ -28,6 +31,48 @@ handoff_file="$UIM_QA_SECRET_DIR/credentials.env"
 pending_file="$UIM_QA_SECRET_DIR/credentials.env.pending"
 provision_sql="$UIM_QA_SECRET_DIR/provision.sql"
 
+# Root access reads the mounted secret inside the container, so the password never
+# appears in host argv or in the Docker exec configuration. Same pattern as --resume.
+root_sh='test -r /run/secrets/mysql_root_password; MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot "$@"'
+
+# Any existing container (running or stopped) reserving the host port on any address,
+# or any host TCP listener on it, refuses. Unanswerable checks refuse too.
+refuse_port_conflicts() {
+  local ids_text id bindings listeners status=0
+  local -a ids=()
+  ids_text="$(docker ps -aq --no-trunc)" || fail 'unable to list containers for the port-conflict check'
+  if [[ -n "$ids_text" ]]; then
+    mapfile -t ids <<< "$ids_text"
+    for id in "${ids[@]}"; do
+      [[ "$id" =~ ^[0-9a-f]{64}$ ]] || fail 'unexpected container listing during the port-conflict check'
+    done
+    bindings="$(docker inspect --format '{{json .HostConfig.PortBindings}} {{json .NetworkSettings.Ports}}' "${ids[@]}")" \
+      || fail 'unable to inspect existing port reservations'
+    [[ "$bindings" != *"\"HostPort\":\"$UIM_QA_PORT\""* ]] || fail 'host port is reserved by an existing container'
+  fi
+  listeners="$(ss -Hltn)" || fail 'unable to list host TCP listeners'
+  awk -v suffix=":$UIM_QA_PORT" 'substr($4, length($4) - length(suffix) + 1) == suffix { found = 1 } END { exit !found }' \
+    <<< "$listeners" || status=$?
+  (( status != 0 )) || fail 'host port already has a listener'
+  (( status == 1 )) || fail 'unable to evaluate host TCP listeners'
+}
+
+# The container must be attached only to the dedicated local bridge, and be its sole member.
+verify_network() {
+  local container_id="$1" network_id attached properties members
+  network_id="$(docker network inspect --format '{{.Id}}' "$UIM_QA_NETWORK" 2>/dev/null)" || fail 'dedicated QA network not found'
+  [[ "$network_id" =~ ^[0-9a-f]{64}$ ]] || fail 'dedicated QA network identity is malformed'
+  properties="$(docker network inspect --format '{{.Driver}} {{.Internal}} {{.Scope}}' "$UIM_QA_NETWORK" 2>/dev/null)" \
+    || fail 'unable to verify dedicated QA network properties'
+  [[ "$properties" == 'bridge false local' ]] || fail 'dedicated QA network is not a local bridge'
+  attached="$(docker inspect --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}}={{$net.NetworkID}} {{end}}' "$UIM_QA_CONTAINER" 2>/dev/null)" \
+    || fail 'unable to verify QA network attachment'
+  [[ "$attached" == "$UIM_QA_NETWORK=$network_id " ]] || fail 'QA container is not attached solely to its dedicated network'
+  members="$(docker network inspect --format '{{range $id, $member := .Containers}}{{$id}} {{end}}' "$UIM_QA_NETWORK" 2>/dev/null)" \
+    || fail 'unable to verify dedicated QA network members'
+  [[ "$members" == "$container_id " ]] || fail 'dedicated QA network has unexpected members'
+}
+
 resume_partial_provision() {
   [[ "${UIM_QA_ALLOW_RESUME:-}" == 1 ]] || fail 'UIM_QA_ALLOW_RESUME=1 is required for --resume'
   [[ -n "${UIM_QA_EXPECTED_CONTAINER_ID:-}" ]] || fail 'exact expected container ID is required for --resume'
@@ -42,9 +87,10 @@ resume_partial_provision() {
   actual_id="$(docker inspect --format '{{.Id}}' "$UIM_QA_CONTAINER" 2>/dev/null)" || fail 'authorized new QA container not found'
   [[ "$actual_id" == "$UIM_QA_EXPECTED_CONTAINER_ID" ]] || fail 'new QA container identity mismatch'
   actual_image="$(docker inspect --format '{{.Config.Image}}' "$UIM_QA_CONTAINER" 2>/dev/null)" || fail 'unable to verify new QA image'
-  [[ "$actual_image" == 'mysql:8.0.45' ]] || fail 'new QA image mismatch'
+  [[ "$actual_image" == "$UIM_QA_IMAGE" ]] || fail 'new QA image mismatch'
   running="$(docker inspect --format '{{.State.Running}}' "$UIM_QA_CONTAINER" 2>/dev/null)" || fail 'unable to verify new QA container state'
   [[ "$running" == true ]] || fail 'new QA container is not running'
+  verify_network "$actual_id"
   actual_volume="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/mysql"}}{{.Name}}{{end}}{{end}}' "$UIM_QA_CONTAINER" 2>/dev/null)" || fail 'unable to verify new QA data volume'
   [[ "$actual_volume" == "$UIM_QA_VOLUME" ]] || fail 'new QA data volume identity mismatch'
   secret_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/secrets/mysql_root_password"}}{{.Source}}:{{.RW}}{{end}}{{end}}' "$UIM_QA_CONTAINER" 2>/dev/null)" || fail 'unable to verify root-secret mount'
@@ -95,6 +141,8 @@ DB_PORT=$UIM_QA_PORT
 UIM_QA_EXPECTED_PORT=$UIM_QA_PORT
 UIM_QA_CONTAINER=$UIM_QA_CONTAINER
 UIM_QA_VOLUME=$UIM_QA_VOLUME
+UIM_QA_NETWORK=$UIM_QA_NETWORK
+UIM_QA_IMAGE=$UIM_QA_IMAGE
 UIM_QA_SERVER_UUID=$server_uuid
 UIM_QA_MYSQL_VERSION=$version
 UIM_QA_PHPUNIT_DB=$UIM_QA_PHPUNIT_DB
@@ -143,7 +191,8 @@ fi
 
 docker volume inspect "$UIM_QA_VOLUME" >/dev/null 2>&1 && fail 'volume already exists'
 docker ps -a --format '{{.Names}}' | grep -Fxq "$UIM_QA_CONTAINER" && fail 'container already exists'
-docker ps --format '{{.Ports}}' | grep -Fq "127.0.0.1:${UIM_QA_PORT}->" && fail 'host port is already in use'
+docker network inspect "$UIM_QA_NETWORK" >/dev/null 2>&1 && fail 'network already exists'
+refuse_port_conflicts
 
 mkdir -p "$UIM_QA_SECRET_DIR"
 chmod 700 "$UIM_QA_SECRET_DIR"
@@ -163,13 +212,19 @@ cleanup() { rm -f "$UIM_QA_SECRET_DIR/provision.sql"; }
 trap cleanup EXIT
 
 docker volume create "$UIM_QA_VOLUME" >/dev/null
-docker run -d --name "$UIM_QA_CONTAINER" \
+docker network create --driver bridge "$UIM_QA_NETWORK" >/dev/null
+container_id="$(docker run -d --name "$UIM_QA_CONTAINER" \
+  --network "$UIM_QA_NETWORK" \
   -p "127.0.0.1:${UIM_QA_PORT}:3306" \
   --memory=768m --memory-swap=768m --cpus=1 --pids-limit=256 \
   -v "$UIM_QA_VOLUME:/var/lib/mysql" \
   -v "$secret_file:/run/secrets/mysql_root_password:ro" \
   -e MYSQL_ROOT_PASSWORD_FILE=/run/secrets/mysql_root_password \
-  mysql:8.0.45 >/dev/null
+  "$UIM_QA_IMAGE")"
+[[ "$container_id" =~ ^[0-9a-f]{64}$ ]] || fail 'unexpected container identity from docker run; inspect with QA-owner authorization, then use --resume'
+[[ "$(docker port "$UIM_QA_CONTAINER" 3306/tcp 2>/dev/null)" == "127.0.0.1:$UIM_QA_PORT" ]] \
+  || fail 'new QA port is not bound exclusively to the approved loopback port; use --resume only after QA-owner review'
+verify_network "$container_id"
 
 ready=0
 for _ in $(seq 1 60); do
@@ -185,8 +240,7 @@ done
 [[ "$ready" == 1 ]] || fail 'MySQL did not become ready'
 
 # Authenticate exactly once after initialization, before any application DDL.
-docker exec -e MYSQL_PWD="$root_password" "$UIM_QA_CONTAINER" \
-  mysql -uroot --connect-timeout=2 -Nse 'SELECT 1' >/dev/null 2>&1 \
+docker exec "$UIM_QA_CONTAINER" sh -ec "$root_sh" sh --connect-timeout=2 -Nse 'SELECT 1' >/dev/null 2>&1 \
   || fail 'MySQL root authentication failed after initialization'
 
 cat > "$UIM_QA_SECRET_DIR/provision.sql" <<SQL
@@ -202,11 +256,12 @@ GRANT ALL PRIVILEGES ON \`$UIM_QA_BROWSER_WRITE_DB\`.* TO 'uim_qa_browser_write'
 FLUSH PRIVILEGES;
 SQL
 chmod 600 "$UIM_QA_SECRET_DIR/provision.sql"
-docker exec -i -e MYSQL_PWD="$root_password" "$UIM_QA_CONTAINER" mysql -uroot < "$UIM_QA_SECRET_DIR/provision.sql" >/dev/null
+docker exec -i "$UIM_QA_CONTAINER" sh -ec "$root_sh" sh < "$UIM_QA_SECRET_DIR/provision.sql" >/dev/null
 rm -f "$UIM_QA_SECRET_DIR/provision.sql"
 
-uuid="$(docker exec -e MYSQL_PWD="$root_password" "$UIM_QA_CONTAINER" mysql -N -B -uroot -e 'SELECT @@server_uuid')"
-version="$(docker exec -e MYSQL_PWD="$root_password" "$UIM_QA_CONTAINER" mysql -N -B -uroot -e 'SELECT VERSION()')"
+uuid="$(docker exec "$UIM_QA_CONTAINER" sh -ec "$root_sh" sh -N -B -e 'SELECT @@server_uuid')"
+version="$(docker exec "$UIM_QA_CONTAINER" sh -ec "$root_sh" sh -N -B -e 'SELECT VERSION()')"
+[[ "$version" == '8.0.45' && "$uuid" =~ ^[0-9a-fA-F-]{36}$ ]] || fail 'new QA MySQL identity/version mismatch'
 cat > "$handoff_file" <<EOF
 APP_ENV=testing
 DB_CONNECTION=mysql
@@ -215,6 +270,8 @@ DB_PORT=$UIM_QA_PORT
 UIM_QA_EXPECTED_PORT=$UIM_QA_PORT
 UIM_QA_CONTAINER=$UIM_QA_CONTAINER
 UIM_QA_VOLUME=$UIM_QA_VOLUME
+UIM_QA_NETWORK=$UIM_QA_NETWORK
+UIM_QA_IMAGE=$UIM_QA_IMAGE
 UIM_QA_SERVER_UUID=$uuid
 UIM_QA_MYSQL_VERSION=$version
 UIM_QA_PHPUNIT_DB=$UIM_QA_PHPUNIT_DB
@@ -229,5 +286,5 @@ UIM_QA_BROWSER_WRITE_PASSWORD=$browser_write_password
 EOF
 chmod 600 "$handoff_file"
 
-printf 'Provisioned UIM QA resources: container=%s volume=%s port=127.0.0.1:%s schemas=%s,%s credentials=%s\n' \
-  "$UIM_QA_CONTAINER" "$UIM_QA_VOLUME" "$UIM_QA_PORT" "$UIM_QA_PHPUNIT_DB" "$UIM_QA_BROWSER_DB" "$handoff_file"
+printf 'Provisioned UIM QA resources: container=%s volume=%s network=%s port=127.0.0.1:%s schemas=%s,%s,%s credentials=%s\n' \
+  "$UIM_QA_CONTAINER" "$UIM_QA_VOLUME" "$UIM_QA_NETWORK" "$UIM_QA_PORT" "$UIM_QA_PHPUNIT_DB" "$UIM_QA_BROWSER_DB" "$UIM_QA_BROWSER_WRITE_DB" "$handoff_file"

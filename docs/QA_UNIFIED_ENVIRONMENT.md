@@ -47,17 +47,38 @@ after its exact schema/account/UUID preflight succeeds.
 
 - [`scripts/qa/provision.sh`](../scripts/qa/provision.sh) requires explicit
   provisioning approval, rejects existing names/ports and repository-local
-  secret paths, creates only the named new container/volume and three distinct
+  secret paths, creates only the named new container/volume/network and three distinct
   PHPUnit, persistent-browser, and disposable browser-write schemas/accounts,
   and writes credentials only to the private handoff directory. New MySQL
   containers are resource-capped at 768 MiB, one CPU, and 256 PIDs; swap is
   disabled for the container to avoid unbounded host memory pressure.
+  It also requires:
+  - `UIM_QA_IMAGE`: exactly `mysql:8.0.45@sha256:<64 lowercase hex>`. The
+    script holds no digest; the owner supplies one verified against the registry.
+  - `UIM_QA_NETWORK`: a new `uim-mysql-*-net` name. Create mode refuses an
+    existing network, creates a dedicated non-internal local bridge, and
+    attaches the container only to it.
+  - A free port: every existing container, running or stopped, is checked for
+    a configured or active reservation of the host port on any address, and
+    every host TCP listener (`ss -Hltn`) is checked too. Any match, or any
+    check that cannot be answered, refuses before the secret directory,
+    volume, network or container is created. Publication stays
+    `127.0.0.1:<port>` only.
+
+  After `docker run` it verifies the container ID, the exact loopback
+  publication, and that the container is the network's sole member, attached
+  by network ID. Root database access reads the mounted secret inside the
+  container (`MYSQL_PWD="$(cat /run/secrets/mysql_root_password)"`), so no
+  password ever appears in Docker arguments or exec configuration.
   The separate `--resume` mode is for an explicitly authorized partial
   provision only: it requires the exact expected container ID, verifies the
-  container/volume/secret mount/loopback port/resource limits and completed
-  MySQL initialization, authenticates once through the mounted root secret,
-  and refuses unexpected existing schemas/accounts or pending handoff files.
-  It never resets, recreates, or deletes the container or volume.
+  container/exact image reference/dedicated network/volume/secret
+  mount/loopback port/resource limits and completed MySQL initialization,
+  authenticates once through the mounted root secret, and refuses unexpected
+  existing schemas/accounts or pending handoff files. It never resets,
+  recreates, or deletes the container, volume or network.
+  [`scripts/qa/test-provision.sh`](../scripts/qa/test-provision.sh) verifies
+  this contract with a fake Docker and fake `ss` only.
 - [`scripts/qa/preflight.sh`](../scripts/qa/preflight.sh) verifies testing
   mode, loopback endpoint, allowlisted schema, account identity, MySQL version,
   exact server UUID, schema inventory, and absence of cached Laravel config.
@@ -131,6 +152,131 @@ The private preflight record must capture the service and volume identities,
 port, MySQL version, server UUID, schemas, account identities, grants, and
 isolation results without recording secrets. Published reports should omit
 machine-specific values and use role-based schema/account descriptions.
+
+## Fresh disposable instance on port 3316 — prepared, NOT provisioned
+
+This is a separate, new QA server for running database-backed PHPUnit. It is
+independent of the Option B container `uim-mysql-local-b4d-20261106` (port 3315),
+which stays stopped and unchanged. Since the 11 November 2026 owner decision this is
+the **active Phase 8.9 approach**. The Option B startup gates in
+[`phase8-option-b-local-qa.md`](phase8-option-b-local-qa.md) and
+[`phase8-9-pre-startup-procedures.md`](phase8-9-pre-startup-procedures.md) are superseded,
+not satisfied or waived: they were never passed. Phase 8.9 is in progress, with the
+acceptance criteria in [`uim-remaining-work-progress.md`](uim-remaining-work-progress.md).
+Phase 8.10 is pending.
+
+| Item | Value |
+|---|---|
+| Container | `uim-mysql-qa-3316-20261111` |
+| Volume | `uim-mysql-qa-3316-20261111-data` (new; shared with nothing) |
+| Network | `uim-mysql-qa-3316-20261111-net` (new dedicated local bridge, container is the sole member) |
+| Image | `mysql:8.0.45@sha256:<owner-verified index digest>` |
+| Publication | `127.0.0.1:3316 → 3306/tcp` only; 33060 not published; no restart policy |
+| Schemas | `test_uim_qa3316_phpunit`, `test_uim_qa3316_browser`, `test_uim_qa3316_browser_write` |
+| Accounts | `uim_qa_phpunit`, `uim_qa_browser`, `uim_qa_browser_write`, newly generated passwords, each granted only on its own schema on this server |
+| Secrets | `$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111` (outside every checkout; directory `700`, files `600`) |
+
+Port 3316 is in `Tests\TestCase::APPROVED_TEST_PORTS` for this instance only. The
+Batch A helper allowlist (`scripts/qa/security-audit-console.php`) does not accept
+it, and `tests/browser/security-audit-qa-source.test.mjs` asserts both facts. All
+other guards apply unchanged: preflight identity/UUID/schema inventory, the
+runner's flags, lock and temporary storage, and `TestCase`'s schema and grant
+checks. Port 3311 is not available: it is reserved by the stopped container
+`uim-mysql-personal-folder-fresh`.
+
+Read-only checks on 11 November 2026 (repeat immediately before provisioning;
+`provision.sh` repeats the port check itself):
+
+- No host TCP listener on 3316.
+- No container, running or stopped, reserves 3316 on any address. Ports
+  3310–3315 are reserved by existing containers.
+- No container, volume or network with the three names above exists.
+- The publisher's registry (Docker Hub `library/mysql`) reports the
+  `mysql:8.0.45` OCI image index digest
+  `sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`. Two
+  methods agreed: `docker buildx imagetools inspect`, and the registry API
+  `Docker-Content-Digest` header, which equals the SHA-256 of the index body.
+  The index contains the linux/amd64 manifest
+  `sha256:bcfecfdd2f8c2988c0db7335dfeed0dc336defe7007e98c5308f58168d808a05`
+  (annotation version `8.0.45`, base `oraclelinux:9-slim`). The host and daemon
+  are linux/x86_64. The daemon is rootful without user-namespace remapping, so
+  container root can read the mounted `600` root-secret file. The digest is the
+  owner's to accept, not an approval.
+
+### Workflow (each numbered step needs its own explicit owner approval)
+
+1. **Provision.** Run from the repository root:
+
+   ```bash
+   UIM_QA_ALLOW_PROVISION=1 \
+   UIM_QA_CONTAINER=uim-mysql-qa-3316-20261111 \
+   UIM_QA_VOLUME=uim-mysql-qa-3316-20261111-data \
+   UIM_QA_NETWORK=uim-mysql-qa-3316-20261111-net \
+   UIM_QA_IMAGE='mysql:8.0.45@sha256:<OWNER_VERIFIED_DIGEST>' \
+   UIM_QA_PORT=3316 \
+   UIM_QA_PHPUNIT_DB=test_uim_qa3316_phpunit \
+   UIM_QA_BROWSER_DB=test_uim_qa3316_browser \
+   UIM_QA_BROWSER_WRITE_DB=test_uim_qa3316_browser_write \
+   UIM_QA_SECRET_DIR="$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111" \
+   scripts/qa/provision.sh create
+   ```
+
+2. **Preflight.** Run in a fresh subshell so credentials stay in the environment,
+   never in arguments or history:
+
+   ```bash
+   (
+   set -a; . "$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111/credentials.env"; set +a
+   export UIM_QA_ROLE=phpunit UIM_QA_PORT="$DB_PORT"
+   export UIM_QA_EXPECTED_CURRENT_USER="${UIM_QA_PHPUNIT_USERNAME}@%"
+   export DB_DATABASE="$UIM_QA_PHPUNIT_DB" DB_USERNAME="$UIM_QA_PHPUNIT_USERNAME" DB_PASSWORD="$UIM_QA_PHPUNIT_PASSWORD"
+   export UIM_TEST_DISPOSABLE_DB="$DB_DATABASE"
+   scripts/qa/preflight.sh
+   )
+   ```
+
+   It must print `UIM QA preflight passed (secrets omitted).`
+
+3. **First targeted test.** Use the same subshell and exports, replacing the
+   preflight line with the lines below. The worktree has no `.env`, so a
+   throwaway test-only key is exported:
+
+   ```bash
+   export APP_KEY="base64:$(openssl rand -base64 32)"
+   UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 \
+     scripts/qa/test-phpunit.sh tests/Feature/PasswordPolicyTest.php
+   ```
+
+   The runner repeats preflight under its exclusive lock, relocates Laravel storage
+   to a temporary `/tmp` tree, and resets only `test_uim_qa3316_phpunit`.
+
+### Partial provisioning failure
+
+If `provision.sh create` stops after creating anything, do not delete, recreate
+or retry `create`. Record the refusal message only; do not read logs, environment
+or secrets. Then get a separate approval for `--resume`:
+
+```bash
+UIM_QA_ALLOW_PROVISION=1 UIM_QA_ALLOW_RESUME=1 \
+UIM_QA_EXPECTED_CONTAINER_ID='<exact 64-hex ID of uim-mysql-qa-3316-20261111>' \
+UIM_QA_CONTAINER=uim-mysql-qa-3316-20261111 \
+UIM_QA_VOLUME=uim-mysql-qa-3316-20261111-data \
+UIM_QA_NETWORK=uim-mysql-qa-3316-20261111-net \
+UIM_QA_IMAGE='mysql:8.0.45@sha256:<SAME_DIGEST>' \
+UIM_QA_PORT=3316 \
+UIM_QA_PHPUNIT_DB=test_uim_qa3316_phpunit \
+UIM_QA_BROWSER_DB=test_uim_qa3316_browser \
+UIM_QA_BROWSER_WRITE_DB=test_uim_qa3316_browser_write \
+UIM_QA_SECRET_DIR="$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111" \
+scripts/qa/provision.sh --resume
+```
+
+Resume requires the container running, and refuses any identity, image, network,
+mount, port or resource mismatch. It also refuses unexpected schemas or accounts,
+and pending handoff or SQL files. It never creates, resets or deletes resources.
+If the container is not running, or resume refuses, stop for an owner decision.
+Disposal (removing the container, volume, network and secret directory) is a
+separate approved action.
 
 ## Current authorization boundary and safe next action
 

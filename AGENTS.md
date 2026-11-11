@@ -191,7 +191,15 @@ is conferred by source changes; current results/approval boundaries are consolid
 in `docs/uim-remaining-work-progress.md`. Offline guards are `local_qa_test.py` and
 `local-qa-source.test.mjs`; live expiry/identity/grant behavior needs separate acceptance.
 
-Phase 8.9 selected QA path is now fresh-instance preparation in
+**Active Phase 8.9 path (owner decision, 11 November 2026):** the fresh disposable MySQL
+8.0.45 environment on `127.0.0.1:3316` (`docs/QA_UNIFIED_ENVIRONMENT.md`). Option B
+startup and its effective-configuration collector are SUPERSEDED — NOT VERIFIED: preserved,
+inactive, never passed. Keep that container and its resources untouched. Provisioning,
+preflight and the first `PasswordPolicyTest` run each need explicit owner approval. Replacement
+acceptance criteria and the open Phase 8.10 decisions are in `docs/uim-remaining-work-progress.md`.
+Phase 8.9 is in progress; Phase 8.10 is pending. The paragraph below is historical.
+
+Historical: Phase 8.9 selected QA path was fresh-instance preparation in
 `docs/phase8-b4-fresh-qa-environment-plan.md`; historical recovery packets are superseded,
 not permission to start/update/reuse old QA or 3314. Exact port 3315 is now added to
 helper/TestCase finite allowlists under source-only approval; independent amendment

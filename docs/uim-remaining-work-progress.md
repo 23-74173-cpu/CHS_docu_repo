@@ -1,6 +1,169 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.9 owner decision — Option B approach superseded; fresh 3316 QA environment active, 11 November 2026
+
+**Owner decision (11 November 2026):** the original Phase 8.9 Option B startup/testing
+approach is formally replaced by a new, isolated, disposable MySQL 8.0.45 QA environment
+on `127.0.0.1:3316`. This changes the testing strategy; it does not waive any database
+isolation or safety requirement. **Documentation only: nothing was provisioned, started,
+connected or executed for this decision.**
+
+| Item | Status |
+|---|---|
+| Original Option B approach | **SUPERSEDED — NOT VERIFIED** |
+| Fresh disposable QA approach | **ACTIVE — READY FOR PROVISIONING APPROVAL** |
+| Phase 8.9 | **IN PROGRESS** |
+| Phase 8.10 | **PENDING** |
+| Provisioning | **NOT YET AUTHORIZED** |
+
+**Option B disposition.**
+- The container `uim-mysql-local-b4d-20261106`
+  (`264d81d1…13cd`), its volume, network, secrets and all historical evidence stay
+  untouched and stopped. Nothing is deleted.
+- Its startup-safety checks were **never completed or passed**. The 7 November table
+  below stays as recorded: effective configuration UNVERIFIED, bind-source STOP/UNVERIFIED.
+  The administrator marker check and the pre-start bind-source comparison were not run to a
+  PASS. No earlier failure or unverified result is to be read or rewritten as a success.
+- The effective-configuration collector is preserved but **inactive**, and is no longer a
+  Phase 8.9 dependency:
+  - files: `scripts/qa/effective-config-collector.py` and its synthetic tests
+    (uncommitted at writing);
+  - its last review (a same-agent re-review, not independent) returned **CHANGES REQUIRED**,
+    with three open findings, none fixed:
+    1. an option-file line-splitting false PASS;
+    2. tar early termination failing open;
+    3. root's passwd HOME not being checked.
+  - It was never approved and never run.
+- These Option B procedures are no longer on the active path:
+  - `docs/phase8-9-pre-startup-procedures.md` (all sections);
+  - `docs/phase8-option-b-local-qa.md` Stage 2/3 startup.
+
+  They remain as history and are not authority to start, relay to or reuse that container.
+
+**Active approach — Fresh Disposable MySQL 8.0.45 QA Environment.** The configuration and
+runbook are in [`QA_UNIFIED_ENVIRONMENT.md`](QA_UNIFIED_ENVIRONMENT.md) ("Fresh disposable
+instance on port 3316"):
+- container `uim-mysql-qa-3316-20261111`;
+- volume `uim-mysql-qa-3316-20261111-data`;
+- dedicated bridge `uim-mysql-qa-3316-20261111-net`;
+- `127.0.0.1:3316` only;
+- image `mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`
+  (linux/amd64 manifest `sha256:bcfecfdd…08a05`);
+- schemas `test_uim_qa3316_phpunit`, `test_uim_qa3316_browser`, `test_uim_qa3316_browser_write`;
+- the existing separate `uim_qa_phpunit`, `uim_qa_browser` and `uim_qa_browser_write` roles,
+  each granted only on its own schema, with newly generated passwords;
+- a private secret directory outside the repository.
+
+The 11 November read-only pre-provisioning checks found port 3316 free, on host listeners
+and on every container including stopped ones, and found the three names unused. Those were
+a point-in-time snapshot. `provision.sh` re-checks port, name and network conflicts itself,
+immediately before creating anything, and refuses on any conflict or unanswerable check.
+
+Supporting preparation changes A–F, all uncommitted:
+- `scripts/qa/provision.sh`;
+- `scripts/qa/test-provision.sh`;
+- `tests/TestCase.php` (3316 added; the Batch A helper still excludes it);
+- `tests/browser/security-audit-qa-source.test.mjs`;
+- the runbook.
+
+Offline results: the contract test passes, focused source tests 102/102, the full source
+suite 245/245, and a 21/21 provisioner mutation check. These are preparation evidence, not
+an authorization.
+
+**Replacement Phase 8.9 acceptance criteria.** Phase 8.9 may be marked COMPLETE only after
+all of these hold:
+1. The owner accepts preparation changes A–F and the updated QA runbook.
+2. The owner explicitly authorizes provisioning.
+3. `provision.sh create` creates the new container, network, volume, three schemas and
+   three accounts. Any refusal or partial state is handled only through a separately
+   approved `--resume`, never by deleting or recreating.
+4. The environment passes its identity, isolation, account-grant and disposable-schema checks:
+   - the provisioner's post-run checks of container ID, exact loopback publication, and the
+     dedicated bridge with the container as sole member;
+   - the MySQL 8.0.45 version and server UUID;
+   - `TestCase`'s live grant and schema checks.
+5. The PHPUnit-role `scripts/qa/preflight.sh` passes.
+6. The owner authorizes one targeted database-backed PHPUnit execution.
+7. `tests/Feature/PasswordPolicyTest.php` runs through `scripts/qa/test-phpunit.sh`.
+8. The result, schema, server UUID and relevant verification evidence are recorded here,
+   without secrets.
+
+A refusal from the provisioner, preflight or `TestCase` guards is an **environment
+safety/provisioning failure**. An assertion failure inside `PasswordPolicyTest` after those
+guards pass is an **application test failure**. Record which occurred. A PASS is claimed
+only if PHPUnit reports the test passing.
+
+**Phase 8.10 implications.** Nothing is changed in Phase 8.10: its criteria, rendered-browser
+SQA/UAT requirements and owner sign-off stay as written. Phase 8.10 depends on:
+- the rendered-portal checklist in `phase8-b4-implementation-results.md`;
+- the B9 checklist below;
+- Option B §4 (isolated application, synthetic portal population, a separately reviewed
+  `127.0.0.1:8002` server);
+- Batch D per-case schemas;
+- runtime ledger/append-only grant evidence.
+
+The 3316 environment can support part of this: its browser and browser-write schemas, the
+guarded browser runners, and database-backed Feature selections. Owner decisions are needed
+**before** using it for Phase 8.10:
+- (a) whether Phase 8.10 rendered acceptance may target this instance instead of the Option B
+  setup;
+- (b) Batch A audit-ledger tests (`test-security-audit.sh`) are pinned to the Batch A port
+  allowlist, which excludes 3316, so ledger/append-only evidence needs either a reviewed
+  amendment or another accepted target;
+- (c) `provision.sh` creates single schemas only, not Batch D's `_c01`…`_c51` per-case
+  schemas, whose harness is also still unarmed;
+- (d) seeding the synthetic portal population and serving the application each need their
+  own review and approval.
+
+**Remaining owner approvals, in order:**
+1. Accept changes A–F, the runbook and the image digest.
+2. Authorize provisioning.
+3. Authorize preflight.
+4. Authorize the single `PasswordPolicyTest` run, with the throwaway test `APP_KEY`.
+5. Approve any `--resume` or disposal separately, if needed.
+
+**Next step readiness:** ready for the provisioning approval request. Not authorized.
+
+### Phase 8.9 effective-configuration collector — review corrections implemented offline, 11 November 2026
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
+
+**Corrected and synthetically tested only. Not re-reviewed, not approved, not run against the real
+daemon, image, container, volume or environment; no approval record created. Phase 8.9 remains
+blocked; Phase 8.10 pending.** The read-only review of `5875d808…f620` returned CHANGES REQUIRED
+(H1–H5, M1–M5, L1–L3). Corrected collector SHA-256 `753e1a47…8772f86` (tests `9c2ab1fa…6599b3ef8`):
+command-line allowlist (no abbreviations, short options, positionals or loose/skip forms);
+option-file prefix-ambiguity STOP; PATH pinned and unique-real-path resolution for the entrypoint,
+gosu and mysqld; symlink/non-directory ancestor STOP in layer reconstruction; hardlink-to-later and
+same-layer whiteout-ancestor STOP; strict multi-member gzip; image-wide my.cnf/.my.cnf/
+mysqld-auto.cnf scan instead of SYSCONFDIR guesses; HOME/user gate; owner-controlled, time-bounded
+(**not single-use**) approval record replacing the source flag; `startup_authorized: false` and
+fixed companion checks in every result; range-checked, `\Z`-anchored output. Results: 43 test
+methods OK; all 13 reproduced false-PASS counterexamples now STOP with fixed categories; mutation
+check 46/46 new + 11/11 earlier safeguards detected; source suite 245/245, `fresh_qa_launcher_test.py`
+(14) and `local_qa_test.py` (27) OK. Self-verified only — independent re-review is required. Inspect
+template support and `REVIEWED_PATH` / command allowlist against the real container remain
+unverified. Details: `docs/phase8-9-pre-startup-procedures.md` §4.
+
+### Phase 8.9 effective-configuration collector — implemented offline, 11 November 2026
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
+
+**Implemented and synthetically tested only. Not independently reviewed, not approved, not run
+against the real daemon, image, container, volume or environment. Phase 8.9 remains blocked;
+Phase 8.10 pending.** Collector `scripts/qa/effective-config-collector.py` (SHA-256
+`5875d808…f620`), tests `tests/Unit/effective_config_collector_test.py` (27 test groups, OK),
+disabled by `APPROVED = False` / no reviewed entrypoint hash (`STOP not_approved`, no process).
+Authoritative behaviour was checked against the MySQL 8.0 manual (option-file order, includes,
+`mysqld-auto.cnf`, world-writable files) and the OCI image spec (whiteouts, DiffIDs, layout); the
+undocumented `docker save` format, image-ID meaning and SYSCONFDIR are STOP-guarded, not assumed.
+Mutation check: 11/11 deliberately disabled safeguards were detected by the suite. Regressions:
+source suite 245/245, `fresh_qa_launcher_test.py` and `local_qa_test.py` OK. Details and review
+gates: `docs/phase8-9-pre-startup-procedures.md` §4.
+
 ### Phase 8.9 pre-startup preparation — 11 November 2026 (later)
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
 
 **Phase 8.9 incomplete; startup NOT authorized; Phase 8.10 pending.** No container start,
 SQL, migration, seeder, Feature test, secret read, privileged command or `.env` was used.
@@ -31,6 +194,8 @@ SQL, migration, seeder, Feature test, secret read, privileged command or `.env` 
   `local_qa_test.py` OK; `bash -n` and `git diff --check` clean.
 
 ### Phase 8.9 resumed — read-only startup-safety evidence, 11 November 2026
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
 
 **Phase 8.9 remains incomplete; startup-safety acceptance remains blocked; Phase 8.10
 pending.** No container/service start, SQL, migration, seeder, baseline, Feature test,
@@ -667,6 +832,8 @@ B9 has not started. This section does not accept Phase 8 or production readiness
 
 ### Concrete prerequisites and next execution order
 
+> **11 November 2026 owner decision (top of this file):** items 1–3 (Option B startup-safety, existing-target start and 3315 relay) are superseded and were never passed; the fresh 3316 environment replaces them for Phase 8.9. Items 4–7 remain as written; using the 3316 environment for them needs the Phase 8.10 owner decisions listed there.
+
 1. **Stage N startup-safety/readiness is blocked.** The latest consolidated evidence
    records the selected local QA container as stopped; host `lstat` of the candidate
    MySQL data marker returned EACCES. Effective datadir/includes and image/baked init
@@ -707,6 +874,8 @@ represented as complete transport/database acceptance. Each later mutation and t
 category needs its own exact target, selection, expected effects, rollback and approval.
 
 ### Phase 8.9 final startup-safety checks — owner-reported STOP, 7 November 2026
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
 
 | Check | Current status | Evidence / limitation |
 | --- | --- | --- |
@@ -754,6 +923,8 @@ QA runners or other diagnostics were performed. **Phase 8.9 remains incomplete;
 startup-safety acceptance remains blocked.** Historical evidence below is preserved.
 
 ### Phase 8.9 startup-safety packet — prepared, not authorized
+
+> **Superseded 11 November 2026 (owner decision, top of this file):** no longer on the active Phase 8.9 path. Content kept as historical evidence; results stay exactly as recorded and were never passed.
 
 **Historical state reconciliation:** the fresh-QA plan's “created/never-started” and
 the master handoff's “last reported running” refer to earlier snapshots. The progress
