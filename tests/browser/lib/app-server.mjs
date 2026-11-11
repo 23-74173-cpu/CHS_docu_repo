@@ -12,7 +12,7 @@
 //   await stop();
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +116,47 @@ export function unifiedQaRuntime({ scratch, storage = null }) {
       VIEW_COMPILED_PATH: path.join(root, 'framework/views'),
     },
   };
+}
+
+// Browser-write seeding (prepare-browser-write.sh) writes fictional document bytes to
+// $UIM_QA_SECRET_DIR/browser-write-storage, while each run serves from fresh per-run storage.
+// Copy only that private documents tree into the run: every directory on the path must be an
+// owner-only (0700) real directory, and symlinks or other non-regular entries are refused.
+// The seed copy is never served or modified, so download authorization is unchanged.
+export function copySeededDocuments(secretDir, runtimeRoot) {
+  const privateDirectory = (directory) => {
+    const stat = lstatSync(directory);
+    if (!path.isAbsolute(directory) || !stat.isDirectory() || stat.isSymbolicLink()
+      || (stat.mode & 0o777) !== 0o700 || stat.uid !== process.getuid()) {
+      throw new Error(`Seeded document storage is not a private owner-only directory: ${directory}`);
+    }
+  };
+  const storage = path.join(secretDir, 'browser-write-storage');
+  const source = path.join(storage, 'app', 'private', 'documents');
+  for (const directory of [secretDir, storage, path.join(storage, 'app'), path.join(storage, 'app', 'private'), source]) {
+    privateDirectory(directory);
+  }
+  const destination = path.join(runtimeRoot, 'app', 'private', 'documents');
+  let files = 0;
+  const copy = (from, to) => {
+    for (const entry of readdirSync(from)) {
+      const next = path.join(from, entry);
+      const stat = lstatSync(next);
+      if (stat.isDirectory()) {
+        privateDirectory(next);
+        mkdirSync(path.join(to, entry), { mode: 0o700 });
+        copy(next, path.join(to, entry));
+      } else if (stat.isFile()) {
+        copyFileSync(next, path.join(to, entry));
+        chmodSync(path.join(to, entry), 0o600);
+        files++;
+      } else {
+        throw new Error(`Seeded document storage contains a non-regular entry: ${next}`);
+      }
+    }
+  };
+  copy(source, destination);
+  return files;
 }
 
 export function artisan(args, env, capture = false) {
@@ -392,6 +433,9 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     const runtime = unifiedQaRuntime({ scratch });
     for (const directory of runtime.directories) {
       mkdirSync(path.join(runtime.root, directory), { recursive: true, mode: 0o700 });
+    }
+    if (unifiedFixtureWrites && uatPassword !== null && process.env.UIM_QA_SECRET_DIR) {
+      copySeededDocuments(process.env.UIM_QA_SECRET_DIR, runtime.root);
     }
     Object.assign(serveEnv, runtime.env);
   }
