@@ -298,6 +298,7 @@
         delete form.dataset.confirmRecord;
         form.querySelector('fieldset').disabled = true;
         form.querySelectorAll('[data-actor-password]').forEach(function (input) { input.value = ''; });
+        form.dispatchEvent(new Event('uim:clean', { bubbles: true }));
       }
       var retry = folderInfoModal.querySelector('[data-folder-info-retry]');
       if (retry) { retry.hidden = true; retry.onclick = null; }
