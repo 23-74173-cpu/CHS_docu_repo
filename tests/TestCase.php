@@ -29,7 +29,9 @@ abstract class TestCase extends BaseTestCase
         'test_uim_workspace_phase2_20261031',
     ];
 
-    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314', '3315'];
+    // 3316: the fresh disposable QA instance from scripts/qa/provision.sh. The Batch A
+    // helper allowlist (scripts/qa/security-audit-console.php) deliberately excludes it.
+    private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314', '3315', '3316'];
 
     /**
      * Allowlisted disposable schema names. Only schemas matching this

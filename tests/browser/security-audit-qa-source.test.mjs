@@ -616,9 +616,14 @@ test('3315 helper allowlist accepts exactly the existing ports plus the new QA p
     assert.deepEqual(helperPortResults(approvedQaPorts), approvedQaPorts.map(() => true));
 });
 
-test('3315 TestCase allowlist matches the exact helper set without changing defaults', () => {
+// The fresh disposable provisioner port is a TestCase-only addition: the Batch A
+// helper must keep refusing it (also asserted in the denied-port test below).
+const freshDisposablePort = '3316';
+
+test('TestCase allowlist is exactly the helper set plus the fresh disposable port, without changing defaults', () => {
     const ports = pure(`require_once 'tests/TestCase.php'; echo json_encode((new ReflectionClass(Tests\\TestCase::class))->getConstant('APPROVED_TEST_PORTS'));`);
-    assert.deepEqual(ports, approvedQaPorts);
+    assert.deepEqual(ports, [...approvedQaPorts, freshDisposablePort]);
+    assert.deepEqual(helperPortResults([freshDisposablePort]), [false], 'Batch A helper must not accept the fresh port');
     assert.match(source('phpunit.xml'), /<env name="DB_PORT" value="3306"\/>/);
     assert.match(source('phpunit.xml'), /<env name="DB_DATABASE" value="chs_uim_test"\/>/);
 });
