@@ -148,18 +148,15 @@ try {
   const confirmDialog = cads.locator('#uimConfirmModal.is-open');
   await confirmDialog.waitFor();
   await confirmDialog.locator('#uimConfirmGo').click();
-  // Known application defect QA-8.10-01: form-errors.js appends _uim_form_context after
-  // uim-confirm.js has fingerprinted this recovery-scoped form, so the first confirmation
-  // re-opens as "Selections changed" with the same decision. A user confirms it once more.
+  // QA-8.10-01 acceptance: form-errors.js appends _uim_form_context after uim-confirm.js has
+  // fingerprinted this recovery-scoped form. One confirmation must submit the unchanged
+  // decision; a "Selections changed" review fails here and is never confirmed a second time.
   const firstOutcome = await Promise.race([
     decided.then((response) => (response ? 'submitted' : null)),
     confirmDialog.getByText('Selections changed. Review them before continuing.', { exact: false })
       .waitFor({ timeout: 15000 }).then(() => 'review', () => null),
   ]);
-  if (firstOutcome === 'review') {
-    ok(await confirmDialog.getByText('Decision: Approve.', { exact: false }).count() === 1, 'decision review still shows the unchanged Approve decision');
-    await confirmDialog.getByRole('button', { name: /^Approve request/ }).click();
-  }
+  ok(firstOutcome === 'submitted', `one confirmation submits the seeded decision without a "Selections changed" review (actual: ${firstOutcome ?? 'neither'})`);
   const decideResponse = await decided;
   ok(decideResponse?.status() === 302, `seeded CADS decision POST is accepted (actual: ${decideResponse?.status() ?? 'no response'})`);
   await cads.waitForLoadState('networkidle');

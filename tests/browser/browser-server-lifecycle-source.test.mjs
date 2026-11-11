@@ -219,8 +219,7 @@ test('the CADS approval can only pass on the saved request, after its own decide
   assert.match(roles, /response\.request\(\)\.method\(\) === 'POST'\n\s+&& new URL\(response\.url\(\)\)\.pathname === decidePath\)/);
   const order = [
     "await confirmDialog.locator('#uimConfirmGo').click();",
-    "if (firstOutcome === 'review') {",
-    "await confirmDialog.getByRole('button', { name: /^Approve request/ }).click();",
+    "ok(firstOutcome === 'submitted', `one confirmation submits the seeded decision without a \"Selections changed\" review",
     'const decideResponse = await decided;',
     "ok(decideResponse?.status() === 302,",
     "await cads.waitForLoadState('networkidle');",
@@ -236,8 +235,10 @@ test('the CADS approval can only pass on the saved request, after its own decide
   // Confirmation controls are scoped to the open confirmation dialog; the review step is explicit.
   assert.match(roles, /const confirmDialog = cads\.locator\('#uimConfirmModal\.is-open'\);/);
   assert.match(roles, /confirmDialog\.getByText\('Selections changed\. Review them before continuing\.'/);
-  assert.match(roles, /QA-8\.10-01/, 'the known application defect is documented where it is handled');
+  assert.match(roles, /QA-8\.10-01 acceptance/, 'the QA-8.10-01 acceptance check is documented where it is made');
+  // QA-8.10-01: exactly one confirmation; a spurious review fails instead of being confirmed again.
   assert.equal(roles.match(/#uimConfirmGo/g).length, 1);
+  assert.doesNotMatch(roles, /firstOutcome === 'review'|Approve request|Decision: Approve/);
   // Access-control and visibility coverage is unchanged.
   assert.equal(roles.match(/checkRoute\(/g).length, 9);
   for (const label of ["sees only its committee's owned documents", 'sees only authorized committee requests', 'has no browser console/runtime errors', 'CHEAR sees the document shared with its committee', 'multi-committee selector exposes only assigned committees']) {
