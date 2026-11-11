@@ -1,5 +1,43 @@
 # UIM remaining-work consolidated progress
 
+### PasswordPolicyTest corrected — 7/7 PASS on the 3316 QA environment, 11 November 2026
+
+**Test-only corrections in `tests/Feature/PasswordPolicyTest.php`, each run under its own owner
+approval.** No production code, configuration, `phpunit.xml`, `TestCase`, QA script or security
+check was changed. Phase 8.9 stays **COMPLETE — QA ENVIRONMENT READY**; Phase 8.10 stays
+**PENDING**.
+
+Each run was a single invocation of `scripts/qa/test-phpunit.sh tests/Feature/PasswordPolicyTest.php`.
+All four ran against `127.0.0.1:3316` / `test_uim_qa3316_phpunit` / `uim_qa_phpunit@%`, MySQL 8.0.45,
+server UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c`. In every run the preflight, the `TestCase`
+guards and `migrate:fresh` (54 migrations) passed, and temporary storage was removed.
+
+| Run (UTC) | Test change before the run | PHPUnit |
+|---|---|---|
+| 1. 09:15 | None (original file) | **FAIL, 2/7**, 16 assertions (recorded below; unchanged) |
+| 2. 11:58 | `DatabaseTruncation`, synthetic origin, session binding, wording | **FAIL, 5/7**, 25 assertions: 2 × 503 from `ActorStepUp` (array cache rejected) |
+| 3. 12:17 | Private per-test file-backed cache | **FAIL, 6/7**, 32 assertions: Google-only empty form got a 302 validation redirect, not 403 |
+| 4. 12:26 | Valid Google-only payload; two added assertions | **PASS, 7/7**, 34 assertions, runner exit 0 |
+
+#### QA finding status
+
+| ID | Finding | Status |
+|---|---|---|
+| QA-8.9-01 | `RefreshDatabase` transaction vs protected-action transaction ownership | **Resolved**: `DatabaseTruncation`, limited to the schema `TestCase` pins (confirmed in run 2) |
+| QA-8.9-02 | No test-only security-audit origin | **Resolved**: synthetic `security-audit.origin_uuid` in `setUp()` (run 2) |
+| QA-8.9-03 | No active-session binding | **Resolved**: `signIn()` binds `active_session_id` and sends that session's cookie (run 2) |
+| QA-8.9-04 | Case-sensitive wording assertion | **Resolved**: asserts `must be at least 12 characters` (run 2) |
+| QA-8.9-05 | About 20 other Feature files likely affected the same way | **OPEN**: not changed or executed |
+| QA-8.9-06 | `ActorStepUp` rejects the array cache; it needs a durable, lock-capable store | **Resolved**: private per-test `FileStore`, Batch D pattern, removed on teardown (run 3) |
+| QA-8.9-07 | Since 6 November the controller validates before the Google-only refusal | **Resolved (owner chose the test fix)**: the test submits a payload that passes validation, still expects 403, and asserts the password stays null. Production validation-first order kept (run 4) |
+| Session-isolation gap | The password-change test doesn't assert that unrelated sessions stay unchanged; the fixtures have no second session | **OPEN**: not asserted, not claimed |
+
+Also added in run 4: a wrong current password leaves the stored password unchanged.
+
+Owner-approved truncation, including `security_audit_events`, is limited to the disposable
+`test_uim_qa3316_phpunit` schema. Batch A and Batch D keep their non-reset, append-only rules
+and are unchanged.
+
 ### Phase 8.9 COMPLETE — QA ENVIRONMENT READY, 11 November 2026
 
 **Owner decision (11 November 2026):** Phase 8.9 is formally complete under its original
@@ -10,6 +48,9 @@ It does not mean application tests passed.** The first database-backed run stays
 Option B: **SUPERSEDED — NOT VERIFIED**, untouched. Phase 8.10: **PENDING**.
 
 #### Outstanding QA findings — unresolved test-harness/application issues
+
+> Status as recorded at Phase 8.9 completion. For the later resolutions (01–04, 06, 07) and the
+> items still open (05, session-isolation gap), see the PasswordPolicyTest entry above.
 
 | ID | Finding | Scope |
 |---|---|---|
