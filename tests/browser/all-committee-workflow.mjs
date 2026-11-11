@@ -105,6 +105,9 @@ async function openCard(page, committee) {
   await card.locator('.cr-card-title').click();
   const modal = page.locator('[data-request-details-modal].is-open');
   await modal.waitFor();
+  // The dialog opens on Overview; its review actions live in the Workflow tab panel.
+  await modal.locator('[role="tab"][id$="-tab-workflow"]').click();
+  await modal.locator('[role="tabpanel"][id$="-workflow-panel"]').waitFor({ state: 'visible' });
   return { card, modal };
 }
 
@@ -112,7 +115,9 @@ async function submitForReview(page, committee) {
   const { modal } = await openCard(page, committee);
   const select = modal.locator('select[name=assigned_reviewer_id]');
   ok(await select.count() === 1, committee.abbr + ' Project Head can assign a Committee Member reviewer');
-  await select.selectOption(await select.locator('option').nth(1).getAttribute('value'));
+  // Choose this script's own reviewer by name: the shared QA schema also holds UAT fixtures,
+  // so the first eligible option is not necessarily the account that later completes review.
+  await select.selectOption(await select.locator('option', { hasText: 'Browser Reviewer' }).first().getAttribute('value'));
   await modal.getByRole('button', { name: 'Submit request for review' }).click();
   await confirm(page, 'Submit for review');
   const { card } = await openCard(page, committee);
@@ -123,13 +128,13 @@ async function completeReview(page, committee) {
   const { modal } = await openCard(page, committee);
   ok(await modal.getByRole('button', { name: 'Complete review' }).count() === 1, committee.abbr + ' assigned Committee Member can hand off for decision');
   const select = modal.locator('select[name="approval_assignee_id"]');
-  const approverId = await select.locator('option').nth(1).getAttribute('value');
+  const approverId = await select.locator('option', { hasText: 'Browser Approver' }).first().getAttribute('value');
   await select.selectOption(approverId);
   await modal.locator('textarea[name="review_note"]').fill('Browser Committee Member review completed.');
   await modal.getByRole('button', { name: 'Complete review' }).click();
   await confirm(page, 'Complete review');
   const { card } = await openCard(page, committee);
-  ok((await card.innerText()).toLowerCase().includes('awaiting approval'), `${committee.abbr} is awaiting final approval`);
+  ok((await card.innerText()).toLowerCase().includes('facilitating officer decision'), `${committee.abbr} is awaiting final approval`);
 }
 
 async function decide(page, committee) {
@@ -138,7 +143,7 @@ async function decide(page, committee) {
   await modal.locator('select[name="status"]').selectOption('approved');
   await modal.locator('textarea[name="response_note"]').fill('Browser Facilitating Officer approval.');
   await modal.getByRole('button', { name: 'Record final decision' }).click();
-  await confirm(page, 'Record decision');
+  await confirm(page, 'Approve request');
   const { card } = await openCard(page, committee);
   ok((await card.innerText()).toLowerCase().includes('approved'), `${committee.abbr} creator sees the approved outcome`);
 }

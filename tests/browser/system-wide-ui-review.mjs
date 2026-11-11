@@ -5,8 +5,19 @@ import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
-const password = randomBytes(24).toString('hex');
-const outputDir = path.resolve('artifacts/ui-ux-review');
+// Unified QA logs in to the guarded fixtures; legacy runs seed accounts with a throwaway password.
+const password = process.env.UIM_UNIFIED_QA === '1'
+  ? process.env.UAT_PASSWORD
+  : randomBytes(24).toString('hex');
+if (!password) throw new Error('UAT_PASSWORD is required for unified browser QA.');
+// Unified QA runs write only to their private evidence directory; recreating the tracked
+// artifacts/ui-ux-review tree (removed below) is reserved for deliberate legacy refreshes.
+if (process.env.UIM_UNIFIED_QA === '1' && !process.env.UIM_QA_EVIDENCE_DIR) {
+  throw new Error('Unified QA UI review requires a private UIM_QA_EVIDENCE_DIR.');
+}
+const outputDir = process.env.UIM_UNIFIED_QA === '1'
+  ? path.join(process.env.UIM_QA_EVIDENCE_DIR, 'ui-ux-review')
+  : path.resolve('artifacts/ui-ux-review');
 const viewports = [
   ['desktop', 1440, 900],
   ['tablet', 768, 1024],
@@ -184,10 +195,12 @@ const browser = await launchBrowser(chromium);
 const index = [];
 
 try {
-  artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+  // Unified QA fixtures come from the guarded browser-write preparation; only legacy runs seed here.
+  if (process.env.UIM_UNIFIED_QA !== '1') artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+  // The password is read from the child's environment, never passed as a command-line argument.
   artisan([
     'tinker', '--execute',
-    `$u=new App\\Models\\User;$u->name='UAT Legacy Admin';$u->email='uat.legacy.admin@example.test';$u->password='${password}';$u->role='admin';$u->admin_role=null;$u->save();echo 'seeded';`,
+    `App\\Models\\User::updateOrCreate(['email'=>'uat.legacy.admin@example.test'],['name'=>'UAT Legacy Admin','password'=>getenv('UAT_PASSWORD'),'role'=>'admin','admin_role'=>null]);echo 'seeded';`,
   ]);
 
   for (const [viewportKey, width, height] of viewports) {
