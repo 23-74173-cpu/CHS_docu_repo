@@ -5,14 +5,14 @@ namespace Tests\Feature;
 use App\Models\Document;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class DebugShareTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $emailOrCommittee = 'cfim', ?string $committee = null, string $position = 'Member'): User
     {
@@ -77,7 +77,8 @@ class DebugShareTest extends TestCase
         $projectHead = $this->member('share-project-head@x.test', 'cfim', 'Project Head');
         $reviewer = $this->member('share-reviewer@x.test', 'cfim', 'Member');
         $approver = $this->member('share-approver@x.test', 'cfim', 'Facilitating Officer');
-        $this->actingAs($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
+        $this->signInBound($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
+            'actor_password' => 'password',
             'committee_key' => 'cfim',
             'reviewer_ids' => [$projectHead->id],
             'approver_ids' => [$approver->id],

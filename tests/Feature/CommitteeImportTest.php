@@ -10,14 +10,14 @@ use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\DashboardMetrics;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class CommitteeImportTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     protected function setUp(): void
     {
@@ -76,8 +76,11 @@ class CommitteeImportTest extends TestCase
 
     private function configureWorkflowAuthorities(User $reviewer, User $approver): void
     {
-        $this->actingAs($this->adviser())
+        // Changing workflow authorities is protected: session-bound adviser plus fresh proof
+        // (the factory's default password).
+        $this->signInBound($this->adviser())
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => 'cfim',
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],

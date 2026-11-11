@@ -10,14 +10,14 @@ use App\Models\UserCommitteeAssignment;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class PersonalFolderTest extends TestCase
 {
-    use DatabaseTransactions;
+    use ProtectedActionFixtures;
 
     public function test_personal_folder_ownership_and_placement_schema_is_available(): void
     {
@@ -643,8 +643,10 @@ class PersonalFolderTest extends TestCase
         $ownerId = $owner->id;
 
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $this->actingAs($admin)
-            ->delete('/admin/members/'.$ownerId)
+        // Account deletion is protected: session-bound administrator plus fresh proof
+        // (the factory's default password).
+        $this->signInBound($admin)
+            ->delete('/admin/members/'.$ownerId, ['actor_password' => 'password'])
             ->assertRedirect();
 
         $this->assertDatabaseMissing('folders', ['owner_id' => $ownerId]);
@@ -668,7 +670,7 @@ class PersonalFolderTest extends TestCase
             'depth' => 1,
             'created_by' => $owner->id,
         ]);
-        $this->actingAs($admin)->delete('/admin/members/'.$owner->id)->assertRedirect();
+        $this->signInBound($admin)->delete('/admin/members/'.$owner->id, ['actor_password' => 'password'])->assertRedirect();
         $this->assertDatabaseMissing('folders', ['owner_id' => $owner->id]);
     }
 }

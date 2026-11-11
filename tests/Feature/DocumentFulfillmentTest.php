@@ -15,17 +15,17 @@ use App\Notifications\RequestShareStatus;
 use App\Notifications\ShareExpiring;
 use App\Services\DocumentRequests;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class DocumentFulfillmentTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     protected function setUp(): void
     {
@@ -192,7 +192,7 @@ class DocumentFulfillmentTest extends TestCase
             UserCommitteeAssignment::create(['user_id' => $user->id, 'committee_key' => 'chear', 'position' => $position, 'active' => true]);
         }
         $admin = User::factory()->create(['role' => 'admin', 'admin_role' => 'adviser']);
-        $this->actingAs($admin)->put(route('admin.committee-workflow-authorities.update'), ['committee_key' => 'chear', 'reviewer_ids' => [$projectHead->id], 'approver_ids' => [$approver->id]])->assertRedirect();
+        $this->signInBound($admin)->put(route('admin.committee-workflow-authorities.update'), ['actor_password' => 'password', 'committee_key' => 'chear', 'reviewer_ids' => [$projectHead->id], 'approver_ids' => [$approver->id]])->assertRedirect();
         $path = tempnam(sys_get_temp_dir(), 'request-pdf');
         file_put_contents($path, "%PDF-1.4\n%test\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n");
         $this->actingAs($owner)->post(route('member.documents.store'), ['title' => 'Prepared for request', 'file' => new UploadedFile($path, 'prepared.pdf', 'application/pdf', null, true), 'fulfillment_request_id' => $req->id])->assertRedirect();

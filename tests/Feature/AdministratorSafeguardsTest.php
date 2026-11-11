@@ -5,15 +5,15 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\AccountSession;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class AdministratorSafeguardsTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function adviser(string $email = 'adviser@g.batstate-u.edu.ph'): User
     {
@@ -126,10 +126,12 @@ class AdministratorSafeguardsTest extends TestCase
         $adviser = $this->adviser();
         $target = $this->legacyAdmin();
 
-        $this->actingAs($adviser)
+        // A real scope change is a protected action: session-bound actor plus fresh proof.
+        $this->signInBound($adviser)
             ->put(route('admin.administrators.scope.update', $target), [
                 'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
                 'admin_position' => User::ADMIN_POSITION_VP_INTERNAL,
+                'actor_password' => 'adviser-pass-1',
             ])
             ->assertRedirect()
             ->assertSessionHas('status');
@@ -139,10 +141,11 @@ class AdministratorSafeguardsTest extends TestCase
         $this->assertSame(User::ADMIN_POSITION_VP_INTERNAL, $target->admin_position);
         $this->assertFalse($target->canManageSensitiveAdministration());
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.administrators.scope.update', $target), [
                 'admin_role' => null,
                 'admin_position' => null,
+                'actor_password' => 'adviser-pass-1',
             ])
             ->assertRedirect();
 
@@ -277,17 +280,20 @@ class AdministratorSafeguardsTest extends TestCase
         $target->forceFill(['active_session_id' => 'live-session-marker', 'remember_token' => 'live-remember-token'])->save();
         $staleToken = $target->remember_token;
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.administrators.scope.update', $target), [
                 'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
                 'admin_position' => User::ADMIN_POSITION_VP_EXTERNAL,
+                'actor_password' => 'adviser-pass-1',
             ])
             ->assertRedirect();
 
+        // Revocation writes a marker no normal session ID can equal; null would mean an
+        // untracked legacy session that EnsureActiveSession lets through.
         $target->refresh();
-        $this->assertNull($target->active_session_id);
+        $this->assertStringStartsWith('revoked:', $target->active_session_id);
         $this->assertNull($target->remember_token);
-        $this->assertNull(AccountSession::activeSessionId($target));
+        $this->assertSame($target->active_session_id, AccountSession::activeSessionId($target));
         $this->assertNull(Auth::guard()->getProvider()->retrieveByToken($target->id, $staleToken));
     }
 
@@ -296,13 +302,15 @@ class AdministratorSafeguardsTest extends TestCase
         $adviser = $this->adviser();
         $target = $this->legacyAdmin('stale@g.batstate-u.edu.ph');
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.administrators.scope.update', $target), [
                 'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
                 'admin_position' => User::ADMIN_POSITION_VP_EXTERNAL,
+                'actor_password' => 'adviser-pass-1',
             ])
             ->assertRedirect();
 
+        $this->assertTrue($target->refresh()->isExecutiveAdmin(), 'the protected scope change was applied');
         $target->forceFill(['active_session_id' => 'superseded-session'])->save();
         AccountSession::forget($target);
 
@@ -376,10 +384,11 @@ class AdministratorSafeguardsTest extends TestCase
         $target = $this->legacyAdmin('target@g.batstate-u.edu.ph');
 
         $this->actingAs($legacy)->get(route('admin.administrators'))->assertOk();
-        $this->actingAs($legacy)
+        $this->signInBound($legacy)
             ->put(route('admin.administrators.scope.update', $target), [
                 'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
                 'admin_position' => User::ADMIN_POSITION_PRESIDENT,
+                'actor_password' => 'legacy-pass-1',
             ])
             ->assertRedirect()
             ->assertSessionHas('status');

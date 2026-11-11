@@ -3,14 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class ProfilePhotoTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(): User
     {
@@ -52,12 +52,18 @@ class ProfilePhotoTest extends TestCase
         Storage::fake('public');
         $member = $this->member();
 
-        $this->actingAs($member)->post(route('member.profile.photo.update'), [
+        // First upload has no managed bytes to replace, so it needs no proof; removing the
+        // managed photo does (Phase 8.10 media rules: first upload N, removal S).
+        $this->signInBound($member)->post(route('member.profile.photo.update'), [
             'photo' => $this->jpegUpload(),
         ])->assertRedirect();
         $this->assertStringStartsWith('/storage/uim/profiles/', $member->refresh()->photo_path);
 
-        $this->actingAs($member)->delete(route('member.profile.photo.destroy'))->assertRedirect();
+        $this->signInBound($member)->delete(route('member.profile.photo.destroy'))
+            ->assertRedirect()->assertSessionHasErrors('actor_password');
+        $this->assertNotNull($member->refresh()->photo_path, 'removal without proof keeps the photo');
+
+        $this->signInBound($member)->delete(route('member.profile.photo.destroy'), ['actor_password' => 'member-pass-1'])->assertRedirect();
         $this->assertNull($member->refresh()->photo_path);
     }
 

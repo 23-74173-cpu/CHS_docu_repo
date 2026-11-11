@@ -2,24 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Models\CommitteeRequest;
 use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\Folder;
-use App\Models\CommitteeRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\CommitteeWorkflowAuthorities;
 use App\Services\FolderAccess;
 use App\Services\UnifiedSearch;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class PhaseFiveSearchTasksTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $email, string $committee, string $position = 'Member'): User
     {
@@ -52,8 +52,9 @@ class PhaseFiveSearchTasksTest extends TestCase
             'admin_role' => User::ADMIN_ROLE_ADVISER,
         ]);
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => $committee,
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],

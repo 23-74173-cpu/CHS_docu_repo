@@ -15,10 +15,10 @@ use App\Services\DocumentRequests;
 use App\Services\DocumentWorkflow;
 use App\Services\FolderService;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 /**
@@ -30,7 +30,7 @@ use Tests\TestCase;
  */
 class DocumentWorkflowTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $email, string $committee, string $position = 'Member'): User
     {
@@ -75,8 +75,9 @@ class DocumentWorkflowTest extends TestCase
 
     private function configure(string $committee, User|array $reviewer, User|array $approver): void
     {
-        $this->actingAs($this->adviser())
+        $this->signInBound($this->adviser())
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => $committee,
                 'reviewer_ids' => array_map(fn (User $user): int => (int) $user->id, is_array($reviewer) ? $reviewer : [$reviewer]),
                 'approver_ids' => array_map(fn (User $user): int => (int) $user->id, is_array($approver) ? $approver : [$approver]),

@@ -60,8 +60,8 @@ invented here.
 | W-H | Navigation and regressions | — | PENDING |
 | W-I | Runtime security evidence (Batch A / Batch D) | restricted grant, armed gate | PENDING |
 | W-J | Owner acceptance | all above | PENDING |
-| W-K | QA-8.9-05 Feature files | — | PENDING |
-| W-L | PasswordPolicyTest session-isolation gap | — | PENDING |
+| W-K | QA-8.9-05 Feature files | — | PASS for protected-action fixtures; QA-8.10-06 and QA-8.10-09 DEFERRED |
+| W-L | PasswordPolicyTest session-isolation gap | — | PASS (`test_local_password_change_leaves_unrelated_sessions_unchanged`, W-K.4 G1) |
 
 ## 5. Execution log
 
@@ -155,6 +155,108 @@ in Chromium; no server, database or network).
   committed `document-filter.js`, `b3-folder-info` fails again with "close aborts read".
 - Logs: `offline-runtime/` and `offline-runtime2/` in the session scratchpad.
 
+**W-K.2 — 22:18:28–22:21:05, `tests/Feature` again, excluding `Phase7PerformanceEvidenceTest`.**
+- Result: runner exit 2, **aborted again** ("Premature end of PHP process", now during
+  `RequestsTest::test_strangers_see_nothing_anywhere`); the JUnit log is empty.
+- The crash point moved and no test forks processes, so this is one long-lived suite process
+  exhausting memory, not a defect in a particular test. The suite is therefore run in
+  functional groups (W-K.3), as QA-8.9-05 asks.
+
+**W-K.3 — 22:22:18–22:33, six functional groups, one guarded invocation each.**
+- `BatchDProtectedActionsTest` (unarmed gate) and `Phase7PerformanceEvidenceTest` (deferred)
+  are excluded.
+- **Procedure deviation (agent error):** these invocations, like W-K.1 and W-K.2, left out the
+  documented `export UIM_UNIFIED_QA=1` (`QA_UNIFIED_ENVIRONMENT.md`). The seeder guards
+  correctly refused that context. No guard was bypassed and no other target was touched.
+- Results (pass / fail / error):
+
+  | Group | Pass | Fail | Error | Skipped |
+  |---|---|---|---|---|
+  | G1 auth and security | 114 | 14 | 7 | |
+  | G2 accounts and media | 70 | 31 | 1 | |
+  | G3 documents and grants | 73 | 37 | | |
+  | G4 requests and guest | 203 | 24 | | |
+  | G5 UI and portal | 104 | 14 | | |
+  | G6 operations | 17 | 8 | 7 | 1 |
+
+- Classification:
+  1. **88: HTTP 503** "denied and security auditing is unavailable" across 19 files. This is
+     the QA-8.9-01/02 pattern: an outer `RefreshDatabase`/`DatabaseTransactions` transaction
+     and no synthetic audit origin. `AuditProtectedDenials` fails closed correctly; the
+     fixtures are wrong.
+  2. **3: HTTP 500** in `MemberDashboardTest`: "Undefined variable `$approverOptions`".
+     **App defect QA-8.10-07.**
+  3. **About 18: seeder or environment guards refusing** (UAT, Demo, DemoCommittee) — the
+     deviation above. `BackupWriteGuardIntegrationTest` requires its own SQLite configuration
+     by design.
+  4. **About 30: UI copy/markup contract drift** after the deliberate 3–11 November redesign
+     (tests last updated in October), for example "Sign out" (now "Log out") and the login
+     `<h1>` (now "Welcome back."). **QA-8.10-06.**
+- Logs and JUnit: `feature-groups/` in the session scratchpad.
+
+**W-K.4 — 22:35–22:52, six groups again with the documented `UIM_UNIFIED_QA=1`.**
+- Also new in this run:
+  - the shared `tests/Concerns/ProtectedActionFixtures` trait (applied to the 19 files that
+    returned 503);
+  - the QA-8.10-07 dashboard fix;
+  - the new PasswordPolicyTest session-isolation test (W-L).
+- Several fixture edits made during the run (proof payloads) were picked up only by groups
+  that started afterwards. The edited files are rerun together in W-K.5.
+- Results:
+
+  | Group | Pass | Fail | Error | Remaining causes |
+  |---|---|---|---|---|
+  | G1 | 132 | 4 | 0 | 3 scope changes without proof (fixture), 1 QA-8.10-06 |
+  | G2 | 74 | 27 | 1 | authority, scope, media and deletion changes without proof or session binding; one stale member-update payload (`assignments_present`); QA-8.10-06 |
+  | G3 | 74 | 35 | 1 | authority setup without proof, so later steps get 403; QA-8.10-06; proof field without an explicit label (QA-8.10-08) |
+  | G4 | 202 | 15 | 10 | mostly authority setup without proof (pre-edit files); `ContactTest` 3 (see below); QA-8.10-06 |
+  | G5 | 107 | 11 | 0 | all QA-8.10-06; the three QA-8.10-07 HTTP 500s now **pass** |
+  | G6 | 27 | 0 | 5 | `BackupWriteGuardIntegrationTest` 3 (requires its own SQLite configuration by design); `DemoDataSeederTest` 2 (the seeder calls `DocumentWorkflow::submit()` with an outdated signature; demo-seeder work is deliberately deferred per `9ce72ee`) |
+
+- **No HTTP 503 remains in any group.** `UatAuthorizationTest` passes 7/7.
+  `UatEnvironmentTest` passes except one intentional skip.
+- `ContactTest`: under unified QA, `IsolatedQaContactProvider` deliberately replaces the real
+  council directory with synthetic contacts, so tests that assert real directory entries can
+  only pass outside unified QA (they passed in W-K.3). This is a context dependency, not a
+  defect.
+- Logs: `feature-groups-run2/` in the session scratchpad.
+
+**W-K.5 — 22:53–22:57, T1: the 17 Feature files edited in this batch, together.**
+- Result: **202 passed, 26 failed.**
+- New findings:
+  - `active_session_id` after revocation is `revoked:<uuid>`, not null. That is the documented
+    design (`AccountSession::revocationState()`: null means an untracked legacy session that
+    `EnsureActiveSession` lets through). The old assertion expected the unsafe state and is
+    corrected to require the marker.
+  - The persistent bound-session cookie from `signInBound()` carried to later requests by
+    other actors. The trait now drops the bound session when the test acts as anyone else.
+
+**W-K.6 — 22:58–23:02, T2: the same files.**
+- Result: **204 passed, 24 failed.** Every remaining failure is classified:
+  - **10: QA-8.10-06 UI drift.** AllCommitteeActivation readiness indicator, MemberAccounts
+    ×2, ProfilePhoto themed picker, DocumentWorkflow sharing tab ×2, CommitteeRequests detail,
+    FulfillmentUi markup, MemberDashboard unassigned banner (and PhaseFiveSearchTasks in T1).
+  - **14: QA-8.10-09 workflow-model drift.** These tests exercise the October two-stage Phase
+    3B flow (a Project Head claims a newly submitted request). Since `9ce72ee` internal
+    requests are saved as drafts, go to an assigned Committee Member, then to the Facilitating
+    Officer. `startReview` therefore requires `STAGE_SUBMITTED` and returns 403 on drafts, and
+    `CommitteeRequestsTest::test_member_request_is_saved_as_a_draft_and_is_idempotent` passes.
+    Includes:
+    - AllCommitteeActivation separated / revocation / expired ×3;
+    - Phase3BWorkflow ×4;
+    - PhaseFourVersioning ×3 (the old transition sequence);
+    - DocumentsTest sharing;
+    - DocumentWorkflow self-approval;
+    - DocumentFulfillment ×2 ("Choose a different active Committee Member … as reviewer", and
+      an extend that is now allowed);
+    - two cases expecting 403 where the app now **conceals with 404** after the reviewer loses
+      the assignment (DocumentWorkflow:415, Phase3BWorkflow:174).
+
+    Correcting these means re-expressing the tests in the new business flow, so they are
+    **DEFERRED** for owner or workflow-author confirmation. No production behavior changed to
+    make them pass.
+- Log: `feature-groups-run4/` in the session scratchpad.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -163,6 +265,10 @@ in Chromium; no server, database or network).
 | QA-8.10-02: seeded document bytes live in the seed storage, but browser runs serve from fresh per-run storage, so seeded downloads could not be exercised | **RESOLVED** (W-E.2) | Harness copy with guards; live downloads return the exact bytes (200), and the unauthorized member gets a concealed 404 |
 | QA-8.10-04: the dirty-close guard kept a stale "unsaved changes" flag after a module reset the dialog's only form (folder-info proof cleared on folder switch), so close prompted spuriously and in-flight reads weren't cancelled | **RESOLVED** (W-H.2) | `b3-folder-info` PASS; `modal-dirty-close.test.mjs` 3/3, with its reset case failing on the old script |
 | QA-8.10-05: the `b3-navigation-runtime` dashboard fixture placed the range form outside `[data-workload-menu]`, unlike the real Blade markup | **RESOLVED** (test fixture) | `b3-navigation-runtime` PASS |
+| QA-8.10-07: the member dashboard returns HTTP 500 ("Undefined variable `$approverOptions`") when its attention list renders a request's actions | **RESOLVED** (W-K.4) | `DashboardController` passes the same eligible-people sets as the committee-requests page; the three `MemberDashboardTest` cases pass |
+| QA-8.10-08: the shared `x-actor-password` proof field relied on an implicit `<label>` wrapper (valid HTML, but breaks the project's explicit-label convention) | **RESOLVED** (pending W-K.5 confirmation) | Explicit `for`/`id` with a unique id; compiled Blade lints; offline suites pass |
+| QA-8.9-05: about 20 Feature files on protected routes use an outer transaction and no audit origin | **RESOLVED for the protected-action fixture defects** | All 88 audit 503s gone (W-K.4). Shared `ProtectedActionFixtures` trait (truncation, audit origin, durable cache, bound session). Real proof payloads for scope, authority, media, deletion and email changes. Remaining failures are QA-8.10-06 and QA-8.10-09 |
+| QA-8.10-09: the Feature tests for the earlier two-stage Phase 3B request/document flow don't match the current three-stage draft → Committee Member review → Facilitating Officer flow (`9ce72ee`); 14 cases | **DEFERRED** (business-flow rewrite; owner/workflow-author decision) | W-K.6 |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
@@ -189,6 +295,28 @@ in Chromium; no server, database or network).
   existing `uim:dirty`, that clears a sheet dialog's dirty flag. `document-filter.js`
   `resetFolderInfo()` dispatches it after it clears the delete-proof password and hides the
   form. New typing marks the dialog dirty again, and the guard itself is unchanged.
+- **QA-8.9-05:** new `tests/Concerns/ProtectedActionFixtures.php`, generalized from the
+  reviewed PasswordPolicyTest setup:
+  - `DatabaseTruncation` instead of an outer transaction, the synthetic audit origin, and a
+    private per-test FileStore;
+  - `signInBound()` binds the active session (QA-8.9-03), and acting as another user drops
+    that binding.
+
+  Applied to the 19 affected files. Protected calls send the actor's real fixture password as
+  `actor_password`. `ProfilePhotoTest` now also checks that removal without proof is refused and
+  keeps the photo. `MemberAccountsTest` sends the modal's `assignments_present` marker.
+  `AdministratorSafeguardsTest` requires the revocation marker, not null. No production
+  policy, middleware, ProtectedCommand, SecurityAudit or ActorStepUp code changed.
+- **QA-8.10-07:** `Member\DashboardController` passes `assigneeOptions`,
+  `committeeMemberReviewerOptions` and `approverOptions`, as the member committee-requests page
+  does.
+- **QA-8.10-08:** `components/actor-password.blade.php` uses an explicit `<label for>` and a
+  unique input id. Compiled Blade lints.
+- **W-L:** `PasswordPolicyTest::test_local_password_change_leaves_unrelated_sessions_unchanged`
+  covers an unrelated member's session binding, remember token and password, which stay
+  unchanged, and that member's session still authenticates (200). The changing session stays
+  bound. Production session behavior is unchanged.
+- `FulfillmentUiTest`: the label assertion now names the offending element (same assertion).
 - **QA-8.10-05:** the `b3-navigation-runtime.mjs` fixture nests the range form inside the
   workload menu popover, as the real view does.
 - **`uat-roles.mjs`:** new seeded-download checks: owner and shared committee get the exact
@@ -213,6 +341,49 @@ in Chromium; no server, database or network).
   without a prompt. Typing again after a reset prompts again.
 
 ## 9. Limitations and blockers
+
+**BLOCKED — W-I Batch A append-only runtime evidence on 3316.**
+- Needs: a restricted runner account on 3316 whose ledger grants forbid UPDATE and DELETE
+  (`docs/phase8-b4-fresh-qa-environment-plan.md`, stages 5b–7).
+- Also needs: the Batch A helper allowlist (`scripts/qa/security-audit-console.php`,
+  referenced from `tests/TestCase.php`) to admit 3316. It excludes 3316 deliberately.
+- Both are outside this mandate: no grant or account changes, and no change to Batch A port
+  restrictions.
+- Minimum authorization:
+  1. a reviewed bootstrap-admin SQL that creates one restricted runner account (and a
+     SELECT-only witness) on `test_uim_qa3316_*`;
+  2. a reviewed one-line allowlist change for 3316;
+  3. one approved "apply-and-test" window running the sole ledger migration, then the fixed
+     two-file Batch A tests.
+
+**BLOCKED — W-I Batch D.**
+- `BatchDProtectedActionsTest` keeps its unconditional pre-boot refusal, and it was not armed.
+- Needs (`docs/phase8-b4-batch-d-operator-handoff.md` §7):
+  1. an independently reviewed, armed Batch D harness: attested app, exact isolated target,
+     GD, file cache, session and storage fixtures, exact Feature selection;
+  2. an owner-authorized run window.
+- The remaining runtime security cases (true parallel proof/session/mutation races,
+  lost-commit or provider outages, crash reconciliation) depend on that harness and on Batch A.
+- Covered in the meantime by executed tests:
+  - Phase3BConcurrencyTest: real MySQL row-lock contention, replayed approval, lock-timeout
+    retry;
+  - PasswordPolicyTest: protected-proof paths;
+  - SecurityAuditTest and SecurityAuditPolicyTest: duplicate-ledger abort and policy
+    persistence on the PHPUnit schema.
+
+**DEFERRED — QA-8.10-06, UI copy/markup contract drift.**
+- These Feature assertions predate the deliberate 3–11 November redesign, for example:
+  - "Sign out" is now "Log out"; the login `<h1>` is now "Welcome back.";
+  - `admin/dashboard` now has the topbar workload filter (`9ce72ee`);
+  - `_details` now discloses import/consent evidence in `<details>`.
+- Rewriting them would encode new UI conventions, which is a UI-owner decision, so they are
+  listed, not changed. Per-test list: §6.
+
+**Environment limits.**
+- `b1-history-integration` is INCONCLUSIVE: headless Chromium restored by reload, not BFCache.
+- `Phase7PerformanceEvidenceTest` is beyond the 128 MB CLI memory limit.
+- Screen-reader, real-device and 400% zoom checks are manual
+  (`docs/QA_ACCESSIBILITY.md`).
 
 ## 10. Acceptance assessment
 
