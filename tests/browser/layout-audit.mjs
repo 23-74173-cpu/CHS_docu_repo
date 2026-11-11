@@ -8,7 +8,11 @@ import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
-const password = randomBytes(24).toString('hex');
+// Unified QA logs in to the guarded fixtures; legacy runs seed accounts with a throwaway password.
+const password = process.env.UIM_UNIFIED_QA === '1'
+  ? process.env.UAT_PASSWORD
+  : randomBytes(24).toString('hex');
+if (!password) throw new Error('UAT_PASSWORD is required for unified browser QA.');
 const { base, stop, artisan } = await bootApp({ uatPassword: password });
 const browser = await launchBrowser(chromium);
 const screenshotDir = '/tmp/uim-layout-audit';
@@ -34,7 +38,8 @@ const routes = [
 ];
 
 fs.mkdirSync(screenshotDir, { recursive: true });
-artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
+// Unified QA fixtures come from the guarded browser-write preparation; only legacy runs seed here.
+if (process.env.UIM_UNIFIED_QA !== '1') artisan(['db:seed', '--class=UatTestSeeder', '--no-interaction']);
 
 async function login(page, email, portal) {
   await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
@@ -84,6 +89,15 @@ try {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const sidebarAfterScroll = await page.locator('#appSidebar').boundingBox();
         ok((sidebarAfterScroll?.y || 0) <= 1, `[${viewportName}] ${routeName} sidebar remains accessible after page scroll`);
+      } else if (await page.locator('html[data-uim-shell="workspace"]').count() === 1) {
+        // The isolated Documents shell uses its UIM navigation dialog as the mobile menu.
+        await page.getByRole('button', { name: 'Open UIM navigation' }).click();
+        const navDialog = page.locator('#workspaceNavModal.is-open');
+        await navDialog.waitFor();
+        ok(await navDialog.count() === 1, `[${viewportName}] ${routeName} mobile navigation dialog opens`);
+        await page.keyboard.press('Escape');
+        await navDialog.waitFor({ state: 'detached' }).catch(() => {});
+        ok(await page.locator('#workspaceNavModal.is-open').count() === 0, `[${viewportName}] ${routeName} mobile navigation dialog closes with Escape`);
       } else {
         await page.locator('#sidebarToggle').click();
         ok(await page.locator('html.sidebar-open').count() === 1, `[${viewportName}] ${routeName} mobile sidebar opens`);

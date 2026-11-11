@@ -127,16 +127,14 @@ try {
   ok(await uploader.locator(`#${modalId} .document-modal-close`).isVisible(), 'detail modal exposes a header close button');
   const headText = (await uploader.locator(`#${modalId} .document-modal-head`).textContent()) || '';
   ok(headText.includes('PDF document') === false, 'header keeps filename, not file type');
-  const typeCell = (await uploader.locator(`#${modalId} [data-doc-panel="details"]`).textContent()) || '';
+  // A member who can neither review nor decide gets the simple, tab-free detail layout.
+  ok(await uploader.locator(`#${modalId} .document-modal-simple`).count() === 1, 'plain uploader sees the simple detail layout');
+  const typeCell = (await uploader.locator(`#${modalId} [data-doc-section="details"]`).textContent()) || '';
   ok(typeCell.includes('PDF document'), 'details grid shows the friendly file type');
   ok(typeCell.includes('application/pdf'), 'raw MIME stays as supporting detail');
   ok((await uploader.locator(`#${modalId} .document-section-head`).count()) === 0, 'legacy duplicate Details heading is gone');
-  // Keyboard: ArrowRight/ArrowLeft move between tabs, then back to Details.
-  await uploader.locator(`#${modalId} [data-doc-tab="details"]`).focus();
-  await uploader.keyboard.press('ArrowRight');
-  ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) !== 'details', 'ArrowRight activates the next tab');
-  await uploader.keyboard.press('ArrowLeft');
-  ok((await uploader.locator(`#${modalId} [role="tab"][aria-selected="true"]`).getAttribute('data-doc-tab')) === 'details', 'ArrowLeft returns to the details tab');
+  // The simple layout has no tablist (tab keyboard behavior is covered by modal-reference.mjs).
+  ok(await uploader.locator(`#${modalId} [role="tab"]`).count() === 0, 'simple detail layout renders no tabs');
   ok(await uploader.locator(`#${modalId} button:has-text("Submit to Committee Member review")`).count() === 0,
     'draft uploader without Project Head authority cannot submit for review');
   await uploader.close();

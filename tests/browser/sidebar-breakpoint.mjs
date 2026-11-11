@@ -59,9 +59,18 @@ const { base, stop } = await bootApp({
 const chromium = await importPlaywright();
 const browser = await launchBrowser(chromium);
 
+// Log in once and open every later run from that authenticated state: 15 fresh logins a
+// minute would (correctly) trip the login throttle (throttle:10,1). Each run still gets a new
+// context and a fresh first paint of the dashboard.
+let authState = null;
 async function loginContext(width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, ...(authState ? { storageState: authState } : {}) });
   const page = await context.newPage();
+  if (authState) {
+    await page.goto(`${base}/member/dashboard`);
+    await page.waitForURL('**/member/dashboard');
+    return { context, page };
+  }
   await page.goto(`${base}/login`);
   await page.fill('input[name="email"]', 'break.member@g.batstate-u.edu.ph');
   await page.fill('input[name="password"]', 'check-pass-1');
@@ -69,6 +78,7 @@ async function loginContext(width) {
     page.waitForURL('**/member/dashboard'),
     page.click('button[type="submit"]'),
   ]);
+  authState = await context.storageState();
   return { context, page };
 }
 

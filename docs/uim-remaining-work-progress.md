@@ -1,5 +1,32 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 autonomous execution — checkpoint, 12 November 2026
+
+Full log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md).
+- **Phase 8.10 stays PENDING**: it is not technically ready for acceptance. Phase 8.9 stays
+  COMPLETE.
+- Commits: `1cb383a`, `a0f41c7`, `2e2cacc`, `cc45c42`, plus the browser-test commit after this
+  entry. Nothing pushed.
+- **Resolved:**
+  - QA-8.10-01 (spurious "Selections changed" review);
+  - 02 (seeded document storage);
+  - 04 (stale dialog dirty flag);
+  - 05 (B3 fixture);
+  - 07 (member dashboard HTTP 500);
+  - 08 (proof label);
+  - 10 (login-throttle-hostile test);
+  - 14 (UAT password passed as a command argument);
+  - QA-8.9-05 protected-action fixtures;
+  - the PasswordPolicyTest session-isolation gap.
+- **Open:** QA-8.10-11 (focus return), QA-8.10-12 (New folder exposure), two workflow-script
+  gaps, and the axe audit (not verified).
+- **Deferred (owner/UI):** QA-8.10-06 (UI drift) and QA-8.10-09 (superseded two-stage workflow
+  tests).
+- **Blocked:** Batch A and Batch D.
+- **Owner action:** a test run deleted 394 tracked files under `artifacts/ui-ux-review`
+  (QA-8.10-13). Restore them with
+  `git -C /home/joed/docu_repo_main restore -- artifacts/ui-ux-review`.
+
 ### Phase 8.10 — QA-8.10-01 RESOLVED and verified live, 12 November 2026
 
 Detailed log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-01).

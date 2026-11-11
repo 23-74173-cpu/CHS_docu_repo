@@ -142,8 +142,9 @@ async function run() {
   const chromium = await launchBrowser(await importPlaywright());
   const base = process.env.RESPONSIVE_TEST_BASE_URL || 'http://127.0.0.1:8001';
   const target = new URL(base);
+  // Persistent-browser target, or the disposable browser-write app hosted by with-app.mjs.
   if (process.env.UIM_UNIFIED_QA === '1'
-    && (process.env.UIM_QA_ROLE !== 'browser'
+    && (!['browser', 'browser-write'].includes(process.env.UIM_QA_ROLE)
       || target.hostname !== '127.0.0.1'
       || target.port !== (process.env.UIM_QA_APP_PORT || '8002'))) {
     throw new Error('Unified QA responsive audit requires the verified loopback persistent-browser target.');
@@ -239,7 +240,8 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] file Locations disclosure opens`);
           }
-          await page.getByRole('button', { name: 'Search this location' }).click();
+          // Older layouts revealed search behind a toggle; the current one shows the input directly.
+          if (await page.getByRole('button', { name: 'Search this location' }).count() > 0) await page.getByRole('button', { name: 'Search this location' }).click();
           const locationSearch = page.locator('#explorer-document-search');
           await locationSearch.waitFor({ state: 'visible' });
           if (vp.width === 390) {
@@ -377,7 +379,8 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] member file Locations disclosure opens`);
           }
-          await page.getByRole('button', { name: 'Search this location' }).click();
+          // Older layouts revealed search behind a toggle; the current one shows the input directly.
+          if (await page.getByRole('button', { name: 'Search this location' }).count() > 0) await page.getByRole('button', { name: 'Search this location' }).click();
           const search = page.locator('#explorer-document-search');
           await search.waitFor({ state: 'visible' });
           const targetForm = search.locator('xpath=ancestor::form');

@@ -38,8 +38,9 @@ async function checkMenu(page, portal, dashboardPath) {
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'UIM navigation' });
   await dialog.waitFor({ state: 'visible' });
-  ok(await dialog.getByRole('navigation', { name: 'UIM sections' }).count() === 1, `${portal} menu has named navigation`);
-  ok(await dialog.getByRole('link', { name: 'Dashboard' }).getAttribute('href') === dashboardPath, `${portal} menu links to its dashboard`);
+  // The sidebar navigation is named "<portal> sections" (app-shell navLabel).
+  ok(await dialog.getByRole('navigation', { name: / sections$/ }).count() === 1, `${portal} menu has named navigation`);
+  ok(await dialog.getByRole('link', { name: 'Dashboard', exact: true }).getAttribute('href') === dashboardPath, `${portal} menu links to its dashboard`);
   ok(await page.locator('#appSidebar').count() === 0, `${portal} workspace has no portal sidebar`);
   ok(await page.locator('#sidebarToggle').count() === 0, `${portal} workspace has no dead sidebar toggle`);
   await page.keyboard.press('Escape');

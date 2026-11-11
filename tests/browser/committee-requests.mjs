@@ -38,6 +38,9 @@ async function openCard(page, subject) {
   await card.locator('.cr-card-title').click();
   const modal = page.locator('[data-request-details-modal].is-open');
   await modal.waitFor();
+  // The dialog opens on Overview; its review actions live in the Workflow tab panel.
+  await modal.locator('[role="tab"][id$="-tab-workflow"]').click();
+  await modal.locator('[role="tabpanel"][id$="-workflow-panel"]').waitFor({ state: 'visible' });
   return { card, modal };
 }
 
@@ -81,7 +84,8 @@ try {
   await login(projectHead, 'browser.cads.projecthead@g.batstate-u.edu.ph');
   const draft = await openCard(projectHead, 'Browser request 1280');
   const assignedReviewer = draft.modal.locator('select[name=assigned_reviewer_id]');
-  await assignedReviewer.selectOption(await assignedReviewer.locator('option').nth(1).getAttribute('value'));
+  // Choose this script's own reviewer by name (the shared QA schema also holds UAT fixtures).
+  await assignedReviewer.selectOption(await assignedReviewer.locator('option', { hasText: 'CADS Browser Committee Reviewer' }).first().getAttribute('value'));
   await draft.modal.getByRole('button', { name: 'Submit request for review' }).click();
   await confirm(projectHead, 'Submit for review');
   await projectHead.close();
@@ -91,12 +95,12 @@ try {
   const claimed = await openCard(reviewer, 'Browser request 1280');
   ok((await claimed.card.innerText()).toLowerCase().includes('committee member review'), 'Project Head assigns the request to a Committee Member reviewer');
   const approverSelect = claimed.modal.locator('select[name="approval_assignee_id"]');
-  await approverSelect.selectOption(await approverSelect.locator('option').nth(1).getAttribute('value'));
+  await approverSelect.selectOption(await approverSelect.locator('option', { hasText: 'CADS Browser Officer' }).first().getAttribute('value'));
   await claimed.modal.locator('textarea[name="review_note"]').fill('Browser Committee Member review completed.');
   await claimed.modal.getByRole('button', { name: 'Complete review' }).click();
   await confirm(reviewer, 'Complete review');
   const reviewed = await openCard(reviewer, 'Browser request 1280');
-  ok((await reviewed.card.innerText()).toLowerCase().includes('awaiting approval'), 'review handoff moves the request to final approval');
+  ok((await reviewed.card.innerText()).toLowerCase().includes('facilitating officer decision'), 'review handoff moves the request to final approval');
   await reviewer.close();
 
   const target = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -106,7 +110,7 @@ try {
   await decision.modal.locator('select[name="status"]').selectOption('approved');
   await decision.modal.locator('textarea[name="response_note"]').fill('Browser Facilitating Officer approval.');
   await decision.modal.getByRole('button', { name: 'Record final decision' }).click();
-  await confirm(target, 'Record decision');
+  await confirm(target, 'Approve request');
   const approved = await openCard(target, 'Browser request 1280');
   ok((await approved.card.innerText()).toLowerCase().includes('approved'), 'target committee can approve the request');
   await target.close();

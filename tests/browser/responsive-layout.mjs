@@ -8,7 +8,9 @@ const useManagedTestServer = process.env.RESPONSIVE_TEST_SERVER === '1';
 if (!useManagedTestServer) {
   throw new Error('Set RESPONSIVE_TEST_SERVER=1 to use the already-running guarded UAT server.');
 }
-const configuredBase = 'http://127.0.0.1:8001';
+// with-app.mjs passes its harness-booted loopback app; otherwise the guarded UAT server.
+const configuredBase = process.env.RESPONSIVE_TEST_BASE_URL || 'http://127.0.0.1:8001';
+if (new URL(configuredBase).hostname !== '127.0.0.1') throw new Error('Responsive layout checks run only against a loopback app.');
 let base = configuredBase;
 const output = process.env.SCREENSHOT_DIR || '/tmp/uim-responsive';
 const viewports = [

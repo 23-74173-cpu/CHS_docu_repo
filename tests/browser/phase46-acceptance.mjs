@@ -55,8 +55,9 @@ try {
   ok(!csv.includes('=') || !csv.split('\n').some((row) => row.includes('=HYPERLINK')),
     'Phase 6 CSV does not emit a raw formula hyperlink');
 
-  const versionDownload = await admin.goto(`${base}/admin/documents/1/versions/1/download`, { waitUntil: 'commit' });
-  ok([403, 404].includes(versionDownload?.status()),
+  // A version id that cannot exist; document 1 may be a real seeded, downloadable fixture.
+  const versionDownload = await admin.context().request.get(`${base}/admin/documents/1/versions/999999999/download`, { maxRedirects: 0 });
+  ok([403, 404].includes(versionDownload.status()),
     'Phase 4 nonexistent or unauthorized version download is denied safely');
 
   await admin.close();

@@ -50,16 +50,16 @@ invented here.
 | ID | Item | Depends on | Status |
 |---|---|---|---|
 | W-01 | QA-8.10-01 live verification (one confirmation submits) | reset and seed | PASS (QA-8.10-01 RESOLVED) |
-| W-A | 22-route authorization inventory | W-01 fixture | PENDING |
-| W-B | Fresh-proof UX | — | PENDING |
-| W-C | B3 editor | — | PENDING |
-| W-D | Accounts, scope, authorities, roster | — | PENDING |
-| W-E | Documents and grants; fixture storage mismatch | — | IN PROGRESS (storage mismatch RESOLVED; download visibility PASS) |
-| W-F | Media | — | PENDING |
-| W-G | Responsive layout and accessibility | — | PENDING |
-| W-H | Navigation and regressions | — | PENDING |
-| W-I | Runtime security evidence (Batch A / Batch D) | restricted grant, armed gate | PENDING |
-| W-J | Owner acceptance | all above | PENDING |
+| W-A | 22-route authorization inventory | W-01 fixture | PARTIAL: uat-roles 75 route/role checks PASS; Feature authorization suites mostly PASS (W-K.6); the forged-ID, CSRF and stale-session HTTP cases in BatchDProtectedActionsTest are BLOCKED with Batch D |
+| W-B | Fresh-proof UX | — | PARTIAL: PasswordPolicyTest 8/8; proof prompts, validation, cancel and restore covered offline (protected-actions-ui, b1/b2/b4, confirm-form-context, modal-dirty-close); explicit proof label (QA-8.10-08); 429/Retry-After and cross-route throttles are only in BatchD (BLOCKED); BFCache restore INCONCLUSIVE |
+| W-C | B3 editor | — | PARTIAL: b3 offline runtime scripts PASS after QA-8.10-04/05; member-editor delta and remove-all covered offline (b4-confirm-review); committed sync and audit are in BatchD (BLOCKED) |
+| W-D | Accounts, scope, authorities, roster | — | PARTIAL: AdministratorSafeguardsTest (last Adviser, uniqueness, scope proof, revocation marker) PASS; authority-configuration proof paths PASS; MemberAccounts store and update PASS |
+| W-E | Documents and grants; fixture storage mismatch | — | PARTIAL: QA-8.10-02 RESOLVED; downloads and concealment PASS; phase46 PASS; QA-8.10-12 OPEN |
+| W-F | Media | — | PARTIAL: ProfilePhotoTest — first upload without proof, removal refused without proof, removal with proof PASS; failure-injection and cleanup-semantics cases are in BatchD (BLOCKED) |
+| W-G | Responsive layout and accessibility | — | PARTIAL: phase7-acceptance 100/100 PASS, 33 offline layout and a11y scripts PASS; axe audit NOT VERIFIED; QA-8.10-11 OPEN; 200% zoom, screen reader and real devices are manual |
+| W-H | Navigation and regressions | — | PARTIAL: portal-nav-smoke PASS, navigation-behavior 64/65 (public landing deferred), b3 regressions fixed (QA-8.10-04/05) |
+| W-I | Runtime security evidence (Batch A / Batch D) | restricted grant, armed gate | BLOCKED (see §9) |
+| W-J | Owner acceptance | all above | AWAITING OWNER ACCEPTANCE (not technically ready: see §10) |
 | W-K | QA-8.9-05 Feature files | — | PASS for protected-action fixtures; QA-8.10-06 and QA-8.10-09 DEFERRED |
 | W-L | PasswordPolicyTest session-isolation gap | — | PASS (`test_local_password_change_leaves_unrelated_sessions_unchanged`, W-K.4 G1) |
 
@@ -257,6 +257,37 @@ in Chromium; no server, database or network).
     make them pass.
 - Log: `feature-groups-run4/` in the session scratchpad.
 
+**W-B.1 — 23:10–23:41, guarded server-backed browser scripts on `test_uim_qa3316_browser_write`.**
+- Tree: `cc45c42` plus the test corrections below. Each script is its own `test-browser.sh`
+  invocation.
+- Reset and seed before each round: runs 4, 5, 6 and 7, all PASS.
+- No secrets in any log. After every script: no PHP server and no headless Chromium left; the
+  set of listening ports unchanged.
+
+| Script (area) | First result | Cause | Final result |
+|---|---|---|---|
+| `uat-roles` (A, E) | **272/272 PASS** | — | PASS |
+| `phase7-acceptance` (G: responsive and keyboard) | **100/100 PASS** | — | PASS |
+| `portal-nav-smoke` (H) | **7/7 PASS** | — | PASS |
+| `phase46-acceptance` (E) | stopped after 9 | It assumed document 1 / version 1 doesn't exist; QA-8.10-02 made it a real downloadable fixture. It now probes an impossible version id with a direct request | **10/10 PASS** |
+| `all-committee-workflow` (A, H; full three-stage flow, 10 committees) | stopped after 44 | (1) Workflow tab not selected; (2) `option.nth(1)` picked UAT fixtures instead of the script's own reviewer and approver; (3) outdated copy ("awaiting approval" is now "Facilitating Officer decision"; "Record decision" is now "Approve request") | **136 passed, 0 failed**, then stopped at a responsive focus-return check (QA-8.10-11). A read-only database check confirmed every committee's request completed review and was **approved** |
+| `committee-requests` (H) | stopped after 22 | Same tab and option causes | 25 passed; stops reopening the card after review completion (the request is correctly at the approval stage in the database). **Open for investigation** |
+| `sidebar-breakpoint` (G) | stopped after 38 | 15 logins a minute against `POST /login` `throttle:10,1`. The limiter is working; the test now reuses one authenticated state | 57 passed, 2 failed (sidebar 232 px width token: QA-8.10-06 layout drift) |
+| `layout-audit` (G) | refused at seeding | Seeded in unified mode (the seeder correctly refused); random password | 40 passed; stops at a Documents mobile menu (shell-specific branch added) |
+| `system-wide-ui-review` (G) | refused at seeding | Same; also passed the shared UAT password as a `tinker` argument | 35 passed, 7 failed (card-radius design tokens: QA-8.10-06). **Its legacy output step deleted the tracked `artifacts/ui-ux-review` tree** (see §9) |
+| `with-app.mjs` + `accessibility-responsive` (G, axe) | refused: no role states | The audit requires private pre-authenticated states | Public pages and both role logins pass; stops at the mobile Documents search input (hidden at that width). No axe report was produced, so this is **not verified** |
+| `with-app.mjs` + `responsive-layout` (G) | stopped | Public landing request strip | DEFERRED (public landing is out of scope) |
+| `navigation-behavior` (H) | 64 passed, 1 failed | The public landing now links to the internal request flow, not `/request/cfim` | DEFERRED (public landing) |
+| `loading-errors` (H) | 16 passed | The hidden mobile copy of the landing `#leadership` link | DEFERRED (public landing) |
+| `guest-requests` | 0 passed, 1 failed | Public landing request link | DEFERRED (public landing) |
+| `document-workflow` (E) | 8 passed | Simple tab-free detail layout for plain members (`51d3de2`); now asserted | 14 passed; stops when the Project Head's helper expects the Documents explorer after login. **Open** |
+| `workspace-phase1` (H) | 1 passed | Navigation label is now "<portal> sections"; ambiguous Dashboard link | 6 passed, 2 failed: dashboard link href and **focus return** (QA-8.10-11) |
+| `folder-dms`, `phase8-folder-history` (E) | stopped after 4 / 1 | "New folder" not exposed as an accessible button to a CFIM member in the committee root, although `FolderAccess::canManage` permits it | **Open (QA-8.10-12)**, not yet diagnosed |
+| `committee-request-details` | refused | Renders fixtures through PHPUnit, so it needs the PHPUnit role, not browser-write | Environment mismatch |
+
+- Evidence: `browser-batch/`, `browser-batch2/`, `browser-batch3/`, `browser-batch4/` in the
+  session scratchpad. Each script has a private (0700) `<script>-evidence` directory.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -269,6 +300,11 @@ in Chromium; no server, database or network).
 | QA-8.10-08: the shared `x-actor-password` proof field relied on an implicit `<label>` wrapper (valid HTML, but breaks the project's explicit-label convention) | **RESOLVED** (pending W-K.5 confirmation) | Explicit `for`/`id` with a unique id; compiled Blade lints; offline suites pass |
 | QA-8.9-05: about 20 Feature files on protected routes use an outer transaction and no audit origin | **RESOLVED for the protected-action fixture defects** | All 88 audit 503s gone (W-K.4). Shared `ProtectedActionFixtures` trait (truncation, audit origin, durable cache, bound session). Real proof payloads for scope, authority, media, deletion and email changes. Remaining failures are QA-8.10-06 and QA-8.10-09 |
 | QA-8.10-09: the Feature tests for the earlier two-stage Phase 3B request/document flow don't match the current three-stage draft → Committee Member review → Facilitating Officer flow (`9ce72ee`); 14 cases | **DEFERRED** (business-flow rewrite; owner/workflow-author decision) | W-K.6 |
+| QA-8.10-10: `sidebar-breakpoint` logged in 15 times a minute, tripping the (correct) `throttle:10,1` login limit | **RESOLVED** (test: one login, reused state) | W-B.1 |
+| QA-8.10-11: keyboard focus does not return to the trigger after Escape (committee picker at 320 px in `all-committee-workflow`; member menu in `workspace-phase1`) | **OPEN** (possible accessibility defect; needs targeted verification) | W-B.1 |
+| QA-8.10-12: "New folder" is not reachable as an accessible button for a CFIM member in the committee root during `folder-dms` / `phase8-folder-history`, although policy permits it | **OPEN** (not yet diagnosed: possible UI defect) | W-B.1 |
+| QA-8.10-13: `system-wide-ui-review.mjs` deletes and recreates the tracked `artifacts/ui-ux-review` tree; in this run it deleted 394 tracked files and rewrote 10 | **CONTAINED** (unified runs now write only to the private evidence directory); restoring the working tree is left to the owner | §9 |
+| QA-8.10-14: `system-wide-ui-review.mjs` passed the shared UAT password inside a `tinker --execute` argument (visible in the process list) | **RESOLVED** (read from the child's environment via `getenv`) | W-B.1 |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
@@ -379,6 +415,16 @@ in Chromium; no server, database or network).
 - Rewriting them would encode new UI conventions, which is a UI-owner decision, so they are
   listed, not changed. Per-test list: §6.
 
+**Owner action — tracked artifacts deleted by a test run (QA-8.10-13).**
+- During W-B.1, `system-wide-ui-review.mjs` removed the tracked `artifacts/ui-ux-review/`
+  directory before writing (its legacy design): 394 files deleted, 10 modified, all in the
+  working tree only. Every file is committed, so nothing is lost. The directory had no
+  uncommitted changes when this session started.
+- The standing rules forbid `git checkout --` / `git restore` by the agent, so the owner should
+  restore it: `git -C /home/joed/docu_repo_main restore -- artifacts/ui-ux-review`.
+- None of it is staged or committed. The script now writes only to the private evidence
+  directory in unified mode.
+
 **Environment limits.**
 - `b1-history-integration` is INCONCLUSIVE: headless Chromium restored by reload, not BFCache.
 - `Phase7PerformanceEvidenceTest` is beyond the 128 MB CLI memory limit.
@@ -387,4 +433,24 @@ in Chromium; no server, database or network).
 
 ## 10. Acceptance assessment
 
-PENDING.
+**Phase 8.10 is NOT technically ready for owner acceptance; it stays PENDING.**
+
+Verified with evidence:
+- the rendered role/route matrix and request approval persistence (`uat-roles` 272/272);
+- QA-8.10-01, 02, 04, 05, 07, 08, 10 and 14 fixed with regression tests;
+- QA-8.9-05 protected-action fixtures (all audit 503s gone) and the W-L session isolation;
+- responsive and keyboard acceptance (`phase7-acceptance` 100/100), the full three-stage
+  workflow for all 10 committees (136 checks, approvals persisted), and 33 offline
+  UI/accessibility runtime scripts.
+
+Blocking acceptance:
+- **Owner-only:** Batch A restricted grant and allowlist; the armed, reviewed Batch D harness.
+  These carry the 22-route CSRF, forged-ID and stale-session cases, 429/Retry-After, media
+  failure injection and true concurrency races.
+- **Open defects to investigate:** QA-8.10-11 (focus return), QA-8.10-12 (New folder
+  exposure), the `committee-requests` card reopen, the `document-workflow` Project Head helper.
+- **Not verified:** the axe accessibility audit (blocked at the mobile Documents search).
+- **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
+  the superseded two-stage workflow).
+- **Manual:** screen reader, real devices, 200% and 400% zoom.
+- **Owner action:** restore `artifacts/ui-ux-review` (QA-8.10-13).
