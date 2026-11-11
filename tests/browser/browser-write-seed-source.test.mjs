@@ -175,7 +175,7 @@ test('uat-roles screenshots go to a private per-run directory without changing a
   assert.doesNotMatch(roles, /'\/tmp\/uim-uat'/);
   assert.match(roles, /const screenshotDir = fs\.mkdtempSync\(path\.join\(tmpdir\(\), 'uim-uat-'\)\);/);
   assert.equal(roles.match(/path\.join\(screenshotDir, /g).length, 3, 'all screenshots use the per-run directory');
-  assert.equal(roles.match(/ok\(/g).length, 15, 'assertion count unchanged');
+  assert.equal(roles.match(/ok\(/g).length, 22, 'assertion count: 15 originals plus 7 CADS card/dialog/form/decision checks');
   const directory = mkdtempSync(path.join(tmpdir(), 'uim-uat-'));
   try {
     assert.equal(statSync(directory).mode & 0o777, 0o700, 'mkdtemp directories are private');

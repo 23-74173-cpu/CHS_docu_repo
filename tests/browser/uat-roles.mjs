@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
+import { memberDecideEndpoint, requestDialogLocators } from './lib/request-dialog.mjs';
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
@@ -71,7 +72,7 @@ try {
     const page = await browser.newPage({ viewport: { width: account.width, height: account.height } });
     await login(page, account);
     const dashboard = await checkRoute(page, account, `/${account.portal || 'member'}/dashboard`, 200,
-      account.portal === 'admin' ? 'Admin workspace' : /UAT/);
+      account.portal === 'admin' ? 'Admin workspace' : 'Member workspace');
     if (account.portal === 'admin' && account.key !== 'adviser') {
       ok(dashboard.includes('UAT CFIM Budget Document') === (account.key === 'executive'), `${account.key} dashboard respects direct document access`);
     }
@@ -121,14 +122,51 @@ try {
   const cads = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await login(cads, roles.find((account) => account.key === 'cads'));
   await cads.goto(`${base}/member/committee-requests`, { waitUntil: 'networkidle' });
-  await cads.getByRole('button', { name: /view details/i }).first().click();
-  const decision = cads.getByLabel('Final decision');
+  // Only the seeded CADS request card (an article named by its subject) and its own detail
+  // action; its decision field lives in the dialog that this action opens.
+  const seededCard = cads.getByRole('article', { name: 'UAT document tracking request', exact: true });
+  ok(await seededCard.count() === 1, 'CADS member sees exactly one seeded CADS request card');
+  const openDetails = seededCard.getByRole('button', { name: /^Open details for / });
+  const detailDialog = await openDetails.getAttribute('data-open-modal');
+  await openDetails.click();
+  // The dialog opens on its Overview tab; review actions live in its Workflow tab panel.
+  const { dialog, workflowTab, workflowPanel, decision, decisionForm } = requestDialogLocators(cads, detailDialog);
+  await dialog.waitFor({ state: 'visible' });
+  await workflowTab.click();
+  await workflowPanel.waitFor({ state: 'visible' });
+  ok(await workflowTab.getAttribute('aria-selected') === 'true', 'seeded request dialog selects its Workflow tab');
+  await decision.waitFor({ state: 'visible' });
+  ok(await cads.locator(`label[for="${detailDialog}-decision"]`).textContent() === 'Final decision', 'seeded request dialog exposes its Final decision control');
+  ok(await decisionForm.count() === 1, 'seeded request decision field has exactly one containing form');
+  const decidePath = new URL(await decisionForm.getAttribute('action'), base).pathname;
+  ok(decidePath === memberDecideEndpoint(detailDialog), `seeded request decision form posts to its own decide endpoint (${decidePath})`);
   await decision.selectOption('approved');
-  await decision.evaluate((select) => select.form.requestSubmit());
-  await cads.locator('#uimConfirmModal.is-open').waitFor();
-  await cads.locator('#uimConfirmGo').click();
-  await cads.waitForFunction(() => document.body.textContent.includes('Approved'));
-  ok((await cads.locator('body').textContent()).includes('Approved'), 'CADS member can record the seeded CADS final decision');
+  // Success is only ever read from the server's response to this request's own decide POST.
+  const decided = cads.waitForResponse((response) => response.request().method() === 'POST'
+    && new URL(response.url()).pathname === decidePath).catch(() => null);
+  await decisionForm.getByRole('button', { name: 'Record final decision' }).click();
+  const confirmDialog = cads.locator('#uimConfirmModal.is-open');
+  await confirmDialog.waitFor();
+  await confirmDialog.locator('#uimConfirmGo').click();
+  // Known application defect QA-8.10-01: form-errors.js appends _uim_form_context after
+  // uim-confirm.js has fingerprinted this recovery-scoped form, so the first confirmation
+  // re-opens as "Selections changed" with the same decision. A user confirms it once more.
+  const firstOutcome = await Promise.race([
+    decided.then((response) => (response ? 'submitted' : null)),
+    confirmDialog.getByText('Selections changed. Review them before continuing.', { exact: false })
+      .waitFor({ timeout: 15000 }).then(() => 'review', () => null),
+  ]);
+  if (firstOutcome === 'review') {
+    ok(await confirmDialog.getByText('Decision: Approve.', { exact: false }).count() === 1, 'decision review still shows the unchanged Approve decision');
+    await confirmDialog.getByRole('button', { name: /^Approve request/ }).click();
+  }
+  const decideResponse = await decided;
+  ok(decideResponse?.status() === 302, `seeded CADS decision POST is accepted (actual: ${decideResponse?.status() ?? 'no response'})`);
+  await cads.waitForLoadState('networkidle');
+  // Rendered from the saved request after the redirect: is-pending (stage label) before, is-approved after.
+  const decidedBadge = cads.getByRole('article', { name: 'UAT document tracking request', exact: true })
+    .locator('.request-row-state .status-badge.is-approved');
+  ok(await decidedBadge.count() === 1 && (await decidedBadge.textContent()).trim() === 'Approved', 'CADS member can record the seeded CADS final decision');
   await cads.screenshot({ path: path.join(screenshotDir, 'cads-approved-request.png'), fullPage: true });
   await cads.close();
 } finally {
