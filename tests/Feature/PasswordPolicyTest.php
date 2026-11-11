@@ -9,6 +9,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PasswordPolicyTest extends TestCase
@@ -125,6 +126,34 @@ class PasswordPolicyTest extends TestCase
             'password_confirmation' => 'Another valid passphrase 2026!',
         ])->assertForbidden();
         $this->assertNull($googleOnly->fresh()->password);
+    }
+
+    public function test_local_password_change_leaves_unrelated_sessions_unchanged(): void
+    {
+        $member = $this->member();
+        $other = User::factory()->create([
+            'role' => User::ROLE_MEMBER,
+            'committee_key' => 'chear',
+            'password' => Hash::make('Unrelated password 2026!'),
+        ]);
+        // A second, independent single-session binding that the member's request never carries.
+        $otherSession = Str::random(40);
+        $other->forceFill(['active_session_id' => $otherSession, 'remember_token' => Str::random(60)])->save();
+        $before = $other->fresh()->only(['active_session_id', 'remember_token', 'password']);
+        Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+
+        $this->signIn($member)->from('/member/profile')->put('/member/profile/password', [
+            'current_password' => 'Current password 2026!',
+            'password' => 'A longer valid passphrase 2026!',
+            'password_confirmation' => 'A longer valid passphrase 2026!',
+        ])->assertRedirect('/member/profile')->assertSessionHas('status', 'Password changed.');
+
+        $this->assertTrue(Hash::check('A longer valid passphrase 2026!', $member->fresh()->password));
+        $this->assertSame($this->app['session']->getId(), $member->fresh()->active_session_id, 'the changing session stays bound');
+        $this->assertSame($before, $other->fresh()->only(['active_session_id', 'remember_token', 'password']));
+        // The unrelated session still authenticates its own account after the change.
+        $this->withCookie(config('session.cookie'), $otherSession)->actingAs($other)
+            ->get('/member/profile')->assertOk();
     }
 
     public function test_admin_created_member_passwords_use_the_same_policy(): void

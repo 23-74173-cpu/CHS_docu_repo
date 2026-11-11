@@ -21,17 +21,17 @@ use App\Services\DocumentVersions;
 use App\Services\FolderAccess;
 use App\Services\FolderService;
 use App\Services\UnifiedSearch;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class Phase7ClosureSecurityTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $committee = 'cfim', string $email = 'member@phase7.test'): User
     {

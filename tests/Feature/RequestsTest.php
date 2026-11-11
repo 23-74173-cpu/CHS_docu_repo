@@ -12,15 +12,15 @@ use App\Notifications\ShareExpiring;
 use App\Services\CommitteeContext;
 use App\Services\DocumentVersions;
 use App\Services\UimContent;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class RequestsTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $committee = 'cfim', string $suffix = ''): User
     {

@@ -6,13 +6,13 @@ use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class Phase3BWorkflowTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     public function test_new_submission_is_blocked_when_committee_authority_is_incomplete(): void
     {
@@ -182,16 +182,18 @@ class Phase3BWorkflowTest extends TestCase
         $facilitatingOfficer = $this->member('approver@g.batstate-u.edu.ph', 'cfim', 'Facilitating Officer');
         $ordinaryMember = $this->member('ordinary@g.batstate-u.edu.ph', 'cfim', 'Member');
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => 'cfim',
                 'reviewer_ids' => [$projectHead->id, $ordinaryMember->id],
                 'approver_ids' => [$facilitatingOfficer->id, $ordinaryMember->id],
             ])
             ->assertSessionHasErrors(['reviewer_ids.1', 'approver_ids.1']);
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => 'cfim',
                 'reviewer_ids' => [$projectHead->id],
                 'approver_ids' => [$facilitatingOfficer->id],
@@ -233,8 +235,9 @@ class Phase3BWorkflowTest extends TestCase
         $cfimProjectHead = $this->member('cross-reviewer@g.batstate-u.edu.ph', 'cfim', 'Project Head');
         $cadsApprover = $this->member('cross-approver@g.batstate-u.edu.ph', 'cads', 'Facilitating Officer');
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => 'chear',
                 'reviewer_ids' => [$cfimProjectHead->id],
                 'approver_ids' => [$cadsApprover->id],
@@ -419,8 +422,9 @@ class Phase3BWorkflowTest extends TestCase
 
     private function configure(string $committee, User $reviewer, User $approver, ?User $additionalApprover = null): void
     {
-        $this->actingAs($this->adviser())
+        $this->signInBound($this->adviser())
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'password',
                 'committee_key' => $committee,
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => array_values(array_filter([$approver->id, $additionalApprover?->id])),

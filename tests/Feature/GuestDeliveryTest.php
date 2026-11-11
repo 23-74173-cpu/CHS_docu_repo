@@ -18,18 +18,18 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\GuestDeliveryFailed;
 use App\Services\GuestDeliveries;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class GuestDeliveryTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     protected function setUp(): void
     {

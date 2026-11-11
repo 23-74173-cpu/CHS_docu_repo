@@ -12,17 +12,17 @@ use App\Services\UimContent;
 use Database\Seeders\DemoCommitteeSeeder;
 use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class AllCommitteeActivationTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     /** @return array<int, array{0: string}> */
     public static function committeeKeys(): array
@@ -201,16 +201,18 @@ class AllCommitteeActivationTest extends TestCase
         $reviewer = $this->member('demo-cams', '-reviewer', 'Project Head');
         $approver = $this->member('demo-cams', '-approver', 'Facilitating Officer');
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'admin-pass-1',
                 'committee_key' => 'demo-unknown',
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],
             ])
             ->assertSessionHasErrors('committee_key');
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'admin-pass-1',
                 'committee_key' => 'demo-cams',
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],
@@ -232,8 +234,9 @@ class AllCommitteeActivationTest extends TestCase
         ]);
 
         $outsider = $this->member('cfim', '-ineligible', 'Project Head');
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'admin-pass-1',
                 'committee_key' => 'demo-cams',
                 'reviewer_ids' => [$outsider->id],
                 'approver_ids' => [$approver->id],
@@ -297,7 +300,8 @@ class AllCommitteeActivationTest extends TestCase
         $firstApprover = $this->member($key, '-approver-one', 'Facilitating Officer');
         $secondApprover = $this->member($key, '-approver-two', 'Facilitating Officer');
 
-        $this->actingAs($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+        $this->signInBound($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+            'actor_password' => 'admin-pass-1',
             'committee_key' => $key,
             'reviewer_ids' => [$firstReviewer->id],
             'approver_ids' => [$firstApprover->id],
@@ -308,7 +312,8 @@ class AllCommitteeActivationTest extends TestCase
             ->post(route('member.committee-requests.claim', $request))
             ->assertRedirect();
 
-        $this->actingAs($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+        $this->signInBound($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+            'actor_password' => 'admin-pass-1',
             'committee_key' => $key,
             'reviewer_ids' => [$secondReviewer->id],
             'approver_ids' => [$secondApprover->id],
@@ -571,8 +576,9 @@ class AllCommitteeActivationTest extends TestCase
     /** @param array<int, User> $reviewers @param array<int, User> $approvers */
     private function configureAuthorities(string $committee, array $reviewers, array $approvers): void
     {
-        $this->actingAs($this->adviser())
+        $this->signInBound($this->adviser())
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'admin-pass-1',
                 'committee_key' => $committee,
                 'reviewer_ids' => array_map(fn (User $user): int => $user->id, $reviewers),
                 'approver_ids' => array_map(fn (User $user): int => $user->id, $approvers),

@@ -7,12 +7,12 @@ use App\Models\CouncilRosterEntry;
 use App\Models\GuestRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class GuestEligibilityTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     public function test_sensitive_admin_manages_roster_without_creating_accounts(): void
     {

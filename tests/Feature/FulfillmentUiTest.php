@@ -112,8 +112,8 @@ class FulfillmentUiTest extends TestCase
             }
             foreach ($xpath->query('//textarea | //select | //input[not(@type="hidden") and not(@type="checkbox")]') as $input) {
                 $id = $input->getAttribute('id');
-                $this->assertNotSame('', $id, 'Visible fields must have explicit labels.');
-                $this->assertGreaterThan(0, $xpath->query('//label[@for="'.$id.'"]')->length);
+                $this->assertNotSame('', $id, 'Visible fields must have explicit labels: '.$dom->saveHTML($input));
+                $this->assertGreaterThan(0, $xpath->query('//label[@for="'.$id.'"]')->length, 'No label for: '.$dom->saveHTML($input));
             }
             if (getenv('UIM_UI_SNAPSHOTS') === '1') {
                 $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $html);

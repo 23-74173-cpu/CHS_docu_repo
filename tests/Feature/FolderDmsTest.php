@@ -15,16 +15,16 @@ use App\Services\DocumentVersions;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
 use App\Services\FolderService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class FolderDmsTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     protected function setUp(): void
     {

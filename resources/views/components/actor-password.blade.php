@@ -1,10 +1,9 @@
 @props(['required' => true])
-@php($passwordHelpId = 'actor-password-help-'.\Illuminate\Support\Str::uuid())
+@php($passwordId = 'actor-password-'.\Illuminate\Support\Str::uuid())
+@php($passwordHelpId = $passwordId.'-help')
 <div class="field">
-  <label>
-    Your current UIM password
-    <input type="password" name="actor_password" autocomplete="current-password" data-actor-password @required($required) aria-describedby="{{ $passwordHelpId }}" />
-  </label>
+  <label for="{{ $passwordId }}">Your current UIM password</label>
+  <input type="password" id="{{ $passwordId }}" name="actor_password" autocomplete="current-password" data-actor-password @required($required) aria-describedby="{{ $passwordHelpId }}" />
   <p class="muted" id="{{ $passwordHelpId }}">Required for protected changes. Accounts without a usable local password cannot perform protected changes.</p>
   @error('actor_password')<p class="muted" role="alert">{{ $message }}</p>@enderror
 </div>

@@ -5,14 +5,14 @@ namespace Tests\Feature;
 use App\Models\Document;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class MemberAccountsTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     protected function setUp(): void
     {
@@ -104,11 +104,17 @@ class MemberAccountsTest extends TestCase
             'password_confirmation' => 'new-passphrase-12',
         ])->assertRedirect('/admin/members')->assertSessionHas('status');
 
+        // The edit modal always posts assignments_present (here: the member's empty assignment
+        // set, unchanged); an email change is protected, so the session-bound admin sends proof.
         $member = $this->member('Dana Member');
-        $this->put("/admin/members/{$member->id}/edit", [
-            'name' => 'Dana Renamed',
-            'email' => 'dana.member@g.batstate-u.edu.ph',
-        ])->assertRedirect('/admin/members')->assertSessionHas('status');
+        $this->signInBound(User::where('email', 'ari@g.batstate-u.edu.ph')->firstOrFail())
+            ->put("/admin/members/{$member->id}/edit", [
+                'name' => 'Dana Renamed',
+                'email' => 'dana.member@g.batstate-u.edu.ph',
+                'assignments_present' => '1',
+                'actor_password' => 'admin-pass-1',
+            ])->assertRedirect('/admin/members')->assertSessionHas('status');
+        $this->assertSame('dana.member@g.batstate-u.edu.ph', $member->refresh()->email);
     }
 
     public function test_invalid_committee_assignment_is_rejected(): void

@@ -6,16 +6,16 @@ use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
 class CommitteeRequestsTest extends TestCase
 {
-    use RefreshDatabase;
+    use ProtectedActionFixtures;
 
     private function member(string $committee, string $suffix = '', ?string $position = null): User
     {
@@ -577,8 +577,9 @@ class CommitteeRequestsTest extends TestCase
             'admin_role' => User::ADMIN_ROLE_ADVISER,
         ]);
 
-        $this->actingAs($adviser)
+        $this->signInBound($adviser)
             ->put(route('admin.committee-workflow-authorities.update'), [
+                'actor_password' => 'admin-pass-1',
                 'committee_key' => $committee,
                 'reviewer_ids' => [$reviewer->id],
                 'approver_ids' => [$approver->id],
@@ -759,7 +760,8 @@ class CommitteeRequestsTest extends TestCase
             'role' => User::ROLE_ADMIN,
             'admin_role' => User::ADMIN_ROLE_ADVISER,
         ]);
-        $this->actingAs($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+        $this->signInBound($adviser)->put(route('admin.committee-workflow-authorities.update'), [
+            'actor_password' => 'password',
             'committee_key' => 'cads',
             'reviewer_ids' => [$reviewer->id],
             'approver_ids' => [$firstApprover->id, $replacementApprover->id],

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Services\CommitteeContext;
 use App\Services\CommitteeRegistry;
+use App\Services\CommitteeRequests;
 use App\Services\DashboardMetrics;
 use App\Services\UimContent;
 use Illuminate\Support\Str;
@@ -62,6 +63,11 @@ class DashboardController extends Controller
             'firstName' => Str::before($user->name, ' ') ?: $user->name,
             ...$metrics,
             'councilEmail' => $councilEmail ?? 'conahssc.nasugbu@g.batstate-u.edu.ph',
+            // The attention list renders committee-requests._details/_actions, which need the
+            // same eligible people as the committee requests page.
+            'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee($user->committeeKeys()),
+            'committeeMemberReviewerOptions' => CommitteeRequests::eligibleCommitteeMemberReviewersByCommittee($user->committeeKeys()),
+            'approverOptions' => CommitteeRequests::eligibleApproversByCommittee($user->committeeKeys()),
         ]);
     }
 }
