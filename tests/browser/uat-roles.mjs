@@ -67,6 +67,29 @@ async function checkNoBrowserErrors(page, key) {
   ok(errors.length === 0, `${key} has no browser console/runtime errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
 }
 
+// Bytes UatTestSeeder writes for the CFIM document; the guarded harness copies them into this
+// run's private storage. Downloads go through the normal member route and authorization.
+const SEEDED_DOCUMENT = 'Fictional UAT CFIM budget document. No real council data.\n';
+let seededDownload = null;
+
+async function checkSeededDownload(page, account) {
+  if (account.key === 'cfim') {
+    const paths = new Set();
+    for (const link of await page.locator('a[href$="/download"]').all()) {
+      const pathname = new URL(await link.getAttribute('href'), base).pathname;
+      if (/^\/member\/documents\/\d+\/download$/.test(pathname)) paths.add(pathname);
+    }
+    ok(paths.size === 1, `cfim documents list links exactly one seeded document download (actual: ${paths.size})`);
+    seededDownload = [...paths][0] ?? null;
+  }
+  // CFIM owns it and CHEAR holds a committee share; CADS has neither and must see a concealed 404.
+  const expected = account.key === 'cads' ? 404 : 200;
+  const response = seededDownload ? await page.request.get(`${base}${seededDownload}`, { maxRedirects: 0 }) : null;
+  const body = response ? await response.text() : '';
+  ok(response?.status() === expected && (expected === 200 ? body === SEEDED_DOCUMENT : !body.includes('No real council data')),
+    `${account.key} ${expected === 200 ? 'downloads the exact seeded document bytes' : 'is refused the seeded document with a concealed 404'} (actual: ${response?.status() ?? 'no download link'})`);
+}
+
 try {
   for (const account of roles) {
     const page = await browser.newPage({ viewport: { width: account.width, height: account.height } });
@@ -99,6 +122,7 @@ try {
         const shared = await checkRoute(page, account, '/member/documents?tab=shared', 200);
         ok(shared.includes('UAT CFIM Budget Document'), 'CHEAR sees the document shared with its committee');
       }
+      if (['cfim', 'chear', 'cads'].includes(account.key)) await checkSeededDownload(page, account);
       await checkRoute(page, account, '/member/requests', 200, 'Requests');
       const requests = await checkRoute(page, account, '/member/committee-requests', account.key === 'unassigned' ? 403 : 200, 'Committee requests');
       ok(requests.includes('UAT document tracking request') === ['cfim', 'cads', 'multi', 'secretariat'].includes(account.key), `${account.key} sees only authorized committee requests`);

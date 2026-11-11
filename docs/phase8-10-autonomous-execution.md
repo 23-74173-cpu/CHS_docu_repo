@@ -54,7 +54,7 @@ invented here.
 | W-B | Fresh-proof UX | — | PENDING |
 | W-C | B3 editor | — | PENDING |
 | W-D | Accounts, scope, authorities, roster | — | PENDING |
-| W-E | Documents and grants; fixture storage mismatch | — | PENDING |
+| W-E | Documents and grants; fixture storage mismatch | — | IN PROGRESS (storage mismatch RESOLVED; download visibility PASS) |
 | W-F | Media | — | PENDING |
 | W-G | Responsive layout and accessibility | — | PENDING |
 | W-H | Navigation and regressions | — | PENDING |
@@ -99,11 +99,41 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
 - Concern: request 1 is approved again, so a further `uat-roles` run needs another reset and
   seed.
 
+**W-K.1 — 22:14–22:15, guarded `test-phpunit.sh tests/Feature` (whole Feature suite).**
+- Tree: `1cb383a`. Target: `test_uim_qa3316_phpunit`. Preflight PASS, `migrate:fresh` complete.
+- Result: **aborted**, with no per-test result (the JUnit log is empty).
+  `Phase7PerformanceEvidenceTest::test_synthetic_portal_and_large_export_performance_is_measured`
+  ended with "Premature end of PHP process". The test inserts 5,000 synthetic documents and
+  profiles every query under the CLI's 128 MB `memory_limit`. The two earlier Phase 7
+  concurrency-evidence probes printed results before it.
+- Disposition: Phase 7 performance evidence is not a Phase 8.10 criterion. It is **DEFERRED**
+  (environment limit), and no limit was raised. The suite is rerun with only this test
+  excluded (W-K.2).
+- Log: `phpunit-3316-feature-full.log` in the session scratchpad.
+
+**W-E.1 — 22:15:42–22:16:35, guarded reset and seed (`prepare-browser-write.sh`).**
+- Result: exit 0, PASS, 10 accounts.
+
+**W-E.2 — 22:16:35–22:17:49, guarded `uat-roles.mjs`.**
+- Tree: `1cb383a` plus the W-E changes (below), with `UIM_QA_SECRET_DIR` exported to the
+  harness.
+- Result: exit 0, **272 passed, 0 failed**.
+- New checks:
+  - The CFIM documents list links exactly one seeded download.
+  - CFIM (owning committee) and CHEAR (committee share) download the **exact** fictional bytes
+    with HTTP 200.
+  - The CADS member is refused with a **concealed 404**.
+- QA-8.10-01 acceptance passed again (`submitted`).
+- Cleanup: PASS.
+- Evidence: screenshots in `/tmp/uim-uat-8q8ivV`; log `uat-roles-3316-run7.log`.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
 |---|---|---|
 | QA-8.10-01: a spurious "Selections changed" review on the first confirmation of recovery-scoped forms | **RESOLVED** (W-01.2) | Offline fixture fails before the fix and passes after it; live `uat-roles` 268/268 with `firstOutcome=submitted` and the approval saved |
+| QA-8.10-02: seeded document bytes live in the seed storage, but browser runs serve from fresh per-run storage, so seeded downloads could not be exercised | **RESOLVED** (W-E.2) | Harness copy with guards; live downloads return the exact bytes (200), and the unauthorized member gets a concealed 404 |
+| QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
 
@@ -117,6 +147,16 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
     and hidden values the fingerprint already covers. It still travels with the POST.
 - **`tests/browser/uat-roles.mjs`:** the second-confirmation fallback is removed. One
   confirmation must submit.
+- **QA-8.10-02:** new `copySeededDocuments()` in `tests/browser/lib/app-server.mjs`. When a
+  browser-write fixture run has UAT logins and `UIM_QA_SECRET_DIR` is set, `bootApp()` copies
+  only `browser-write-storage/app/private/documents` into the run's own storage.
+  - Every directory on the path must be a real, owner-only (0700) directory, and symlinks or
+    other non-regular entries are refused.
+  - Copied files are 0600, and the seed copy is never served or modified.
+  - Production download authorization (`visibleTo`, the policy, version selection) is
+    unchanged.
+- **`uat-roles.mjs`:** new seeded-download checks: owner and shared committee get the exact
+  bytes; the non-authorized committee gets a concealed 404.
 
 ## 8. Regression evidence
 
@@ -128,6 +168,10 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
 - A scratch harness ran the exact new `uat-roles` confirmation block. With the pre-fix script it
   fails with "(actual: review)" and makes no POST, with one confirm click.
 - Offline source suite: 272/272.
+- `tests/browser/seeded-documents-copy.test.mjs` (4 tests) runs `copySeededDocuments()` on
+  synthetic temp trees. It checks the exact bytes and modes and that the source is unchanged.
+  It also checks refusals for group- or world-accessible directories, symlinked files and a
+  symlinked secret directory, and that the call is guarded. Offline suite: 276/276.
 
 ## 9. Limitations and blockers
 
