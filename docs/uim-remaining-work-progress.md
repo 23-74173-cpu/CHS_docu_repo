@@ -1,5 +1,22 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — QA-8.10-01 RESOLVED and verified live, 12 November 2026
+
+Detailed log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-01).
+- **The fix:** `uim-confirm.js` leaves the internal `_uim_form_context` recovery field out of
+  its confirmation fingerprint. `uat-roles.mjs` now requires one confirmation to submit; its
+  second-confirmation fallback is removed. The new offline regression
+  `confirm-form-context.test.mjs` fails on the old script.
+- **Guarded reset and seed:** PASS.
+- **Guarded `uat-roles`: 268 passed, 0 failed.** `firstOutcome=submitted`, the decide POST
+  returned 302, and the rendered badge read Approved.
+- **Database:** request 1 approved by `uat.cads.member@example.test` at 22:11:03 UTC, with one
+  `status_changed` activity.
+- **Cleanup:** PASS.
+
+QA-8.10-01 is **RESOLVED**; its earlier entries stay as recorded. Phase 8.10 stays
+**PENDING**.
+
 ### Phase 8.10 evidence — first database-backed rendered-browser smoke test PASS, 11 November 2026
 
 **One smoke test passed; this is not Phase 8.10 acceptance.** Phase 8.9 stays **COMPLETE — QA

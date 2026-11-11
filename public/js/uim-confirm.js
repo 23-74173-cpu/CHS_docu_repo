@@ -492,8 +492,11 @@
     var kind = form.dataset.confirmReview || owner.dataset.confirmReview;
     var state = textsFrom(form);
     var record = form.dataset.confirmRecord || owner.dataset.confirmRecord || '';
+    // _uim_form_context is form-errors.js's recovery note, appended by its own submit listener
+    // after this review opens; it repeats field names and hidden values reviewed here.
     var fields = Array.from(form.elements).filter(function (field) {
-      return field.name && !field.disabled && !/password|token|secret|proof|credential/i.test(field.name)
+      return field.name && !field.disabled && field.name !== '_uim_form_context'
+        && !/password|token|secret|proof|credential/i.test(field.name)
         && !['submit', 'button', 'reset'].includes(field.type);
     });
     function value(name) {
