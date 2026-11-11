@@ -177,6 +177,12 @@
     var root = event.target.closest && event.target.closest('.uim-modal[data-mobile-sheet]');
     if (root && !root.hidden) dirtyModals.add(root);
   });
+  // A page module that itself clears a dialog's only editable form (for example when it swaps
+  // the dialog to another record) leaves no unsaved edit behind; new typing marks it again.
+  document.addEventListener('uim:clean', function (event) {
+    var root = event.target.closest && event.target.closest('.uim-modal[data-mobile-sheet]');
+    if (root) dirtyModals.delete(root);
+  });
 
   function modalDismissalTrigger(root, trigger) {
     if (trigger && root.contains(trigger) && trigger !== root && !trigger.closest('.uim-modal-backdrop')) return trigger;

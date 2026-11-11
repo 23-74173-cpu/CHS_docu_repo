@@ -127,12 +127,42 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
 - Cleanup: PASS.
 - Evidence: screenshots in `/tmp/uim-uat-8q8ivV`; log `uat-roles-3316-run7.log`.
 
+**W-H.1 — 22:19–22:30, offline runtime scripts** (real page scripts against static fixtures
+in Chromium; no server, database or network).
+- Tree: `a0f41c7`.
+- 34 scripts. 31 passed, `b1-history-integration` reported INCONCLUSIVE, and 2 **failed**:
+  - `b3-folder-info`: "close aborts read". The folder-info dialog is a mobile sheet. After the
+    delete-proof password was typed, `uim-confirm.js` kept the dialog marked dirty, even after
+    `document-filter.js` had cleared that password and hidden the form when switching folders.
+    Closing therefore asked "Close without saving?" with nothing unsaved; in the fixture, which
+    has no confirmation shell, the dialog stayed open and its read wasn't aborted. Introduced by
+    the dirty-close guard in `9ce72ee` (11 November), after the test (`bc84b3e`).
+    **App defect QA-8.10-04.**
+  - `b3-navigation-runtime`: a workload date change never submitted the range form. Since
+    `9ce72ee` the range form is resolved inside `[data-workload-menu]`, as in
+    `admin/dashboard.blade.php`, but the fixture placed it outside. **Stale test fixture
+    QA-8.10-05.**
+- Both failures reproduce with the `1f8cd6a` scripts, so neither came from this session's
+  QA-8.10-01 fix.
+- `b1-history-integration` is INCONCLUSIVE because headless Chromium restored by reload, not
+  BFCache. This is an environment limit: page-restore clearing needs a BFCache-capable or
+  manual check.
+
+**W-H.2 — after the corrections (fixes below).**
+- `b3-folder-info` and `b3-navigation-runtime` PASS. Offline runtime scripts: 33 PASS,
+  1 INCONCLUSIVE (unchanged). Offline source suite: 279/279.
+- Mutation checks: with the committed `uim-confirm.js`, the new reset case fails; with the
+  committed `document-filter.js`, `b3-folder-info` fails again with "close aborts read".
+- Logs: `offline-runtime/` and `offline-runtime2/` in the session scratchpad.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
 |---|---|---|
 | QA-8.10-01: a spurious "Selections changed" review on the first confirmation of recovery-scoped forms | **RESOLVED** (W-01.2) | Offline fixture fails before the fix and passes after it; live `uat-roles` 268/268 with `firstOutcome=submitted` and the approval saved |
 | QA-8.10-02: seeded document bytes live in the seed storage, but browser runs serve from fresh per-run storage, so seeded downloads could not be exercised | **RESOLVED** (W-E.2) | Harness copy with guards; live downloads return the exact bytes (200), and the unauthorized member gets a concealed 404 |
+| QA-8.10-04: the dirty-close guard kept a stale "unsaved changes" flag after a module reset the dialog's only form (folder-info proof cleared on folder switch), so close prompted spuriously and in-flight reads weren't cancelled | **RESOLVED** (W-H.2) | `b3-folder-info` PASS; `modal-dirty-close.test.mjs` 3/3, with its reset case failing on the old script |
+| QA-8.10-05: the `b3-navigation-runtime` dashboard fixture placed the range form outside `[data-workload-menu]`, unlike the real Blade markup | **RESOLVED** (test fixture) | `b3-navigation-runtime` PASS |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
@@ -155,6 +185,12 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
   - Copied files are 0600, and the seed copy is never served or modified.
   - Production download authorization (`visibleTo`, the policy, version selection) is
     unchanged.
+- **QA-8.10-04:** `uim-confirm.js` accepts a `uim:clean` event, the counterpart of the
+  existing `uim:dirty`, that clears a sheet dialog's dirty flag. `document-filter.js`
+  `resetFolderInfo()` dispatches it after it clears the delete-proof password and hides the
+  form. New typing marks the dialog dirty again, and the guard itself is unchanged.
+- **QA-8.10-05:** the `b3-navigation-runtime.mjs` fixture nests the range form inside the
+  workload menu popover, as the real view does.
 - **`uat-roles.mjs`:** new seeded-download checks: owner and shared committee get the exact
   bytes; the non-authorized committee gets a concealed 404.
 
@@ -172,6 +208,9 @@ or were a false positive; run 5 passed 268/268 but accepted the spurious QA-8.10
   synthetic temp trees. It checks the exact bytes and modes and that the source is unchanged.
   It also checks refusals for group- or world-accessible directories, symlinked files and a
   symlinked secret directory, and that the call is guarded. Offline suite: 276/276.
+- `tests/browser/modal-dirty-close.test.mjs` (3 tests) runs the real `uim-confirm.js`. Typed
+  edits ask before closing, and "Keep editing" keeps the dialog open. A module reset closes
+  without a prompt. Typing again after a reset prompts again.
 
 ## 9. Limitations and blockers
 
