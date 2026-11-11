@@ -1,5 +1,42 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 preparation — unified browser harness runtime corrected, 11 November 2026
+
+**Test infrastructure only; offline-verified, not yet run live.** Phase 8.9 stays **COMPLETE —
+QA ENVIRONMENT READY**; Phase 8.10 stays **PENDING**. The owner approved the 3316 instance as
+the intended Phase 8.10 target.
+
+What changed, for unified-QA browser runs only (`UIM_UNIFIED_QA=1`, in
+`tests/browser/lib/app-server.mjs`):
+- A file-backed cache, so proof-protected actions can work: `ActorStepUp` rejects the array store.
+- A fixed synthetic `SECURITY_AUDIT_ORIGIN_UUID`, so audit writes are accepted.
+- A private per-run Laravel storage tree inside the 0700 `mkdtemp` scratch directory. This
+  includes UAT-login runs, which no longer use `storage/uat`. The tree is removed by `stop()` and
+  on process exit.
+- Unchanged: the legacy and Phase 2 branches, and all database, loopback, role, schema,
+  server-UUID and no-reset guards.
+
+`scripts/qa/prepare-browser-persistent.sh` now uses the same file cache and origin.
+
+The new `tests/browser/browser-harness-runtime-source.test.mjs` adds 5 checks. Among them is a
+database-free check that the file store meets `ActorStepUp`'s store and lock requirements.
+The full offline source suite passes **250/250**. Mutation checks: 6 deliberate reverts, all caught.
+
+**Still pending, in order:**
+1. **Live verification:** no served or Playwright run has been made yet.
+2. **UAT credential:** the 3316 handoff has no `UAT_PASSWORD`/`UIM_QA_SEED_PASSWORD`, because
+   `provision.sh` create mode doesn't write them.
+3. **Browser-write preparation** of `test_uim_qa3316_browser_write`.
+4. **Open storage mismatch:** document bytes seeded by `prepare-browser-persistent.sh` live in its
+   private storage, which the per-run serve storage doesn't use. Document-download tests against
+   the persistent fixtures need a separate decision.
+5. **Also pending:**
+   - a guarded serve procedure for the persistent schema;
+   - Batch A append-only evidence on 3316, using a separately reviewed restricted-grant setup;
+   - Batch D (deferred);
+   - QA-8.9-05 (deferred);
+   - the password-policy session-isolation assertion gap (deferred).
+
 ### PasswordPolicyTest corrected — 7/7 PASS on the 3316 QA environment, 11 November 2026
 
 **Test-only corrections in `tests/Feature/PasswordPolicyTest.php`, each run under its own owner
