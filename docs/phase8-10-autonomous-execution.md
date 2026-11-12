@@ -965,6 +965,28 @@ application. `ARMED` remains `false`.
 - **Status:** preparation only. Batch A and Batch D remain BLOCKED, nothing is independently
   reviewed, and Phase 8.10 stays PENDING.
 
+**W-SEC.6 — 12 November, bundle-v2 review findings V2-01 … V2-03.** Offline source, tests and
+documentation only. No MySQL connection, schema, account, grant, Docker, host-user, ownership,
+runner execution or patch application. `ARMED` remains `false`.
+
+- **Environment note:** the host rebooted at 21:03, after W-SEC.5, which cleared tmpfs `/tmp`.
+  The arming tests require the parent `/tmp/opencode` to exist, so it was re-created as an
+  empty `0755` directory, as recorded for R-13. Nothing else was re-created.
+- **V2-01 custody:** separate-owner policy in the validator, `authorize()`, the runner and the
+  wrapper. `Qa3316BatchDHeadCustodyTest` 13/13 (137); `Qa3316BatchDArmingTest` 14/14 (156).
+- **V2-02 witness:** `Qa3316BatchDWitness` (collection, verification, observation;
+  disabled); `terminalState()` needs an observation for every terminal state and verified
+  evidence for a clean run. `Qa3316BatchDWitnessTest` 7/7 (131); `Qa3316BatchDLifecycleTest`
+  5/5 (54).
+- **V2-03 documentation:** retarget plan revision 3 §0, custody revision 2, authorization
+  request correction, package §14 with new question Q-14.
+- **Guards re-checked:** `ARMED = false`; the Feature, Option B and 3316 `application()`
+  refusals throw; the runner, wrapper, lifecycle, Batch D witness and Batch A witness entry
+  points exit 2; `security-audit-3316-guards.test.mjs` 7/7 (Batch A still refuses 3316); all
+  four patches pass `git apply --check` and stay unapplied.
+- **Status:** preparation only. Batch A and Batch D remain BLOCKED and disabled, nothing is
+  independently reviewed, Phase 8.10 stays PENDING, and Phase 9 has not begun.
+
 
 ## 6. Test results and defects
 

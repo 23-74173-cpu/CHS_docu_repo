@@ -185,6 +185,16 @@ written. Before any execution it needs a reviewed retarget.
 5. An owner-authorized run window: 51 case runs. Stop on the first unexpected result and
    preserve evidence. Correct fixture defects without weakening assertions.
 
+**[CORRECTED 12 November, review of bundle v2]** Prerequisite 2's "created per case by the
+reviewed harness" and step 5's bare "51 case runs" are superseded by the retarget plan §0. The
+bootstrap admin creates every schema and grant; the owner-approved D-3 bootstrap prepares and
+verifies the baseline; the runner executes exactly one case and provisions nothing. The
+witness then collects post-run evidence. The admin revokes only after confirming the runner
+session has ended, never by killing it. An independent observation verifies the revocation
+before the owner records the terminal state against an owner-approved head. A separate
+custody owner account (C-1) and a decision on the witness observation grants (Q-14) are
+additional prerequisites. None of these is authorized by this request.
+
 **Expected mutations:** in each `_cNN` schema only: baseline tables, the case's synthetic
 fixtures, the protected-action writes and the ledger rows. Media effects go only to that case's
 private runtime storage. Nothing touches the PHPUnit, browser, browser-write or protected

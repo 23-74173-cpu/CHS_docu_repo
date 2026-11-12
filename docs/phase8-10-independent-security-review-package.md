@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Revision | 4, 12 November 2026, with §13 (source-review corrections SR-01 … SR-05, 12 November 2026). It records the R3-01 … R3-05 preparation work (§12) and does not replace revision 3's F2 evidence (§0A). Revision 3 answered F2-01 … F2-06; revision 2 answered F-01 … F-08 (§0) |
+| Revision | 4, 12 November 2026, with §13 (source-review corrections SR-01 … SR-05) and §14 (bundle-v2 review findings V2-01 … V2-03), 12 November 2026. It records the R3-01 … R3-05 preparation work (§12) and does not replace revision 3's F2 evidence (§0A). Revision 3 answered F2-01 … F2-06; revision 2 answered F-01 … F-08 (§0) |
 | Prepared by | The coding agent that wrote the plans **and** the corrections. Nothing here is independently reviewed |
 | Repository state | Branch `dev/continue`. Revision 3 code evidence is at commit `f450012` (§0A, §11). Revision 4 work is on top of `3201f31`; local commits only, nothing pushed. **§5 line references stay pinned to `162e360`.** Commit `e308617` inserted lines into `security-audit-console.php` after line 117 and into `test-security-audit.sh` after line 167, so read the §5 references in those two files at `162e360` |
 | Phase 8.9 | **COMPLETE** (owner decision, 11 November 2026) |
@@ -987,6 +987,7 @@ completes the remaining columns, and only the owner fills the last one.
 | Q-10 | Where does the owner keep the recorded ledger heads (outside the operator account)? | NOT REVIEWED |
 | Q-11 | Where is the durable Batch D state directory (not tmpfs, outside the checkout, `0700`)? | NOT REVIEWED |
 | Q-12 | May the admin `KILL` a lingering runner session before a revoke, or must the operator wait? | NOT REVIEWED |
+| Q-14 | Are the witness observation grants acceptable (`PROCESS` globally; `SELECT` on `mysql`.`db`, `tables_priv`, `columns_priv`, `procs_priv`, `global_grants`, `role_edges`, `default_roles`; never `mysql`.`user`)? Added in §14 | NOT REVIEWED |
 
 ### 11.4 Still not built
 
@@ -1076,6 +1077,25 @@ executed, connected or applied. Counts are author-observed offline runs
 | **SR-05** Bundle README expands CHS SC · UIM incorrectly | **[IMPLEMENTED]** The bundle v2 README uses **College of Health Sciences Student Council (CHS SC)** and **Unified Internal Mechanism (UIM)**. The incorrect expansion existed only in the v1 bundle README, not in tracked files | Text check during packaging | None | **[PENDING REVIEW]** | None |
 
 *End of §13. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10: PENDING.*
+
+## 14. Bundle-v2 review findings (V2-01 … V2-03, 12 November 2026)
+
+The independent source review of `uim-security-review-bundle-v2-9a1848e.zip` raised the three
+findings below. They are numbered V2-01 … V2-03 here for reference. Preparation only, on top of
+`9a1848e`; status vocabulary as §12.1. Nothing was armed, executed, connected or applied, and
+no host account, ownership or permission was changed.
+
+| Finding ID | Correction | Test evidence | Remaining risk | Independent-review status | Owner authorization required |
+|---|---|---|---|---|---|
+| **V2-01** Custody C-1 requires a separate OS owner, but the validator and wrapper required the runner's own UID | **[IMPLEMENTED + OFFLINE-TESTED]** `Qa3316BatchDHeadCustodyPolicy`: an explicitly configured owner UID (`UIM_QA_BATCHD_HEAD_OWNER_UID`), non-root and different from the runner, or refusal. `assertApprovedHead()` and `inspect()` now require: journal and directory owned by that UID; no group/world write or set-id bits; not writable by the runner (`access(2)`, so ACLs count); ancestors owned by root or the owner, never the runner; a regular single-link journal; the opened file matching the checked inode/device. `authorize()` takes the policy; the runner and `application()` build it with `live()` only. `test-batch-d.sh` applies the same rules before starting the runner. The same-UID rule is withdrawn. Exact head, generation, run UUID, chain and per-transition approval checks are unchanged; the source digest is still checked by `authorize()` | `Qa3316BatchDHeadCustodyTest` 13/13, 137 assertions (synthetic ownership metadata: separate-owner acceptance; same-UID/root/unconfigured, runner-owned, foreign-owned, ancestor-owned, writable, ACL-writable, symlinked, hard-linked, swapped and unapproved-head refusals); `Qa3316BatchDArmingTest` 14/14, 156; `batch-d-runner-source.test.mjs` 11/11 (wrapper custody contract) | The owner account and directory do not exist; until they do, no armed run can pass custody. Root can still alter the journal; detection relies on the owner's independent digest copy (C-3) | **[PENDING REVIEW]** | `Q-10`; D-1 |
+| **V2-02** No successful-case witness collection and verification; a clean case could never be closed | **[PREPARED-DISABLED]** `scripts/qa/qa3316-batch-d-witness.php` (`Qa3316BatchDWitness`). `collect()`: a separate read-only witness session, refused in the runner context, bound to the exact result, witness handoff (by bytes), source digest, ledger head and D-3 baseline receipt. It records witness identity and exact grants, open runner sessions, tables, migrations and per-row ledger digests read twice. `observe()`: after the admin's revoke, no runner session and no runner row in seven privilege tables. Every collection returns a document: `incomplete` (named failed step) and `mismatch` (findings) are preserved and never verify, and relabelling is caught because findings are recomputed from the data. `witnessedState()` allows `ran` → `witnessed` only on verified evidence. `terminalState()` now needs an observation for **every** terminal state, and for a clean run verified evidence as well; the receipt alone closes nothing. A failed case still ends `failed-revoked` without evidence, and interrupted-case recovery is unchanged. Read-only allowlist refuses `KILL`, `SET`, `INTO`, locks and `authentication_string`. `connect()` refuses; no entry point | `Qa3316BatchDWitnessTest` 7/7, 131 assertions (synthetic query function; no database); `Qa3316BatchDLifecycleTest` 5/5, 54 (a receipt alone now refuses for a failed case too); `batch-d-runner-source.test.mjs` (the runner never collects or claims evidence; witness entry point exits 2) | Never run against MySQL; privilege-table and `PROCESSLIST` semantics are from documentation, not measurement. Static global privileges in `mysql.user` are not observed (deliberately, to avoid password hashes); the owner receipt's `SHOW GRANTS` covers them. Durable write-once preservation of the documents is **not implemented**. `PROCESS` and the `mysql` table grants are new privileges (Q-14) | **[PENDING REVIEW]** | `Q-14`; D-3, D-4 and a separate witness window |
+| **V2-03** Batch D execution documentation outdated | **[IMPLEMENTED]** `docs/phase8-10-batch-d-retarget-plan.md` revision 3 §0 is now authoritative: responsibilities (owner, bootstrap admin, D-3 bootstrap, runner, witness), a nine-step per-case sequence, and status of each piece. §3's "witness keeps SELECT on every schema", §4's runner-baseline rows, §5 "not written yet" and §7 steps 5.2/5.4 are labelled superseded. Also updated: the custody procedure (revision 2: ownership, modes, owner-account append), and the authorization request (corrected prerequisites) | Documentation review only | The witness grant on each case schema is now revoked after the terminal state (plan §0.2 step 8); evidence review relies on preserved documents | **[PENDING REVIEW]** | None (documentation) |
+
+The `failed-revoked` path now requires an independent observation. That makes the failed-case
+revocation stricter than it was at `9a1848e`. Recovery and the transition table are unchanged.
+
+*End of §14. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10: PENDING.
+Phase 9: NOT STARTED.*
 
 *End of revision 4. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
 PENDING. Phase 8.9: COMPLETE.*
