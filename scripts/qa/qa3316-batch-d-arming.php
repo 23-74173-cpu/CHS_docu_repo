@@ -144,8 +144,14 @@ final class Qa3316BatchDArming
     {
         $sql = strtolower(preg_replace('/\s+/', ' ', str_replace('`', '', trim($query))));
         self::require($sql !== '' && ! str_contains($sql, ';') && ! str_contains($sql, '/*') && ! str_contains($sql, '-- '));
-        self::require(preg_match('/\b(?:create|drop|alter)\s+(?:database|schema|user|role|event|server|tablespace)\b|\b(?:grant|revoke|use|flush|kill|shutdown|install|uninstall|handler)\s|\bset\s+(?:global|persist|password|role|default\s+role)\b|\binto\s+(?:outfile|dumpfile)\b|\bload\s+(?:data|xml)\b|\bload_file\b|\b(?:sleep|benchmark|get_lock)\s*\(|\b(?:mysql|performance_schema|sys)\.|\btruncate\b|\bdrop\s+(?:table|view|trigger|procedure|function)\b|\bcreate\s+(?:trigger|procedure|function|definer)\b/', $sql) !== 1);
-        self::require(preg_match('/\b(?:update|delete\s+from|alter\s+table|replace\s+into)\s+security_audit_events\b/', $sql) !== 1);
+        self::require(preg_match('/\b(?:create|drop|alter)\s+(?:database|schema|user|role|event|server|tablespace)\b|\b(?:grant|revoke|use|flush|kill|shutdown|install|uninstall|handler|prepare|execute|deallocate|call)\s|\bset\s+(?:global|persist|password|role|default\s+role)\b|\binto\s+(?:outfile|dumpfile)\b|\bload\s+(?:data|xml)\b|\bload_file\b|\b(?:sleep|benchmark|get_lock)\s*\(|\b(?:mysql|performance_schema|sys)\.|\btruncate\b|\bdrop\s+(?:table|view|trigger|procedure|function)\b|\bcreate\s+(?:trigger|procedure|function|definer)\b/', $sql) !== 1);
+        // The audit ledger is append-only: a plain INSERT may name it, and reads are needed
+        // by the cases. Any statement that names it together with a mutation verb is refused,
+        // even when schema-qualified, inside a CTE, joined to another table, or an upsert.
+        // This is deliberately conservative: a false refusal stops a case, never a write.
+        if (preg_match('/\bsecurity_audit_events\b/', $sql) === 1) {
+            self::require(preg_match('/\b(?:update|delete|replace|alter|truncate|rename|drop|create|lock|grant|revoke)\b/', $sql) !== 1);
+        }
         preg_match_all('/\btest_uim_[a-z0-9_]+/', $sql, $names);
         foreach ($names[0] as $name) {
             self::require($name === $schema);
