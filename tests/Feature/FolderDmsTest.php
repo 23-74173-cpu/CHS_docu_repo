@@ -177,9 +177,11 @@ class FolderDmsTest extends TestCase
             ->assertOk()
             ->assertSee('Meeting minutes')
             ->assertSee('2026')
-            ->assertSee('Recent folder activity')
-            ->assertSee('Folder created.')
+            ->assertSee('Recent activity')
             ->assertSee('aria-current="page"', false);
+        // Folder activity loads into the folder information dialog from its JSON endpoint.
+        $activity = $this->actingAs($member)->getJson(route('member.folders.info', $nested))->assertOk()->json('activity');
+        $this->assertContains('Created', array_column($activity, 'action'));
     }
 
     public function test_folder_rename_and_move_record_actor_and_transition_metadata(): void
@@ -272,7 +274,8 @@ class FolderDmsTest extends TestCase
         $root = $this->root('cfim');
         $folder = $this->createFolder($member, $root, 'Old minutes');
 
-        $this->actingAs($member)->post('/member/folders/'.$folder->id.'/archive', [
+        $this->signInBound($member)->post('/member/folders/'.$folder->id.'/archive', [
+            'actor_password' => 'member-pass-1',
             'tab' => 'draft',
         ])->assertRedirect();
 
@@ -306,8 +309,8 @@ class FolderDmsTest extends TestCase
             'action' => FolderActivity::RESTORED,
         ]);
 
-        $this->actingAs($member)->delete('/member/folders/'.$folder->id, ['tab' => 'draft'])
-            ->assertRedirect();
+        $this->signInBound($member)->delete('/member/folders/'.$folder->id, ['tab' => 'draft', 'actor_password' => 'member-pass-1'])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('folders', ['id' => $folder->id]);
         $this->assertTrue(FolderActivity::query()
             ->whereNull('folder_id')
@@ -325,7 +328,7 @@ class FolderDmsTest extends TestCase
         $this->uploadAs($member, $folder, 'Inside folder');
 
         $deleteActivityCount = FolderActivity::query()->where('action', FolderActivity::DELETED)->count();
-        $this->actingAs($member)->delete('/member/folders/'.$folder->id)
+        $this->signInBound($member)->delete('/member/folders/'.$folder->id, ['actor_password' => 'member-pass-1'])
             ->assertSessionHasErrors('folder');
         $this->assertDatabaseHas('folders', ['id' => $folder->id]);
         $this->assertSame($deleteActivityCount, FolderActivity::query()->where('action', FolderActivity::DELETED)->count());
@@ -361,7 +364,7 @@ class FolderDmsTest extends TestCase
             'tab' => 'draft',
         ])->assertNotFound();
 
-        $this->actingAs($cfim)->delete('/member/folders/'.$chearChild->id)->assertNotFound();
+        $this->signInBound($cfim)->delete('/member/folders/'.$chearChild->id, ['actor_password' => 'member-pass-1'])->assertNotFound();
 
         $cfimChild = $this->createFolder($cfim, $this->root('cfim'), 'CFIM movable');
         $this->actingAs($cfim)->post('/member/folders/'.$cfimChild->id.'/move', [
@@ -421,7 +424,8 @@ class FolderDmsTest extends TestCase
             fn (FolderActivity $activity): array => $activity->getAttributes()
         )->all());
 
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'cfim',
             'can_manage' => 0,
@@ -445,7 +449,8 @@ class FolderDmsTest extends TestCase
             'tab' => 'draft',
         ])->assertNotFound();
 
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'cfim',
             'can_manage' => 1,
@@ -463,8 +468,8 @@ class FolderDmsTest extends TestCase
         $this->assertNull($created->committee_key);
 
         $grant = $shared->grants()->where('committee_key', 'cfim')->firstOrFail();
-        $this->actingAs($admin)->delete('/admin/folders/'.$shared->id.'/grants/'.$grant->id)
-            ->assertRedirect();
+        $this->signInBound($admin)->delete('/admin/folders/'.$shared->id.'/grants/'.$grant->id, ['actor_password' => 'admin-pass-1'])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $revoked = FolderActivity::query()
             ->where('folder_id', $shared->id)
             ->where('action', FolderActivity::REVOKED)
@@ -496,7 +501,8 @@ class FolderDmsTest extends TestCase
         $admin = $this->admin();
         $shared = $this->shared();
 
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'not-a-committee',
             'can_manage' => 1,
@@ -510,12 +516,14 @@ class FolderDmsTest extends TestCase
         $chear = $this->member('chear');
         $shared = $this->shared();
 
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'cfim',
             'can_manage' => 1,
         ])->assertRedirect();
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'chear',
             'can_manage' => 0,
@@ -530,10 +538,11 @@ class FolderDmsTest extends TestCase
         $this->actingAs($chear)->get('/member/documents/'.$doc->id.'/download')->assertNotFound();
         $this->actingAs($cfim)->get('/member/documents/'.$doc->id.'/download')->assertOk();
 
-        $this->actingAs($admin)->post('/admin/documents/'.$doc->id.'/shares', [
+        // Re-bind the administrator: its earlier bound session was superseded (single session).
+        $this->signInBound($admin)->post('/admin/documents/'.$doc->id.'/shares', [
             'committees' => ['chear'],
             'note' => 'Explicit document share',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($chear)->get('/member/documents?view=folders&folder='.$shared->id)
             ->assertOk()
@@ -644,7 +653,8 @@ class FolderDmsTest extends TestCase
         ])->assertStatus(409);
 
         $shared = $this->shared();
-        $this->actingAs($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+        $this->signInBound($admin)->post('/admin/folders/'.$shared->id.'/grants', [
+            'actor_password' => 'admin-pass-1',
             'subject_type' => 'committee',
             'subject' => 'cfim',
             'can_manage' => 1,
@@ -810,8 +820,12 @@ class FolderDmsTest extends TestCase
             ->assertDontSee('CHEAR only in shared');
         $this->actingAs($cfim)->get('/member/documents?folder='.$child->id)
             ->assertOk()
-            ->assertSee('A document moved into this folder.')
             ->assertDontSee('CHEAR only in shared');
+        // The move is recorded in the folder's activity (folder information dialog), without leaking
+        // the other committee's document.
+        $activity = $this->actingAs($cfim)->getJson(route('member.folders.info', $child))->assertOk()->json('activity');
+        $this->assertContains('Moved', array_column($activity, 'action'));
+        $this->assertStringNotContainsString('CHEAR only in shared', json_encode($activity));
     }
 
     public function test_document_move_rolls_back_when_the_audit_write_fails(): void

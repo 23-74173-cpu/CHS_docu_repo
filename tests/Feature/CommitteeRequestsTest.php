@@ -91,7 +91,7 @@ class CommitteeRequestsTest extends TestCase
         $this->actingAs($member)->get('/member/committee-requests')
             ->assertOk()
             ->assertSee($request->reference(), false)
-            ->assertSee('Awaiting review', false)
+            ->assertSee('>Submitted<', false)
             ->assertSee('What happens next', false)
             ->assertSee('Project Head review', false);
 

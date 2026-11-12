@@ -388,10 +388,10 @@ class DocumentWorkflowTest extends TestCase
         $this->transitionAs($regular, $doc, 'pending_approval')->assertForbidden();
         $this->transitionAs($other, $doc, 'pending_approval')->assertNotFound();
 
-        // An unassigned member and the uploader cannot review. Stage skipping
-        // by the Project Head submitter surfaces as a transition error.
+        // An unassigned member and the uploader cannot review, and the Project Head
+        // submitter cannot skip stages (refused outright).
         $this->transitionAs($uploader, $doc, 'pending_approval')->assertForbidden();
-        $this->transitionAs($projectHead, $doc, 'approved')->assertRedirect()->assertSessionHasErrors('workflow');
+        $this->transitionAs($projectHead, $doc, 'approved')->assertForbidden();
 
         // Separation of duties is enforced inside the service too.
         $this->assertSame('pending_review', $doc->refresh()->status);
@@ -412,7 +412,8 @@ class DocumentWorkflowTest extends TestCase
             ->where('committee_key', 'cfim')
             ->update(['active' => false]);
 
-        $this->transitionAs($reviewer, $doc, 'pending_approval')->assertForbidden();
+        // Without an active assignment the document is no longer visible: a concealed 404.
+        $this->transitionAs($reviewer, $doc, 'pending_approval')->assertNotFound();
         $this->assertSame(DocumentStatus::PendingReview->value, $doc->refresh()->status);
     }
 
@@ -576,7 +577,10 @@ class DocumentWorkflowTest extends TestCase
         $doc->update(['status' => 'approved']);
 
         $this->actingAs($admin)->post("/admin/documents/{$doc->id}/shares", ['committees' => ['chear']])->assertRedirect();
-        $this->actingAs($admin)->delete("/admin/documents/{$doc->id}/shares/chear")->assertRedirect();
+        // Revoking a grant is protected: session-bound administrator plus fresh proof
+        // (the factory's default password).
+        $this->signInBound($admin)->delete("/admin/documents/{$doc->id}/shares/chear", ['actor_password' => 'password'])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($admin)->get('/admin/documents')
             ->assertOk()
@@ -615,7 +619,10 @@ class DocumentWorkflowTest extends TestCase
         $this->assertMatchesRegularExpression('/value="chear"\s+disabled/', $content);
 
         // Revoked: share row deleted, activity record retained — selectable again.
-        $this->actingAs($admin)->delete("/admin/documents/{$doc->id}/shares/chear")->assertRedirect();
+        // Revoking a grant is protected: session-bound administrator plus fresh proof
+        // (the factory's default password).
+        $this->signInBound($admin)->delete("/admin/documents/{$doc->id}/shares/chear", ['actor_password' => 'password'])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $content = $this->actingAs($admin)->get('/admin/documents')->assertOk()->getContent();
         $this->assertStringContainsString('Revoked — can resend', $content);
         $this->assertStringNotContainsString('Already has access', $content);

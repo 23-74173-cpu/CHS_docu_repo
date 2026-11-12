@@ -113,7 +113,9 @@ class CommitteeRequestDetailsTest extends TestCase
             ->assertSee('1,234.50')->assertSee('Resolution.pdf')->assertSee('Receipts.txt')->assertSee('Missing.pdf')
             ->assertSee('file-c')->assertSee('role="tablist"', false)
             ->assertSee('Project Head review')->assertSee('Facilitating Officer')
-            ->assertDontSee('<details', false)->assertDontSee('committee-requests/fixture', false);
+            ->assertDontSee('committee-requests/fixture', false);
+        // The only disclosure is the source/consent evidence; request content stays fully expanded.
+        $this->assertSame(substr_count($response->getContent(), '<details'), substr_count($response->getContent(), '<details class="request-consent-evidence"'));
         $this->assertSame(3, substr_count($response->getContent(), 'data-request-file-tab'));
         $this->assertStringNotContainsString('<iframe', $response->getContent());
     }

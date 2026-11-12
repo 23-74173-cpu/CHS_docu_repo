@@ -157,9 +157,10 @@ class DocumentsTest extends TestCase
         $this->signInBound($this->adviser())->put(route('admin.committee-workflow-authorities.update'), [
             'actor_password' => 'password',
             'committee_key' => 'cfim',
-            'reviewer_ids' => [$reviewer->id],
+            // The configured reviewer authority is the submitting Project Head; it assigns a Committee Member.
+            'reviewer_ids' => [$projectHead->id],
             'approver_ids' => [$approver->id],
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($projectHead)->post(route('member.documents.transitions', $doc), [
             'to_status' => 'pending_review',
             'assigned_reviewer_id' => $reviewer->id,
@@ -182,7 +183,9 @@ class DocumentsTest extends TestCase
         $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertOk();
         $this->actingAs($recipient)->get('/member/documents?tab=shared')->assertOk()->assertSee('Budget Q3');
 
-        $this->actingAs($admin)->delete("/admin/documents/{$doc->id}/shares/chear")->assertRedirect();
+        // Revoking a grant is protected: session-bound administrator plus fresh proof.
+        $this->signInBound($admin)->delete("/admin/documents/{$doc->id}/shares/chear", ['actor_password' => 'admin-pass-1'])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($recipient)->get("/member/documents/{$doc->id}/download")->assertNotFound();
     }

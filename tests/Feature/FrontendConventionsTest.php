@@ -337,7 +337,6 @@ class FrontendConventionsTest extends TestCase
     {
         foreach ([
             'admin/content.blade.php',
-            'admin/dashboard.blade.php',
             'member/dashboard.blade.php',
             'member/tasks.blade.php',
             'member/profile.blade.php',
@@ -345,6 +344,10 @@ class FrontendConventionsTest extends TestCase
             $source = file_get_contents(resource_path('views/'.$view));
             $this->assertStringNotContainsString('data-topbar-control', $source, $view.' must not leak contextual controls');
         }
+        // The admin dashboard owns exactly one contextual control: its workload filter menu (9ce72ee).
+        $dashboard = file_get_contents(resource_path('views/admin/dashboard.blade.php'));
+        $this->assertSame(1, substr_count($dashboard, 'data-topbar-control'));
+        $this->assertStringContainsString('data-topbar-control data-workload-menu', $dashboard);
     }
 
     public function test_page_headers_use_accessible_information_popovers(): void
@@ -353,7 +356,7 @@ class FrontendConventionsTest extends TestCase
         $component = file_get_contents(resource_path('views/components/ui/info-popover.blade.php'));
         $module = file_get_contents(public_path('js/pages/info-popover.js'));
 
-        $this->assertStringContainsString('info-popover', $header);
+        $this->assertStringContainsString('class="page-header-help" role="note"', $header);
         $this->assertStringContainsString('data-info-trigger', $component);
         $this->assertStringContainsString('aria-controls', $component);
         $this->assertStringContainsString('aria-expanded', $component);
@@ -495,9 +498,10 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString("@can('createRequest', \\App\\Models\\DocumentRequest::class)", $memberRequests);
         $this->assertStringContainsString("@can('createOffer', \\App\\Models\\DocumentRequest::class)", $memberRequests);
         $this->assertStringContainsString("@can('create', \\App\\Models\\CommitteeRequest::class)", $memberCommitteeRequests);
-        $this->assertStringContainsString('data-filter-toggle', $memberRequests);
+        $this->assertStringContainsString('<x-ui.filter-card label="Filters" label-id="reqFiltersLabel" data-topbar-control>', $memberRequests);
         $this->assertStringContainsString('route(\'admin.members.create\')', $adminMembers);
-        $this->assertStringContainsString('data-qa-click="[data-open-modal=\'newRequestModal\']"', $memberRequests);
+        // The quick action opens the request dialog directly (gated by the same @can as the page).
+        $this->assertMatchesRegularExpression("/@can\\('createRequest'.*?class=\"qa-item\" data-open-modal=\"newRequestModal\"/s", $memberRequests);
         $this->assertStringContainsString('route(\'admin.members\')', $adminMembers);
         $this->assertStringContainsString('route(\'member.requests\')', $memberRequests);
         $this->assertStringContainsString('route(\'member.committee-requests\')', $memberCommitteeRequests);
@@ -533,7 +537,8 @@ class FrontendConventionsTest extends TestCase
         $css = file_get_contents(public_path('css/ui.css'));
 
         $this->assertStringContainsString('panel-class="guest-request-modal"', $view);
-        $this->assertStringContainsString('data-close-modal>Close details', $view);
+        $this->assertStringContainsString('<x-modal id="guest-request-', $view);
+        $this->assertStringContainsString('data-close-modal', file_get_contents(resource_path('views/components/modal.blade.php')));
         $this->assertStringContainsString('body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}', $css);
         $this->assertStringContainsString('.guest-detail-layout{display:grid;gap:.8rem;min-width:0}', $style);
 

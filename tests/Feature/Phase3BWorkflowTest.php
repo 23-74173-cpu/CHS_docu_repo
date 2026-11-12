@@ -171,7 +171,8 @@ class Phase3BWorkflowTest extends TestCase
                 'approval_assignee_id' => $approver->id,
                 'review_note' => 'An inactive reviewer cannot complete this step.',
             ])
-            ->assertForbidden();
+            // Without an active assignment the request is no longer visible: a concealed 404.
+            ->assertNotFound();
         $this->assertSame(CommitteeRequest::STAGE_COMMITTEE_REVIEW, $request->fresh()->workflow_stage);
     }
 
@@ -438,12 +439,18 @@ class Phase3BWorkflowTest extends TestCase
             ->post(route('member.committee-requests.store', $committee), $this->submissionData($committee))
             ->assertRedirect();
         $request = CommitteeRequest::query()->latest('id')->firstOrFail();
-        $this->actingAs($reviewer)->post(route('member.committee-requests.claim', $request))->assertRedirect();
-        $this->actingAs($reviewer)->post(route('member.committee-requests.review.complete', $request), [
+        // Approved flow: the configured Project Head submits to an assigned Committee Member,
+        // who completes the review and hands the request to the Facilitating Officer.
+        $committeeMember = $this->member('routed-cm-'.$request->id.'@g.batstate-u.edu.ph', $committee, 'Member');
+        $this->actingAs($reviewer)->post(route('member.committee-requests.submit', $request), [
+            'assigned_reviewer_id' => $committeeMember->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($committeeMember)->post(route('member.committee-requests.review.complete', $request), [
             'approval_assignee_id' => $approver->id,
             'review_note' => 'Reviewed.',
             'recommendation' => 'approve',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(CommitteeRequest::STAGE_APPROVAL, $request->refresh()->workflow_stage);
 
         return $request->refresh();
     }

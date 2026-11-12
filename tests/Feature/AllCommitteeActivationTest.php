@@ -255,31 +255,32 @@ class AllCommitteeActivationTest extends TestCase
         $this->configureAuthorities($key, [$creator, $reviewer], [$reviewer, $approver]);
 
         $request = $this->submit($creator, $key);
+        // Approved flow: Project Head submits -> assigned Committee Member reviews -> FO decides.
+        $committeeMember = $this->member($key, '-committee-member', 'Member');
 
-        $this->actingAs($creator)
-            ->post(route('member.committee-requests.claim', $request))
-            ->assertForbidden();
-
+        // The creator cannot be its own Committee Member reviewer.
         $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.claim', $request))
-            ->assertRedirect();
-
-        $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $creator->id,
-            ])
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $creator->id])
             ->assertStatus(422);
         $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $reviewer->id,
-            ])
-            ->assertStatus(422);
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $committeeMember->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $approver->id,
-            ])
-            ->assertRedirect();
+        // Neither the creator nor the submitting Project Head can complete the review.
+        foreach ([$creator, $reviewer] as $actor) {
+            $this->actingAs($actor)
+                ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $approver->id])
+                ->assertForbidden();
+        }
+        // The decision cannot be handed to the creator or the Project Head submitter.
+        foreach ([$creator, $reviewer] as $assignee) {
+            $this->actingAs($committeeMember)
+                ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $assignee->id])
+                ->assertStatus(422);
+        }
+        $this->actingAs($committeeMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $approver->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($creator)
             ->post(route('member.committee-requests.decide', $request), ['status' => CommitteeRequest::STATUS_APPROVED])
             ->assertForbidden();
@@ -308,9 +309,11 @@ class AllCommitteeActivationTest extends TestCase
         ])->assertRedirect();
 
         $request = $this->submit($submitter, $key);
+        $committeeMember = $this->member($key, '-committee-member', 'Member');
+        $replacementMember = $this->member($key, '-replacement-member', 'Member');
         $this->actingAs($firstReviewer)
-            ->post(route('member.committee-requests.claim', $request))
-            ->assertRedirect();
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $committeeMember->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->signInBound($adviser)->put(route('admin.committee-workflow-authorities.update'), [
             'actor_password' => 'admin-pass-1',
@@ -330,21 +333,27 @@ class AllCommitteeActivationTest extends TestCase
             'target_user_id' => $secondReviewer->id,
         ]);
 
+        // The deactivated Project Head can no longer submit new work.
+        $next = $this->submit($submitter, $key);
         $this->actingAs($firstReviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $secondApprover->id,
-            ])
+            ->post(route('member.committee-requests.submit', $next), ['assigned_reviewer_id' => $committeeMember->id])
             ->assertForbidden();
 
-        $this->actingAs($adviser)->put(route('admin.committee-requests.assignment.update', $request), [
-            'assigned_to' => $secondReviewer->id,
-        ])->assertRedirect();
-
-        $this->actingAs($secondReviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $secondApprover->id,
-            ])
-            ->assertRedirect();
+        // Reassigning the Committee Member review removes the original reviewer's ability to act.
+        $this->signInBound($adviser)->put(route('admin.committee-requests.assignment.update', $request), [
+            'assigned_to' => $replacementMember->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($replacementMember->id, $request->fresh()->assigned_to, 'the Adviser reassigned the Committee Member review');
+        $this->actingAs($committeeMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $secondApprover->id])
+            ->assertForbidden();
+        // The hand-off may only go to a currently configured Facilitating Officer.
+        $this->actingAs($replacementMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $firstApprover->id])
+            ->assertStatus(422);
+        $this->actingAs($replacementMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $secondApprover->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($firstApprover)
             ->post(route('member.committee-requests.decide', $request), ['status' => CommitteeRequest::STATUS_APPROVED])
@@ -367,30 +376,29 @@ class AllCommitteeActivationTest extends TestCase
         $this->configureAuthorities($key, [$reviewer], [$approver]);
 
         $request = $this->submit($submitter, $key);
+        $committeeMember = $this->member($key, '-committee-member', 'Member');
 
+        // An expired Project Head assignment hides the request (concealed 404) until renewed.
         $this->expire($reviewer, $key);
         $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.claim', $request))
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $committeeMember->id])
             ->assertNotFound();
 
         $this->extend($reviewer, $key);
         $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.claim', $request))
-            ->assertRedirect();
+            ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $committeeMember->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
+        // An expired Facilitating Officer cannot receive the hand-off until renewed.
         $this->expire($approver, $key);
-        $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $approver->id,
-            ])
+        $this->actingAs($committeeMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $approver->id])
             ->assertStatus(422);
 
         $this->extend($approver, $key);
-        $this->actingAs($reviewer)
-            ->post(route('member.committee-requests.review.complete', $request), [
-                'approval_assignee_id' => $approver->id,
-            ])
-            ->assertRedirect();
+        $this->actingAs($committeeMember)
+            ->post(route('member.committee-requests.review.complete', $request), ['approval_assignee_id' => $approver->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $expiredOnly = $this->member($key, '-expired', 'Member', now()->subDay());
         $this->assertSame([], $expiredOnly->committeeKeys());
@@ -479,8 +487,8 @@ class AllCommitteeActivationTest extends TestCase
         $this->actingAs($demoMember)
             ->get(route('member.dashboard'))
             ->assertOk()
-            ->assertSee('CAMS')
-            ->assertDontSee('Unassigned');
+            ->assertSee('href="'.url('/#committee-demo-cams').'"', false)
+            ->assertDontSee('Waiting for committee assignment');
     }
 
     public function test_workflow_routes_keep_csrf_protection(): void

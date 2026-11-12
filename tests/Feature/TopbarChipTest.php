@@ -35,14 +35,16 @@ class TopbarChipTest extends TestCase
             ->assertSee('aria-controls="profileMenu"', false)
             ->assertDontSee('class="chev"', false)
             ->assertSee('id="profileMenu"', false);
-        // Admin menu: published-site link + POST sign out, no member Profile link.
+        // Admin menu (redesign): Profile, published-site link and confirmed POST logout.
         $response->assertSee('View published site', false)
-            ->assertSee('Sign out', false)
+            ->assertSee('Log out</button>', false)
+            ->assertSee('data-confirm-title="Log out?"', false)
             ->assertSee('<form method="POST" action="'.route('admin.logout').'"', false)
             ->assertSee('name="_token"', false)
-            ->assertDontSee('Profile</a>', false);
-        // Name differs from role, so the role line renders once.
-        $response->assertSee('<span class="who"><strong>Ari Admin</strong><span>admin</span></span>', false);
+            ->assertSee('Profile</a>', false);
+        // The redesigned chip shows the first name only; the full name stays in its accessible name.
+        $response->assertSee('<span class="who"><strong>Ari</strong></span>', false)
+            ->assertSee('account menu for Ari Admin', false);
     }
 
     public function test_role_hides_when_it_duplicates_the_name(): void
@@ -63,10 +65,12 @@ class TopbarChipTest extends TestCase
             ->assertSee('aria-haspopup="menu"', false)
             ->assertDontSee('class="chev"', false)
             ->assertSee('Profile</a>', false)
-            ->assertSee('Sign out', false)
+            ->assertSee('Log out</button>', false)
+            ->assertSee('data-confirm-title="Log out?"', false)
             ->assertSee('<form method="POST" action="'.route('member.logout').'"', false)
             ->assertSee('name="_token"', false)
             ->assertDontSee('View published site', false);
-        $response->assertSee('<span class="who"><strong>Dana Member</strong><span>member</span></span>', false);
+        $response->assertSee('<span class="who"><strong>Dana</strong></span>', false)
+            ->assertSee('account menu for Dana Member', false);
     }
 }

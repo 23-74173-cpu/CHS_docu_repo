@@ -48,8 +48,8 @@ class LogoTest extends TestCase
         $response
             ->assertSee('alt="CHS Student Council logo"', false)
             ->assertSee('src="/assets/logos/chs-sc-logo-128.png"', false)
-            ->assertSee('width="112"', false)
-            ->assertSee('height="112"', false);
+            ->assertSee('width="56"', false)
+            ->assertSee('height="56"', false);
         $this->assertSame(1, substr_count($response->getContent(), 'fetchpriority="high"'));
         $this->assertStringNotContainsString('auth-mark', $response->getContent());
     }

@@ -188,6 +188,8 @@ class DocumentFulfillmentTest extends TestCase
         $projectHead = $this->member('chear');
         $reviewer = $this->member('chear');
         $approver = $this->member('chear');
+        // The assigned reviewer must be an active Committee Member of the owning committee.
+        UserCommitteeAssignment::create(['user_id' => $reviewer->id, 'committee_key' => 'chear', 'position' => 'Member', 'active' => true]);
         foreach ([[$projectHead, 'Project Head'], [$approver, 'Facilitating Officer']] as [$user, $position]) {
             UserCommitteeAssignment::create(['user_id' => $user->id, 'committee_key' => 'chear', 'position' => $position, 'active' => true]);
         }
@@ -226,17 +228,20 @@ class DocumentFulfillmentTest extends TestCase
         $this->actingAs($owner)->post('/member/requests/'.$req->id.'/decide', ['decision' => 'approve', 'document_ids' => [$doc->id]])->assertRedirect();
         $share = $doc->shares()->firstOrFail();
         $url = '/member/requests/'.$req->id.'/grants/'.$share->id;
-        $this->actingAs($recipient)->post($url, ['action' => 'revoke'])->assertForbidden();
-        $this->actingAs($owner)->post($url, ['action' => 'extend', 'days' => 366])->assertSessionHasErrors('days');
-        $this->post($url, ['action' => 'extend', 'days' => 10])->assertRedirect();
+        // Grant changes are protected: every call carries the actor's real password (factory
+        // default). A correct password never overrides policy for a non-owning recipient.
+        $proof = ['actor_password' => 'password'];
+        $this->signInBound($recipient)->post($url, ['action' => 'revoke'] + $proof)->assertForbidden();
+        $this->signInBound($owner)->post($url, ['action' => 'extend', 'days' => 366] + $proof)->assertSessionHasErrors('days');
+        $this->post($url, ['action' => 'extend', 'days' => 10] + $proof)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertTrue($share->fresh()->expires_at->gt(now()->addDays(9)));
         $share->update(['source' => 'admin']);
-        $this->post($url, ['action' => 'revoke'])->assertForbidden();
+        $this->post($url, ['action' => 'revoke'] + $proof)->assertForbidden();
         $share->update(['source' => 'committee_request']);
         $doc->update(['restricted' => true]);
-        $this->post($url, ['action' => 'extend', 'days' => 10])->assertForbidden();
+        $this->post($url, ['action' => 'extend', 'days' => 10] + $proof)->assertForbidden();
         $doc->update(['restricted' => false]);
-        $this->post($url, ['action' => 'revoke'])->assertRedirect();
+        $this->post($url, ['action' => 'revoke'] + $proof)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertFalse($share->fresh()->isActive());
     }
 
