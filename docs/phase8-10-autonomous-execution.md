@@ -358,6 +358,22 @@ and seed (run 8).
   committed).
 - Logs: `browser-probe/`, `browser-batch5/`, `browser-batch6/` in the session scratchpad.
 
+**W-P.4 — 00:17–00:21, accessibility audit: search reachability.**
+- Two read-only probes (deleted after use) on admin Documents:
+  - At 1440 px, "Search files and folders" reveals the location search and focuses it.
+  - At 390 and 768 px the route is "Open folder locations" (Files drawer), then "Search files
+    and folders".
+  - Location search is reachable at every width, so this is **not a defect**; the audit
+    predated the drawer.
+- `accessibility-responsive` now uses that route. Rerun through `with-app.mjs`:
+  - public pages and adviser pages at 320 px audited;
+  - the location search opens, is visible and accepts input;
+  - it then stops expecting a full navigation to `?q=UAT` after Enter. The redesigned search
+    likely updates in place; not yet confirmed.
+- **The axe report remains NOT VERIFIED** (the audit doesn't reach its report step).
+- A run restricted to 768–1440 px stopped at the same search step before this route existed.
+- Evidence: `browser-batch7/`, `browser-batch8/`, `browser-probe/` in the session scratchpad.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -522,8 +538,8 @@ Blocking acceptance:
 - **Remaining script drift (file manager):** `document-workflow`, `folder-dms`,
   `phase8-folder-history`, `workspace-phase1`, `layout-audit` stop at flows that changed in
   the accepted redesign. No new application defect was observed in them.
-- **Not verified:** the axe accessibility audit (the mobile location search stays hidden after
-  its toggle).
+- **Not verified:** the axe accessibility audit. It now reaches and uses the location search at
+  320 px, then stops at an outdated search-submit navigation expectation (W-P.4).
 - **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
   the superseded two-stage workflow).
 - **Manual:** screen reader, real devices, 200% and 400% zoom.
