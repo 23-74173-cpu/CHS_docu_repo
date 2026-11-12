@@ -23,7 +23,7 @@ or handoff contents.
 | V-4 | Do the server settings support exact grants and IP pinning? | `partial_revokes` must be 0 (escaped literals). A pinned IP host is exact only with `skip_name_resolve` ON | Admin: `SELECT @@GLOBAL.partial_revokes, @@GLOBAL.skip_name_resolve, @@GLOBAL.local_infile, @@GLOBAL.event_scheduler` |
 | V-5 | Are QA sessions open? | Before any grant change, and before a revoke counts (R-7) | Admin: `SELECT USER, HOST, DB, COMMAND FROM information_schema.PROCESSLIST WHERE USER LIKE 'uim\_qa%'` |
 | V-6 | Which schemas exist? | No planned name already exists | Admin: `SELECT SCHEMA_NAME FROM information_schema.SCHEMATA` |
-| V-7 | Did a revoke take effect? | Per case in Batch D (D-3) | New runner connection: `SHOW GRANTS FOR CURRENT_USER()`; admin: `SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER = 'uim_qa3316_batchd'` |
+| V-7 | Did a revoke take effect? | Per case in Batch D (D-3) | New runner connection: `SHOW GRANTS FOR CURRENT_USER()`; admin: `SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER = 'uim_qa3316_batchd'`. **Since V3-01** the new runner connection runs the three read-only statements of `Qa3316BatchDWitness::probeRunner()` (identity with role, proxy, `mandatory_roles` and `partial_revokes`; `SHOW GRANTS FOR CURRENT_USER()`; visible schemas), and the witness session takes the session count afterwards |
 
 All 14 statements pass the witness read-only allowlist (`Qa3316AuditWitness::assertReadOnly`) in
 the offline test. None reads `authentication_string`.

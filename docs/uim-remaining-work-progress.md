@@ -1,5 +1,18 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — bundle-v3 review findings V3-01 and V3-02, 12 November 2026
+
+Log: W-SEC.7; package §15 (dispositions and §15.1 "what remains, by kind").
+
+- V3-01: revocation needs the post-revoke runner probe plus the witness observation; the
+  claim is scoped to the matched runner account. **NOT VERIFIED live.**
+- V3-02: witness evidence separates collection consistency, baseline integrity and event
+  completeness; completeness is NOT VERIFIED without an event contract (Q-15, none exists).
+- `Qa3316BatchDWitnessTest` 11/11 (316); focused set 108/108 (1,619); node 37/37.
+- Offline security preparation is complete. Remaining: independent review, owner decisions
+  Q-1 … Q-15, live verification (A-1 … A-8, D-0 … D-4, V-1 … V-8) and manual accessibility.
+- Batch A and Batch D remain **BLOCKED**; Phase 8.10 **PENDING**; Phase 9 **NOT STARTED**.
+
 ### Phase 8.10 — bundle-v2 review findings V2-01 … V2-03, 12 November 2026
 
 Log: W-SEC.6; package §14; plan: retarget plan revision 3 §0; custody revision 2.

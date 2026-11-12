@@ -987,6 +987,25 @@ runner execution or patch application. `ARMED` remains `false`.
 - **Status:** preparation only. Batch A and Batch D remain BLOCKED and disabled, nothing is
   independently reviewed, Phase 8.10 stays PENDING, and Phase 9 has not begun.
 
+**W-SEC.7 — 12 November, bundle-v3 review findings V3-01 and V3-02.** Offline source, tests
+and documentation only. No MySQL connection, grant, Docker, host or runner action; `ARMED`
+remains `false`. No live observation was simulated as real.
+
+- **V3-01:** revocation is accepted only with a post-revoke runner probe (the server's own
+  `SHOW GRANTS FOR CURRENT_USER()`, role, proxy, mandatory roles, visible schemas) plus the
+  later witness observation. The witness gets no wider system-table access. Unobserved
+  sources are declared in every observation.
+- **V3-02:** evidence v2 binds the case and the baseline receipt by hash and separates
+  collection consistency, baseline integrity and event completeness. Completeness is
+  NOT VERIFIED without an owner-approved event contract; none exists (Q-15).
+- **Tests:** `Qa3316BatchDWitnessTest` 11/11 (316); with the ten other focused Batch A/D unit
+  suites, 108/108 tests and 1,619 assertions; five node source suites, 37/37.
+- **Guards re-checked:** `ARMED = false`; the three application refusals throw; six entry
+  points exit 2; Batch A still refuses 3316; all four patches pass `git apply --check` and
+  fail `git apply --check -R`, so none is applied.
+- **Status:** offline preparation is complete. Batch A and Batch D remain BLOCKED and
+  disabled, nothing is independently reviewed, Phase 8.10 stays PENDING, Phase 9 not begun.
+
 
 ## 6. Test results and defects
 
