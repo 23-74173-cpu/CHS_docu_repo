@@ -62,6 +62,7 @@ source = env('UIM_QA_BATCHD_SOURCE_SHA256')
 runtime = env('UIM_QA_BATCHD_RUNTIME_DIR')
 state = env('UIM_QA_BATCHD_STATE_DIR')
 heads = env('UIM_QA_BATCHD_HEAD_DIR')
+head_owner = env('UIM_QA_BATCHD_HEAD_OWNER_UID')
 password = env('DB_PASSWORD')
 app_key = env('UIM_QA_BATCHD_APP_KEY')
 
@@ -83,13 +84,34 @@ for key in ('DATABASE_URL', 'DB_URL', 'DB_SOCKET', 'APP_CONFIG_CACHE', 'APP_ROUT
             'UIM_QA_ALLOW_UAT_FIXTURES', 'UIM_QA_ALLOW_DEMO_FIXTURES'):
     require(os.environ.get(key, '') == '', key)
 
-for directory, mode in ((runtime, 0o700), (state, 0o700), (heads, 0o500)):
+for directory, mode in ((runtime, 0o700), (state, 0o700)):
     require(directory.startswith('/') and '\0' not in directory, 'directory')
     require(os.path.realpath(directory) == directory and os.path.isdir(directory) and not os.path.islink(directory), 'directory identity')
     info = os.lstat(directory)
     require(info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == mode, 'directory mode')
     require(not os.path.commonpath([directory, root]) == root, 'never inside the checkout')
 require(runtime.startswith('/tmp/opencode/batch-d-qa-'), 'runtime location')
+
+# Head custody: one configured owner UID, never the runner or root. The runner reads only.
+require(re.fullmatch(r'[1-9][0-9]{0,9}', head_owner) is not None, 'custody owner uid')
+head_owner = int(head_owner)
+require(head_owner != os.getuid() and os.getuid() != 0, 'custody owner is the runner')
+require(heads.startswith('/') and '\0' not in heads and heads != '/', 'custody directory')
+require(os.path.realpath(heads) == heads and not os.path.commonpath([heads, root]) == root, 'custody identity')
+path = ''
+for part in heads.split('/')[1:]:
+    path += '/' + part
+    info = os.lstat(path)
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, head_owner), 'custody ancestor owner')
+    require(stat.S_IMODE(info.st_mode) & 0o022 == 0 or (info.st_uid == 0 and info.st_mode & stat.S_ISVTX), 'custody ancestor mode')
+info = os.lstat(heads)
+require(stat.S_ISDIR(info.st_mode) and info.st_uid == head_owner and stat.S_IMODE(info.st_mode) & 0o7022 == 0, 'custody directory owner or mode')
+require(not os.access(heads, os.W_OK), 'custody directory writable by the runner')
+journal = os.path.join(heads, 'heads.jsonl')
+info = os.lstat(journal)
+require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == head_owner, 'custody journal owner')
+require(stat.S_IMODE(info.st_mode) & 0o7133 == 0 and not os.access(journal, os.W_OK), 'custody journal writable by the runner')
+
 for directory in (state, heads):
     require(not any(directory == p or directory.startswith(p + '/')
                     for p in ('/tmp', '/var/tmp', '/dev/shm', '/run', '/proc', '/sys')), 'volatile custody')

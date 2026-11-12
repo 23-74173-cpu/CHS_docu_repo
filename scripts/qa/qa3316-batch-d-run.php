@@ -35,6 +35,7 @@ final class Qa3316BatchDRunner
             $runtime = self::env('UIM_QA_BATCHD_RUNTIME_DIR');
             $state = self::env('UIM_QA_BATCHD_STATE_DIR');
             $heads = self::env('UIM_QA_BATCHD_HEAD_DIR');
+            $custody = Qa3316BatchDHeadCustodyPolicy::live(self::env('UIM_QA_BATCHD_HEAD_OWNER_UID'));
             $source = SecurityAuditRuntime::fingerprint($root);
             $selection = [Qa3316BatchD::SELECTION, '--filter', Qa3316BatchD::selector($case)];
             // Hold the state ledger's exclusive lock for the whole case. authorize() and the
@@ -42,7 +43,7 @@ final class Qa3316BatchDRunner
             // it the armed path would refuse before boot.
             $launch = Qa3316BatchDArming::readLaunch($runtime);
             $ledger = Qa3316BatchDState::open($state, $launch['ledger_head']);
-            $plan = Qa3316BatchDArming::authorize($launch, $runtime, $selection, $source, time(), $state, $heads);
+            $plan = Qa3316BatchDArming::authorize($launch, $runtime, $selection, $source, time(), $state, $heads, $custody);
             self::require($plan['case'] === $case && $plan['attempt'] === $attempt);
             // Inherited, exclusive instance window and this case's schema lock.
             Qa3316BatchDArming::assertHeldLock(self::descriptor('UIM_QA_INSTANCE_LOCK_FD'), Qa3316BatchDArming::lockPath('@instance'));

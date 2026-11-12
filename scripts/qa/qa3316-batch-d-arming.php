@@ -43,7 +43,7 @@ final class Qa3316BatchDArming
      * @param  list<string>  $arguments  PHPUnit arguments after the binary
      * @return array{case: int, attempt: int, schema: string, run_uuid: string}
      */
-    public static function authorize(array $launch, string $runtime, array $arguments, string $actualSource, int $now, string $stateDirectory, string $headDirectory): array
+    public static function authorize(array $launch, string $runtime, array $arguments, string $actualSource, int $now, string $stateDirectory, string $headDirectory, Qa3316BatchDHeadCustodyPolicy $custody): array
     {
         self::require(array_keys($launch) === self::LAUNCH_KEYS);
         self::require(is_int($launch['case']) && is_int($launch['attempt']));
@@ -62,8 +62,9 @@ final class Qa3316BatchDArming
         self::assertRuntime($runtime);
         Qa3316BatchDState::assertDurableLocation($stateDirectory);
         // The head the runner declares must be the last transition the owner approved for
-        // exactly this run; a runner-written launch file cannot approve itself.
-        Qa3316BatchDHeadCustody::assertApprovedHead($headDirectory, $launch['ledger_head'], $launch['run_uuid'], $now);
+        // exactly this run; a runner-written launch file cannot approve itself. The journal
+        // belongs to the configured owner UID, and the runner can only read it.
+        Qa3316BatchDHeadCustody::assertApprovedHead($custody, $headDirectory, $launch['ledger_head'], $launch['run_uuid'], $now);
         $state = Qa3316BatchDState::inspect($stateDirectory, $launch['ledger_head']);
         self::require($state['active'] === ['schema' => $schema, 'run_uuid' => $launch['run_uuid']]);
         self::require((array_column($state['entries'], 'state', 'schema')[$schema] ?? null) === 'running');
@@ -179,7 +180,8 @@ final class Qa3316BatchDArming
         $root = dirname(__DIR__, 2);
         $runtime = self::env('UIM_QA_BATCHD_RUNTIME_DIR');
         $plan = self::authorize(self::readLaunch($runtime), $runtime, array_values(array_slice($_SERVER['argv'] ?? [], 1)),
-            SecurityAuditRuntime::fingerprint($root), time(), self::env('UIM_QA_BATCHD_STATE_DIR'), self::env('UIM_QA_BATCHD_HEAD_DIR'));
+            SecurityAuditRuntime::fingerprint($root), time(), self::env('UIM_QA_BATCHD_STATE_DIR'), self::env('UIM_QA_BATCHD_HEAD_DIR'),
+            Qa3316BatchDHeadCustodyPolicy::live(self::env('UIM_QA_BATCHD_HEAD_OWNER_UID')));
         // Lock ownership: the exclusive instance window and this case's schema lock, inherited.
         self::assertHeldLock(self::descriptor('UIM_QA_INSTANCE_LOCK_FD'), self::lockPath('@instance'));
         self::assertHeldLock(self::descriptor('UIM_QA_LOCK_FD'), self::lockPath($plan['schema']));
