@@ -1,0 +1,98 @@
+--- a/scripts/qa/security-audit-console.php
++++ b/scripts/qa/security-audit-console.php
+@@ -1,6 +1,7 @@
+ <?php
+ 
+ require_once __DIR__.'/security-audit-bootstrap.php';
++require_once __DIR__.'/qa-audit-evidence-vault.php';
+ 
+ use Illuminate\Contracts\Console\Kernel;
+ use Illuminate\Database\Connection;
+@@ -20,6 +21,22 @@
+     /** @var list<string> */
+     private static array $fixtureIds = [];
+ 
++    /**
++     * R3-01: durable evidence mirror for the run. A fresh run initializes a new empty
++     * private directory; a resumed run must present the owner-recorded head. A failed
++     * checkpoint aborts the run before any later step, and never repairs or reorders.
++     */
++    private static function evidenceVault(): QaAuditEvidenceVault
++    {
++        $directory = self::env('UIM_QA_AUDIT_EVIDENCE_DIR');
++        $head = getenv('UIM_QA_AUDIT_EVIDENCE_HEAD');
++        self::require(is_string($head));
++
++        return $head === ''
++            ? QaAuditEvidenceVault::initialize($directory, self::env('UIM_QA_RUN_UUID'), self::env('UIM_QA_APPROVAL_ID'))
++            : QaAuditEvidenceVault::open($directory, $head);
++    }
++
+     private static function refuse(): never
+     {
+         throw new RuntimeException('Security audit QA guard refused the operation.');
+@@ -594,6 +611,8 @@
+         self::assertLockedContext();
+         $mode = $args[1];
+         self::require(self::readState('launch')['mode'] === $mode);
++        $vault = self::evidenceVault();
++        $vault->checkpoint('launch', $mode, self::runtime().'/launch.json');
+         self::require(! file_exists(self::runtime().'/baseline.json') && ! file_exists(self::runtime().'/testing.json') && ! file_exists(self::runtime().'/result.json'));
+         self::require($mode !== 'apply-and-test' || self::env('UIM_QA_ALLOW_MIGRATIONS') === '1');
+ 
+@@ -608,6 +627,7 @@
+         $before = self::snapshot($pdo);
+         self::baseline($before, $mode);
+         self::writeState('baseline', $before);
++        $vault->checkpoint('baseline', $mode, self::runtime().'/baseline.json');
+ 
+         if ($mode === 'apply-and-test') {
+             self::require($caps['create']);
+@@ -642,6 +662,7 @@
+         }
+         $maximum = (string) $pdo->query('SELECT COALESCE(MAX(id),0) FROM users')->fetchColumn();
+         self::writeState('testing', ['run_uuid' => self::env('UIM_QA_RUN_UUID'), 'users_max' => $maximum]);
++        $vault->checkpoint('testing', $mode, self::runtime().'/testing.json');
+         unset($app);
+         $junit = self::runtime().'/junit.xml';
+         self::command(['/bin/bash', '-p', self::root().'/scripts/qa/security-audit-php.sh', 'tests'], 'tests', 300);
+@@ -672,7 +693,9 @@
+         $expectedClasses = self::TEST_CLASSES;
+         sort($expectedClasses);
+         self::require($classes === $expectedClasses);
++        $vault->checkpoint('junit', $mode, $junit);
+         self::writeState('result', $result);
++        $vault->checkpoint('result', $mode, self::runtime().'/result.json');
+         echo json_encode($result, JSON_THROW_ON_ERROR)."\n";
+     }
+ }
+--- a/scripts/qa/test-security-audit.sh
++++ b/scripts/qa/test-security-audit.sh
+@@ -81,8 +81,19 @@
+         'UIM_QA_APPROVED_HANDOFF_SHA256', 'UIM_QA_APPROVED_BASELINE_SHA256',
+         'UIM_QA_APPROVED_MIGRATION_SHA256', 'UIM_QA_APPROVED_SOURCE_SHA256',
+         'UIM_QA_APPROVAL_ID', 'UIM_QA_APPROVAL_EXPIRES_AT',
++        'UIM_QA_AUDIT_EVIDENCE_DIR',
+     )
+     require(all(inherited.get(k) for k in expected_keys))
++    # R3-01: durable evidence outside the checkout and outside volatile filesystems. The
++    # head is empty only for a fresh run in an empty directory; a resumed run must present
++    # the exact owner-recorded head.
++    evidence = inherited['UIM_QA_AUDIT_EVIDENCE_DIR']
++    require(evidence.startswith('/') and not Path(evidence).is_relative_to(root)
++            and not any(evidence == p.rstrip('/') or evidence.startswith(p)
++                        for p in ('/tmp', '/var/tmp', '/dev/shm', '/run', '/proc', '/sys')))
++    private_directory(evidence)
++    head = inherited.get('UIM_QA_AUDIT_EVIDENCE_HEAD', '')
++    require(head == '' or re.fullmatch(r'[0-9a-f-]{36}:[0-9]{1,6}:[a-f0-9]{64}', head) is not None)
+     require(inherited.get('UIM_QA_BASELINE_SYNTHETIC_ONLY') == '1')
+     require(inherited.get('UIM_QA_NO_COMPETING_WRITERS') == '1')
+     for key in [k for k in expected_keys if k.endswith('SHA256')]:
+@@ -184,6 +195,7 @@
+ 
+     env = {k: fields[k] for k in allowed if k != 'UIM_QA_PHPUNIT_PASSWORD'}
+     env.update({k: inherited[k] for k in expected_keys})
++    env['UIM_QA_AUDIT_EVIDENCE_HEAD'] = head
+     env.update({
+         'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'ROOT': str(root),
+         'DB_DATABASE': fields['UIM_QA_PHPUNIT_DB'], 'DB_USERNAME': fields['UIM_QA_PHPUNIT_USERNAME'],
