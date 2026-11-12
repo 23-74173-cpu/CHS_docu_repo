@@ -240,8 +240,14 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] file Locations disclosure opens`);
           }
-          // The redesigned Files sidebar reveals location search with "Search files and folders".
+          // The redesigned Files sidebar reveals location search with "Search files and folders";
+          // on narrow screens that sidebar opens from "Open folder locations".
           const searchToggle = page.getByRole('button', { name: /^(Search files and folders|Search this location)$/ }).first();
+          const locationsOpener = page.getByRole('button', { name: 'Open folder locations', exact: true });
+          if (await searchToggle.count() === 0 && await locationsOpener.count() > 0) {
+            await locationsOpener.click();
+            await searchToggle.waitFor({ state: 'visible' });
+          }
           if (await searchToggle.count() > 0) await searchToggle.click();
           const locationSearch = page.locator('#explorer-document-search');
           await locationSearch.waitFor({ state: 'visible' });
@@ -380,8 +386,14 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] member file Locations disclosure opens`);
           }
-          // The redesigned Files sidebar reveals location search with "Search files and folders".
+          // The redesigned Files sidebar reveals location search with "Search files and folders";
+          // on narrow screens that sidebar opens from "Open folder locations".
           const searchToggle = page.getByRole('button', { name: /^(Search files and folders|Search this location)$/ }).first();
+          const locationsOpener = page.getByRole('button', { name: 'Open folder locations', exact: true });
+          if (await searchToggle.count() === 0 && await locationsOpener.count() > 0) {
+            await locationsOpener.click();
+            await searchToggle.waitFor({ state: 'visible' });
+          }
           if (await searchToggle.count() > 0) await searchToggle.click();
           const search = page.locator('#explorer-document-search');
           await search.waitFor({ state: 'visible' });
