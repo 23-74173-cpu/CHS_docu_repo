@@ -2,6 +2,18 @@
 
 Prepared 12 November 2026 for owner decision. **Nothing in this document has been executed.**
 
+**Revision 2 (12 November):** the author corrections for the independent review findings
+F-01 … F-08 are in [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md), §0.
+- Applied locally, unarmed and offline-tested, but **not independently reviewed**:
+  - `c8d9dc9`: Batch A reset and browser schema denial, plus digest-pinned image support;
+  - `7f7f412`: the Batch A 3316 profile and baseline loader;
+  - `162e360`: the Batch D 3316 profile.
+- Still unapplied: the port-allowlist patch (`docs/patches/phase8-10-batch-a-3316-port-allowlist.patch`,
+  owner step A-2), the Batch D arming patch and the instance lock.
+- **Fingerprint approvals (F-05):** the pre-run baseline digest (A-5) and the post-run digest
+  for `verify-existing` (A-7) are separate owner approvals, recomputed from witness evidence.
+  The runner never approves its own value.
+
 Review status: author pre-review done; the independent review is **NOT STARTED**. See
 [`phase8-10-batch-a-d-safety-review-packet.md`](phase8-10-batch-a-d-safety-review-packet.md)
 for the checklist and the blank single-use authorization forms.
@@ -30,9 +42,15 @@ Every gate below is quoted from the source, not inferred:
   `ce0ac410-ddaf-11f1-b0a3-d6b545af897c`) with a **new** schema dedicated to Batch A, for
   example `test_uim_qa3316_audit`. It must never be shared with the reset PHPUnit schema,
   because the reset runner would wipe the ledger.
-- **A2:** a separately provisioned instance on an allowlisted port, **3313 or 3314** (subject to
-  the fresh-QA plan's port-collision check). 3311 is reserved by another stopped container and
-  3315 belongs to superseded Option B. More isolation, more setup.
+- **A2:** a separately provisioned instance on an allowlisted port. **Corrected 12 November
+  (revision 2, C-2):** no allowlisted port is free.
+  - 3311 to 3314 are bound by stopped containers (`uim-mysql-personal-folder-fresh`,
+    `uim-mysql-phase2-qa` / `uim-mariadb-release-safety`, `uim-mysql-unified-qa`,
+    `uim-mysql-qa-nov2026-v2`).
+  - 3315 is superseded Option B, and 3306 is a host MySQL on all interfaces.
+
+  A2 would therefore need a separately approved container removal or allowlist change. A1 is
+  the only target available without that.
 
 **Accounts and grants:**
 1. A Batch A runner account (for example `uim_qa_audit@%`), granted **only on the Batch A

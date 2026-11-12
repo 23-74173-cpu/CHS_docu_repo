@@ -1,0 +1,932 @@
+# CHS SC · UIM — Phase 8.10 Batch A / Batch D independent security review package (revision 2)
+
+| | |
+|---|---|
+| Revision | 2, 12 November 2026. It responds to the first independent document review (findings F-01 … F-08) |
+| Prepared by | The coding agent that wrote the plans **and** the corrections. Nothing here is independently reviewed |
+| Repository state | Branch `dev/continue`. Code evidence is at commit `162e360`, the last code commit. The documentation commit that adds this revision sits on top of it and changes no cited source line |
+| Phase 8.9 | **COMPLETE** (owner decision, 11 November 2026) |
+| Phase 8.10 | **PENDING** |
+| Independent review of revision 2 | **NOT STARTED** |
+| Owner authorization to execute anything | **NONE GIVEN** |
+
+> **Preparing this package authorizes nothing.** No Batch A or Batch D step and no database
+> administration may run until the owner signs the specific single-use approval in §9. Author
+> corrections are **not** independent review. Offline tests show only what they test; they do
+> not establish runtime safety.
+
+Labels:
+- **[EXISTING]**: repository source as read at the commit above.
+- **[APPLIED]**: changed in this round, committed locally, offline-tested, and **not**
+  independently reviewed.
+- **[PREPARED-UNAPPLIED]**: a reviewable patch or design that is not in the source.
+- **[UNRESOLVED]**: a decision for the reviewer or owner.
+- **[OBSERVED]**: a read-only host observation (Docker metadata, sockets, file hashes). No
+  database connection was opened and no credential file was read.
+
+No secrets appear here. Passwords are placeholders. Only credential *field names* are listed.
+
+---
+
+## 0. Findings disposition (revision 2)
+
+"Corrected by author" means the coding agent made a change and tested it offline. It does
+**not** mean reviewed or approved.
+
+| Finding | Correction | Evidence | Remaining risk | Status |
+|---|---|---|---|---|
+| **F-01** Ledger immutability (HIGH) | No source change, by design. The capability boundary is documented in §3.6. `'deployment_append_only' => 'NOT VERIFIED'` stays hard-coded in the runner. The proposed extra evidence is a stage-2 DDL revoke plus independent witness digests. Database-enforced immutability is described as separate future work (§3.6), not part of Batch A | E-29 (`security-audit-console.php:629`); E-24 query boundary | The runner account keeps schema-wide UPDATE/DELETE, so the ledger is protected only by the application-connection query boundary. No database-level proof | **OPEN: documented, not resolved.** Pending independent review |
+| **F-02** Reset-schema exclusion (HIGH) | **[APPLIED] `c8d9dc9`.** Both Batch A guards refuse `test_uim_qa3316_phpunit`, `test_uim_qa3316_browser` and `test_uim_qa3316_browser_write` by exact name. **[APPLIED] `7f7f412`:** `Qa3316AuditProfile::assertTarget()` accepts only `test_uim_qa3316_audit` on 3316 | E-9, E-17, E-44; `security-audit-3316-guards.test.mjs` (7/7, mutation-checked); `Qa3316AuditProfileTest` (10/10) | A name-based deny list must be kept current if new schemas appear on 3316 | Corrected by author. **Pending independent review** |
+| **F-03** Batch D grant lifecycle and crash recovery (HIGH) | **[APPLIED] `162e360`.** The `Qa3316BatchD` checks: exactly one escaped grant on the current case schema; USAGE only after revocation; one visible schema; a per-case ledger that refuses progression while any case is unrevoked or interrupted, refuses schema reuse, and allows recovery only through a new, separately approved `cNNrK` schema. Review-only SQL generators | E-45 … E-48; `Qa3316BatchDTest` (14/14, mutation-checked) | Not wired into any runner. Ledger persistence and tamper resistance are design only. Revoke timing against open sessions is not verified live | **Partially addressed** (checks only). Pending independent review |
+| **F-04** Batch D arming and isolation (HIGH) | **[APPLIED] `162e360`:** an additive, unarmed `Qa3316BatchD` profile. It has an anchored single-case selector, exact argument-list check, approval window, source-digest check, refusal of reset, browser, browser-write, audit and Option B schemas, and a 3316-only configuration. **[PREPARED-UNAPPLIED]:** the arming patch (§6.6), because arming would remove an unconditional refusal | E-41, E-42, E-49; `Qa3316BatchDTest` | The arming patch is not compiled or tested; the runner is not written | **Partially addressed.** Integration deliberately disabled. Pending independent review |
+| **F-05** Fingerprint approvals (MEDIUM) | Documented two **separate** owner approvals: the pre-run baseline digest (A-5) and the post-run digest for `verify-existing` (A-7). Both are recomputed from witness evidence; the runner never approves its own fingerprint (§3.7). The source, migration, handoff and baseline digest checks are unchanged | E-5, E-20, E-27 | The read-only witness evidence tool is not written | Documented. Pending independent review |
+| **F-06** Container-image identity (MEDIUM) | **[APPLIED] `c8d9dc9`.** The launcher accepts `mysql:<version>`, or that exact tag plus `@sha256:<64 lowercase hex>`. `validateContainer()` still requires `Config.Image` to equal the whole owner-approved reference | E-10, E-23; 2 acceptances and 19 refusals tested; mutation-checked | The owner must verify the digest against the registry independently | Corrected by author. Pending independent review |
+| **F-07** Account host and network isolation (MEDIUM) | Analysis only (§3.1). The narrower candidate is the bridge gateway `172.19.0.1` [OBSERVED]. No account or network change | §2.1 observations | `'%'` is broader than necessary. A pinned gateway is unmeasured live (`USER()` not observed) | **OPEN: owner/reviewer decision Q-1** |
+| **F-08** Cross-schema concurrency (MEDIUM) | Analysis plus a design (§3.9) for an instance-wide lock: exclusive for Batch A/D and bootstrap SQL, shared for ordinary runners, refusal on contention, never removed. **[PREPARED-UNAPPLIED]**, because it changes three ordinary runners | E-12; source inspection: only `test-phpunit.sh` takes any lock | Until applied, `UIM_QA_NO_COMPETING_WRITERS=1` remains an operator attestation | **OPEN: design.** Pending independent review |
+
+---
+
+## 1. Executive summary
+
+**Status.** Phase 8.10 is PENDING; Phase 8.9 is COMPLETE. Batch A and Batch D remain
+**blocked** and **disabled**.
+
+**Batch A** proves the audit ledger under the non-reset procedure: apply only
+`2026_11_05_230000_create_security_audit_events_table` to an approved baseline, then run
+exactly `SecurityAuditTest` and `SecurityAuditPolicyTest` (22 cases). It does **not** prove
+deployment-grade append-only enforcement, and the runner says so itself (F-01).
+
+**Batch D** produces protected-action HTTP evidence: `BatchDProtectedActionsTest`, 27 methods /
+51 cases, one fresh physical schema per case, with real commits.
+
+**What changed in this round** (offline only; local commits `c8d9dc9`, `7f7f412`, `162e360`
+and the documentation commit):
+- the Batch A guards deny the 3316 reset and browser schemas by name (F-02);
+- digest-pinned image support, narrowly scoped (F-06);
+- an unarmed Batch A 3316 profile with the reviewed baseline loader (F-02, A-5);
+- an unarmed additive Batch D 3316 profile with fail-closed lifecycle checks (F-03, F-04);
+- an unapplied port-allowlist patch, verified by a trial apply and reversal;
+- design patches for Batch D arming and instance-wide locking.
+
+**What still blocks execution:**
+1. Batch A is blocked by:
+   - the helper port allowlist, which **still refuses 3316**;
+   - no Batch A schema or accounts exist;
+   - no witness evidence tool;
+   - no approvals.
+2. Batch D is blocked by:
+   - both pre-boot refusals still in place, plus the new profile's own refusal;
+   - no runner, arming integration or accounts;
+   - no approvals.
+3. Independent review of revision 2 has not started.
+
+---
+
+## 2. Verified environment
+
+### 2.1 The isolated MySQL instance on 3316 [OBSERVED / EXISTING]
+
+| Item | Value | Source |
+|---|---|---|
+| Container | `uim-mysql-qa-3316-20261111`, running | `docker inspect` (selected fields, no environment) |
+| `Config.Image` | `mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff` | `docker inspect` |
+| Limits | Memory 805306368, NanoCpus 1000000000, PidsLimit 256 | `docker inspect` |
+| Publication | `3306/tcp → 127.0.0.1:3316` only; `33060/tcp` unbound; a docker-proxy process serves 3316 | `docker inspect`; process list |
+| Network | `uim-mysql-qa-3316-20261111-net`: bridge, not internal, subnet `172.19.0.0/16`, gateway `172.19.0.1`, one member; container IP `172.19.0.2` | `docker network inspect` |
+| Server UUID (provisioning record) | `ce0ac410-ddaf-11f1-b0a3-d6b545af897c` | `docs/QA_UNIFIED_ENVIRONMENT.md` |
+| Existing schemas | `test_uim_qa3316_phpunit` (reset PHPUnit), `test_uim_qa3316_browser` (persistent), `test_uim_qa3316_browser_write` | `docs/QA_UNIFIED_ENVIRONMENT.md` |
+| Existing accounts | `uim_qa_phpunit@%`, `uim_qa_browser@%`, `uim_qa_browser_write@%`, each with `ALL PRIVILEGES` on its own schema, with **unescaped** names | `scripts/qa/provision.sh:165-170` (E-30) |
+
+Other host ports [OBSERVED]:
+
+| Port | Container |
+|---|---|
+| 3310 | `uim-mysql-verification` |
+| 3311 | `uim-mysql-personal-folder-fresh` |
+| 3312 | `uim-mysql-phase2-qa` and `uim-mariadb-release-safety` |
+| 3313 | `uim-mysql-unified-qa` |
+| 3314 | `uim-mysql-qa-nov2026-v2` |
+| 3315 | `uim-mysql-local-b4d-20261106` (Option B) |
+
+All of these are stopped. A host MySQL listens on `0.0.0.0:3306` / `[::]:3306`. **Every
+port on the Batch A allowlist is therefore occupied** (C-2).
+
+### 2.2 Proposed schemas and accounts [PREPARED-UNAPPLIED; pinned in the new profiles]
+
+| Batch | Schema(s) | Runner | Witness |
+|---|---|---|---|
+| A | `test_uim_qa3316_audit` | `uim_qa3316_audit@%` | `uim_qa3316_audit_ro@%` (SELECT, SHOW VIEW) |
+| D | `test_uim_qa3316_batchd_c01` … `_c51`, retries `cNNr1` … `r9` | `uim_qa3316_batchd@%`, one case schema at a time | `uim_qa3316_batchd_ro@%` |
+
+### 2.3 Isolation requirements [EXISTING]
+
+- **One visible non-system schema per account:**
+  - `scripts/qa/preflight.sh:62-64`;
+  - `security-audit-console.php:462-463`;
+  - [APPLIED] `Qa3316AuditProfile::assertVisibleSchemas()` and
+    `Qa3316BatchD::assertVisibleSchemas()`.
+- **Disposable name pattern** `test_uim_[a-z0-9_]{1,48}`:
+  - `tests/TestCase.php:41`;
+  - `preflight.sh:13`;
+  - `test-security-audit.sh:152-153`;
+  - `security-audit-console.php:105`.
+- **Grants only on the disposable schema or USAGE:** `tests/TestCase.php:105-123`. Batch A
+  additionally needs literal, escaped, schema-level grants (`security-audit-console.php:205-238`).
+- **Lock** on (`mysql`, `127.0.0.1`, port, schema): `test-security-audit.sh:201-202`;
+  `security-audit-console.php:138`. It is per schema only (F-08).
+
+### 2.4 Owner mandates (unchanged)
+
+- No protected or non-disposable database mutation, unguarded reset or seed, or real-user data.
+- No weakening of QA isolation, authorization or audit safeguards.
+- No Docker, account or grant change without approval.
+- No Batch A / Batch D gate bypass; Option B is not resumed.
+- No secrets in logs or commits; no pushing; no inferred acceptance.
+
+---
+
+## 3. Batch A security review
+
+### 3.1 Schema, accounts and host (F-07)
+
+- **Schema** `test_uim_qa3316_audit`, never the reset schema. `test-phpunit.sh` runs
+  `migrate:fresh` on its own schema each time.
+- **[APPLIED]** `Qa3316AuditProfile::assertTarget()` (`scripts/qa/qa3316-audit-profile.php:66-72`):
+  - requires `127.0.0.1:3316`, schema `test_uim_qa3316_audit` and username `uim_qa3316_audit`;
+  - refuses the 11 named schemas in `REFUSED_SCHEMAS` (`:57-63`) and any
+    `test_uim_qa3316_batchd*` name.
+- **F-07, host analysis [UNRESOLVED, Q-1]:**
+  - `'%'` matches the existing 3316 accounts. Exposure is already limited by:
+    - publication on `127.0.0.1:3316` only;
+    - the container being the sole member of its bridge;
+    - Docker's default isolation between bridges.
+
+    The identity checks additionally pin `CURRENT_USER()` to the exact account string
+    (`console:458-459`; profile `assertServer()`).
+  - Clients on the host reach MySQL through the docker-proxy, so MySQL should see them as
+    coming from the gateway **`172.19.0.1`**. That is inferred from the topology and **not
+    measured**: `USER()` was not observed.
+  - **Narrower option:** create the accounts as `'…'@'172.19.0.1'`.
+    - Benefit: it excludes connections from inside the container's own network namespace, such
+      as a client run through `docker exec`.
+    - Cost: it fails closed if Docker recreates the network with another subnet.
+    - Requirements: the bootstrap admin first measures `SELECT USER()` over the published port
+      (read-only, with a temporary measurement approval). Then change `ACCOUNT_HOST` in both
+      profiles, and the expected `CURRENT_USER()` values, together with their tests.
+  - Neither option protects against a malicious process running as the operator's user on the
+    host; that process could also read the private handoff.
+  - **Author's recommendation:** pin the measured gateway, if the owner accepts the extra
+    measurement step.
+
+### 3.2 Grants [PREPARED-UNAPPLIED SQL; APPLIED checks]
+
+- **Stage 1** (baseline plus `apply-and-test`): `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER,
+  DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES` on `` `test\_uim\_qa3316\_audit`.* ``.
+- **Stage 2** (before `verify-existing`): REVOKE the six DDL privileges, leaving
+  SELECT, INSERT, UPDATE, DELETE.
+- **Witness:** SELECT, SHOW VIEW.
+- **[EXISTING]** The runner needs SELECT/INSERT/UPDATE/DELETE always (`console:468`) and CREATE
+  for apply (`console:579`). The parser's privilege allowlist is at `console:229`.
+- **[APPLIED]** `Qa3316AuditProfile::assertGrants()` (`:87-102`) requires exactly
+  `USAGE` plus one escaped grant with exactly the expected set, in any order.
+  - It refuses: unescaped or pattern scopes, other or cumulative schemas, global privileges,
+    `ALL PRIVILEGES`, GRANT OPTION, roles, the wrong host, and missing, extra or duplicate
+    privileges. There are 17 refusal cases in `Qa3316AuditProfileTest`.
+- **[EXISTING]** With `partial_revokes` OFF, unescaped `_` is a wildcard. The parser requires
+  `` `test\_uim\_…` `` in that mode (`console:219-224`). The profile's `assertServer()`
+  (`:111-123`) refuses `partial_revokes` ≠ 0.
+
+### 3.3 Port and image identity (F-06)
+
+- **[EXISTING, unchanged]** Port: `console:113` accepts only `3306|3311|3312|3313|3314|3315`,
+  **so 3316 is refused**. `console:114` requires port = expected = `UIM_QA_PORT`.
+- **[PREPARED-UNAPPLIED]** `docs/patches/phase8-10-batch-a-3316-port-allowlist.patch`:
+  - adds `3316` to `console:113`;
+  - updates `security-audit-qa-source.test.mjs` to admit 3316 while still refusing `03316`,
+    `33160`, `3316\n`, `' 3316'` and `'3316 '`;
+  - flips the guard test "Batch A stays disabled for 3316".
+
+  Trial-applied on 12 November: 99/99 and 7/7 tests passed; after reversal the files were
+  byte-identical. **Applying it is owner step A-2.**
+- **[APPLIED] `c8d9dc9`:** image predicate at `test-security-audit.sh:163-167`. It accepts
+  `mysql:<version>`, or that exact tag followed by `@sha256:` and exactly 64 lowercase hex
+  characters. It refuses 19 tested variants: other versions, short, long or uppercase digests,
+  other algorithms, a missing tag, a registry prefix, whitespace or newlines, another image
+  name, and empty.
+- **[EXISTING, unchanged]** `validateContainer()` (`console:241-252`) still requires
+  `Config.Image` to equal the whole expected value. The owner-approved value is
+  `UIM_QA_EXPECTED_IMAGE`, the complete digest reference.
+
+### 3.4 UTC and runtime directory [EXISTING; APPLIED profile checks]
+
+- **UTC:** `identity()` requires `TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `00:00:00`
+  (`console:458-459`). The profile's `assertServer()` checks the same.
+  `FreshQaBaseline::assertSession()` requires a `+00:00` session time zone. The server value is
+  **not yet measured**; this is a read-only pre-check.
+- **Runtime:**
+  - `/tmp/opencode` must be owned by the operator and not group- or world-writable
+    (`test-security-audit.sh:218-221`); [OBSERVED] `drwxr-xr-x joed`.
+  - A `0700` `mkdtemp` runtime is created under it (`:222`).
+  - No `.env` is allowed in it (`console:134`).
+  - Cache paths are pinned under it (`console:125-133`).
+
+### 3.5 Baseline loader (owner step A-5) [APPLIED, unarmed]
+
+- **[EXISTING]** Frozen manifest: `scripts/qa/fresh-qa-baseline-manifest.json`, 52 entries,
+  digest `2ec866c7c991afb5c61fab1f974aeb1bdee176ba4de20ad6556c04304c53f7f4`
+  (`fresh-qa-baseline.php:31, 39-66, 200-219`). [OBSERVED] It was recomputed read-only on
+  12 November: sorted, digest equal, no content or inventory drift.
+- **[APPLIED] `7f7f412`:** `Qa3316AuditProfile::baseline()` (`:149-174`), in order:
+  1. checks the connection schema;
+  2. checks `FreshQaBaseline::assertSession()`, then `assertServer()` (identity, UTC,
+     `partial_revokes`, one visible schema, the exact stage-1 grants);
+  3. checks the schema is empty;
+  4. creates the migrations repository;
+  5. applies **exactly** the 52 frozen paths inside `IsolatedQaContactProvider::scope()`;
+  6. checks `users` = 0, `site_contents` = 0, the four synthetic council contacts, four
+     folders, and **no ledger table**.
+
+  `sources()` (`:134-141`) also re-checks the ledger file digest `bb7c4216…68c2e`.
+- **Not reused:** `FreshQaBaseline::initialize()`, `assertWiring()` and `assertEmptySchema()`,
+  because they are hard-bound to the older 3315 target `test_uim_b4a_fresh_20261105`
+  (`fresh-qa-baseline.php:99-158`).
+- **Unarmed:** the file has no entry point (`:209-212` exits 2 when run directly) and is not
+  wired to any launcher. Calling `baseline()` needs a separately reviewed launcher holding the
+  lock (Q-5). It never approves its own fingerprint.
+
+### 3.6 What Batch A can and cannot establish (F-01)
+
+**[EXISTING] Enforced by the runner:**
+- **Query boundary** on the test connection (`console:255-288`, installed at `:290-298`).
+  It allows only:
+  - SELECT, SHOW and EXPLAIN;
+  - INSERT into `users` or `security_audit_events`, where fixture users need
+    `audit-<run>-…@example.invalid`;
+  - UPDATE/DELETE of registered fixture `users` rows by id.
+
+  Everything else is refused, including any UPDATE, DELETE or DDL on the ledger.
+- **Ledger shape** (`console:517-552`): 24 columns, 9 indexes, 15 enforced CHECK constraints,
+  no foreign keys.
+- **Removal refused:** `down()` throws (migration `:96-99`).
+- **Post-test invariants** (`console:614-620`): the schema and migration rows are unchanged;
+  only `users` and ledger counts may change; the ledger count may not decrease.
+- **Result:** exactly 22 tests, 0 failures, errors or skips (`console:630-631`). The result
+  records `'deployment_append_only' => 'NOT VERIFIED'` (`console:629`).
+
+**Not established:**
+- Database-enforced immutability: the runner account holds schema-wide UPDATE/DELETE.
+- Protection against a process using the runner credential outside the query boundary.
+- Deployment grant posture.
+
+`deployment_append_only` must stay `NOT VERIFIED` for any Batch A result.
+
+**Proposed additional evidence (does not change that label):**
+- the stage-2 DDL revoke;
+- independent witness aggregate digests showing that rows with `id <= max_before` are
+  unchanged and the count only grew.
+
+**Future work, not part of Batch A and not proposed for any current window.** Genuine
+database-level evidence would need a separate, reviewed probe:
+- an account with **table-level** grants (`INSERT, SELECT ON security_audit_events`, nothing
+  else on that table);
+- an attempted UPDATE and DELETE, each expected to fail with MySQL error 1142;
+- run against a disposable copy.
+
+This needs:
+- a grant-parser change, because `grantCapabilities()` accepts only `ON <schema>.*`
+  (`console:219`);
+- its own approval.
+
+Triggers are not an option: `snapshot()` refuses them (`console:487`).
+
+### 3.7 Procedure, evidence and fingerprint approvals (F-05) [PREPARED-UNAPPLIED]
+
+1. **Read-only pre-checks:**
+   - container id, digest, volume, limits and sole loopback binding;
+   - `/tmp/opencode` mode;
+   - as root, read-only: `@@server_uuid`, `VERSION()`, `@@GLOBAL.partial_revokes` (must be 0),
+     `@@GLOBAL.event_scheduler`, `@@GLOBAL.local_infile`, `@@GLOBAL.time_zone`,
+     `@@default_storage_engine`, `TIMEDIFF(NOW(), UTC_TIMESTAMP())` (must be `00:00:00`);
+   - no audit schema or accounts exist;
+   - no other QA runner (§3.9);
+   - clean `git status` for the source-manifest paths.
+2. **A-2:** apply the reviewed port patch, re-run the offline tests, and measure
+   `UIM_QA_APPROVED_SOURCE_SHA256` (the console's `sourceFingerprint()`). The owner approves the
+   value.
+3. **A-3:** stage-1 SQL (§6.1). Record the exact `SHOW GRANTS` for both accounts.
+4. **A-4:** a new private handoff (`0700` directory, `0600` `credentials.env`) with the 14
+   allowed fields (`test-security-audit.sh:130-138`). Record only its SHA-256. The witness
+   credential goes in a separate private directory.
+5. **A-5, pre-run fingerprint:**
+   - The reviewed launcher calls `Qa3316AuditProfile::baseline()`.
+   - The witness (SELECT only) collects the snapshot inputs: `SHOW CREATE TABLE` without
+     `AUTO_INCREMENT`, row counts, and the `migrations` rows.
+   - A reviewer recomputes the fingerprint with the `baselineFingerprint()` algorithm
+     (`console:497-500`). The owner approves it as `UIM_QA_APPROVED_BASELINE_SHA256` for
+     `apply-and-test`.
+   - **Neither the loader nor the runner approves its own value.**
+6. **A-6:** in one `bash --noprofile --norc` subshell with no `DB_*` or URL variables, export:
+   - the 15 expected values (`test-security-audit.sh:77-84`), including
+     `UIM_QA_EXPECTED_IMAGE` (the full digest reference) and
+     `UIM_QA_APPROVED_MIGRATION_SHA256` = `bb7c4216…68c2e` (`console:156`);
+   - `UIM_QA_APPROVAL_ID` (`[A-Za-z0-9_-]{8,80}`) and `UIM_QA_APPROVAL_EXPIRES_AT`
+     (≤ now + 3600 s; `console:118-121`);
+   - `UIM_QA_BASELINE_SYNTHETIC_ONLY=1`, `UIM_QA_NO_COMPETING_WRITERS=1`,
+     `UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET=1`, `UIM_QA_ALLOW_TESTS=1` and
+     `UIM_QA_ALLOW_MIGRATIONS=1`.
+
+   Then run once: `/bin/bash -p scripts/qa/test-security-audit.sh apply-and-test`.
+7. **Witness evidence:**
+   - `SHOW GRANTS`;
+   - the inventory and `SHOW CREATE TABLE security_audit_events`;
+   - CHECK metadata;
+   - ledger count, min/max id and an aggregate digest.
+
+   No row dumps.
+8. **A-7, post-run fingerprint:**
+   - Stage-2 REVOKE.
+   - The witness collects the **post-run** snapshot inputs. It now includes the ledger table and
+     its row count, and the changed `users` count. A reviewer recomputes the fingerprint and the
+     owner approves it **separately** as `UIM_QA_APPROVED_BASELINE_SHA256` for `verify-existing`.
+     `baseline()` fingerprints the whole snapshot and requires the ledger present in this mode
+     (`console:503-515`), so the A-5 value cannot be reused (C-1).
+   - Run `verify-existing` once with `UIM_QA_ALLOW_MIGRATIONS=0`.
+   - The witness re-checks the earlier-row digest.
+
+**Runner evidence [EXISTING]:** `launch.json`, `baseline.json`, `testing.json`, `result.json`
+and `junit.xml` in the private runtime (`console:563`, `:576`, `:610`, `:641`). The runtime is
+never removed by the runner.
+
+**Not yet built:** the read-only witness evidence tool and the fingerprint recomputation
+procedure (Q-7).
+
+### 3.8 Cleanup and failure recovery
+
+- **[EXISTING]**
+  - Fail closed with details withheld (`test-security-audit.sh:242-244`).
+  - The lock is released at process exit and never deleted (`:190`).
+  - A runtime cannot be reused (`console:563`).
+  - Once the ledger exists, `apply-and-test` is refused (`console:512-513`). Recovery is review,
+    then the separately approved A-7 path.
+- **[PREPARED-UNAPPLIED]** Disposal only under A-8: `DROP USER` for both accounts,
+  `DROP DATABASE test_uim_qa3316_audit`, then remove the private directories. There is no
+  in-place ledger rollback.
+- **Source rollback:** a normal reviewed revert, then re-measurement of the source digest.
+
+### 3.9 Cross-schema concurrency (F-08) [PREPARED-UNAPPLIED design]
+
+**[EXISTING] Findings:**
+- The Batch A lock (`test-security-audit.sh:201-209`) and `test-phpunit.sh` (`:28-32`,
+  `:92-100`) share a per-uid namespace, but key it on the schema.
+- `test-browser.sh` and `prepare-browser-write.sh` take **no lock**.
+
+So nothing excludes an ordinary 3316 run during a security window, except the
+`UIM_QA_NO_COMPETING_WRITERS=1` attestation. Schema-scoped grants prevent cross-schema
+*writes*, but not load or timing interference, or a bootstrap-admin statement racing a run.
+
+**Operations that need instance-wide exclusivity:**
+- the Batch A/D bootstrap SQL (A-3, A-7 revoke, D-2, every D-3 grant and revoke);
+- the A-5 baseline;
+- the A-6 and A-7 runs;
+- each Batch D case;
+- the witness evidence collection between them;
+- disposal (A-8, D-4).
+
+**Proposed coordination:**
+1. **Instance lock file** in the existing namespace, keyed on
+   `/tmp/uim-qa-phpunit-locks-<uid>/<sha256("mysql\n127.0.0.1\n3316\n@instance")>.lock`.
+   `@` cannot appear in a schema name, so it never collides with a schema lock. It uses the
+   same `O_NOFOLLOW`, `0600` and single-link checks as the existing lock.
+2. **Security batches, bootstrap SQL and witness steps:** `flock` exclusive and non-blocking,
+   held by an inherited descriptor for the whole window (A-3 … A-7, or a whole D-3 case
+   window). **Contention means refusal.**
+3. **Ordinary runners** (`test-phpunit.sh`, `test-browser.sh`, `prepare-browser-write.sh`):
+   `flock` **shared** and non-blocking on the same file for their whole duration, refusing if
+   a security batch holds it. They still take their per-schema lock as today.
+4. **Never** remove or truncate a lock file to resolve contention. The operator waits or stops
+   the other run.
+5. **Residual:** the lock covers only cooperating processes of the same uid. Manual `mysql`
+   clients, other users and other tools are not covered. Keep the operator process check and
+   the attestation.
+
+This changes three ordinary runners, so it is left unapplied for review (§6.7).
+
+---
+
+## 4. Batch D security review
+
+### 4.1 Cases and naming [EXISTING inventory; APPLIED mapping]
+
+- **[EXISTING]** `LocalQaBatchD::cases()` (`scripts/qa/local-qa-batch-d.php:30-56`):
+  - exactly 27 methods (`:33`), with only three providers allowed (`:40`);
+  - exactly 51 cases (`:51-52`): 24 single methods + 3 `rejectedProofs` + 22
+    `protectedRoutes` + 2 `archiveFamilies`.
+- **[APPLIED]** `Qa3316BatchD::cases()` (`scripts/qa/qa3316-batch-d.php:69-83`):
+  - reuses only that inventory;
+  - checks each Option B name before replacing it;
+  - yields `test_uim_qa3316_batchd_c01` … `_c51` in the same order.
+
+  `schemaFor()` (`:92-100`) bounds the case to 1–51 and the retry to 0–9.
+- [OBSERVED] `phpunit --list-tests` (which enumerates names only and runs no test) lists 51
+  cases.
+
+| Cases | Method (source order) | Dataset |
+|---|---|---|
+| c01–c03 | `test_assignment_removal_rejects_invalid_actor_proof_without_mutation` | missing, wrong, target-not-actor |
+| c04 | `test_remove_all_commits_a_single_attributed_membership_audit_and_repeat_reverifies` | — |
+| c05 | `test_google_only_actor_can_save_name_only_but_cannot_change_sign_in_email` | — |
+| c06 | `test_policy_denial_is_null_target_and_correct_password_cannot_override_it` | — |
+| c07 | `test_missing_csrf_rejects_before_a_protected_account_mutation` | — |
+| c08 | `test_required_audit_failure_rolls_back_member_and_preserves_both_prior_access_and_photo` | — |
+| c09 | `test_successful_photo_replacement_commits_pointer_before_cleanup_and_records_causation` | — |
+| c10 | `test_password_change_uses_current_actor_credential_and_never_flashes_it` | — |
+| c11 | `test_old_photo_cleanup_failure_keeps_committed_replacement_and_records_failed_effect` | — |
+| c12 | `test_account_deletion_retains_stable_attribution_without_live_user_foreign_key` | — |
+| c13 | `test_existing_roster_deactivation_requires_proof_but_name_edit_does_not` | — |
+| c14 | `test_revoked_session_does_not_resume_when_a_stale_cached_session_id_exists` | — |
+| c15 | `test_personal_folder_deletion_is_policy_checked_password_checked_and_audited` | — |
+| c16–c37 | `test_guest_submission_cannot_enter_any_protected_handler` | the 22 `protectedRoutes` entries |
+| c38 | `test_council_shared_grant_create_modify_no_op_and_revoke_obey_persisted_deltas` | — |
+| c39–c40 | `test_document_archive_retains_private_bytes_versions_and_history` | member archive, admin archive |
+| c41 | `test_existing_document_share_expiry_and_revocation_require_proof_without_changing_binary` | — |
+| c42 | `test_administrator_scope_enforces_last_adviser_and_position_uniqueness_before_proof` | — |
+| c43 | `test_workflow_authority_eligibility_and_persisted_delta_require_fresh_proof` | — |
+| c44 | `test_existing_direct_share_revocation_is_bound_to_the_document_and_requires_proof` | — |
+| c45 | `test_request_grant_management_is_bound_to_its_request_and_requires_proof` | — |
+| c46 | `test_request_grant_extend_refuses_missing_approved_binary_without_mutation` | — |
+| c47 | `test_guest_delivery_grant_revocation_is_bound_to_its_request_and_requires_eligible_authority` | — |
+| c48 | `test_cross_committee_member_cannot_observe_or_mutate_other_committee_resources` | — |
+| c49 | `test_nested_owning_transaction_is_refused_before_any_scope_mutation` | — |
+| c50 | `test_workflow_authority_change_rolls_back_when_the_audit_sink_is_unavailable` | — |
+| c51 | `test_actor_failure_history_is_shared_across_protected_routes_and_survives_rollbacks` | — |
+
+`Qa3316BatchDTest` confirms the method and dataset order equals the Option B inventory, and
+that the first three datasets are `missing`, `wrong`, `target-not-actor`.
+
+### 4.2 One-schema visibility [EXISTING + APPLIED]
+
+The preflight (`preflight.sh:62-64`) and the Batch A identity check (`console:462-463`) refuse
+multi-schema accounts. **[APPLIED]** `Qa3316BatchD::assertVisibleSchemas()` (`:152-155`)
+requires exactly `[current case schema]`. Up-front 51-schema grants and pattern grants are
+withdrawn.
+
+### 4.3 Grant lifecycle and crash recovery (F-03) [APPLIED checks; PREPARED-UNAPPLIED runner]
+
+Per case NN (attempt K):
+1. **Pre-check:** `assertCanStart(ledger, NN, K, approvedRetry, SHOW GRANTS)` (`:180-209`)
+   refuses unless all of these hold:
+   - the runner holds **USAGE only** (`assertRevoked()`, `:146-149`);
+   - every ledger entry is a profile case name, for this case or earlier, and in a terminal
+     state (`revoked` or `failed-revoked`);
+   - every earlier case has exactly one `revoked` attempt;
+   - every earlier attempt of this case is `failed-revoked`;
+   - this schema was never used;
+   - a retry (K ≥ 1) is approved by its exact schema name.
+2. **Admin:** `grantSql(NN, K)` (`:245-255`): create the case schema; grant the runner the
+   ten privileges on it; grant the witness SELECT and SHOW VIEW.
+3. **The runner checks** `assertRunnerGrants()` (`:129-144`; exactly one escaped grant on this
+   schema) and `assertVisibleSchemas()`, then baselines, applies the ledger, and runs the
+   single selected case.
+4. **The witness** collects evidence.
+5. **After the runner exits:** `revokeSql(NN, K)` (`:258-261`), then confirm `assertRevoked()`
+   before the ledger records `revoked`.
+
+The state machine is `TRANSITIONS` (`:57-66`), applied by `transition()` (`:212-233`):
+
+`created → granted → running → ran → witnessed → revoked`; any non-terminal state →
+`failed` → `failed-revoked`.
+
+Terminal states are final.
+
+**Recovery:**
+- An interruption or crash leaves a non-terminal entry, or a live grant, and **everything
+  stops**.
+- The admin revokes after review and records `failed-revoked`.
+- A re-run needs a separately approved new schema `cNNrK`. A used schema is never reused, and
+  failed-case schemas are retained as evidence.
+
+**Not built:** ledger persistence (proposed: a private `0600` JSON ledger in a `0700` directory
+under `/tmp/opencode`, written atomically, plus a digest copy held by the operator), and the
+runner itself.
+
+### 4.4 Alternative: one account per case [UNRESOLVED, Q-6]
+
+Accounts `uim_qa3316_bd_cNN`, each locked or dropped after its case. This is not implemented;
+the profile would need a per-case account constant.
+
+### 4.5 Expected database mutations [PREPARED-UNAPPLIED]
+
+All of these happen only inside the current `cNN` / `cNNrK` schema:
+- admin `CREATE DATABASE`;
+- runner baseline and ledger DDL;
+- case fixtures and the protected action;
+- ledger inserts;
+- rollbacks;
+- file effects in the per-case runtime.
+
+Never: `migrate:fresh`, `db:wipe`, reset traits, ledger TRUNCATE, or writes to the reset,
+browser, browser-write or audit schemas.
+
+### 4.6 Arming and isolation (F-04)
+
+- **[EXISTING, unchanged]**
+  - `BatchDProtectedActionsTest::createApplication()` throws before boot
+    (`tests/Feature/BatchDProtectedActionsTest.php:53-56`).
+  - `LocalQaBatchD::application()` throws (`local-qa-batch-d.php:102-104`).
+- **[APPLIED]** `Qa3316BatchD`:
+  - `application()` throws unconditionally (`:304-307`), and the file has no entry point
+    (`:317-320`).
+  - `selector()` (`:102-108`) is an anchored `\A…\z` regex for exactly one PHPUnit name.
+    `--list-tests --filter` returns exactly one test for cases 1, 4, 33, 39 and 51.
+  - `assertSelection()` (`:111-114`) requires the argument list to be exactly
+    `[tests/Feature/BatchDProtectedActionsTest.php, --filter, <selector>]`. It refuses other
+    files, directories, broad filters, extra filters, `--group`, `--repeat` and reordering.
+  - `assertTarget()` (`:116-127`) requires `127.0.0.1:3316`, the runner account and the exact
+    case or retry schema. It refuses the 11 named schemas and any `test_uim_local_b4d_*` name.
+  - `assertApproval()` (`:158-164`) applies the same window rule as Batch A.
+  - `assertSourceDigest()` (`:166-169`) requires 64 lowercase hex characters plus `hash_equals`.
+  - `configurationForCase()` (`:269-302`) builds the 3316 connection itself:
+    - a runtime under `/tmp/opencode/batch-d-qa-*`, outside the checkout;
+    - a new 32-byte key;
+    - file cache, array session and mail, sync queue, no services, private disks.
+
+    It never derives from the Option B configuration (asserted by source check).
+- **[PREPARED-UNAPPLIED]** The arming patch (§6.6), the runner `scripts/qa/test-batch-d.sh`,
+  and the instance lock (§3.9).
+
+### 4.7 Separation from Option B [EXISTING]
+
+Option B stays **SUPERSEDED — NOT VERIFIED**:
+- its constants are unchanged (`local-qa-database.php:21-27`), and still asserted by
+  `tests/Unit/LocalQaDatabaseTest.php` (10/10);
+- this round edited none of `local-qa-database.php`, `local-qa-batch-d.php`,
+  `BatchDProtectedActionsTest.php` or `LocalQaDatabaseTest.php`.
+
+---
+
+## 5. Exact source evidence (commit `162e360`)
+
+Excerpts are verbatim; long lines are shortened with `…`.
+
+| ID | Path:lines | Excerpt | What it proves |
+|---|---|---|---|
+| E-1 | `scripts/qa/test-security-audit.sh:1-4` | `#!/bin/bash -p` … `[[ "$-" == *p* ]] \|\| { … exit 2; }` | Privileged-mode startup only |
+| E-2 | `test-security-audit.sh:9-12` | `[[ $# == 1 && ( "$1" == apply-and-test \|\| "$1" == verify-existing ) ]]` | Exactly one of two modes |
+| E-3 | `test-security-audit.sh:63-64` | `require(not any(k.startswith(('PHP', 'PYTHON', 'LD_', 'DYLD_')) or k in ('BASH_ENV', 'ENV', …` | Loader and interpreter injection refused |
+| E-4 | `test-security-audit.sh:67-75` | `require(inherited.get('UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET') == '1')` … `require(not inherited.get(key))` | Explicit flags; URL, socket and fixture overrides refused |
+| E-5 | `test-security-audit.sh:77-89` | `expected_keys = ( 'UIM_QA_EXPECTED_CONTAINER_ID', … 'UIM_QA_APPROVAL_EXPIRES_AT', )` … `NO_COMPETING_WRITERS') == '1'` | 15 expected values; attestations; 64-hex digests |
+| E-6 | `test-security-audit.sh:93-98` | `subprocess.run(['/bin/bash', '-p', … 'integrity'], …` | Integrity gate before handoff access |
+| E-7 | `test-security-audit.sh:44-57, 101-117` | `def private_directory(path):` … `is_relative_to(root)` … `== inherited['UIM_QA_APPROVED_HANDOFF_SHA256']` | Private, digest-bound handoff outside the checkout; partial handoff refused (`:103-108`) |
+| E-8 | `test-security-audit.sh:130-140` | `allowed = ( 'APP_ENV', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', …)` | 14 allowed fields; testing, mysql and loopback |
+| E-9 | `test-security-audit.sh:152-160` | `require(fields['UIM_QA_PHPUNIT_DB'] not in ( … 'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'))` … `!= 'root'` | **[APPLIED F-02]** Named refusal of the 3316 reset and browser schemas, plus the existing checks |
+| E-10 | `test-security-audit.sh:163-167` | `image_tag = 'mysql:' + fields['UIM_QA_MYSQL_VERSION']` `require(inherited['UIM_QA_EXPECTED_IMAGE'] == image_tag or re.fullmatch(re.escape(image_tag) + r'@sha256:[a-f0-9]{64}', …) is not None)` | **[APPLIED F-06]** Narrow digest support |
+| E-11 | `test-security-audit.sh:186-188` | `if key in inherited and key not in expected_keys … : require(inherited[key] == value)` | Inherited environment cannot contradict derived values |
+| E-12 | `test-security-audit.sh:201-209` | `identity = '\n'.join(('mysql', '127.0.0.1', env['DB_PORT'], env['DB_DATABASE']))` … `'lock contention probe unexpectedly succeeded'` | Per-(port, schema) exclusive lock (F-08) |
+| E-13 | `test-security-audit.sh:218-222` | `runtime_parent = Path('/tmp/opencode')` … `not parent_info.st_mode & 0o022` … `mkdtemp(prefix='security-audit-qa-', …)` | Runtime parent rules |
+| E-14 | `test-security-audit.sh:242-244` | `'Refusing audit QA: … (details withheld).'` | Fails closed |
+| E-15 | `scripts/qa/security-audit-php.sh:4, 10-13, 17` | `'integrity'\|'helper apply-and-test'\|'helper verify-existing'\|'preflight'\|'tests') ;;` … `exec /usr/bin/php -n` | Fixed helper verbs; no ini file |
+| E-16 | `security-audit-console.php:14-18` | `MIGRATION = '2026_11_05_230000_create_security_audit_events_table'`; `TEST_FILES = [… SecurityAuditTest.php, … SecurityAuditPolicyTest.php]` | Fixed scope |
+| E-17 | `security-audit-console.php:105-114` | `// Named refusals: never the reset PHPUnit schema or the persistent browser schemas.` `! in_array($schema, [… 'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'], true)` … `'/\A(?:3306\|3311\|3312\|3313\|3314\|3315)\z/D'` | **[APPLIED F-02]** Named refusal; **the port allowlist still excludes 3316** |
+| E-18 | `security-audit-console.php:117-121` | `preg_match('/\A[a-zA-Z0-9_-]{8,80}\z/D', self::env('UIM_QA_APPROVAL_ID'))` … `<= time() + 3600` | Approval window ≤ 1 h |
+| E-19 | `security-audit-console.php:134-148` | `! file_exists(self::runtime().'/.env')` … `realpath('/proc/self/fd/'.$fd) === $lock` … `self::require(! $acquired);` | No `.env`; the inherited lock is held |
+| E-20 | `security-audit-console.php:155-156` | `hash_equals(self::env('UIM_QA_APPROVED_SOURCE_SHA256'), self::sourceFingerprint())` / `…APPROVED_MIGRATION_SHA256…` | Source and migration digests bound |
+| E-21 | `security-audit-console.php:160-165` | `in_array($class, self::TEST_CLASSES, true)` … `['RefreshDatabase', … 'DatabaseTruncation', 'DatabaseTransactions', …]` | Two classes only; no reset traits |
+| E-22 | `security-audit-console.php:205-238` | `'/\AGRANT USAGE ON \*\.\* TO '.$subject.'\z/D'` … `'/\AGRANT ([A-Z ,]+) ON (…)\.\* TO '.$subject.'\z/D'` … `str_replace('_', '\\_', $schema)` | Literal, escaped, schema-level grants only |
+| E-23 | `security-audit-console.php:241-252` | `… === 805306368 && … === 1000000000 && … === 256` `… === [['HostIp' => '127.0.0.1', 'HostPort' => $expected['port']]]` | Exact image, limits and sole loopback binding |
+| E-24 | `security-audit-console.php:255-288` | `'/\A(select\|show\|explain)\s/'` … `'/\Ainsert into (users\|security_audit_events) …'` … `self::refuse();` | Query boundary: no ledger UPDATE/DELETE/DDL through the app connection |
+| E-25 | `security-audit-console.php:456-471` | `SELECT DATABASE(), CURRENT_USER(), VERSION(), @@server_uuid, CURRENT_ROLE(), TIMEDIFF(NOW(), UTC_TIMESTAMP())` … `$schemas === [self::env('DB_DATABASE')]` … `$caps['select'] && $caps['insert'] && $caps['update'] && $caps['delete']` | Identity, UTC, no role, one schema, minimum DML |
+| E-26 | `security-audit-console.php:474-495` | `$type === 'BASE TABLE' && $engine === 'InnoDB'` … `TRIGGERS … == 0` … `EVENTS … == 0` | Snapshot constraints |
+| E-27 | `security-audit-console.php:503-515` | `array_diff($expected, [self::MIGRATION])` … `isset($snapshot['schema']['security_audit_events']) === ($mode === 'verify-existing')` … `hash_equals(self::env('UIM_QA_APPROVED_BASELINE_SHA256'), self::baselineFingerprint($snapshot))` | Whole-snapshot fingerprint; the ledger must be absent for apply and present for verify (F-05, C-1) |
+| E-28 | `security-audit-console.php:578-588` | `self::require($caps['create']);` … `'--path' => [… self::MIGRATION.'.php']` | Only the ledger is migrated |
+| E-29 | `security-audit-console.php:614-631` | `$ready['schema'] === $after['schema']` … `'deployment_append_only' => 'NOT VERIFIED'` … `$result['tests'] === 22` | Post-test invariants; the runner disclaims deployment append-only (F-01) |
+| E-30 | `scripts/qa/provision.sh:165-170` | `CREATE USER 'uim_qa_phpunit'@'%' IDENTIFIED BY '<redacted>';` … `` GRANT ALL PRIVILEGES ON \`$UIM_QA_PHPUNIT_DB\`.* TO 'uim_qa_phpunit'@'%'; `` | Existing 3316 accounts: `'%'`, unescaped names (secrets redacted) |
+| E-31 | `scripts/qa/preflight.sh:41-45, 62-64` | `if [[ "${UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET:-}" == 1 ]]; then … preflight` … `if ($schemas !== [getenv("DB_DATABASE")])` | Helper preflight for Batch A; one-schema rule for ordinary runners |
+| E-32 | `tests/TestCase.php:34, 41` | `APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314', '3315', '3316'];` | TestCase admits 3316, separately from the Batch A helper |
+| E-33 | `tests/TestCase.php:53-62` | `\SecurityAuditQa::assertTestContext(static::class);` | Non-reset mode boots only through the helper |
+| E-34 | `tests/TestCase.php:105-123` | `'MySQL test account has grants outside the disposable schema.'` | Grant-scope refusal at test boot |
+| E-35 | `database/migrations/2026_11_05_230000_create_security_audit_events_table.php:96-99` | `throw new LogicException('Security audit removal requires separately approved controlled disposal.');` | `down()` refuses |
+| E-36 | same migration `:91-92` | `) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` | Engine and collation fixed |
+| E-37 | `scripts/qa/fresh-qa-baseline.php:31, 39-66, 200-219` | `MANIFEST_SHA256 = '2ec866c7…f7f4'` … `count($manifest) === 52` | Frozen 52-path manifest |
+| E-38 | `scripts/qa/local-qa-database.php:21-27, 44-46, 89-101, 104-125` | `DATABASE = 'test_uim_local_b4d_20261106'` … `'port' => '3315'` … `$expected = ['SELECT', … 'CREATE TEMPORARY TABLES'];` | Option B profile and its loader (unchanged) |
+| E-39 | `scripts/qa/local-qa-batch-d.php:33, 40, 48, 51-52` | `!== 27` … `LocalQaDatabase::DATABASE.'_c'.sprintf('%02d', …)` … `!== 51` | 27/51 inventory (reused read-only) |
+| E-40 | `scripts/qa/local-qa-batch-d.php:79-97, 102-104` | `$config = LocalQaDatabase::configuration($password);` … `'No environment flag can arm it.'` | Option B binding; refusal (unchanged) |
+| E-41 | `tests/Feature/BatchDProtectedActionsTest.php:53-56` | `throw new RuntimeException('Batch D Feature execution is unarmed: …');` | Pre-boot refusal (unchanged) |
+| E-42 | `tests/Unit/LocalQaDatabaseTest.php:36-39, 82-83, 93-96` | `assertSame('3315', $mysql['port'])` … `assertSame(51, $plan['cases'])` | Option B under test (10/10) |
+| E-43 | `tests/browser/security-audit-qa-source.test.mjs:608-633` | `const approvedQaPorts = ['3306', '3311', '3312', '3313', '3314', '3315'];` … `'Batch A helper must not accept the fresh port'` | Source contract still asserts the 3316 refusal (99/99) |
+| E-44 | `scripts/qa/qa3316-audit-profile.php:57-72, 87-123, 149-174, 209-212` | `REFUSED_SCHEMAS = [ 'chs_uim', … 'test_uim_qa3316_phpunit', …]` … `self::require($schema === self::SCHEMA && $username === self::RUNNER);` … `in_array($row->partial_revokes ?? null, [0, '0'], true)` … `! …->hasTable('security_audit_events')` … `exit(2);` | **[APPLIED]** Batch A target, grants, server and baseline checks; no entry point |
+| E-45 | `scripts/qa/qa3316-batch-d.php:129-155` | `count($grants) === 2` … `str_replace('_', '\\_', $schema)` … `$grants === ['GRANT USAGE ON *.* TO `…`@`%`']` … `$schemas === [$schema]` | **[APPLIED F-03]** One case grant; USAGE after revoke; one schema |
+| E-46 | `scripts/qa/qa3316-batch-d.php:180-209` | `self::assertRevoked($runnerGrants);` … `in_array($entry['state'], ['revoked', 'failed-revoked'], true)` … `! isset($states[$schema])` … `$approvedRetrySchema === $schema` | **[APPLIED F-03]** Fail-closed progression and no reuse |
+| E-47 | `scripts/qa/qa3316-batch-d.php:57-66, 212-233` | `'witnessed' => ['revoked', 'failed'], 'failed' => ['failed-revoked'], 'revoked' => [], …` | **[APPLIED F-03]** Terminal states are final |
+| E-48 | `scripts/qa/qa3316-batch-d.php:245-261` | `CREATE DATABASE `…_cNN`` … `REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM …` | **[APPLIED]** Review-only per-case SQL text |
+| E-49 | `scripts/qa/qa3316-batch-d.php:102-127, 304-307, 317-320` | `'/\A'.preg_quote($name, '/').'\z/'` … `$arguments === [self::SELECTION, '--filter', self::selector($case)]` … `'3316 Batch D harness is unarmed …'` | **[APPLIED F-04]** Single-case selection; unconditional refusal; no entry point |
+
+---
+
+## 6. SQL and patches
+
+### 6.1 Batch A SQL [PREPARED-UNAPPLIED]
+
+The text is also generated by `Qa3316AuditProfile::bootstrapSql()` / `stageTwoSql()`. Their
+placeholders are deliberately invalid SQL.
+
+```sql
+-- read-only pre-check (root)
+SELECT @@server_uuid, VERSION(), @@GLOBAL.partial_revokes, @@GLOBAL.event_scheduler,
+       @@GLOBAL.local_infile, @@GLOBAL.time_zone, @@default_storage_engine,
+       TIMEDIFF(NOW(), UTC_TIMESTAMP());
+SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE 'test\_uim\_qa3316\_%';
+SELECT User, Host FROM mysql.user WHERE User IN ('uim_qa3316_audit', 'uim_qa3316_audit_ro');
+
+-- A-3 stage 1
+CREATE DATABASE `test_uim_qa3316_audit` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'uim_qa3316_audit'@'%' IDENTIFIED BY <RUNNER_SECRET_FROM_PRIVATE_HANDOFF> PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+CREATE USER 'uim_qa3316_audit_ro'@'%' IDENTIFIED BY <WITNESS_SECRET_FROM_PRIVATE_FILE> PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON `test\_uim\_qa3316\_audit`.* TO 'uim_qa3316_audit'@'%';
+GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_audit`.* TO 'uim_qa3316_audit_ro'@'%';
+
+-- A-7 stage 2
+REVOKE CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON `test\_uim\_qa3316\_audit`.* FROM 'uim_qa3316_audit'@'%';
+
+-- A-8 disposal (separate approval)
+DROP USER 'uim_qa3316_audit'@'%', 'uim_qa3316_audit_ro'@'%';
+DROP DATABASE `test_uim_qa3316_audit`;
+```
+
+If F-07 is decided for the gateway, replace `'%'` with the **measured** host everywhere, and
+update `ACCOUNT_HOST` plus the tests.
+
+### 6.2 Batch A guard changes [APPLIED `c8d9dc9`]
+
+```diff
+--- scripts/qa/test-security-audit.sh (before)
++++ scripts/qa/test-security-audit.sh (c8d9dc9)
+     require(fields['UIM_QA_PHPUNIT_DB'] not in (
+         'test_uim_qa_browser', 'test_uim_qa_browser_write',
+-        'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031'))
++        'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031',
++        'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'))
+ …
+-    require(inherited['UIM_QA_EXPECTED_IMAGE'] == 'mysql:' + fields['UIM_QA_MYSQL_VERSION'])
++    # The exact version tag, optionally pinned to one owner-approved registry digest. The helper
++    # still requires Docker's Config.Image to equal this whole value (validateContainer).
++    image_tag = 'mysql:' + fields['UIM_QA_MYSQL_VERSION']
++    require(inherited['UIM_QA_EXPECTED_IMAGE'] == image_tag
++            or re.fullmatch(re.escape(image_tag) + r'@sha256:[a-f0-9]{64}', inherited['UIM_QA_EXPECTED_IMAGE']) is not None)
+--- scripts/qa/security-audit-console.php (before)
++++ scripts/qa/security-audit-console.php (c8d9dc9)
+-        self::require(! in_array($schema, ['test_uim_qa_browser', 'test_uim_qa_browser_write', 'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031'], true));
++        // Named refusals: never the reset PHPUnit schema or the persistent browser schemas.
++        self::require(! in_array($schema, ['test_uim_qa_browser', 'test_uim_qa_browser_write', 'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031', 'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'], true));
+```
+
+Both edits change the source fingerprint. Any future `UIM_QA_APPROVED_SOURCE_SHA256` must be
+measured after review (A-2).
+
+### 6.3 Batch A port allowlist [PREPARED-UNAPPLIED]
+
+`docs/patches/phase8-10-batch-a-3316-port-allowlist.patch` (3 files, +10/−10):
+
+```diff
+-        self::require(preg_match('/\A(?:3306|3311|3312|3313|3314|3315)\z/D', self::env('DB_PORT')) === 1);
++        self::require(preg_match('/\A(?:3306|3311|3312|3313|3314|3315|3316)\z/D', self::env('DB_PORT')) === 1);
+```
+
+It also updates the source contract (admit 3316; refuse `03316`, `33160`, `3316\n`, `' 3316'`
+and `'3316 '`) and flips the "disabled for 3316" guard test. Applying it **enables the Batch A
+port gate for 3316**, and is A-2.
+
+### 6.4 Batch A baseline loader [APPLIED, unarmed]
+
+`Qa3316AuditProfile::baseline()`; see §3.5 and E-44. A launcher to call it is **not written**
+[UNRESOLVED, Q-5].
+
+### 6.5 Batch D SQL [PREPARED-UNAPPLIED]
+
+The text is generated by `Qa3316BatchD::accountSql()`, `grantSql()` and `revokeSql()`:
+
+```sql
+-- D-2, once
+CREATE USER 'uim_qa3316_batchd'@'%' IDENTIFIED BY <RUNNER_SECRET_FROM_PRIVATE_HANDOFF> PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+CREATE USER 'uim_qa3316_batchd_ro'@'%' IDENTIFIED BY <WITNESS_SECRET_FROM_PRIVATE_FILE> PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+-- D-3, per case NN (attempt K → cNNrK), after assertCanStart()
+CREATE DATABASE `test_uim_qa3316_batchd_cNN` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON `test\_uim\_qa3316\_batchd\_cNN`.* TO 'uim_qa3316_batchd'@'%';
+GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_batchd\_cNN`.* TO 'uim_qa3316_batchd_ro'@'%';
+-- D-3, after the runner exited and the evidence is preserved; then confirm USAGE only
+REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM 'uim_qa3316_batchd'@'%';
+```
+
+### 6.6 Batch D arming [PREPARED-UNAPPLIED, not compiled or tested]
+
+Arming requires removing an unconditional refusal, so it is left disabled. The proposed diffs
+are design text for review:
+
+```diff
+--- tests/Feature/BatchDProtectedActionsTest.php
++++ tests/Feature/BatchDProtectedActionsTest.php
+     public function createApplication(): Application
+     {
+-        throw new RuntimeException('Batch D Feature execution is unarmed: …');
++        // Delegates to the reviewed 3316 profile, which still refuses unless the reviewed
++        // runner supplied exactly one approved case through its private launch state.
++        require_once dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d.php';
++
++        return \Qa3316BatchD::application();
+     }
+--- scripts/qa/qa3316-batch-d.php
++++ scripts/qa/qa3316-batch-d.php
+     public static function application(): Application
+     {
+-        throw new RuntimeException('3316 Batch D harness is unarmed: …');
++        // 1. Read launch.json (0600, single link, owner uid) from the runner's 0700 runtime under
++        //    /tmp/opencode/batch-d-qa-*: exact keys {case, attempt, schema, approval_id,
++        //    expires_at, source_sha256, run_uuid}; the process must hold the instance lock (§3.9)
++        //    and the per-case lock by inherited descriptor.
++        // 2. assertApproval(); assertSourceDigest(approved, sourceFingerprint());
++        //    assertCanStart(private ledger, case, attempt, approved retry, SHOW GRANTS).
++        // 3. Build the app from configurationForCase(); connect; check identity (schema, account,
++        //    role NONE, version, UUID, UTC, partial_revokes 0), assertVisibleSchemas(),
++        //    assertRunnerGrants(); assertSelection($argv).
++        // 4. Install a query boundary refusing DDL outside baseline/ledger setup and any
++        //    statement naming another schema.
+     }
+```
+
+The runner `scripts/qa/test-batch-d.sh` would follow the `test-security-audit.sh` pattern:
+- `/bin/bash -p` with isolated Python;
+- a private digest-bound handoff;
+- the instance lock, plus a per-case lock;
+- a new runtime and key;
+- a GD check;
+- exactly one PHPUnit invocation with `assertSelection()` arguments;
+- no reset, UAT or demo flags.
+
+**Not written.**
+
+### 6.7 Instance lock [PREPARED-UNAPPLIED, not compiled or tested]
+
+Sketch for `test-phpunit.sh`. The same pattern applies to `test-browser.sh` and
+`prepare-browser-write.sh`; the security runners take `LOCK_EX`.
+
+```diff
++    instance = hashlib.sha256('\n'.join(('mysql', '127.0.0.1', env_port, '@instance')).encode('ascii')).hexdigest() + '.lock'
++    ifd = os.open(instance, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=storage)
++    checked(ifd, 0o600)                      # same uid/mode/single-link checks
++    fcntl.flock(ifd, fcntl.LOCK_SH | fcntl.LOCK_NB)   # refuse if a security batch holds LOCK_EX
++    os.set_inheritable(ifd, True)            # held for the run; never unlinked
+```
+
+---
+
+## 7. Risk assessment (revision 2)
+
+None of these is treated as resolved. "Changed" means only that an author correction exists.
+
+| ID | Risk | Existing controls | Changed this round | Residual / status |
+|---|---|---|---|---|
+| R-1 | Protected schema access | Pattern, deny lists and equality checks (E-9, E-17); one-schema rules (E-25, E-31); grant scope (E-22, E-34); `preflight.sh:15` | Named 3316 reset and browser refusals in both guards; profile target pinning (E-44, E-49) | **OPEN.** Pending review; the deny list is name-based |
+| R-2 | Overprivileged accounts | Parser allowlist; no roles | Exact-grant checks in both profiles; stage-2 revoke SQL | **OPEN.** Schema-wide UPDATE/DELETE remains (F-01) |
+| R-3 | Wildcard grants | Escaped-literal parser (E-22) | Profiles refuse unescaped and pattern grants; `partial_revokes` must be 0 | **OPEN** until a live `SHOW GRANTS` shows that the existing unescaped 3316 grants don't cover new names |
+| R-4 | Accidental destruction | `down()` throws; ledger-only migrate; reset traits refused | Profiles have no entry points; review SQL contains invalid placeholders | **OPEN.** Stage-1 DROP within the schema; disposal SQL exists as text |
+| R-5 | Audit evidence integrity | Query boundary; post-test invariants; digests; private runtime | — | **OPEN.** No database-enforced immutability; `deployment_append_only: NOT VERIFIED` |
+| R-6 | Races and competing writers | Per-schema lock; attestation | Instance lock **designed** (§3.9) | **OPEN.** Not applied; same-uid scope only |
+| R-7 | Incomplete revocation | One-schema checks | USAGE-only and progression checks (E-45, E-46) | **OPEN.** Live revoke timing for open sessions unverified; the runner must exit before revoke |
+| R-8 | Crash recovery | Runtime reuse refused; apply refused once the ledger exists | Terminal-state ledger; new retry schemas only | **OPEN.** Ledger persistence and integrity are not built |
+| R-9 | Option B reuse | Option B refusals and constants under test | Additive profile; source check that it never uses the Option B configuration | **OPEN.** The arming patch is unreviewed |
+| R-10 | Target availability (A2) | Port allowlists | — | **OPEN.** No free allowlisted port; A2 needs a container or allowlist change (C-2) |
+| R-11 | Credential exposure | Digest-bound private handoff; withheld errors | Separate witness directory; credential-free SQL text with invalid placeholders | **OPEN** until a procedure is executed and reviewed |
+| R-12 | Image substitution | Exact `Config.Image` equality | Narrow digest predicate with 19 refusal cases | **OPEN.** The owner must verify the digest at the registry |
+
+---
+
+## 8. Independent review checklist
+
+**Everything remains NOT REVIEWED.** Items RA-13 … RA-16 and RD-11 … RD-15 are new in revision
+2 and cover the author corrections.
+
+### 8.1 Questions
+
+| ID | Question | Status |
+|---|---|---|
+| Q-1 | Is `'%'` acceptable, or pin the measured gateway `172.19.0.1` (F-07)? | NOT REVIEWED |
+| Q-2 | Is the named reset and browser schema deny adequate, or is a positive allowlist of one audit schema per instance required in the shared guards as well (F-02)? | NOT REVIEWED |
+| Q-3 | Is the digest predicate narrow enough, with `Config.Image` equality kept (F-06)? | NOT REVIEWED |
+| Q-4 | Is Batch A acceptable with `deployment_append_only` NOT VERIFIED, or must the table-level grant probe of §3.6 be built first (F-01)? | NOT REVIEWED |
+| Q-5 | Is `Qa3316AuditProfile::baseline()` the right loader, and what launcher should call it? | NOT REVIEWED |
+| Q-6 | Batch D: one reused account with per-case grants, or one account per case? | NOT REVIEWED |
+| Q-7 | What read-only witness tool and fingerprint recomputation procedure should be used (F-05)? | NOT REVIEWED |
+| Q-8 | Should the instance lock (§3.9, §6.7) be applied to the ordinary runners before any window (F-08)? | NOT REVIEWED |
+
+### 8.2 Batch A
+
+| # | Item | Status |
+|---|---|---|
+| RA-1 | The pre-check SQL is read-only, and its stop conditions are complete | NOT REVIEWED |
+| RA-2 | Stage-1 SQL grants only on the escaped audit schema; no global, role, GRANT OPTION, trigger, event or routine rights | NOT REVIEWED |
+| RA-3 | The witness is SELECT/SHOW VIEW only, on the audit schema only | NOT REVIEWED |
+| RA-4 | The stage-2 REVOKE leaves exactly SELECT, INSERT, UPDATE, DELETE | NOT REVIEWED |
+| RA-5 | The port patch keeps the anchors and exact-equality checks; the reset-schema deny is present | NOT REVIEWED |
+| RA-6 | The image predicate accepts only an exact digest suffix; `validateContainer()` equality is unchanged | NOT REVIEWED |
+| RA-7 | Source tests assert acceptance and the refusal of non-canonical forms | NOT REVIEWED |
+| RA-8 | The baseline loader applies only the 52 frozen paths; no seed, `.env` or `FolderProvisioner`; never self-approves | NOT REVIEWED |
+| RA-9 | The window is ≤ 1 h, one invocation per mode, no automatic retry | NOT REVIEWED |
+| RA-10 | Isolation checks cover the existing three accounts and schemas before and after | NOT REVIEWED |
+| RA-11 | Disposal and rollback touch only the audit schema and its two accounts | NOT REVIEWED |
+| RA-12 | No step reads or prints secrets; logs are redacted | NOT REVIEWED |
+| RA-13 | Commit `c8d9dc9`: the named denials and digest predicate are correct and cannot be bypassed by spelling | NOT REVIEWED |
+| RA-14 | `Qa3316AuditProfile` checks (target, grants, server, empty schema) are complete and correct | NOT REVIEWED |
+| RA-15 | The pre-run and post-run fingerprint approvals are separate and independently recomputed (F-05) | NOT REVIEWED |
+| RA-16 | The F-01 capability statement is accurate and `deployment_append_only` stays NOT VERIFIED | NOT REVIEWED |
+
+### 8.3 Batch D
+
+| # | Item | Status |
+|---|---|---|
+| RD-1 | Option B files are byte-identical; both existing refusals remain | NOT REVIEWED |
+| RD-2 | Case names derive from the 27/51 inventory; any count change refuses | NOT REVIEWED |
+| RD-3 | The per-case GRANT/REVOKE template is fully escaped; one visible schema per case | NOT REVIEWED |
+| RD-4 | The runner has no global CREATE; schemas are created only by the bootstrap admin | NOT REVIEWED |
+| RD-5 | Arming needs a reviewed source path plus an exact case index; no environment flag alone arms it | NOT REVIEWED |
+| RD-6 | The per-case runtime is outside the checkout | NOT REVIEWED |
+| RD-7 | The destructive-operation list is complete; nothing outside the current schema | NOT REVIEWED |
+| RD-8 | Re-runs use new `rK` schemas; retained schemas are never reset | NOT REVIEWED |
+| RD-9 | Stop-on-first-unexpected and evidence preservation are explicit | NOT REVIEWED |
+| RD-10 | Offline safety tests cover each refusal | NOT REVIEWED |
+| RD-11 | `assertCanStart()` and `transition()` cannot be satisfied by any interrupted, unrevoked, out-of-order or reused state | NOT REVIEWED |
+| RD-12 | `selector()` and `assertSelection()` admit exactly one case and nothing else | NOT REVIEWED |
+| RD-13 | `configurationForCase()` cannot reach 3315, the Option B names or a checkout path | NOT REVIEWED |
+| RD-14 | The arming patch design (§6.6) is safe to implement, and what it still needs | NOT REVIEWED |
+| RD-15 | The ledger persistence design is adequate against tampering and partial writes | NOT REVIEWED |
+
+Reviewer: ____________ Role: ____________ Date: ____________ Outcome: **NOT REVIEWED**
+
+---
+
+## 9. Owner authorization requirements
+
+**This document is not an approval.** Each row is a separate, single-use approval. A blank row
+means not authorized.
+
+### 9.1 Batch A
+
+| Step | What is authorized | Approval id | Expires (UTC) | Owner | Date |
+|---|---|---|---|---|---|
+| A-0 | Target choice: A1 (3316 dedicated schema). A2 is not available without a container or allowlist change (C-2) | | n/a | | |
+| A-1 | Read-only pre-checks (§3.7 step 1), including the F-07 `USER()` measurement if Q-1 chooses the gateway | | | | |
+| A-2 | Apply the reviewed port patch; re-measure and approve the source digest | | n/a | | |
+| A-3 | Stage-1 SQL: schema and two accounts | | | | |
+| A-4 | Private handoff and witness files; record the handoff digest | | | | |
+| A-5 | Reviewed launcher runs `Qa3316AuditProfile::baseline()`; **pre-run fingerprint** approved from witness evidence | | | | |
+| A-6 | One `apply-and-test` invocation | | | | |
+| A-7 | Stage-2 REVOKE; **post-run fingerprint** approved separately from witness evidence; one `verify-existing` invocation | | | | |
+| A-8 | Controlled disposal, after the evidence review | | | | |
+
+### 9.2 Batch D
+
+| Step | What is authorized | Approval id | Expires (UTC) | Owner | Date |
+|---|---|---|---|---|---|
+| D-0 | Target and account model (Q-6) | | n/a | | |
+| D-1 | Land the reviewed arming patch, runner and ledger persistence; approve the source digest | | n/a | | |
+| D-2 | Create the two accounts (USAGE only) | | | | |
+| D-3 | Case window(s): cases __ to __ (pre-check, grant, run, witness, revoke, confirm USAGE per case); any retry `cNNrK` named explicitly | | | | |
+| D-4 | Controlled disposal of the retained case schemas and accounts | | | | |
+
+Prerequisite for every database step: the instance lock decision (Q-8). Until it is applied,
+the operator must confirm that no other QA process is running.
+
+---
+
+## 10. Contradictions, open decisions and reviewer findings
+
+### 10.1 Corrections since revision 1
+
+| ID | Finding | Status in revision 2 |
+|---|---|---|
+| C-1 | `verify-existing` needs a separately approved post-run baseline digest | Incorporated: §3.7 step 8, A-7, F-05. The Batch A preparation document is corrected |
+| C-2 | A2 "3313 or 3314" is out of date; no allowlisted port is free | Incorporated: §2.1, A-0. The authorization request is corrected |
+| C-3 | `UIM_QA_APPROVED_MIGRATION_SHA256` was missing from the procedure | Incorporated: §3.7 step 6 |
+| C-4 | The checklist count | Now 16 Batch A + 15 Batch D = 31 items (the revision 1 count was 22) |
+| C-5 | "54 migrations" in a historical record versus 53 files | Historical only; not material |
+| C-6 | Revision 1 line numbers in the Batch A guards shifted after `c8d9dc9` | All references in §5 are re-verified at `162e360` |
+
+### 10.2 Open decisions
+
+Q-1 … Q-8; the witness tool; the launcher for the baseline loader; the Batch D runner and
+ledger persistence; applying the instance lock; and the live checks for R-3 and R-7.
+
+### 10.3 Reviewer findings (to be completed by the independent reviewer)
+
+No findings have been recorded for revision 2. The rows are blank on purpose.
+
+| Finding ID | Finding | Severity | Required correction | Evidence | Recommendation | Owner decision |
+|---|---|---|---|---|---|---|
+| F2-1 | | | | | | |
+| F2-2 | | | | | | |
+| F2-3 | | | | | | |
+| F2-4 | | | | | | |
+| F2-5 | | | | | | |
+
+---
+
+*End of revision 2. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
+PENDING. Phase 8.9: COMPLETE.*

@@ -4,6 +4,16 @@ Prepared 12 November 2026 for owner review. **Nothing here has been executed.** 
 account, grant, port, allowlist or security gate was changed. Every SQL statement and
 source edit below is a proposal; each step needs its own explicit owner approval.
 
+**Revision 2 (12 November):** superseded in detail by [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md), §3. What changed:
+- **[APPLIED `c8d9dc9`]** §5's reset-schema deny and the §5b image predicate are now in the
+  source, in narrowed form. The port allowlist (§5a) is **still unapplied**; it is
+  `docs/patches/phase8-10-batch-a-3316-port-allowlist.patch` (owner step A-2).
+- **[APPLIED `7f7f412`]** The §6 step 5 baseline loader exists as
+  `Qa3316AuditProfile::baseline()`. It is unarmed, with no entry point.
+- **F-07 host:** see package §3.1.
+- **F-08 instance lock:** see package §3.9.
+- **F-05 / C-1:** step 10 below needs its own separately approved post-run fingerprint.
+
 Status: **PREPARED — NOT EXECUTED — NOT VERIFIED.** Companion to
 [`phase8-10-batch-a-d-authorization-request.md`](phase8-10-batch-a-d-authorization-request.md)
 (option A1).
@@ -238,7 +248,11 @@ Window (≤ 60 minutes from the approval timestamp):
 
    No row dumps.
 9. Stage 2 REVOKE (§4); re-record `SHOW GRANTS`.
-10. Optional, still inside the window: `/bin/bash -p scripts/qa/test-security-audit.sh
+10. Optional, still inside the window. **First (correction C-1 / F-05):** the witness collects
+    the post-run snapshot (it now includes the ledger and its rows), a reviewer recomputes the
+    fingerprint, and the owner approves it **separately** as `UIM_QA_APPROVED_BASELINE_SHA256`
+    for this mode. The pre-run value cannot be reused (`security-audit-console.php:503-515`).
+    Then run `/bin/bash -p scripts/qa/test-security-audit.sh
     verify-existing` with `UIM_QA_ALLOW_MIGRATIONS=0` (no migration, tests only). Then the
     witness re-checks that rows with `id <= previous max` keep the same aggregate digest, and
     that the count only grew.
