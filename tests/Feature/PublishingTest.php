@@ -232,7 +232,7 @@ class PublishingTest extends TestCase
         UimContent::saveDraft(UimContent::KEY_COMMITTEES, UimContent::defaultFor(UimContent::KEY_COMMITTEES), $admin);
 
         $this->actingAs($admin)->get('/admin/committees')->assertOk()
-            ->assertSee('Public directory entries and request forms shown on the public site.', false)
+            ->assertSee('Manage committee directory entries and request forms', false)
             ->assertSee('committee-table', false)
             ->assertSeeInOrder(['Logo', 'Abbreviation', 'Full name', 'Status', 'People', 'Request form', 'Action'])
             ->assertSee('Edit', false)

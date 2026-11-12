@@ -392,9 +392,10 @@ class GuestDeliveryTest extends TestCase
         $this->assertSame($beforeExpiredAttempt, $snapshot());
 
         $grant->update(['expires_at' => now()->addHour()]);
-        $this->actingAs($officer)
-            ->post(route('guest-requests.revoke', [$guest, $grant]), ['reason' => 'Wrong file selected'])
-            ->assertRedirect();
+        // Revoking a guest delivery is protected: bound session plus the officer's proof.
+        $this->signInBound($officer)
+            ->post(route('guest-requests.revoke', [$guest, $grant]), ['reason' => 'Wrong file selected', 'actor_password' => 'password'])
+            ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNotNull($grant->fresh()->revoked_at);
         $revocationActivity = DB::table('guest_request_activities')
             ->where('guest_request_id', $guest->id)
@@ -482,7 +483,7 @@ class GuestDeliveryTest extends TestCase
         $doc = $this->approvedDocument('chear', $officer);
         $guest = $this->eligibleRequest('chear', 'revoke-guest@example.test', $officer);
         $attempt = app(GuestDeliveries::class)->queue($guest, $officer, $doc->id);
-        $this->actingAs($officer)->post(route('guest-requests.revoke', [$guest, $attempt->grant]), ['reason' => 'Wrong file selected'])->assertRedirect();
+        $this->signInBound($officer)->post(route('guest-requests.revoke', [$guest, $attempt->grant]), ['reason' => 'Wrong file selected', 'actor_password' => 'password'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNotNull($attempt->grant->fresh()->revoked_at);
         $this->artisan('guest-deliveries:expire')->assertSuccessful();
         $this->artisan('guest-deliveries:expire')->assertSuccessful();

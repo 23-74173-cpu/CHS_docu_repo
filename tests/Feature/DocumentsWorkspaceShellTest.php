@@ -25,7 +25,7 @@ class DocumentsWorkspaceShellTest extends TestCase
             ->assertSee('data-uim-shell="workspace"', false)
             ->assertSee('data-open-modal="workspaceNavModal"', false)
             ->assertSee('id="workspaceNavModal"', false)
-            ->assertSee('aria-label="UIM sections"', false)
+            ->assertSee('aria-label="Member navigation sections"', false)
             ->assertSee('href="'.route('member.dashboard').'"', false)
             ->assertSee('class="folder-locations"', false)
             ->assertDontSee('Card view')
@@ -37,7 +37,9 @@ class DocumentsWorkspaceShellTest extends TestCase
         $this->assertStringContainsString('folder-workspace', $documents);
         $this->assertStringContainsString('explorer-address', $documents);
         $this->assertStringContainsString('data-document-grid', file_get_contents(resource_path('views/documents/_results.blade.php')));
-        $this->assertStringContainsString('folder-card-icon', file_get_contents(resource_path('views/documents/_results.blade.php')));
+        // Folder tiles render through the folder-card component and its shared file icon.
+        $this->assertStringContainsString('<x-documents.folder-card', file_get_contents(resource_path('views/documents/_results.blade.php')));
+        $this->assertStringContainsString('<x-documents.file-icon folder', file_get_contents(resource_path('views/components/documents/folder-card.blade.php')));
         $this->assertStringContainsString('data-explorer-properties', file_get_contents(resource_path('views/documents/_folder-browser.blade.php')));
         $this->assertStringContainsString('data-document-view="{{ $viewKey }}"', file_get_contents(resource_path('views/documents/_folder-browser.blade.php')));
         $this->assertStringContainsString('data-document-search', $documents);
@@ -46,12 +48,16 @@ class DocumentsWorkspaceShellTest extends TestCase
         $this->assertStringContainsString('data-actions-menu', $documents);
         $this->assertStringContainsString('explorer-view-controls', $documents);
         $this->assertStringContainsString('aria-label="View options"', $documents);
-        $this->assertStringContainsString('chevron-left', file_get_contents(resource_path('views/documents/_folder-browser.blade.php')));
+        // Back/forward use browser history (verified by phase8-folder-history); the toolbar's
+        // folder-navigation group holds the Locations opener next to the breadcrumb path.
+        $folderBrowser = file_get_contents(resource_path('views/documents/_folder-browser.blade.php'));
+        $this->assertStringContainsString('role="group" aria-label="Folder navigation"', $folderBrowser);
+        $this->assertStringContainsString('data-explorer-breadcrumbs aria-label="Folder path"', $folderBrowser);
         $this->assertStringContainsString('tab-properties', file_get_contents(resource_path('views/documents/_detail-modal.blade.php')));
         $this->assertStringContainsString('detailsButton.click()', file_get_contents(public_path('js/pages/document-filter.js')));
         $this->assertStringContainsString('data-explorer-open-details', file_get_contents(resource_path('views/documents/_card.blade.php')));
         $this->assertStringContainsString('contextmenu', file_get_contents(public_path('js/pages/document-filter.js')));
-        $this->assertStringContainsString('docList__header', file_get_contents(resource_path('views/documents/_results.blade.php')));
+        $this->assertStringContainsString('class="docs-list__header" aria-hidden="true"', file_get_contents(resource_path('views/documents/_results.blade.php')));
         $this->assertStringContainsString('data-explorer-status-count', $documents);
         $this->assertStringContainsString('data-document-search', $documents);
         $this->assertStringContainsString('data-pinned-folders', $documents);
@@ -197,7 +203,7 @@ class DocumentsWorkspaceShellTest extends TestCase
 
         $this->assertStringContainsString('@if(! $workspace)', $shell);
         $this->assertStringContainsString('@if($workspace)', $shell);
-        $this->assertStringContainsString('$sections ?: [[\'label\' => null, \'items\' => $links]]', $shell);
+        $this->assertStringContainsString('$sections ?: [[\'label\' => null, \'items\' => $links]]', file_get_contents(resource_path('views/components/sidebar-content.blade.php')));
         $this->assertStringContainsString('data-open-modal="workspaceNavModal"', $topbar);
         $this->assertStringContainsString('shellOf(parsed) !== shellOf(document)', $portalNav);
         $this->assertStringContainsString('data-uim-shell=', $base);

@@ -167,7 +167,7 @@ class GuestReviewTest extends TestCase
             ->assertSee('data-guest-filters', false)
             ->assertDontSee('guest-reference', false)
             ->assertSee('type="search"', false)
-            ->assertDontSee('>Reset<', false)
+            ->assertSee('>Reset</a>', false)
             ->assertSee($guest->reference, false)
             ->assertSee('assistance', false)
             ->assertSee('1 attachment', false)

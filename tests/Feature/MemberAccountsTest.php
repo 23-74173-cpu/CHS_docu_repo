@@ -155,8 +155,8 @@ class MemberAccountsTest extends TestCase
         $this->actingAs($this->admin());
 
         $response = $this->get('/admin/members')->assertOk();
-        // Admin top bar: no unwired bell, profile dropdown with logout only.
-        $response->assertDontSee('id="notifBtn"', false)
+        // Admin top bar: the wired notification bell and the profile dropdown with logout.
+        $response->assertSee('id="notifBtn"', false)
             ->assertSee('id="profileMenu"', false)
             ->assertSee('id="profileLogout"', false)
             ->assertSee('profile-chip', false);
@@ -216,17 +216,18 @@ class MemberAccountsTest extends TestCase
         $member = User::where('email', 'alexandria-constantine@g.batstate-u.edu.ph')->firstOrFail();
         $active = $member->committeeAssignments->where('active', true)->values();
         $this->assertCount(4, $active);
-        $overflow = $active->skip(3)->map(fn ($a) => config('committees.operational.'.$a->committee_key.'.abbr', $a->committee_key).' · '.$a->position)->join(', ');
+        // Overflow assignments are listed in the row's disclosure as "position · committee".
+        $overflow = $active->skip(3)->map(fn ($a) => '<li>'.$a->position.' · '.config('committees.operational.'.$a->committee_key.'.abbr', $a->committee_key).'</li>')->join('');
 
         $this->get('/admin/members')
             ->assertOk()
             ->assertSee('member-table-actions', false)
             ->assertSee('aria-label="Edit Alexandria Constantine Member"', false)
             ->assertSee('title="Alexandria Constantine Member"', false)
-            ->assertSee('>+1<', false)
-            ->assertSee('CFIM · Auditor', false)
+            ->assertSee('<summary>1 more assignment</summary>', false)
+            ->assertSee('<span class="member-assignment-badge is-other">Auditor</span>', false)
             ->assertDontSee('No committee yet', false)
-            ->assertSee('title="'.$overflow.'"', false);
+            ->assertSee($overflow, false);
     }
 
     public function test_other_position_is_saved_as_custom_text_without_granting_admin_access(): void

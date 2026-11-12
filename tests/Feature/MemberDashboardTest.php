@@ -54,7 +54,7 @@ class MemberDashboardTest extends TestCase
 
         $response->assertSee('Waiting for committee assignment', false)
             ->assertSee('waiting for an administrator')
-            ->assertSee('Unassigned', false)
+            ->assertSee('Documents unlock after that.', false)
             ->assertDontSee('Recent documents', false)
             ->assertDontSee('Shared with us', false);
 

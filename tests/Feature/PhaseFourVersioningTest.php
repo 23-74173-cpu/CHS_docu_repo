@@ -81,18 +81,25 @@ class PhaseFourVersioningTest extends TestCase
         return Document::query()->where('title', $title)->firstOrFail();
     }
 
-    private function transition(User $actor, Document $document, string $status): void
+    private function transition(User $actor, Document $document, string $status, ?int $assignedReviewerId = null): void
     {
         $route = $actor->isAdmin() ? 'admin.documents.transitions' : 'member.documents.transitions';
 
-        $this->actingAs($actor)->post(route($route, $document), ['to_status' => $status])->assertRedirect();
+        $this->actingAs($actor)->post(route($route, $document), array_filter([
+            'to_status' => $status,
+            'assigned_reviewer_id' => $assignedReviewerId,
+        ], fn ($value): bool => $value !== null))->assertRedirect()->assertSessionHasNoErrors();
     }
 
-    private function approve(User $uploader, User $reviewer, User $approver, Document $document): void
+    /** Approved flow: Project Head submits to an assigned Committee Member, who forwards to the FO. */
+    private function approve(User $uploader, User $projectHead, User $approver, Document $document): void
     {
-        $this->transition($uploader, $document, DocumentStatus::PendingReview->value);
-        $this->transition($reviewer, $document, DocumentStatus::PendingApproval->value);
+        $committeeMember = User::query()->where('email', 'version-committee-member@example.test')->first()
+            ?? $this->member('version-committee-member@example.test', $document->committee_key);
+        $this->transition($projectHead, $document, DocumentStatus::PendingReview->value, (int) $committeeMember->id);
+        $this->transition($committeeMember, $document, DocumentStatus::PendingApproval->value);
         $this->transition($approver, $document, DocumentStatus::Approved->value);
+        $this->assertSame(DocumentStatus::Approved->value, $document->refresh()->status);
     }
 
     public function test_revision_creates_a_new_immutable_binary_and_requires_reapproval(): void
@@ -206,11 +213,14 @@ class PhaseFourVersioningTest extends TestCase
             'source' => 'admin',
             'expires_at' => now()->addDay(),
         ]);
-        $this->actingAs($admin)->delete(route('admin.documents.shares.destroy', [$document, 'chear']))->assertRedirect();
+        // Grant revocation and document archive are protected: bound sessions plus fresh proof.
+        $this->signInBound($admin)->delete(route('admin.documents.shares.destroy', [$document, 'chear']), ['actor_password' => 'password'])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->actingAs($uploader)->delete(route('member.documents.destroy', $document), [
+        $this->signInBound($uploader)->delete(route('member.documents.destroy', $document), [
             'archive_reason' => 'Superseded record',
-        ])->assertRedirect();
+            'actor_password' => 'password',
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $archived = Document::withTrashed()->findOrFail($document->id);
         $this->assertTrue($archived->trashed());
@@ -222,8 +232,9 @@ class PhaseFourVersioningTest extends TestCase
         $this->assertTrue(DocumentActivity::query()->where('document_id', $document->id)->where('action', DocumentActivity::ARCHIVED)->exists());
 
         $this->actingAs($uploader)->get(route('member.documents.download', $document))->assertNotFound();
-        $this->actingAs($admin)->get(route('admin.documents', ['archived' => 1]))->assertOk()->assertSee('Recoverable document');
-        $this->actingAs($admin)->post(route('admin.documents.restore', $document))->assertRedirect();
+        // The administrator's earlier bound session was superseded; sign it in again (single session).
+        $this->signInBound($admin)->get(route('admin.documents', ['archived' => 1]))->assertOk()->assertSee('Recoverable document');
+        $this->post(route('admin.documents.restore', $document))->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertFalse($document->fresh()->trashed());
         $this->assertTrue(Storage::disk('documents')->exists($version->stored_path));

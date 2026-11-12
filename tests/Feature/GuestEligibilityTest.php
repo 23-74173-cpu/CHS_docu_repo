@@ -23,7 +23,8 @@ class GuestEligibilityTest extends TestCase
             ->assertRedirect(route('council-roster.index', ['modal' => 'councilRosterModal']))
             ->assertSessionHasErrors(['name', 'email']);
 
-        $this->actingAs($admin)
+        // Roster writes run through the protected command, which requires a bound active session.
+        $this->signInBound($admin)
             ->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'ROSTER@example.test', 'committee_key' => 'cfim', 'active' => 1])
             ->assertRedirect(route('council-roster.index'));
         $this->assertDatabaseHas('council_roster_entries', ['email' => 'roster@example.test', 'active' => true]);
@@ -33,12 +34,14 @@ class GuestEligibilityTest extends TestCase
             ->assertSee('id="councilRosterModal"', false)
             ->assertSee('id="council-roster-search"', false)
             ->assertSee('data-roster-filters', false)
-            ->assertSee('modal=councilRosterModal', false)
+            // The add/update dialog opens from the page-header action (redesign: no duplicate dial item).
+            ->assertSee('data-open-modal="councilRosterModal"', false)
             ->assertSee('class="roster-table"', false)
             ->assertSee('roster@example.test', false)
             ->assertSee('CFIM', false)
             ->assertDontSee('>Council roster</h2>', false);
-        $this->actingAs($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => 0])->assertRedirect(route('council-roster.index'));
+        // Deactivating an active roster entry is protected: send the administrator's proof (factory default).
+        $this->signInBound($admin)->post(route('council-roster.store'), ['name' => 'Council member', 'email' => 'roster@example.test', 'committee_key' => 'cfim', 'active' => 0, 'actor_password' => 'password'])->assertRedirect(route('council-roster.index'));
         $this->assertDatabaseCount('council_roster_entries', 1);
         $member = User::factory()->create(['role' => 'member', 'committee_key' => 'cfim']);
         $this->actingAs($member)->get(route('council-roster.index'))->assertForbidden();

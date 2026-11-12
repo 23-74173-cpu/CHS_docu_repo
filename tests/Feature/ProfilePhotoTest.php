@@ -43,7 +43,7 @@ class ProfilePhotoTest extends TestCase
             ->assertSee('Your roles', false)
             ->assertSee('managed by an administrator', false)
             ->assertSee('data-password-toggle', false)
-            ->assertDontSee('data-editor-tabs', false)
+            ->assertSee('data-editor-tabs', false)
             ->assertDontSee('type="file" name="photo" required', false);
     }
 

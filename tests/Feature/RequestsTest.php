@@ -210,9 +210,11 @@ class RequestsTest extends TestCase
         $this->actingAs($outsider)->post(route('member.requests.comments', $request), [
             'body' => 'Unauthorized comment',
         ])->assertNotFound();
-        $this->actingAs($requester)->post(route('member.requests.grants', [$request, $share]), [
+        // Grant management is protected; the requester's correct password never overrides policy.
+        $this->signInBound($requester)->post(route('member.requests.grants', [$request, $share]), [
             'action' => 'extend',
             'days' => 14,
+            'actor_password' => 'member-pass-1',
         ])->assertForbidden();
 
         $this->assertSame($expiryBeforeDeniedWrite, $share->fresh()->expires_at->toIso8601String());
@@ -230,10 +232,13 @@ class RequestsTest extends TestCase
             ->firstOrFail();
         $this->assertSame('Please review this grant.', $comment->meta['body']);
 
-        $this->actingAs($approver)->post(route('member.requests.grants', [$request, $share]), [
+        // Freeze the clock so the server's processing time and the expected expiry agree exactly.
+        $this->freezeTime();
+        $this->signInBound($approver)->post(route('member.requests.grants', [$request, $share]), [
             'action' => 'extend',
             'days' => 14,
-        ])->assertRedirect();
+            'actor_password' => 'member-pass-1',
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(now()->addDays(14)->toIso8601String(), $share->fresh()->expires_at->toIso8601String());
         $this->assertDatabaseHas('document_activities', [
             'document_id' => $doc->id,
@@ -241,9 +246,10 @@ class RequestsTest extends TestCase
             'action' => 'share_extended',
         ]);
 
-        $this->actingAs($approver)->post(route('member.requests.grants', [$request, $share]), [
+        $this->signInBound($approver)->post(route('member.requests.grants', [$request, $share]), [
             'action' => 'revoke',
-        ])->assertRedirect();
+            'actor_password' => 'member-pass-1',
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertFalse($share->fresh()->isActive());
         $this->assertDatabaseHas('document_activities', [
             'document_id' => $doc->id,

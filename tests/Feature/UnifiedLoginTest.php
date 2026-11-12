@@ -65,7 +65,7 @@ class UnifiedLoginTest extends TestCase
     public function test_unified_login_page_identifies_itself(): void
     {
         $this->get('/login')->assertOk()
-            ->assertSee('>Log in</h1>', false)
+            ->assertSee('<h1 id="login-title">Welcome back.</h1>', false)
             ->assertSee('Continue with Google')
             ->assertDontSee('One login for committee members and administrators.')
             ->assertDontSee('School accounts only');
