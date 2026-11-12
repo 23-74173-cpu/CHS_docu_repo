@@ -2,6 +2,10 @@
 
 Prepared 12 November 2026 for owner decision. **Nothing in this document has been executed.**
 
+Review status: author pre-review done; the independent review is **NOT STARTED**. See
+[`phase8-10-batch-a-d-safety-review-packet.md`](phase8-10-batch-a-d-safety-review-packet.md)
+for the checklist and the blank single-use authorization forms.
+
 No account was provisioned, no grant changed, no allowlist edited, and Batch D was not armed.
 Every gate below is quoted from the source, not inferred:
 - `scripts/qa/test-security-audit.sh`
@@ -135,9 +139,10 @@ written. Before any execution it needs a reviewed retarget.
   UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c`):
   - base schema `test_uim_qa3316_batchd`, so per-case schemas are
     `test_uim_qa3316_batchd_c01` … `_c51`, all matching the disposable `test_uim_*` pattern;
-  - a dedicated runner account granted only on those 51 schemas, through a single wildcard
-    grant on `test\_uim\_qa3316\_batchd\_c%` reviewed for escape correctness, or 51
-    explicit grants;
+  - a dedicated runner account granted on **one case schema at a time**: an escaped `cNN` grant
+    just before the case, revoked after its evidence. *(Revised 12 November: the earlier
+    "single wildcard grant or 51 explicit grants" option is withdrawn, because the shared
+    preflight requires the account to see exactly one schema; see the retarget plan §3.)*;
   - a SELECT-only witness.
 - **D2:** a newly provisioned instance under the fresh-QA plan, isolated network, with the same
   per-case naming.
