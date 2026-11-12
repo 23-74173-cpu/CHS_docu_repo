@@ -115,6 +115,13 @@ final class SecurityAuditQa
         self::require(self::env('UIM_QA_MYSQL_VERSION') === self::env('UIM_QA_EXPECTED_MYSQL_VERSION'));
         self::require(self::env('UIM_QA_SERVER_UUID') === self::env('UIM_QA_EXPECTED_SERVER_UUID'));
         self::require(self::env('UIM_QA_BASELINE_SYNTHETIC_ONLY') === '1' && self::env('UIM_QA_NO_COMPETING_WRITERS') === '1');
+        self::assertInstanceTarget([
+            'port' => self::env('DB_PORT'), 'schema' => $schema, 'username' => self::env('DB_USERNAME'),
+            'current_user' => self::env('UIM_QA_EXPECTED_CURRENT_USER'), 'container' => self::env('UIM_QA_CONTAINER'),
+            'server_uuid' => self::env('UIM_QA_SERVER_UUID'), 'version' => self::env('UIM_QA_MYSQL_VERSION'),
+            'image' => self::env('UIM_QA_EXPECTED_IMAGE'), 'browser' => self::env('UIM_QA_BROWSER_DB'),
+            'browser_write' => self::env('UIM_QA_BROWSER_WRITE_DB'),
+        ]);
         self::require(preg_match('/\A[a-zA-Z0-9_-]{8,80}\z/D', self::env('UIM_QA_APPROVAL_ID')) === 1);
         $expiry = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', self::env('UIM_QA_APPROVAL_EXPIRES_AT'), new DateTimeZone('UTC'));
         self::require($expiry !== false && $expiry->format('Y-m-d\TH:i:s\Z') === self::env('UIM_QA_APPROVAL_EXPIRES_AT'));
@@ -154,6 +161,33 @@ final class SecurityAuditQa
         self::require(in_array($launch['mode'] ?? null, ['apply-and-test', 'verify-existing'], true));
         self::require(hash_equals(self::env('UIM_QA_APPROVED_SOURCE_SHA256'), self::sourceFingerprint()));
         self::require(hash_equals(self::env('UIM_QA_APPROVED_MIGRATION_SHA256'), hash_file('sha256', self::root().'/database/migrations/'.self::MIGRATION.'.php')));
+    }
+
+    /**
+     * F2-01: on 3316 only the exact dedicated audit target and its pinned instance identity
+     * are eligible, whatever other disposable names the handoff carries. Every other supported
+     * port keeps its existing rules, except that no 3316-family schema or account is accepted
+     * there. Mirrors the launcher block and Qa3316AuditProfile (cross-checked offline).
+     *
+     * @param array<string, string> $target
+     */
+    public static function assertInstanceTarget(array $target): void
+    {
+        $keys = ['port', 'schema', 'username', 'current_user', 'container', 'server_uuid', 'version', 'image', 'browser', 'browser_write'];
+        self::require(array_keys($target) === $keys);
+        foreach ($target as $value) {
+            self::require(is_string($value) && $value !== '');
+        }
+        if ($target['port'] !== '3316') {
+            self::require(! str_starts_with($target['schema'], 'test_uim_qa3316_') && ! str_starts_with($target['username'], 'uim_qa3316_'));
+
+            return;
+        }
+        self::require($target['schema'] === 'test_uim_qa3316_audit' && $target['username'] === 'uim_qa3316_audit');
+        self::require($target['current_user'] === 'uim_qa3316_audit@%');
+        self::require($target['container'] === 'uim-mysql-qa-3316-20261111' && $target['server_uuid'] === 'ce0ac410-ddaf-11f1-b0a3-d6b545af897c');
+        self::require($target['version'] === '8.0.45' && $target['image'] === 'mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff');
+        self::require($target['browser'] === 'test_uim_qa3316_browser' && $target['browser_write'] === 'test_uim_qa3316_browser_write');
     }
 
     /** @param list<string> $traits */
