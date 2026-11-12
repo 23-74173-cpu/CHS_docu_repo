@@ -1,0 +1,80 @@
+Phase 8.10 F2-05 Batch D 3316 arming (owner step D-1). UNAPPLIED: do not apply before independent
+review and owner approval D-1. It sets Qa3316BatchDArming::ARMED and makes
+BatchDProtectedActionsTest::createApplication() delegate to Qa3316BatchDArming::application(),
+which still refuses unless the reviewed runner supplies one approved running case. LocalQaBatchD
+and Qa3316BatchD::application() keep refusing. No Batch D runner exists yet.
+
+diff -ruN a/scripts/qa/qa3316-batch-d-arming.php b/scripts/qa/qa3316-batch-d-arming.php
+--- a/scripts/qa/qa3316-batch-d-arming.php
++++ b/scripts/qa/qa3316-batch-d-arming.php
+@@ -24,7 +24,7 @@
+  */
+ final class Qa3316BatchDArming
+ {
+-    public const ARMED = false;
++    public const ARMED = true;
+ 
+     public const LAUNCH_KEYS = ['case', 'attempt', 'schema', 'retry_schema', 'approval_id', 'expires_at', 'source_sha256', 'ledger_head', 'run_uuid'];
+ 
+diff -ruN a/tests/browser/batch-d-preparation-source.test.mjs b/tests/browser/batch-d-preparation-source.test.mjs
+--- a/tests/browser/batch-d-preparation-source.test.mjs
++++ b/tests/browser/batch-d-preparation-source.test.mjs
+@@ -4,12 +4,13 @@
+ 
+ const source = path => readFileSync(path, 'utf8');
+ 
+-test('prepared Batch D class refuses before application boot without an environment bypass', () => {
++test('armed Batch D class boots only through the reviewed 3316 arming path, without an environment bypass', () => {
+   const text = source('tests/Feature/BatchDProtectedActionsTest.php');
+   const gate = text.match(/public function createApplication\(\): Application\s*\{([^}]+)\}/)?.[1];
+   assert.ok(gate);
+-  assert.match(gate, /throw new RuntimeException/);
+-  assert.doesNotMatch(gate, /parent::|getenv|env\(|return /);
++  assert.match(gate, /return \\Qa3316BatchDArming::application\(\);/);
++  assert.doesNotMatch(gate, /parent::|getenv|env\(|LocalQa|local-qa/);
++  assert.match(source('scripts/qa/qa3316-batch-d-arming.php'), /public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/);
+   assert.doesNotMatch(text, /use (RefreshDatabase|DatabaseTransactions|DatabaseMigrations);/);
+   assert.match(text, /protected function runningUnitTests\(\): bool\s*\{\s*return false;/);
+ });
+diff -ruN a/tests/Feature/BatchDProtectedActionsTest.php b/tests/Feature/BatchDProtectedActionsTest.php
+--- a/tests/Feature/BatchDProtectedActionsTest.php
++++ b/tests/Feature/BatchDProtectedActionsTest.php
+@@ -52,7 +52,11 @@
+ 
+     public function createApplication(): Application
+     {
+-        throw new RuntimeException('Batch D Feature execution is unarmed: separate isolated target, exact test selection, application/harness review and owner authorization are required before application boot.');
++        // D-1: the reviewed 3316 arming path. It still refuses unless the reviewed runner supplied exactly
++        // one approved, running case with its private runtime, verified ledger and inherited locks.
++        require_once dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php';
++
++        return \Qa3316BatchDArming::application();
+     }
+ 
+     protected function setUp(): void
+diff -ruN a/tests/Unit/Qa3316BatchDArmingTest.php b/tests/Unit/Qa3316BatchDArmingTest.php
+--- a/tests/Unit/Qa3316BatchDArmingTest.php
++++ b/tests/Unit/Qa3316BatchDArmingTest.php
+@@ -120,9 +120,10 @@
+         return $path;
+     }
+ 
+-    public function test_the_arming_path_is_unarmed_and_every_existing_refusal_stays_unconditional(): void
++    public function test_the_armed_path_still_refuses_without_launch_state_and_other_refusals_stay_unconditional(): void
+     {
+-        $this->assertFalse(\Qa3316BatchDArming::ARMED);
++        // D-1 applied: armed, but application() still refuses without the reviewed runner's private launch state.
++        $this->assertTrue(\Qa3316BatchDArming::ARMED);
+         foreach (['UIM_QA_BATCHD_RUNTIME_DIR' => $this->runtime, 'UIM_QA_BATCHD_STATE_DIR' => $this->stateDirectory, 'UIM_QA_INSTANCE_LOCK_FD' => '3', 'UIM_QA_LOCK_FD' => '4'] as $key => $value) {
+             putenv($key.'='.$value);
+         }
+@@ -130,8 +131,7 @@
+         $this->assertTrue($this->refuses(fn () => \Qa3316BatchD::application()));
+         $this->assertTrue($this->refuses(fn () => \LocalQaBatchD::application()));
+         $test = file_get_contents(dirname(__DIR__, 2).'/tests/Feature/BatchDProtectedActionsTest.php');
+-        $this->assertMatchesRegularExpression('/public function createApplication\(\): Application\s*\{\s*throw new RuntimeException\(/', $test);
+-        $this->assertStringNotContainsString('Qa3316BatchDArming', $test);
++        $this->assertMatchesRegularExpression('/public function createApplication\(\): Application\s*\{[^}]*return \\\\Qa3316BatchDArming::application\(\);\s*\}/', $test);
+         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php');
+         $this->assertMatchesRegularExpression('/public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/', $source);
+         exec(escapeshellarg(PHP_BINARY).' -n '.escapeshellarg(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php').' 2>&1', $output, $status);

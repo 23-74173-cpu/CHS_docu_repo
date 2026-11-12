@@ -74,6 +74,31 @@ final class Qa3316BatchDState
     }
 
     /**
+     * Read-only verification for the PHPUnit child of the runner that holds the state lock:
+     * never locks, never writes, and refuses unless that lock is currently held.
+     *
+     * @return array{entries: list<array{schema: string, state: string}>, active: array{schema: string, run_uuid: string}|null}
+     */
+    public static function inspect(string $directory, string $expectedHead): array
+    {
+        self::assertPrivateDirectory($directory);
+        self::require(! file_exists($directory.'/'.self::NEXT) && ! is_link($directory.'/'.self::NEXT));
+        $document = self::read($directory);
+        self::require(hash_equals($expectedHead, self::headOf($document)));
+        $path = $directory.'/'.self::LOCK;
+        self::assertPrivateFile($path);
+        $probe = fopen($path, 'r');
+        self::require($probe !== false);
+        try {
+            self::require(! flock($probe, LOCK_SH | LOCK_NB));
+        } finally {
+            fclose($probe);
+        }
+
+        return ['entries' => $document['entries'], 'active' => $document['active']];
+    }
+
+    /**
      * Recovery from an interrupted write: the owner reviews the leftover temp file and approves
      * its exact SHA-256. It is retained as evidence, never deleted, and the recovery is recorded.
      */
