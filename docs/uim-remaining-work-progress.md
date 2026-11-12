@@ -1,5 +1,19 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — bundle-v2 review findings V2-01 … V2-03, 12 November 2026
+
+Log: W-SEC.6; package §14; plan: retarget plan revision 3 §0; custody revision 2.
+
+- V2-01 separate-owner head custody enforced by validator and wrapper
+  (`Qa3316BatchDHeadCustodyTest` 13/13, 137; `Qa3316BatchDArmingTest` 14/14, 156). The owner
+  account itself is **not created** (owner action, Q-10).
+- V2-02 Batch D witness evidence and revocation observation, prepared and **disabled**
+  (`Qa3316BatchDWitnessTest` 7/7, 131; `Qa3316BatchDLifecycleTest` 5/5, 54). New owner
+  question Q-14 (observation grants).
+- V2-03 Batch D responsibilities documented; contradictory text labelled superseded.
+- Batch A and Batch D remain **BLOCKED**; independent review **NOT STARTED**; Phase 8.10
+  **PENDING**; Phase 9 **NOT STARTED**.
+
 ### Phase 8.10 — SR-01 … SR-05 source-review corrections, 12 November 2026
 
 Log: W-SEC.5; package §13; custody requirements C-1 … C-8.

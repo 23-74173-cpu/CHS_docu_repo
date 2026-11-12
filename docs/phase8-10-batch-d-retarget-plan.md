@@ -20,9 +20,78 @@ edited by this plan.
 - **Still prepared, unapplied:** the arming integration (package §6.6) and the runner
   `test-batch-d.sh`. Option B files are unchanged.
 
+**Revision 3 (12 November, after the independent review of bundle v2):** §0 below is the
+authoritative description of who does what. Where §3, §4, §5 or §7 disagree with §0, §0
+wins; those passages are kept for the audit trail and labelled **[SUPERSEDED BY §0]**.
+
 Status: **PREPARED — NOT EXECUTED — NOT VERIFIED.** Companion to
 [`phase8-10-batch-a-d-authorization-request.md`](phase8-10-batch-a-d-authorization-request.md)
 (option D1).
+
+## 0. Responsibilities and per-case sequence (revision 3, authoritative)
+
+**Nothing in this section is authorized.** An implementation existing in the repository does
+not authorize the step it supports. Every step below needs its own single-use owner approval
+after independent review, and Batch D stays **BLOCKED** and unarmed (`ARMED = false`).
+
+### 0.1 Who does what
+
+| Role | Does | Never does |
+|---|---|---|
+| **Owner** | Approves each step; keeps the head journal as a separate OS account (custody C-1 … C-8); appends one owner-approved head after every ledger transition; verifies receipts, evidence and observations; records each state transition | Delegates an approval to the runner; accepts a head, receipt or status label without checking it |
+| **Bootstrap admin** (owner-controlled MySQL admin session) | Creates the accounts once; per case: confirms the runner holds `USAGE` only, creates the empty case schema, grants the runner and witness their case grants; after runner shutdown, revokes the runner's case grant | Runs a test case; kills a runner session (Q-12 is unresolved, so the admin waits and escalates) |
+| **Owner-approved bootstrap (D-3)** | Prepares and verifies the isolated baseline in the new case schema (migrations, required tables, zero audit rows) and produces the baseline receipt (`Qa3316BatchDBaseline::renderReceipt()`) | Reuses a schema or seeds audit rows |
+| **Runner** (`test-batch-d.sh` → `qa3316-batch-d-run.php`, account `uim_qa3316_batchd`) | Executes **exactly one** authorized case with one anchored PHPUnit selection, advances `running` → `ran`/`failed` once, writes `result.json` and a `pending-disabled` witness handoff, exits | Provisions schemas, accounts or grants; revokes; retries; reuses a schema; writes or approves heads; collects or claims witness evidence |
+| **Witness** (`Qa3316BatchDWitness`, separate account `uim_qa3316_batchd_ro`, separate connection) | Collects post-run evidence read-only; observes the revocation independently after the admin's revoke | Writes, grants, revokes, kills sessions or runs in the runner's context (it refuses there) |
+
+### 0.2 Per-case sequence
+
+Each transition `X → Y` is recorded in the ledger by the owner and then appended to the
+owner's head journal before anything depends on it. The runner's own transition is checked by
+the owner before its head is appended.
+
+1. **Admin (D-3 window):** confirm the runner holds `USAGE` only, then create
+   `test_uim_qa3316_batchd_cNN` and grant the runner and witness (`Qa3316BatchD::grantSql()`,
+   plus `Qa3316BatchDWitness::observerGrantSql()` once, subject to Q-14).
+2. **Owner-approved bootstrap (D-3):** baseline the empty schema and render the receipt.
+   Ledger `created → granted → running`, one owner-approved head each.
+3. **Runner (D-2 window, armed only after D-1):** one case. Ledger `running → ran` (exit 0)
+   or `running → failed`. Writes `result.json` and `witness-handoff.json`, then exits. The
+   owner checks `head_after` against the ledger and appends it.
+4. **Witness, clean runs only:** `collect()` after the runner has exited. The document is
+   preserved whatever its status. Only a `complete` document that passes `assertEvidence()`
+   allows `ran → witnessed` (`witnessedState()`). An `incomplete` or `mismatch` document is
+   evidence of a problem: stop, preserve and report.
+5. **Admin (D-4):** confirm that no runner session is open (the witness evidence shows zero,
+   and the admin re-checks). If a session remains, **stop and wait**; never kill it. Only then
+   revoke the runner's case grant (`Qa3316BatchD::revokeSql()`) and record the post-revoke
+   `SHOW GRANTS` in the D-4 receipt (`Qa3316BatchDLifecycle::revocation()`).
+6. **Witness:** `observe()` after the revoke, independently of the admin: no runner session
+   and no runner privilege row in `mysql.db`, `tables_priv`, `columns_priv`, `procs_priv`,
+   `global_grants`, `role_edges` or `default_roles`.
+7. **Owner:** `Qa3316BatchDLifecycle::terminalState()` with the receipt, the observation and,
+   for a clean run, the verified evidence. Clean run: `witnessed → revoked`. Failed run:
+   `failed → failed-revoked`, with no witness evidence needed but an observation still
+   required. Anything else refuses.
+8. **Admin:** after the terminal state, revoke the witness's `cNN` grant as well. The witness
+   identity check requires exactly one case grant, so a leftover grant refuses the next
+   case's collection. Later evidence review uses the preserved documents; re-reading a
+   retained schema needs a separate approval.
+9. The next case starts only after a terminal state with its head appended. There is no
+   automatic retry: a re-run is a new, separately approved `cNNrK` schema.
+
+Interrupted case: `Qa3316BatchDState::recover()` with a single-use recovery approval; the case
+becomes `failed` and can only end `failed-revoked` (unchanged).
+
+### 0.3 Status of the pieces
+
+| Piece | Status |
+|---|---|
+| Profile, ledger, arming path, runner, baseline contract, lifecycle contracts | Prepared; offline-tested; runner unreachable while `ARMED = false` |
+| Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directory do not exist** (owner action, Q-10) |
+| Witness evidence and revocation observation | Prepared; offline-tested; `connect()` refuses; observer grants are an owner decision (Q-14) |
+| Durable preservation of witness documents | **Not implemented**; the procedure requires write-once `0600` files in the owner's durable evidence location |
+| Any live measurement or execution | **None performed** |
 
 ## 1. Current binding (read-only inspection)
 
@@ -83,7 +152,7 @@ GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_batchd\_cNN`.* TO 'uim_qa3316_bat
 
 -- per case NN, after the case and its witness evidence (bootstrap admin)
 REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM 'uim_qa3316_batchd'@'%';
--- the witness keeps SELECT on every retained case schema for the evidence review
+-- [SUPERSEDED BY §0.2 step 8] the witness keeps SELECT on every retained case schema for the evidence review
 ```
 
 - During case `NN` the runner sees only `cNN`, so the one-schema rule holds. After the revoke,
@@ -108,6 +177,10 @@ REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM 'uim_qa3316_bat
 
 ## 4. Expected destructive operations (all inside the current `cNN` only)
 
+**[SUPERSEDED BY §0 for the baseline rows]** The 52-path baseline and the ledger migration are
+prepared by the owner-approved D-3 bootstrap, not by the runner; the runner's case grant is
+used only by the one selected test case.
+
 | Operation | Where | Why |
 |---|---|---|
 | CREATE DATABASE | bootstrap admin | One new empty schema per case. |
@@ -122,6 +195,11 @@ REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM 'uim_qa3316_bat
 ledger, or any write to `test_uim_qa3316_phpunit`, `_browser`, `_browser_write` or `_audit`.
 
 ## 5. Harness changes and safety checks (to be written for review; NOT written yet)
+
+**[SUPERSEDED BY §0]** These pieces now exist as prepared, unarmed source
+(`qa3316-batch-d.php`, `-state.php`, `-head-custody.php`, `-arming.php`, `-run.php`,
+`test-batch-d.sh`, `-baseline.php`, `-lifecycle.php`, `-witness.php`); see the review package
+§12 … §14. The file and method names below are the original proposal.
 
 1. **New profile `scripts/qa/qa3316-batch-d-database.php`.** It mirrors `LocalQaDatabase`,
    with these constants:
@@ -179,6 +257,10 @@ ledger, or any write to `test_uim_qa3316_phpunit`, `_browser`, `_browser_write` 
   account per case.
 
 ## 7. Proposed execution procedure (each step its own approval)
+
+**[SUPERSEDED BY §0.2]** Step 5.2 (the runner baselines and migrates) and step 5.4 (witness
+collection, then an immediate revoke with no session check and no independent observation)
+are replaced by §0.2 steps 2 and 4 … 7.
 
 1. Read-only pre-checks: the same as Batch A §6 step 1, plus the server variables in §1
    (partial_revokes, event_scheduler, local_infile, time_zone). Stop on any mismatch; do not
