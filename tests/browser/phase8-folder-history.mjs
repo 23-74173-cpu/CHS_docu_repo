@@ -46,7 +46,7 @@ async function createFolderIfMissing(page) {
   if (!(await actions.evaluate((element) => element.open))) {
     await actions.locator(':scope > summary').click();
   }
-  await page.getByRole('button', { name: 'New folder', exact: true }).click();
+  await actions.getByRole('menuitem', { name: 'New folder', exact: true }).click();
   await page.locator('#folderCreateModal.is-open').waitFor();
   await page.locator('#folder-name').fill(folderName);
   await page.locator('#folderCreateModal button[type="submit"]').click();
@@ -65,7 +65,8 @@ try {
   await login(page);
   const initial = await page.goto(`${base}/member/documents?folder=home&view=grid`, { waitUntil: 'networkidle' });
   ok(initial?.status() === 200, 'member Documents workspace returns HTTP 200');
-  if (!(await page.locator('.folder-locations').evaluate((element) => element.open))) {
+  // The Locations disclosure is a mobile control; on desktop its summary is hidden and the list shows.
+  if (await page.locator('.folder-locations > summary').isVisible() && !(await page.locator('.folder-locations').evaluate((element) => element.open))) {
     await page.locator('.folder-locations > summary').click();
   }
   const roots = await page.locator('.folder-nav .folder-root-link').allTextContents();
@@ -86,7 +87,7 @@ try {
   const beforeHomeUrl = page.url();
   ok(Boolean(rootId && boardId && boardId !== rootId), 'nested folder navigation reaches the probe-owned folder');
 
-  if (!(await page.locator('.folder-locations').evaluate((element) => element.open))) await page.locator('.folder-locations > summary').click();
+  if (await page.locator('.folder-locations > summary').isVisible() && !(await page.locator('.folder-locations').evaluate((element) => element.open))) await page.locator('.folder-locations > summary').click();
   await homeLink.focus();
   ok(await homeLink.evaluate((element) => document.activeElement === element), 'keyboard focuses the Home link');
   await page.keyboard.press('Enter');

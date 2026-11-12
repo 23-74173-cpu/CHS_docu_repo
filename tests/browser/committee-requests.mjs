@@ -29,7 +29,12 @@ async function confirm(page, label) {
   const modal = page.locator('#uimConfirmModal.is-open');
   await modal.waitFor();
   ok((await modal.innerText()).includes(label), `confirmation explains "${label}"`);
+  // Wait for the confirmed form's own POST and the page it returns to before moving on.
+  const submitted = page.waitForResponse((response) => response.request().method() === 'POST'
+    && response.request().resourceType() === 'document');
   await page.locator('#uimConfirmGo').click();
+  await submitted;
+  await page.waitForLoadState('load');
 }
 
 async function openCard(page, subject) {
@@ -50,9 +55,13 @@ try {
   ok(new URL(guest.url()).pathname === '/login', 'guest request action redirects to login');
   await guest.close();
 
+  // One submitter login shared by every width: eight logins a minute (plus the actors below)
+  // would trip the login throttle (throttle:10,1). Each width still gets a fresh page.
+  const submitterContext = await browser.newContext();
+  await login(await submitterContext.newPage(), 'browser.cfim@g.batstate-u.edu.ph');
   for (const width of [320, 375, 430, 768, 1024, 1280, 1440, 1920]) {
-    const submitter = await browser.newPage({ viewport: { width, height: 900 } });
-    await login(submitter, 'browser.cfim@g.batstate-u.edu.ph');
+    const submitter = await submitterContext.newPage();
+    await submitter.setViewportSize({ width, height: 900 });
     await submitter.goto(`${base}/member/committee-requests/cads/create`);
     if (width === 320) {
       await submitter.getByRole('button', { name: 'Save request draft', exact: true }).click();

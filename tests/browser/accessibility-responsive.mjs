@@ -240,8 +240,9 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] file Locations disclosure opens`);
           }
-          // Older layouts revealed search behind a toggle; the current one shows the input directly.
-          if (await page.getByRole('button', { name: 'Search this location' }).count() > 0) await page.getByRole('button', { name: 'Search this location' }).click();
+          // The redesigned Files sidebar reveals location search with "Search files and folders".
+          const searchToggle = page.getByRole('button', { name: /^(Search files and folders|Search this location)$/ }).first();
+          if (await searchToggle.count() > 0) await searchToggle.click();
           const locationSearch = page.locator('#explorer-document-search');
           await locationSearch.waitFor({ state: 'visible' });
           if (vp.width === 390) {
@@ -379,8 +380,9 @@ async function run() {
             await locationsSummary.click();
             check(await locations.evaluate(el => el.open), `[${vp.name}] member file Locations disclosure opens`);
           }
-          // Older layouts revealed search behind a toggle; the current one shows the input directly.
-          if (await page.getByRole('button', { name: 'Search this location' }).count() > 0) await page.getByRole('button', { name: 'Search this location' }).click();
+          // The redesigned Files sidebar reveals location search with "Search files and folders".
+          const searchToggle = page.getByRole('button', { name: /^(Search files and folders|Search this location)$/ }).first();
+          if (await searchToggle.count() > 0) await searchToggle.click();
           const search = page.locator('#explorer-document-search');
           await search.waitFor({ state: 'visible' });
           const targetForm = search.locator('xpath=ancestor::form');

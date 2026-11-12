@@ -49,10 +49,24 @@ async function login(page, email, portal) {
   await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
 }
 
+// One login per account, reused for every viewport and route: a fresh login per page would
+// (correctly) trip the login throttle (throttle:10,1).
+const authStates = new Map();
+async function authenticatedPage(width, height, email, portal) {
+  if (!authStates.has(email)) {
+    const context = await browser.newContext();
+    await login(await context.newPage(), email, portal);
+    authStates.set(email, await context.storageState());
+    await context.close();
+  }
+  const context = await browser.newContext({ viewport: { width, height }, storageState: authStates.get(email) });
+  return context.newPage();
+}
+
 try {
   for (const [viewportName, width, height] of viewports) {
     for (const [routeName, route, email, portal] of routes) {
-      const page = await browser.newPage({ viewport: { width, height } });
+      const page = await authenticatedPage(width, height, email, portal);
       const consoleErrors = [];
       const runtimeErrors = [];
       page.on('console', (message) => {
@@ -60,7 +74,6 @@ try {
       });
       page.on('pageerror', (error) => runtimeErrors.push(error.message));
 
-      await login(page, email, portal);
       await page.goto(`${base}${route}`, { waitUntil: 'networkidle' });
       await page.screenshot({ path: path.join(screenshotDir, `${viewportName}-${routeName}.png`), fullPage: true });
 
@@ -105,7 +118,7 @@ try {
         ok(await page.locator('html.sidebar-open').count() === 0, `[${viewportName}] ${routeName} mobile sidebar closes with Escape`);
       }
 
-      await page.close();
+      await page.context().close();
     }
   }
 } finally {
