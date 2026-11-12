@@ -288,6 +288,76 @@ in Chromium; no server, database or network).
 - Evidence: `browser-batch/`, `browser-batch2/`, `browser-batch3/`, `browser-batch4/` in the
   session scratchpad. Each script has a private (0700) `<script>-evidence` directory.
 
+**Owner decisions (12 November 2026, recorded as given):**
+- The November UI redesign is the accepted baseline. Outdated UI assertions are to be
+  corrected without weakening functional or accessibility requirements.
+- The approved committee-request workflow is: Project Head submission → assigned Committee
+  Member review → Facilitating Officer approval.
+- Priority: QA-8.10-11, QA-8.10-12, the two incomplete workflow scripts, then the remaining
+  accessibility verification.
+- The owner restored `artifacts/ui-ux-review/` (QA-8.10-13); HEAD `0d72678`.
+
+**W-P.1 — 23:48–00:07, temporary diagnostic probes.** Three probes and a debug copy, each
+deleted after use and never committed. They ran through the guarded runner with a guarded reset
+and seed (run 8).
+- **QA-8.10-11:**
+  - Opening "Start a request" from the quick-actions dial moves focus into the picker (its sheet
+    grabber). After Escape focus fell to `<body>`, although a manual `trigger.focus()` then
+    worked.
+  - Cause: `quick-actions.js` hides the dial (`root.hidden = true`) while any dialog is open and
+    re-shows it only from a MutationObserver. `closeModal()` restores focus synchronously while
+    the dial is still hidden, and its fallback needed an `id` on the hidden owner, which the
+    dial root lacks.
+  - The workspace navigation dialog restored focus correctly; that script's failure was timing.
+- **QA-8.10-12:**
+  - For both a UAT member and a script-seeded member in the CFIM root, the Location actions menu
+    contains a visible "New folder".
+  - The control has `role="menuitem"` inside `role="menu"`: the redesigned, correct ARIA menu
+    pattern. The scripts queried `role=button`, so this is **test drift, not a defect**.
+- **`committee-requests`:**
+  - The request is listed for the reviewer after review completion.
+  - The stop came from `confirm()` not waiting for the confirmed POST (a navigation race) and
+    from 11 logins a minute against `throttle:10,1`.
+
+**W-P.2 — corrections.**
+- **App:** `public/js/uim-confirm.js` `closeModal()`. If focus did not reach an opener inside a
+  hidden owner, it retries once on the next task, after that owner reappears, but only while
+  focus is still on `<body>`. The existing controller fallback is kept.
+- **New regression test:** `tests/browser/dial-focus-return.test.mjs`, using the real
+  `uim-confirm.js` and `quick-actions.js`. It passes with the fix and fails against `0d72678`.
+- **Tests, following the accepted redesign baseline:**
+  - `committee-requests`: one shared submitter login; `confirm()` waits for its document POST.
+  - `folder-dms`, `phase8-folder-history`: "New folder" queried as a menu item; the menu is
+    opened before the view-only "cannot create" and manage "can create" checks, so neither
+    passes trivially; the Locations summary is clicked only when visible (mobile).
+  - `document-workflow`: the Project Head goes to the draft tab, as ActionCenter links do;
+    name-based reviewer selection; a bounded wait for focus return after the confirmation
+    closes.
+  - `workspace-phase1`: path comparison for absolute route URLs; a bounded focus-return wait;
+    the member folder view is identified by its breadcrumbs; screenshots go to the private
+    evidence directory in unified runs.
+  - `layout-audit`: one login per account, reused (login throttle).
+  - `accessibility-responsive`: uses the current "Search files and folders" toggle.
+
+**W-P.3 — 23:58–00:05 (run 9) and 00:11–00:15 (run 10), guarded runs after reset and seed.**
+
+| Script | Result |
+|---|---|
+| `uat-roles` (rerun after the `uim-confirm.js` change) | **272/272 PASS** |
+| `committee-requests` | **31/31 PASS** (was stopping after 25) |
+| `all-committee-workflow` | **166/166 PASS**, including focus restore at 320/390/768/1440 px. **QA-8.10-11 verified live** |
+| `document-workflow` | 33 passed (from 8); stops waiting for a confirmation the current flow no longer shows |
+| `workspace-phase1` | 25 passed (from 1); stops at the mobile Locations disclosure at desktop width |
+| `layout-audit` | 155 passed, 2 failed (the Documents workspace shell has no portal `#appSidebar` at 1024 px, so the sticky-sidebar checks don't apply to it) |
+| `folder-dms` / `phase8-folder-history` | 4 / 2 passed; they now get past "New folder" but stop at a confirmation, or a click, that folder creation no longer uses |
+| `accessibility-responsive` (axe, hosted) | Still stops: the location search input remains hidden at the mobile width after the toggle. **Not verified** |
+
+- No secrets in any log. No server or Chromium left after any run. `artifacts/` untouched.
+- `workspace-phase1` created an untracked `qa-audit/workspace-phase-1/` folder in the
+  checkout (1 file) before its output path was fixed. It is left in place for the owner (not
+  committed).
+- Logs: `browser-probe/`, `browser-batch5/`, `browser-batch6/` in the session scratchpad.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -301,8 +371,8 @@ in Chromium; no server, database or network).
 | QA-8.9-05: about 20 Feature files on protected routes use an outer transaction and no audit origin | **RESOLVED for the protected-action fixture defects** | All 88 audit 503s gone (W-K.4). Shared `ProtectedActionFixtures` trait (truncation, audit origin, durable cache, bound session). Real proof payloads for scope, authority, media, deletion and email changes. Remaining failures are QA-8.10-06 and QA-8.10-09 |
 | QA-8.10-09: the Feature tests for the earlier two-stage Phase 3B request/document flow don't match the current three-stage draft → Committee Member review → Facilitating Officer flow (`9ce72ee`); 14 cases | **DEFERRED** (business-flow rewrite; owner/workflow-author decision) | W-K.6 |
 | QA-8.10-10: `sidebar-breakpoint` logged in 15 times a minute, tripping the (correct) `throttle:10,1` login limit | **RESOLVED** (test: one login, reused state) | W-B.1 |
-| QA-8.10-11: keyboard focus does not return to the trigger after Escape (committee picker at 320 px in `all-committee-workflow`; member menu in `workspace-phase1`) | **OPEN** (possible accessibility defect; needs targeted verification) | W-B.1 |
-| QA-8.10-12: "New folder" is not reachable as an accessible button for a CFIM member in the committee root during `folder-dms` / `phase8-folder-history`, although policy permits it | **OPEN** (not yet diagnosed: possible UI defect) | W-B.1 |
+| QA-8.10-11: keyboard focus does not return to the trigger after Escape (committee picker opened from the quick-actions dial; the `workspace-phase1` case was test timing) | **RESOLVED** (W-P.2/W-P.3) | `dial-focus-return.test.mjs` fails before the fix and passes after; `all-committee-workflow` 166/166 live |
+| QA-8.10-12: "New folder" not found by `folder-dms` / `phase8-folder-history` | **RESOLVED: test drift, not a defect** | The control is a visible `role="menuitem"` in the Location actions menu (correct ARIA menu pattern); the scripts are corrected (W-P.1/W-P.2) |
 | QA-8.10-13: `system-wide-ui-review.mjs` deletes and recreates the tracked `artifacts/ui-ux-review` tree; in this run it deleted 394 tracked files and rewrote 10 | **CONTAINED** (unified runs now write only to the private evidence directory); restoring the working tree is left to the owner | §9 |
 | QA-8.10-14: `system-wide-ui-review.mjs` passed the shared UAT password inside a `tinker --execute` argument (visible in the process list) | **RESOLVED** (read from the child's environment via `getenv`) | W-B.1 |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
@@ -447,9 +517,13 @@ Blocking acceptance:
 - **Owner-only:** Batch A restricted grant and allowlist; the armed, reviewed Batch D harness.
   These carry the 22-route CSRF, forged-ID and stale-session cases, 429/Retry-After, media
   failure injection and true concurrency races.
-- **Open defects to investigate:** QA-8.10-11 (focus return), QA-8.10-12 (New folder
-  exposure), the `committee-requests` card reopen, the `document-workflow` Project Head helper.
-- **Not verified:** the axe accessibility audit (blocked at the mobile Documents search).
+- **Resolved since the first assessment:** QA-8.10-11 (focus return, verified live),
+  QA-8.10-12 (test drift), `committee-requests` (31/31), `all-committee-workflow` (166/166).
+- **Remaining script drift (file manager):** `document-workflow`, `folder-dms`,
+  `phase8-folder-history`, `workspace-phase1`, `layout-audit` stop at flows that changed in
+  the accepted redesign. No new application defect was observed in them.
+- **Not verified:** the axe accessibility audit (the mobile location search stays hidden after
+  its toggle).
 - **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
   the superseded two-stage workflow).
 - **Manual:** screen reader, real devices, 200% and 400% zoom.

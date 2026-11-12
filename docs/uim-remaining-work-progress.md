@@ -1,5 +1,20 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — QA-8.10-11 fixed, QA-8.10-12 closed, request workflows passing, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-P.1–W-P.3).
+- **QA-8.10-11 RESOLVED.** Dialogs opened from the quick-actions dial now return focus on
+  Escape (`uim-confirm.js`; regression `dial-focus-return.test.mjs`).
+- **QA-8.10-12 closed as test drift.** "New folder" is a visible `menuitem` in the Location
+  actions menu.
+- **Live results:**
+  - `committee-requests` 31/31;
+  - `all-committee-workflow` 166/166 (all 10 committees, approved workflow, focus restore);
+  - `uat-roles` 272/272.
+- **Not complete:** file-manager script drift remains in five scripts, and the axe audit is not
+  verified.
+- Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 autonomous execution — checkpoint, 12 November 2026
 
 Full log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md).

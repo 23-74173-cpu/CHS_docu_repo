@@ -409,6 +409,15 @@
           });
           if (controller) controller.focus();
         }
+        // Owners hidden only while a dialog is open (the quick-actions dial) reappear from a
+        // MutationObserver after this close; retry once then, unless focus has moved on.
+        var opener = entry.trigger;
+        if (document.activeElement !== opener && hiddenOwner) {
+          window.setTimeout(function () {
+            var active = document.activeElement;
+            if ((!active || active === document.body) && opener.isConnected && opener.getClientRects().length) opener.focus();
+          }, 0);
+        }
       }
     };
     root._uimFinishClose = hide;

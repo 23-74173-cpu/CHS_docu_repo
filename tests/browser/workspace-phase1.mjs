@@ -14,7 +14,10 @@ const { base, stop } = await bootApp({
   ],
 });
 const browser = await launchBrowser(chromium);
-const screenshots = path.join(REPO, 'qa-audit', 'workspace-phase-1', 'screenshots');
+// Unified QA runs keep screenshots in their private evidence directory, never the checkout.
+const screenshots = process.env.UIM_QA_EVIDENCE_DIR
+  ? path.join(process.env.UIM_QA_EVIDENCE_DIR, 'screenshots')
+  : path.join(REPO, 'qa-audit', 'workspace-phase-1', 'screenshots');
 mkdirSync(screenshots, { recursive: true });
 const browserErrors = [];
 
@@ -40,12 +43,19 @@ async function checkMenu(page, portal, dashboardPath) {
   await dialog.waitFor({ state: 'visible' });
   // The sidebar navigation is named "<portal> sections" (app-shell navLabel).
   ok(await dialog.getByRole('navigation', { name: / sections$/ }).count() === 1, `${portal} menu has named navigation`);
-  ok(await dialog.getByRole('link', { name: 'Dashboard', exact: true }).getAttribute('href') === dashboardPath, `${portal} menu links to its dashboard`);
+  // route() renders absolute URLs; compare the path.
+  const dashboardHref = await dialog.getByRole('link', { name: 'Dashboard', exact: true }).getAttribute('href');
+  ok(new URL(dashboardHref, page.url()).pathname === dashboardPath, `${portal} menu links to its dashboard`);
   ok(await page.locator('#appSidebar').count() === 0, `${portal} workspace has no portal sidebar`);
   ok(await page.locator('#sidebarToggle').count() === 0, `${portal} workspace has no dead sidebar toggle`);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  ok(await trigger.evaluate((button) => button === document.activeElement), `${portal} menu restores focus to its trigger`);
+  // Focus returns when the close transition finishes, just after the dialog stops being visible.
+  const restored = await trigger.evaluate((button) => new Promise((resolve) => {
+    const deadline = Date.now() + 2000;
+    (function check() { if (button === document.activeElement || Date.now() > deadline) resolve(button === document.activeElement); else setTimeout(check, 25); })();
+  }));
+  ok(restored, `${portal} menu restores focus to its trigger`);
 }
 
 try {
@@ -65,7 +75,8 @@ try {
   const cfimLink = locations.getByRole('link', { name: /CFIM/ }).first();
   await cfimLink.click();
   await member.waitForURL((url) => Boolean(url.searchParams.get('folder')) && url.searchParams.get('folder') !== 'all');
-  await member.locator('.folder-heading h2').waitFor();
+  // The member folder view names its location in the breadcrumbs (no separate heading).
+  await member.locator('.folder-breadcrumbs [aria-current="page"]').waitFor();
   ok(await member.locator('.folder-breadcrumbs a').count() >= 1, 'member folder view has a navigable breadcrumb');
   ok(await member.locator('.folder-nav a[aria-current="page"]').count() === 1, 'member folder navigation marks one active location');
 

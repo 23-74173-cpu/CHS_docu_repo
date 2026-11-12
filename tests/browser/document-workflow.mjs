@@ -142,10 +142,14 @@ try {
   // Project Head submits and assigns the active Committee Member reviewer.
   const projectHead = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await login(projectHead, 'browser.wf.projecthead@g.batstate-u.edu.ph');
+  // Login lands on the dashboard; drafts awaiting Project Head submission are on the draft tab
+  // (the same destination ActionCenter links to).
+  await projectHead.goto(`${base}/member/documents?tab=draft`);
   const projectHeadModal = await openDetailModal(projectHead);
   const reviewerSelect = projectHead.locator(`#${projectHeadModal} select[name="assigned_reviewer_id"]`);
   ok(await reviewerSelect.count() === 1, 'Project Head must select an assigned Committee Member reviewer');
-  await reviewerSelect.selectOption(await reviewerSelect.locator('option').nth(1).getAttribute('value'));
+  // Choose this script's own reviewer by name (the shared QA schema also holds UAT fixtures).
+  await reviewerSelect.selectOption(await reviewerSelect.locator('option', { hasText: 'Workflow Reviewer' }).first().getAttribute('value'));
   const submitBtn = projectHead.locator(`#${projectHeadModal} button:has-text("Submit to Committee Member review")`);
   ok(await submitBtn.isVisible(), 'submit action is offered to the authorized Project Head');
   const shiftBefore = await projectHead.evaluate(() => document.body.getBoundingClientRect().left);
@@ -163,7 +167,12 @@ try {
   await projectHead.keyboard.press('Escape');
   await projectHead.locator('#uimConfirmModal:not(.is-open)').waitFor();
   ok((await projectHead.locator(`#${projectHeadModal}.is-open`).count()) === 1, 'Escape closes only the top dialog');
-  const focusBack = await projectHead.evaluate(() => document.activeElement && document.activeElement.textContent.includes('Submit to Committee Member review'));
+  // Focus returns when the confirmation's close transition finishes (bounded wait).
+  const focusBack = await projectHead.evaluate(() => new Promise((resolve) => {
+    const deadline = Date.now() + 2000;
+    const onTrigger = () => Boolean(document.activeElement && document.activeElement.textContent.includes('Submit to Committee Member review'));
+    (function check() { if (onTrigger() || Date.now() > deadline) resolve(onTrigger()); else setTimeout(check, 25); })();
+  }));
   ok(focusBack, 'focus returns to the submit trigger after Escape');
   await submitBtn.click();
   await confirmAndSubmit(projectHead);

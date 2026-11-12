@@ -53,7 +53,7 @@ async function openWorkspaceActions(page) {
 
 async function createFolder(page, name) {
   await openWorkspaceActions(page);
-  const action = page.getByRole('button', { name: 'New folder', exact: true }).first();
+  const action = page.locator('.explorer-actions-menu').getByRole('menuitem', { name: 'New folder', exact: true });
   await action.click();
   await page.locator('#folderCreateModal.is-open').waitFor();
   await page.fill('#folder-name', name);
@@ -189,7 +189,9 @@ try {
   await member.waitForLoadState('networkidle');
   await member.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'Council Shared' }).waitFor();
   await openWorkspaceActions(member);
-  ok(await member.getByRole('button', { name: 'New folder', exact: true }).count() === 0, 'view-only shared grant cannot create folders');
+  // Menu items are only exposed while the Location actions menu is open.
+  await openWorkspaceActions(member);
+  ok(await member.getByRole('menuitem', { name: 'New folder', exact: true }).count() === 0, 'view-only shared grant cannot create folders');
   await member.keyboard.press('Escape');
 
   await admin.goto(`${base}/admin/documents`);
@@ -209,7 +211,9 @@ try {
   await member.waitForLoadState('networkidle');
   await member.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'Council Shared' }).waitFor();
   await openWorkspaceActions(member);
-  ok(await member.getByRole('button', { name: 'New folder', exact: true }).count() === 1, 'manage shared grant can create folders');
+  // Menu items are only exposed while the Location actions menu is open.
+  await openWorkspaceActions(member);
+  ok(await member.getByRole('menuitem', { name: 'New folder', exact: true }).count() === 1, 'manage shared grant can create folders');
   await createFolder(member, 'Shared notes');
   ok(((await member.locator('body').innerText()) || '').includes('Shared notes'), 'shared folder is created and listed');
   await member.screenshot({ path: path.join(shots, 'member-shared-manage-1440.png') });
