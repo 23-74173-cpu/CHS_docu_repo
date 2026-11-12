@@ -847,6 +847,55 @@ Preparation only; no database, Docker, account, grant, lock removal or batch exe
 - **Status:** author corrections only; **not independently reviewed**. Batch A and Batch D stay
   BLOCKED and disabled. Phase 8.10 stays PENDING.
 
+**W-SEC.3 — 12 November, resume re-verification of W-SEC.2 at commit `2751294`. No change, no
+execution.**
+- **Trigger:** continuation of the same owner mandate from the revision-3 checkpoint. The tree
+  was already at `2751294` (revision 3) with no tracked modifications, so this entry re-ran the
+  offline evidence instead of repeating the 726-test Feature regression or the browser suites.
+- **Integrity observations (read-only):** `git status` shows only the known intentionally
+  untracked files (`.claude/handoffs/`, `qa-audit/workspace-phase-1/screenshots/`,
+  `scripts/qa/effective-config-collector.py`,
+  `tests/Unit/effective_config_collector_test.py`); none was touched. The gateway pins are still
+  in place: the helper port allowlist still excludes `3316` (`security-audit-console.php:113`),
+  `Qa3316BatchDArming::ARMED` is still `false` (`:27`), and
+  `Qa3316AuditWitness::connect()` still throws unconditionally.
+- **Offline re-run (this session, nothing else):**
+
+  | Suite | Result |
+  |---|---|
+  | `security-audit-3316-target` | 8/8 |
+  | `qa-instance-lock` | 11/11 |
+  | `security-audit-3316-guards` | 7/7 |
+  | `security-audit-qa-source` | 99/99 |
+  | `security-audit-source` | 5/5 |
+  | `batch-d-preparation-source` | 5/5 |
+  | `qa-runner-storage-source` | 3/3 |
+  | `local-qa-source` | 4/4 |
+  | `Qa3316BatchDStateTest` | 13/13, 107 assertions |
+  | `Qa3316AuditWitnessTest` | 8/8, 116 assertions |
+  | `Qa3316BatchDArmingTest` | 13/13, 147 assertions |
+  | `Qa3316AccountCheckTest` | 6/6, 50 assertions |
+  | `Qa3316AuditProfileTest` | 10/10, 145 assertions |
+  | `Qa3316BatchDTest` | 14/14, 306 assertions |
+  | `FreshQaBaselineSourceTest` | 33/33 |
+  | `QaStoragePathTest` | 2/2 |
+  | `DisposableDatabaseGuardTest` | 4/4 |
+  | `LocalQaDatabaseTest` | 10/10 with the pre-existing mock notice |
+
+  Every count matches W-SEC.2. The three patches under `docs/patches/` still pass
+  `git apply --check` and stay unapplied. PHPUnit was run as
+  `php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php <file>`; Node
+  suites were run directly with `node tests/browser/<name>.test.mjs`. No application boot,
+  database connection, Docker command, account/grant change, lock removal or file write outside
+  the repository occurred.
+- **Source-gap checks performed:** F2-02's "outside the checkout" rule is enforced in
+  `Qa3316BatchDState::assertPrivateDirectory()` (`$root = dirname(__DIR__, 2)`, refuses the root
+  and everything beneath it), not only in `assertDurableLocation()`, so the §0A claim holds for
+  every initialize/open/acquire path. F2-05's lock-order source check, F2-04's runner-context
+  refusal and F2-01's cross-check between the launcher, helper and profile are present.
+- **Status:** verification only; no new correction. Batch A and Batch D stay BLOCKED and
+  disabled, nothing is independently reviewed, and Phase 8.10 stays PENDING.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |

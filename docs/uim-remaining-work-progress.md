@@ -13,6 +13,9 @@ procedure: [`phase8-10-account-host-verification.md`](phase8-10-account-host-ver
   - `7cc1dd5` (F2-05): the Batch D arming path, `ARMED = false`;
   - `693aff1` (F2-06): the account checks;
   - `f450012`: the A-2 patch update.
+- **Re-verified 12 November at `2751294`** (log W-SEC.3): every offline suite reproduced its
+  recorded count and the three patches still pass `git apply --check`; no source change, no
+  execution, and no patch applied.
 - **Unapplied:**
   - the A-2 port patch;
   - the Batch D arming patch (D-1);
