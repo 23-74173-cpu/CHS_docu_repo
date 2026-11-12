@@ -110,9 +110,28 @@ final class Qa3316BatchDArmingTest extends TestCase
     }
 
     /** @return array{case: int, attempt: int, schema: string, run_uuid: string} */
-    private function authorize(array $launch, ?array $arguments = null, ?string $runtime = null, ?string $state = null, string $source = self::SOURCE, int $now = self::NOW): array
+    private function authorize(array $launch, ?array $arguments = null, ?string $runtime = null, ?string $state = null, string $source = self::SOURCE, int $now = self::NOW, ?int $journalOwner = null): array
     {
-        return \Qa3316BatchDArming::authorize($launch, $runtime ?? $this->runtime, $arguments ?? $this->arguments(), $source, $now, $state ?? $this->stateDirectory, $this->headDirectory);
+        return \Qa3316BatchDArming::authorize($launch, $runtime ?? $this->runtime, $arguments ?? $this->arguments(), $source, $now, $state ?? $this->stateDirectory, $this->headDirectory, $this->custody($journalOwner));
+    }
+
+    /**
+     * Synthetic custody metadata: the test account plays the separate journal owner (61000)
+     * and a fictitious UID (62000) plays the runner. No host ownership is changed.
+     */
+    private function custody(?int $journalOwner = null): \Qa3316BatchDHeadCustodyPolicy
+    {
+        $real = posix_getuid();
+
+        return \Qa3316BatchDHeadCustodyPolicy::synthetic(61000, 62000, function (string $path) use ($real, $journalOwner): array|false {
+            clearstatcache(true, $path);
+            $stat = file_exists($path) || is_link($path) ? lstat($path) : false;
+            if ($stat !== false && $stat['uid'] === $real) {
+                $stat['uid'] = str_starts_with($path, $this->headDirectory) && $journalOwner !== null ? $journalOwner : 61000;
+            }
+
+            return $stat;
+        }, fn (string $path): bool => false);
     }
 
     /** Descriptor number of an open stream, found through /proc. @param resource $stream */
@@ -219,6 +238,9 @@ final class Qa3316BatchDArmingTest extends TestCase
         // A runner-written second line that "re-approves" a later head is refused because the
         // test's single owner-approved line is still the last accepted transition.
         $this->assertSame(1, $this->authorize($this->launch())['case']);
+        // A journal the runner owns (the earlier same-UID model) or a stranger owns is refused.
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch(), journalOwner: 62000)));
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch(), journalOwner: 63000)));
     }
 
     public function test_approval_window_and_source_digest_refuse(): void

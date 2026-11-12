@@ -11,14 +11,14 @@
  * This class separates the two: the ledger stays in the runner-writable state directory, and
  * every accepted head must appear as the last line of an owner-maintained append-only journal
  * in a separate directory. The journal is opened read-only here; this class has no write,
- * truncate or chmod path at all. The owner's custody procedure keeps the directory without
- * owner-write permission (0500) except while deliberately appending one transition, so no
- * runner step can add, replace or re-order a head.
+ * truncate or chmod path at all.
  *
- * Residual (documented, not solved here): the operator account itself can still chmod and
- * append. True separation needs a different OS account or removable medium, which is left as
- * an owner integration (Q-10). Detection of that act depends on the owner's independent copy
- * of the last accepted line.
+ * Custody model (independent-review finding: C-1 vs same-UID guards). The journal and its
+ * directory belong to one explicitly configured owner UID that is neither the runner nor
+ * root. The runner only reads: the directory and file must not be group- or world-writable,
+ * the runner must not be able to write either (access(2), so ACLs count), and no ancestor may
+ * belong to the runner, which could otherwise swap the directory. A runner-owned journal is
+ * refused. Creating that owner account and directory is an owner act outside this repository.
  *
  * No entry point, no database, no Docker, no network.
  */
@@ -45,10 +45,10 @@ final class Qa3316BatchDHeadCustody
      *
      * @return array{ledger_id: string, head: string, transitions: int}
      */
-    public static function assertApprovedHead(string $directory, string $expectedHead, string $runUuid, ?int $now = null): array
+    public static function assertApprovedHead(Qa3316BatchDHeadCustodyPolicy $custody, string $directory, string $expectedHead, string $runUuid, ?int $now = null): array
     {
         self::assertRunUuid($runUuid);
-        $journal = self::read($directory);
+        $journal = self::read($custody, $directory);
         self::require($journal['lines'] !== []);
         $latest = $journal['lines'][count($journal['lines']) - 1];
         self::require(hash_equals($latest['head'], $expectedHead));
@@ -68,10 +68,10 @@ final class Qa3316BatchDHeadCustody
      *
      * @return array{ledger_id: ?string, heads: list<array{sequence: int, head: string, run_uuid: string, approval_id: string, approved_at: string}>, valid: bool}
      */
-    public static function inspect(string $directory): array
+    public static function inspect(Qa3316BatchDHeadCustodyPolicy $custody, string $directory): array
     {
         try {
-            $journal = self::read($directory);
+            $journal = self::read($custody, $directory);
         } catch (Throwable) {
             return ['ledger_id' => null, 'heads' => [], 'valid' => false];
         }
@@ -118,18 +118,20 @@ final class Qa3316BatchDHeadCustody
     /**
      * @return array{lines: list<array{format: string, ledger_id: string, sequence: int, previous: string, head: string, from: string, run_uuid: string, approval_id: string, approved_at: string, line_digest: string}>}
      */
-    private static function read(string $directory): array
+    private static function read(Qa3316BatchDHeadCustodyPolicy $custody, string $directory): array
     {
-        self::assertPrivateDirectory($directory);
+        self::assertCustodyDirectory($custody, $directory);
         $path = $directory.'/'.self::FILE;
-        self::assertPrivateFile($path);
-        $size = filesize($path);
-        self::require(is_int($size) && $size > 0 && $size <= self::MAX_BYTES);
+        $checked = self::assertCustodyFile($custody, $path);
         $stream = fopen($path, 'rb');
         self::require($stream !== false);
         $bytes = '';
         try {
-            $bytes = (string) stream_get_contents($stream);
+            // The opened file must be the one whose ownership was checked, not a replacement.
+            $opened = fstat($stream);
+            self::require($opened !== false && $opened['ino'] === $checked['ino'] && $opened['dev'] === $checked['dev']);
+            self::require($opened['size'] > 0 && $opened['size'] <= self::MAX_BYTES);
+            $bytes = (string) stream_get_contents($stream, self::MAX_BYTES + 1);
             $meta = stream_get_meta_data($stream);
             self::require(($meta['mode'] ?? '') === 'rb');
         } finally {
@@ -174,10 +176,10 @@ final class Qa3316BatchDHeadCustody
         return ['lines' => $lines];
     }
 
-    private static function assertPrivateDirectory(string $directory): void
+    private static function assertCustodyDirectory(Qa3316BatchDHeadCustodyPolicy $custody, string $directory): void
     {
         self::require(str_starts_with($directory, '/') && $directory !== '/' && ! str_contains($directory, "\0"));
-        self::require(realpath($directory) === $directory && is_dir($directory) && ! is_link($directory));
+        self::require(realpath($directory) === $directory);
         $root = dirname(__DIR__, 2);
         self::require($directory !== $root && ! str_starts_with($directory, $root.'/'));
         foreach (self::VOLATILE as $prefix) {
@@ -186,26 +188,30 @@ final class Qa3316BatchDHeadCustody
         $path = '';
         foreach (array_slice(explode('/', $directory), 1) as $part) {
             $path .= '/'.$part;
-            $info = lstat($path);
-            self::require($info !== false && ! is_link($path) && is_dir($path));
-            self::require(in_array($info['uid'], [0, posix_getuid()], true));
+            $info = $custody->lstat($path);
+            // Ancestors: root or the owner only. A runner-owned ancestor could rename the
+            // custody directory away and put its own in place.
+            self::require($info !== false && ($info['mode'] & 0170000) === 0040000);
+            self::require(in_array($info['uid'], [0, $custody->ownerUid], true));
             self::require(($info['mode'] & 0022) === 0 || ($info['uid'] === 0 && ($info['mode'] & 01000) !== 0));
         }
-        $stat = lstat($directory);
-        self::require($stat !== false && $stat['uid'] === posix_getuid());
-        // 0500 is the custody mode: the runner cannot append. 0700 is only for the owner's
-        // append step, and the class never writes either way.
-        self::require(in_array($stat['mode'] & 0777, [0500, 0700], true));
+        $stat = $custody->lstat($directory);
+        self::require($stat !== false && ($stat['mode'] & 0170000) === 0040000);
+        self::require($stat['uid'] === $custody->ownerUid && ($stat['mode'] & 07022) === 0);
+        self::require(! $custody->writable($directory));
     }
 
-    private static function assertPrivateFile(string $path): void
+    /** @return array<string, int> */
+    private static function assertCustodyFile(Qa3316BatchDHeadCustodyPolicy $custody, string $path): array
     {
-        clearstatcache(true, $path);
-        self::require(! is_link($path) && is_file($path));
-        $stat = lstat($path);
-        self::require($stat !== false);
-        self::require($stat['uid'] === posix_getuid() && $stat['nlink'] === 1);
-        self::require(in_array($stat['mode'] & 0777, [0400, 0600], true));
+        $stat = $custody->lstat($path);
+        // A regular file (never a symlink), one link, the owner's, read-only for the runner.
+        self::require($stat !== false && ($stat['mode'] & 0170000) === 0100000 && $stat['nlink'] === 1);
+        self::require($stat['uid'] === $custody->ownerUid && ($stat['mode'] & 07133) === 0);
+        self::require($stat['size'] > 0 && $stat['size'] <= self::MAX_BYTES);
+        self::require(! $custody->writable($path));
+
+        return $stat;
     }
 
     private static function encode(array $line): string
@@ -265,5 +271,57 @@ final class Qa3316BatchDHeadCustody
         if (! $condition) {
             throw new RuntimeException($message);
         }
+    }
+}
+
+/**
+ * The configured custody owner and the metadata source the validator trusts. live() reads
+ * real metadata and the real runner UID; synthetic() exists only for offline review tests and
+ * is never called by the wrapper, runner or arming path (source-contract tested).
+ */
+final class Qa3316BatchDHeadCustodyPolicy
+{
+    /** @param Closure(string): (array<string, int>|false) $lstat @param Closure(string): bool $writable */
+    private function __construct(
+        public readonly int $ownerUid,
+        public readonly int $runnerUid,
+        private readonly Closure $lstat,
+        private readonly Closure $writable,
+    ) {
+        // An explicit owner that is neither the runner nor root: same-UID custody is refused.
+        if ($ownerUid < 1 || $runnerUid < 1 || $ownerUid === $runnerUid) {
+            throw new RuntimeException('Batch D head custody refused: the owner UID must be configured, non-root and different from the runner.');
+        }
+    }
+
+    /** @param string $configuredOwnerUid the decimal UID from UIM_QA_BATCHD_HEAD_OWNER_UID */
+    public static function live(string $configuredOwnerUid): self
+    {
+        if (preg_match('/\A[1-9][0-9]{0,9}\z/D', $configuredOwnerUid) !== 1) {
+            throw new RuntimeException('Batch D head custody refused: the owner UID is not configured.');
+        }
+
+        return new self((int) $configuredOwnerUid, posix_getuid(), static function (string $path): array|false {
+            clearstatcache(true, $path);
+
+            return file_exists($path) || is_link($path) ? lstat($path) : false;
+        }, static fn (string $path): bool => is_writable($path));
+    }
+
+    /** Offline review only: synthetic ownership metadata over real files. */
+    public static function synthetic(int $ownerUid, int $runnerUid, Closure $lstat, Closure $writable): self
+    {
+        return new self($ownerUid, $runnerUid, $lstat, $writable);
+    }
+
+    /** @return array<string, int>|false */
+    public function lstat(string $path): array|false
+    {
+        return ($this->lstat)($path);
+    }
+
+    public function writable(string $path): bool
+    {
+        return ($this->writable)($path) === true;
     }
 }
