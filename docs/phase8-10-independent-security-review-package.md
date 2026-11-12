@@ -1,13 +1,13 @@
-# CHS SC · UIM — Phase 8.10 Batch A / Batch D independent security review package (revision 3)
+# CHS SC · UIM — Phase 8.10 Batch A / Batch D independent security review package (revision 4)
 
 | | |
 |---|---|
-| Revision | 3, 12 November 2026. It responds to the review findings F2-01 … F2-06 on revision 2, as relayed in the owner's mandate of 12 November 2026 (§0A, §10.3). Revision 2 answered F-01 … F-08 (§0) |
+| Revision | 4, 12 November 2026. It records the R3-01 … R3-05 preparation work (§12) and does not replace revision 3's F2 evidence (§0A). Revision 3 answered F2-01 … F2-06; revision 2 answered F-01 … F-08 (§0) |
 | Prepared by | The coding agent that wrote the plans **and** the corrections. Nothing here is independently reviewed |
-| Repository state | Branch `dev/continue`. Revision 3 code evidence is at commit `f450012` (§0A, §11). **§5 line references stay pinned to `162e360`.** Commit `e308617` inserted lines into `security-audit-console.php` after line 117 and into `test-security-audit.sh` after line 167, so read the §5 references in those two files at `162e360` |
+| Repository state | Branch `dev/continue`. Revision 3 code evidence is at commit `f450012` (§0A, §11). Revision 4 work is on top of `3201f31`; local commits only, nothing pushed. **§5 line references stay pinned to `162e360`.** Commit `e308617` inserted lines into `security-audit-console.php` after line 117 and into `test-security-audit.sh` after line 167, so read the §5 references in those two files at `162e360` |
 | Phase 8.9 | **COMPLETE** (owner decision, 11 November 2026) |
 | Phase 8.10 | **PENDING** |
-| Independent review of revision 3 | **NOT STARTED** |
+| Independent review of revision 3 / revision 4 | **NOT STARTED** |
 | Owner authorization to execute anything | **NONE GIVEN** |
 
 > **Preparing this package authorizes nothing.** No Batch A or Batch D step and no database
@@ -25,6 +25,10 @@ Labels:
   database connection was opened and no credential file was read.
 
 No secrets appear here. Passwords are placeholders. Only credential *field names* are listed.
+
+Revision 3's rows below describe the revision-3 state. Where §12 changes what exists (the
+Batch D runner, baseline contract, head custody, evidence vault, provisioner lock), §12 is
+authoritative and the older row is marked superseded rather than rewritten.
 
 ---
 
@@ -961,8 +965,8 @@ completes the remaining columns, and only the owner fills the last one.
 | R-7 | Incomplete revocation | **OPEN, now sharper.** The MySQL 8.0 manual confirms that a schema-level REVOKE reaches an open session only at its next `USE`. The per-case order in `docs/phase8-10-account-host-verification.md` §3 requires zero runner sessions before a revoke counts |
 | R-8 | Crash recovery | **OPEN.** The ledger exists (F2-02); the runner does not. Same-uid tampering is detectable only through the owner-recorded head |
 | R-3 | Wildcard grants | **OPEN, narrowed.** Offline, the provisioned unescaped grants reach no planned schema; the live `SHOW GRANTS` (V-3) is still required |
-| **R-13** | **Evidence on tmpfs** [OBSERVED 12 Nov 2026: the host rebooted at 18:38 and `/tmp/opencode` was gone; the author re-created it as an empty directory with the recorded mode, `drwxr-xr-x`, so the offline tests could run] | **OPEN.** Batch A's runtime evidence (`launch.json`, `baseline.json`, `testing.json`, `result.json`, `junit.xml`) lives in `/tmp/opencode/security-audit-qa-*`, so a reboot deletes it. The procedure must copy it to durable private storage, and record its digest, before any reboot. The Batch D ledger refuses tmpfs through `assertDurableLocation()` |
-| **R-14** | Arming boundary untested against real SQL | **OPEN.** `assertCaseQuery()` is tested against synthetic statements only |
+| **R-13** | **Evidence on tmpfs** — **[SUPERSEDED BY §12.2, R3-01]** [OBSERVED 12 Nov 2026: the host rebooted at 18:38 and `/tmp/opencode` was gone; the author re-created it as an empty directory with the recorded mode, `drwxr-xr-x`, so the offline tests could run] | **OPEN.** Batch A's runtime evidence (`launch.json`, `baseline.json`, `testing.json`, `result.json`, `junit.xml`) lives in `/tmp/opencode/security-audit-qa-*`, so a reboot deletes it. The procedure must copy it to durable private storage, and record its digest, before any reboot. The Batch D ledger refuses tmpfs through `assertDurableLocation()` |
+| **R-14** | Arming boundary untested against real SQL — **[SUPERSEDED BY §12.2, R3-03]** | **OPEN.** `assertCaseQuery()` is tested against synthetic statements only |
 
 ### 11.2 Checklist additions (all NOT REVIEWED)
 
@@ -986,9 +990,10 @@ completes the remaining columns, and only the owner fills the last one.
 
 ### 11.4 Still not built
 
-The Batch D runner (`test-batch-d.sh`) and its per-case baseline step; the launcher that calls
-`Qa3316AuditProfile::baseline()` (Q-5); the witness collection entry point; the durable copy of
-Batch A runtime evidence (R-13). Every database step (A-1 … A-8, D-1 … D-4) remains unauthorized.
+**SUPERSEDED: see §12.3 for the current list.** The Batch D runner (`test-batch-d.sh`) and its
+per-case baseline step; the launcher that calls `Qa3316AuditProfile::baseline()` (Q-5); the
+witness collection entry point; the durable copy of Batch A runtime evidence (R-13). Every
+database step (A-1 … A-8, D-1 … D-4) remains unauthorized.
 
 ### 11.5 Re-verification at the revision-3 checkpoint (12 November 2026)
 
@@ -1007,5 +1012,53 @@ nothing. Details: execution log W-SEC.3.
 
 ---
 
-*End of revision 3. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
+---
+
+## 12. Revision 4 additions (R3-01 … R3-05, 12 November 2026)
+
+This section is **preparation only**. It adds offline-tested source, one unapplied patch and
+documentation. It does not review revision 3, does not arm anything and does not authorize a
+database, Docker or runner step.
+
+### 12.1 Status vocabulary used below
+
+- **[IMPLEMENTED + OFFLINE-TESTED]** source exists in the working tree and its offline tests
+  pass; nothing live was run.
+- **[DISABLED]** present but refuses before doing anything (`ARMED = false`, throwing
+  `connect()`, refusing witness entry point).
+- **[PREPARED-UNAPPLIED]** reviewable patch text; `git apply --check` passes; not applied.
+- **[PREPARED-UNREACHABLE]** source exists but its only entry point refuses while disabled.
+- **[NOT IMPLEMENTED]** deliberately absent.
+- **[PENDING REVIEW]** / **[PENDING OWNER AUTHORIZATION]** no independent reviewer or owner
+  decision has occurred.
+
+### 12.2 Findings
+
+| Finding ID | Correction | Test evidence | Remaining risk | Independent-review status | Owner authorization required |
+|---|---|---|---|---|---|
+| **R3-01** Durable private Batch A evidence, checkpoint persistence, corruption/partial-write detection, atomic and restrictive writes, never overwrite or reconstruct, fail-closed recovery | **[IMPLEMENTED + OFFLINE-TESTED]** `scripts/qa/qa-audit-evidence-vault.php` (`Qa3316AuditEvidenceVault`) and the file-only CLI `scripts/qa/qa-audit-evidence.php` (`verify`, `preserve`; refuses in a runner context). One durable directory per `run_uuid` outside `/tmp`, the checkout and disposable storage; hash-chained manifest; atomic `O_EXCL` temp + `fsync` + `rename` + directory `fsync`; `0600` files / `0700` directory; five ordered artifacts (launch → baseline → testing → junit → result); incomplete or interrupted runs are preserved, never repaired, never overwritten; secret-shaped content (password keys, `DB_PASSWORD`, `APP_KEY`, `UIM_QA_*PASSWORD`, XML doctype/entity) is refused. **[PREPARED-UNAPPLIED]** `docs/patches/phase8-10-batch-a-evidence-vault.patch` adds the vault calls to the safety-critical Batch A runner (2 files, additions only); the existing runner is unchanged | `QaAuditEvidenceVaultTest` 16/16, 137 assertions (durable-location policy, ordering, checkpoint replay, partial write, corruption, digest chain, secret refusal, preserve-only CLI). `tests/browser/audit-evidence-vault-source.test.mjs` 9/9 (source contract, runner unchanged, patch applies) | A same-uid process can still read the durable directory; encryption and off-host retention are not implemented. The durable location is an owner choice (`Q-13`). The runner integration is unapplied, so live Batch A evidence is still written only under `/tmp` | **[PENDING REVIEW]** | A-5/A-7 (runner integration after review); `Q-13` |
+| **R3-02** Separate runner-writable ledger from a trusted owner head; exact head on every load; detect rollback, rewrite, missing file and conflict; explicit per-transition approval; runner cannot self-approve | **[IMPLEMENTED + OFFLINE-TESTED]** `scripts/qa/qa3316-batch-d-head-custody.php`: read-only validation of an owner-maintained `heads.jsonl` in a directory separate from the ledger; canonical JSON, SHA-256 chain, contiguous sequence, one ledger id, no repeated generation, no reused approval, UTC window; refuses symlinks, permissive modes, volatile locations, missing/corrupt/rolled-back/self-consistent-replacement journals. `Qa3316BatchDArming::authorize()` now requires `assertApprovedHead()` (exact head and run UUID) before ledger inspection; `application()` supplies `UIM_QA_BATCHD_HEAD_DIR`. The class has no write API; `renderLine()` is a pure owner generator | `Qa3316BatchDHeadCustodyTest` 10/10, 80 assertions (chain, rollback, rewrite, reuse, foreign ledger, modes, symlink, no-write-source, determinism). `Qa3316BatchDArmingTest` 14/14, 154 assertions (new custody refusal). Procedure: `docs/phase8-10-batch-d-head-custody.md` | Same-uid `chmod` + append remains possible; true separation needs a separate OS account or removable medium (`Q-10`, **not implemented**). The arming path is still unarmed, so custody is not exercised by any runner | **[PENDING REVIEW]** | `Q-10` (custody medium); D-1 |
+| **R3-03** Batch D runner and per-case baseline orchestration: one case, exact 3316 target, locks, trusted head, fresh runtime, witness/rollback evidence, no auto-retry, no schema reuse, statement-boundary review of the 51 cases | **[PREPARED-UNREACHABLE]** `scripts/qa/test-batch-d.sh` (bash `-p` guard, unconditional `ARMED` probe, exact env/source/target/window, exclusive instance lock then case lock, single PHPUnit selection) and `scripts/qa/qa3316-batch-d-run.php` (refuses first, then authorize → inherited locks → owner baseline receipt → one `proc_open` with no retry). `scripts/qa/qa3316-batch-d-baseline.php` validates the owner's D-3 receipt (exact schema/attempt/source/approval/account/server, migrations > 0, audit rows = 0, required tables) because the runner grant cannot create schemas. **[IMPLEMENTED]** statement-boundary review against the shapes the 51 cases reach; known out-of-scope raw SQL (`GET_LOCK` in `FolderService`, `Schema::` in `UatEnvironment`) is documented as unreachable and refused if reached | `Qa3316BatchDBaselineTest` 5/5, 39 assertions; `Qa3316BatchDStatementBoundaryTest` 7/7, 173 assertions (40 allowed real statements, 32 refusals, imported-class inventory, fixed known-exception list, 51 unique cases/selectors); `tests/browser/batch-d-runner-source.test.mjs` 8/8 (unarmed refusals before args/env, lock order, single selection, no retry/provisioning/shell path) | The runner and baseline have never been executed; the receipt is trusted as the owner's signed statement. Witness collection is still disabled, and the runner cannot perform D-4 revocation, so rollback evidence is the owner's separate procedure. Witness/rollback capture is therefore **not demonstrated** | **[PENDING REVIEW]** | D-1 (arming), D-2 (runner), D-3 (baseline), D-4 (revocation); `Q-11` |
+| **R3-04** Smallest safe instance-lock integration: security windows exclusive, ordinary runners shared, no upgrade/downgrade/bypass, lock files never deleted | **[IMPLEMENTED]** Batch D wrapper takes the exclusive instance lock then the case lock. **[PREPARED-UNAPPLIED]** `docs/patches/phase8-10-instance-lock-runners.patch` now also makes `provision.sh` take the instance lock exclusively (it creates databases, schemas and accounts); the four ordinary runners stay shared; the Batch A launcher only verifies an inherited exclusive window. The witness recompute stays read-only inside that window | `tests/browser/qa-instance-lock-coverage.test.mjs` 6/6 (six patched entry points and their modes, acquire-before-work, adds-only hunk, one namespace formula, no unlink, disabled witness, documented gaps). Existing `qa-instance-lock.test.mjs` 11/11 remains unchanged | Same-uid cooperative processes only; manual clients and `docker` are not covered. `provision.sh`'s new hunk is unapplied. No live lock behavior was observed | **[PENDING REVIEW]** | `Q-8` (Q-9 answered as "yes" in the patch, but unapplied) |
+| **R3-05** Reconcile documents; label implemented/disabled/prepared/not-implemented/pending; supersede stale text; no new large review package | **[IMPLEMENTED]** This section plus `docs/phase8-10-batch-d-head-custody.md`, the execution log entry W-SEC.4 and the consolidated tracker row. Revision 3 text stays where it is correct; superseded cells are labelled, not deleted | Documentation review only; no test | The package is still author-written. Mixed revision-3/revision-4 text increases reading effort but preserves the audit trail | **[PENDING REVIEW]** | None (documentation) |
+
+### 12.3 Still not built (revision 4)
+
+- Witness collection entry point and any live witness/rollback evidence capture.
+- The owner's baseline receipt writer for D-3 and the launch writer that produces
+  `launch.json` for the Batch D runner.
+- Durable Batch A evidence integration into the live runner (R3-01 patch, unapplied).
+- Separate-account or removable-medium head custody (`Q-10`).
+- `Q-13`: the owner-selected durable Batch A evidence location and retention rule.
+- Encryption, off-host replication or disposal policy for durable evidence.
+- Any measurement: V-1 … V-8, A-1 … A-8, D-0 … D-4.
+
+### 12.4 What revision 4 does not establish
+
+No runner, database, Docker resource, account, grant, lock or baseline was exercised. The
+Batch D runner is unreachable while `ARMED = false`, the Batch A runner is unchanged, and the
+two integration patches are unapplied. Offline counts above are author-observed only. They are
+not independent review, not runtime acceptance and not owner authorization.
+
+*End of revision 4. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
 PENDING. Phase 8.9: COMPLETE.*

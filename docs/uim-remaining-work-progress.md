@@ -1,5 +1,38 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — R3-01 … R3-05 security preparation, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.4);
+package: [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md)
+(revision 4, §12); custody: [`phase8-10-batch-d-head-custody.md`](phase8-10-batch-d-head-custody.md).
+
+- **Implemented + offline-tested (not reviewed, not live):**
+  - R3-01 durable evidence vault and file-only `verify`/`preserve` CLI
+    (`QaAuditEvidenceVaultTest` 16/16, 137 assertions;
+    `audit-evidence-vault-source.test.mjs` 9/9);
+  - R3-02 owner head-custody journal, required by `authorize()`
+    (`Qa3316BatchDHeadCustodyTest` 10/10, 80 assertions;
+    `Qa3316BatchDArmingTest` 14/14, 154 assertions);
+  - R3-03 baseline contract and statement-boundary review
+    (`Qa3316BatchDBaselineTest` 5/5, 39; `Qa3316BatchDStatementBoundaryTest` 7/7, 173);
+  - R3-04 lock-coverage inventory (`qa-instance-lock-coverage.test.mjs` 6/6).
+- **Prepared, unreachable:** `scripts/qa/test-batch-d.sh` and
+  `scripts/qa/qa3316-batch-d-run.php` refuse at an unconditional `ARMED` probe before any
+  argument, environment value, lock or file; `batch-d-runner-source.test.mjs` 8/8.
+  The runner grant cannot create schemas, so the per-case baseline is the owner's separate
+  D-3 receipt step.
+- **Prepared, unapplied:** the Batch A evidence-vault patch (R3-01) and the extended
+  instance-lock patch (R3-04 now covers `provision.sh` exclusively). The regenerated Batch D
+  arming patch (D-1) still passes `git apply --check`; none is applied.
+- **Disabled:** Batch D remains unarmed (`ARMED = false`); the witness collector still has no
+  entry point; `connect()` still throws.
+- **Not implemented:** live witness/rollback capture, durable Batch A evidence integration,
+  separate-account/removable-medium head custody, baseline/launch receipt writers,
+  encryption/retention policy. `Q-8`, `Q-10`, `Q-11`, `Q-12` and `Q-13` remain open.
+- **Not established:** no runner, database, Docker resource, account, grant or baseline was
+  exercised; `R-14` is narrowed but not closed; nothing is independently reviewed. Batch A and
+  Batch D stay BLOCKED and Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — Batch A/D author corrections for review findings F2-01 … F2-06, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.2);
