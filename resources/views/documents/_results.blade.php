@@ -54,7 +54,7 @@
       @endif
     </div>
     @else
-    <div class="docs-grid" data-document-grid data-document-view="grid" aria-labelledby="documents-heading">
+    <div class="docs-grid" role="region" data-document-grid data-document-view="grid" aria-labelledby="documents-heading">
         @if($gridFolders->isNotEmpty() || $gridArchivedFolders->isNotEmpty())
           <h3 class="docs-group-heading">Folders <span>{{ $gridFolders->count() + $gridArchivedFolders->count() }} {{ \Illuminate\Support\Str::plural('folder', $gridFolders->count() + $gridArchivedFolders->count()) }}</span></h3>
         @endif

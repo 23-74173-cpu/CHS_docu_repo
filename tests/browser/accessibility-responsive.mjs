@@ -230,7 +230,8 @@ async function run() {
         await capture(page, 'adviser', vp.name, path);
         if (path === '/admin/council-roster') {
           const hasRows = await page.locator('.roster-table tbody tr').count() > 0;
-          const emptyState = await page.getByText('No council roster entries match these filters.', { exact: true }).count() > 0;
+          // Either authorized empty state: unfiltered ("No roster entries yet") or filtered.
+          const emptyState = await page.getByText(/^(No roster entries yet|No council roster entries match these filters\.)$/).count() > 0;
           check(hasRows || emptyState, `[${vp.name}] Council Roster renders rows or its authorized empty state`);
         }
         if (path === '/admin/documents') {
@@ -261,7 +262,8 @@ async function run() {
           }
           await locationSearch.fill('UAT');
           await locationSearch.press('Enter');
-          await page.waitForURL(url => url.searchParams.get('q') === 'UAT');
+          // The redesigned search updates results in place (history.pushState), with no load event.
+          await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'UAT', null, { timeout: 15000 });
           check(await page.locator('#explorer-document-search').inputValue() === 'UAT', `[${vp.name}] file-manager search submits through location-scoped filters`);
         }
         if (path === '/admin/dashboard') {
@@ -409,7 +411,8 @@ async function run() {
           }
           await search.fill('UAT');
           await search.press('Enter');
-          await page.waitForURL(url => url.searchParams.get('q') === 'UAT');
+          // The redesigned search updates results in place (history.pushState), with no load event.
+          await page.waitForFunction(() => new URL(window.location.href).searchParams.get('q') === 'UAT', null, { timeout: 15000 });
           check(new URL(page.url()).pathname === new URL(targetAction, base).pathname, `[${vp.name}] member document search stays scoped`);
           check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${vp.name}] member document search syncs into filters`);
         }

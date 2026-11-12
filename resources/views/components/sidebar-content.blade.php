@@ -1,6 +1,6 @@
 @props(['brand', 'brandRole' => null, 'brandUrl', 'navLabel', 'sections' => [], 'links' => [], 'profileUrl' => null, 'liveSiteUrl' => null, 'logoutAction', 'logoutFormId', 'workspace' => false])
 <div class="sidebar-head">
-  <a class="brand" href="{{ $brandUrl }}" aria-label="{{ $brand }} dashboard"><x-brand-logo size="md" /><span class="brand-copy"><span class="brand-full">{{ $brand }}</span>@if($brandRole)<span class="brand-role">{{ $brandRole }}</span>@endif</span></a>
+  <a class="brand" href="{{ $brandUrl }}"><x-brand-logo size="md" /><span class="brand-copy"><span class="brand-full">{{ $brand }}</span>@if($brandRole)<span class="brand-role">{{ $brandRole }}</span>@endif<span class="visually-hidden"> dashboard</span></span></a>
   <button type="button" class="sidebar-close" @if($workspace) data-close-modal @else id="sidebarClose" @endif aria-label="Close navigation"><x-icon name="x" /></button>
 </div>
 <nav class="side-links" aria-label="{{ $navLabel }} sections">

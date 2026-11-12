@@ -1,5 +1,15 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — automated accessibility audit passing, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-G.1).
+- **QA-8.10-15 fixed:** narrow-screen location search was inert behind the Locations drawer.
+- **QA-8.10-16 fixed:** WCAG contrast, ARIA and label-in-name findings.
+- The hosted axe audit passes at 320–1440 px, including the 200% reflow, with no
+  critical/serious violations.
+- Still manual: screen reader, real devices, 400% zoom.
+- Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — QA-8.10-11 fixed, QA-8.10-12 closed, request workflows passing, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-P.1–W-P.3).
