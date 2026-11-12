@@ -2,6 +2,7 @@
 
 require_once __DIR__.'/qa3316-batch-d.php';
 require_once __DIR__.'/qa3316-batch-d-baseline.php';
+require_once __DIR__.'/qa3316-batch-d-witness.php';
 
 /**
  * Phase 8.10 SR-02: the reviewable Batch D handoff contracts. PREPARATION ONLY.
@@ -11,8 +12,9 @@ require_once __DIR__.'/qa3316-batch-d-baseline.php';
  * methods only validate and render canonical documents. They never connect to a database,
  * never read the environment, never write a file and have no entry point.
  *
- * Witness collection itself remains disabled (Qa3316AuditWitness::connect() refuses), so a
- * handoff is always `collector=disabled, status=pending` and can never claim evidence.
+ * The runner's handoff is always `collector=disabled, status=pending`: the runner never
+ * claims evidence. Evidence comes only from the separate witness workflow
+ * (Qa3316BatchDWitness), whose connect() refuses until review and owner approval.
  */
 final class Qa3316BatchDLifecycle
 {
@@ -118,20 +120,35 @@ final class Qa3316BatchDLifecycle
     }
 
     /**
-     * The only ledger state the owner may record after a verified D-4 receipt. A failed case
-     * ends as `failed-revoked`. A case that ran cleanly needs `witnessed` first, which only the
-     * disabled collector could supply, so it refuses: revocation alone never closes it.
+     * The only ledger state the owner may record after a verified D-4 receipt. The receipt is
+     * never enough by itself: an independent post-revoke observation (Qa3316BatchDWitness)
+     * must show no runner session and no remaining runner privilege row.
+     *
+     * A failed case ends `failed-revoked` without witness evidence. A clean run ends `revoked`
+     * only with complete, verified witness evidence (which also allowed `ran` -> `witnessed`);
+     * without it, it refuses.
      *
      * @param  array<string, mixed>  $receipt
      * @param  array<string, mixed>  $result
-     * @param  array<string, mixed>  $witness
+     * @param  array<string, mixed>  $witness  the runner's witness handoff
+     * @param  array<string, mixed>|null  $observation  independent post-revoke observation
+     * @param  array<string, mixed>|null  $evidence  verified witness evidence (clean runs)
+     * @param  array<string, mixed>|null  $baseline  the D-3 baseline receipt (clean runs)
      */
-    public static function terminalState(array $receipt, array $result, string $resultSha256, array $witness, int $now): string
+    public static function terminalState(array $receipt, array $result, string $resultSha256, array $witness, int $now, ?array $observation = null, ?array $evidence = null, ?array $baseline = null): string
     {
         self::assertRevocation($receipt, $result, $resultSha256, $witness, $now);
-        self::require($result['exit_status'] !== 0);
+        self::require($observation !== null);
+        if ($result['exit_status'] !== 0) {
+            \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, null, $receipt, $now);
 
-        return 'failed-revoked';
+            return 'failed-revoked';
+        }
+        self::require($evidence !== null && $baseline !== null);
+        \Qa3316BatchDWitness::assertEvidence($evidence, $result, $resultSha256, $witness, $baseline, $now);
+        \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, $evidence, $receipt, $now);
+
+        return 'revoked';
     }
 
     /** Canonical bytes for a private result or handoff file. */

@@ -121,6 +121,37 @@ test('SR-02: the runner holds the ledger, refuses stale handoffs before PHPUnit 
     }
 });
 
+test('custody: the wrapper requires a configured separate owner and a runner-unwritable journal', () => {
+    assert.ok(wrapper.includes("head_owner = env('UIM_QA_BATCHD_HEAD_OWNER_UID')"));
+    assert.ok(wrapper.includes("require(head_owner != os.getuid() and os.getuid() != 0, 'custody owner is the runner')"));
+    assert.ok(wrapper.includes("info.st_uid in (0, head_owner), 'custody ancestor owner'"));
+    assert.ok(wrapper.includes("info.st_uid == head_owner and stat.S_IMODE(info.st_mode) & 0o7022 == 0"));
+    assert.ok(wrapper.includes("require(not os.access(heads, os.W_OK), 'custody directory writable by the runner')"));
+    assert.ok(wrapper.includes("not os.access(journal, os.W_OK), 'custody journal writable by the runner'"));
+    assert.ok(wrapper.includes("stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == head_owner"));
+    // The earlier same-UID custody rule is gone: heads is no longer checked as a runner-owned 0500 directory.
+    assert.equal(wrapper.includes('(heads, 0o500)'), false);
+    const ownerCheck = wrapper.indexOf("'custody owner is the runner'");
+    const execve = wrapper.indexOf('os.execve(');
+    assert.ok(ownerCheck > 0 && execve > ownerCheck, 'custody is checked before the runner starts');
+    for (const forbidden of ["open(journal, 'a", "open(journal, 'w", 'os.chmod(', 'os.chown(', 'os.mkdir(']) {
+        assert.equal(wrapper.includes(forbidden), false, forbidden);
+    }
+});
+
+test('witness: the runner never collects or claims evidence, and collection stays disabled', () => {
+    const witness = source('scripts/qa/qa3316-batch-d-witness.php');
+    for (const needle of ['Qa3316BatchDWitness', 'witnessedState(', 'observe(', "'witnessed'"]) {
+        assert.equal(runner.includes(needle), false, needle);
+    }
+    assert.ok(witness.includes('public static function connect(): never'));
+    assert.ok(/public static function connect\(\): never\s*\{\s*throw new RuntimeException/.test(witness));
+    assert.equal(witness.includes('new PDO'), false);
+    assert.ok(witness.includes("fwrite(STDERR, \"Batch D witness has no entry point"));
+    const refused = refusal('/usr/bin/php', ['-n', 'scripts/qa/qa3316-batch-d-witness.php']);
+    assert.equal(refused.status, 2);
+});
+
 test('R3-03: arming stays false and the arming patch is still unapplied', () => {
     assert.ok(arming.includes('public const ARMED = false;'));
     assert.ok(!source('scripts/qa/qa3316-batch-d.php').includes('ARMED = true'));
@@ -130,7 +161,7 @@ test('R3-03: arming stays false and the arming patch is still unapplied', () => 
 
 test('R3-03: the shell wrapper and PHP runner parse cleanly', () => {
     assert.doesNotThrow(() => execFileSync('/bin/bash', ['-n', `${root}scripts/qa/test-batch-d.sh`], { cwd: root, encoding: 'utf8', env: clean }));
-    for (const file of ['scripts/qa/qa3316-batch-d-run.php', 'scripts/qa/qa3316-batch-d-baseline.php', 'scripts/qa/qa3316-batch-d-lifecycle.php', 'tests/Unit/Qa3316BatchDLifecycleTest.php', 'tests/Unit/Qa3316BatchDBaselineTest.php', 'tests/Unit/Qa3316BatchDStatementBoundaryTest.php']) {
+    for (const file of ['scripts/qa/qa3316-batch-d-run.php', 'scripts/qa/qa3316-batch-d-baseline.php', 'scripts/qa/qa3316-batch-d-lifecycle.php', 'tests/Unit/Qa3316BatchDLifecycleTest.php', 'scripts/qa/qa3316-batch-d-witness.php', 'tests/Unit/Qa3316BatchDWitnessTest.php', 'scripts/qa/qa3316-batch-d-head-custody.php', 'tests/Unit/Qa3316BatchDBaselineTest.php', 'tests/Unit/Qa3316BatchDStatementBoundaryTest.php']) {
         assert.doesNotThrow(() => execFileSync('/usr/bin/php', ['-n', '-l', `${root}${file}`], { cwd: root, encoding: 'utf8', env: clean }));
     }
 });
