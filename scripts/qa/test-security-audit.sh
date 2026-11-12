@@ -165,6 +165,22 @@ try:
     image_tag = 'mysql:' + fields['UIM_QA_MYSQL_VERSION']
     require(inherited['UIM_QA_EXPECTED_IMAGE'] == image_tag
             or re.fullmatch(re.escape(image_tag) + r'@sha256:[a-f0-9]{64}', inherited['UIM_QA_EXPECTED_IMAGE']) is not None)
+    # F2-01: on 3316 only the exact dedicated audit target and pinned instance identity are
+    # eligible; on every other port no 3316-family schema or account is. Mirrors
+    # SecurityAuditQa::assertInstanceTarget() and Qa3316AuditProfile (cross-checked offline).
+    if fields['DB_PORT'] == '3316':
+        require(fields['UIM_QA_PHPUNIT_DB'] == 'test_uim_qa3316_audit'
+                and fields['UIM_QA_PHPUNIT_USERNAME'] == 'uim_qa3316_audit'
+                and inherited['UIM_QA_EXPECTED_CURRENT_USER'] == 'uim_qa3316_audit@%')
+        require(fields['UIM_QA_CONTAINER'] == 'uim-mysql-qa-3316-20261111'
+                and fields['UIM_QA_SERVER_UUID'] == 'ce0ac410-ddaf-11f1-b0a3-d6b545af897c'
+                and fields['UIM_QA_MYSQL_VERSION'] == '8.0.45'
+                and inherited['UIM_QA_EXPECTED_IMAGE'] == 'mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff')
+        require(fields['UIM_QA_BROWSER_DB'] == 'test_uim_qa3316_browser'
+                and fields['UIM_QA_BROWSER_WRITE_DB'] == 'test_uim_qa3316_browser_write')
+    else:
+        require(not fields['UIM_QA_PHPUNIT_DB'].startswith('test_uim_qa3316_')
+                and not fields['UIM_QA_PHPUNIT_USERNAME'].startswith('uim_qa3316_'))
 
     env = {k: fields[k] for k in allowed if k != 'UIM_QA_PHPUNIT_PASSWORD'}
     env.update({k: inherited[k] for k in expected_keys})
