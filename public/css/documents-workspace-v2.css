@@ -27,7 +27,7 @@ html[data-uim-shell="workspace"] .folder-workspace .files-sidebar-shortcuts { pa
 html[data-uim-shell="workspace"] .folder-workspace .docs-nav-unavailable[aria-disabled="true"],
 html[data-uim-shell="workspace"] .folder-workspace .docs-nav-unavailable[aria-disabled="true"]:hover { background:transparent; color:var(--docs-muted); cursor:default; }
 .layout--workspace .docs-nav-unavailable small { margin-left:4px; font-size:10px; font-weight:400; }
-.layout--workspace .docs-nav-caption { padding:18px 10px 6px; color:#7b8e81; font-size:10px; font-weight:650; letter-spacing:.1em; text-transform:uppercase; }
+.layout--workspace .docs-nav-caption { padding:18px 10px 6px; color:#5f6e67; font-size:10px; font-weight:650; letter-spacing:.1em; text-transform:uppercase; }
 html[data-uim-shell="workspace"] .folder-workspace :is(.folder-root-link,.folder-tree-link) { padding:6px 10px; min-height:44px; border-radius:9px; font-size:.75rem; line-height:1.35; }
 html[data-uim-shell="workspace"] .folder-workspace :is(.folder-root-link,.folder-tree-link) .icon { width:16px; height:16px; color:#718478; flex:none; }
 html[data-uim-shell="workspace"] .folder-workspace :is(.folder-root-link,.folder-tree-link):hover { background:#f3f6f3; }

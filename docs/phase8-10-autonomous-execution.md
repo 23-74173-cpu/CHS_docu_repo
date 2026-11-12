@@ -56,7 +56,7 @@ invented here.
 | W-D | Accounts, scope, authorities, roster | — | PARTIAL: AdministratorSafeguardsTest (last Adviser, uniqueness, scope proof, revocation marker) PASS; authority-configuration proof paths PASS; MemberAccounts store and update PASS |
 | W-E | Documents and grants; fixture storage mismatch | — | PARTIAL: QA-8.10-02 RESOLVED; downloads and concealment PASS; phase46 PASS; QA-8.10-12 OPEN |
 | W-F | Media | — | PARTIAL: ProfilePhotoTest — first upload without proof, removal refused without proof, removal with proof PASS; failure-injection and cleanup-semantics cases are in BatchD (BLOCKED) |
-| W-G | Responsive layout and accessibility | — | PARTIAL: phase7-acceptance 100/100 PASS, 33 offline layout and a11y scripts PASS; axe audit NOT VERIFIED; QA-8.10-11 OPEN; 200% zoom, screen reader and real devices are manual |
+| W-G | Responsive layout and accessibility | — | PASS for the automated scope: axe audit all checks passed at 8 viewports (incl. 200% reflow); phase7-acceptance 100/100; QA-8.10-11, 15, 16 resolved. Screen reader, real devices and 400% zoom remain manual |
 | W-H | Navigation and regressions | — | PARTIAL: portal-nav-smoke PASS, navigation-behavior 64/65 (public landing deferred), b3 regressions fixed (QA-8.10-04/05) |
 | W-I | Runtime security evidence (Batch A / Batch D) | restricted grant, armed gate | BLOCKED (see §9) |
 | W-J | Owner acceptance | all above | AWAITING OWNER ACCEPTANCE (not technically ready: see §10) |
@@ -374,6 +374,46 @@ and seed (run 8).
 - A run restricted to 768–1440 px stopped at the same search step before this route existed.
 - Evidence: `browser-batch7/`, `browser-batch8/`, `browser-probe/` in the session scratchpad.
 
+**W-G.1 — 02:31–02:54, accessibility audit to completion (hosted `accessibility-responsive`, axe).**
+- **QA-8.10-15 (app defect).** A probe showed that at 320 px, Enter in the location search did
+  nothing (no request; the field disappeared), while at 1440 px it searched (`GET ?q=UAT`).
+  - Cause: on narrow screens `#folderLocations` is a modal drawer (`aria-modal`). Its "Search
+    files and folders" toggle opened the search field in the path bar, which is inert behind
+    the drawer.
+  - Fix: `document-filter.js` closes that drawer (`UIMModal.close`, immediate) before opening
+    the search.
+  - Regression: `drawer-search.test.mjs`, with the real scripts at 320 px. It fails on the old
+    script ("the modal drawer closes") and passes after the fix.
+- **The audit then completed its first full run.**
+  - All 8 viewports: 320, 360, 390, 640 reflow (the 200% zoom equivalent), 768, 1024, 1280,
+    1440.
+  - 121 private screenshots and a JSON report.
+  - 9 failures recorded as **QA-8.10-16**: serious WCAG findings plus a roster check.
+- **Corrections:**
+  - **WCAG 1.4.3 contrast.** The muted text tokens (`.list-count`, `.list-context`, card-header
+    muted text, table headings, `.brand-role`, `.docs-nav-caption`, the assignment badge,
+    request-meta labels) measured 2.9–4.4:1. They now use `#5f6e67` (≥ 4.72:1 on every portal
+    background, computed). The unassigned badge uses `#8a5410` (5.58:1). Hue unchanged.
+  - **WCAG 4.1.2.** The empty workload bar no longer carries a role-less `aria-label`; it is
+    decorative, and its row's `role="group"` label already says "no open work". `.docs-grid`
+    gains `role="region"`, so its `aria-labelledby` is valid.
+  - **WCAG 2.5.3 label in name.** The profile button and the sidebar brand link take their
+    names from their visible text, plus visually-hidden context (": account menu for <name>",
+    " dashboard"). This replaces `aria-label` values that didn't contain the visible text.
+  - **Audit test:** it accepts either authorized roster empty state ("No roster entries yet"
+    when unfiltered); it waits for the in-place search URL (`history.pushState`).
+- **Final result (run 14, on the final markup): `All accessibility/responsive checks passed`.**
+  No critical or serious axe violations on the audited public, adviser and member pages at all
+  8 viewports. Role-state files were removed after the run.
+- Regression checks: offline suite 281/281; related offline runtime scripts pass.
+- Guarded PHPUnit, UI files: 51 passed. The only failures are the same QA-8.10-06 drift as
+  before. One new failure from the profile-chip change was fixed (the hidden text moved
+  outside `.who`).
+- Blade: `_workload-bars` lints after compiling. Component views can't be compiled standalone,
+  so they were validated by the live render (HTTP 200 on every audited page).
+- Evidence: `browser-batch10/` to `browser-batch14/` (report JSON in
+  `browser-batch14/accessibility-responsive-evidence/`), `feature-groups-run5/`, `-run6/`.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -391,6 +431,8 @@ and seed (run 8).
 | QA-8.10-12: "New folder" not found by `folder-dms` / `phase8-folder-history` | **RESOLVED: test drift, not a defect** | The control is a visible `role="menuitem"` in the Location actions menu (correct ARIA menu pattern); the scripts are corrected (W-P.1/W-P.2) |
 | QA-8.10-13: `system-wide-ui-review.mjs` deletes and recreates the tracked `artifacts/ui-ux-review` tree; in this run it deleted 394 tracked files and rewrote 10 | **CONTAINED** (unified runs now write only to the private evidence directory); restoring the working tree is left to the owner | §9 |
 | QA-8.10-14: `system-wide-ui-review.mjs` passed the shared UAT password inside a `tinker --execute` argument (visible in the process list) | **RESOLVED** (read from the child's environment via `getenv`) | W-B.1 |
+| QA-8.10-15: on narrow screens, location search opened from the modal Locations drawer was inert behind it (no search possible) | **RESOLVED** (W-G.1) | `drawer-search.test.mjs`; live audit search step passes at all widths |
+| QA-8.10-16: serious axe findings (contrast, a prohibited ARIA attribute, label-in-name) on the portal pages | **RESOLVED** (W-G.1) | Hosted axe audit: all checks passed at 8 viewports |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
@@ -538,8 +580,8 @@ Blocking acceptance:
 - **Remaining script drift (file manager):** `document-workflow`, `folder-dms`,
   `phase8-folder-history`, `workspace-phase1`, `layout-audit` stop at flows that changed in
   the accepted redesign. No new application defect was observed in them.
-- **Not verified:** the axe accessibility audit. It now reaches and uses the location search at
-  320 px, then stops at an outdated search-submit navigation expectation (W-P.4).
+- **Accessibility (automated):** verified. The axe audit passes at all 8 viewports after the
+  QA-8.10-15/16 fixes (W-G.1).
 - **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
   the superseded two-stage workflow).
 - **Manual:** screen reader, real devices, 200% and 400% zoom.

@@ -18,7 +18,7 @@ html[data-uim-shell=portal] body .layout .sidebar{background:#fbfcfb;border-righ
 html[data-uim-shell=portal] body .layout .sidebar-head{border-bottom:1px solid var(--line);padding-inline:22px}
 html[data-uim-shell=portal].sidebar-collapsed body .layout .sidebar-head{padding:0}
 html[data-uim-shell=portal] body .layout .sidebar .brand{text-decoration:none;gap:11px;font-size:14px;font-weight:800}
-html[data-uim-shell=portal] body .layout .sidebar .brand-role{font-size:10px;font-weight:500;color:#829188;text-transform:none;letter-spacing:0}
+html[data-uim-shell=portal] body .layout .sidebar .brand-role{font-size:10px;font-weight:500;color:#5f6e67;text-transform:none;letter-spacing:0}
 html[data-uim-shell=portal] body .layout .nav-section-label{font-size:10px;font-weight:800;letter-spacing:.11em;color:#87958d}
 html[data-uim-shell=portal] body .layout .side-link{border-radius:9px;font-size:13px;font-weight:550;color:#52635a}
 html[data-uim-shell=portal] body .layout .side-link.active{background:#e7f0e9;color:#1d5a42;font-weight:750}
@@ -43,7 +43,7 @@ html[data-uim-shell=portal] body .layout .ui-info-button .icon{position:relative
 html[data-uim-shell=portal] body .layout .ui-card{padding:22px;border:1.5px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow-sm)}
 html[data-uim-shell=portal] body .layout .ui-card>.card-header{gap:12px;margin:0 0 20px;padding:0;border:0}
 html[data-uim-shell=portal] body .layout .ui-card>.card-header h2{font:700 16px/1.5 var(--font-display);letter-spacing:-.025em}
-html[data-uim-shell=portal] body .layout .ui-card>.card-header .muted{font-size:12px;line-height:1.5;color:#71817a}
+html[data-uim-shell=portal] body .layout .ui-card>.card-header .muted{font-size:12px;line-height:1.5;color:#5f6e67}
 html[data-uim-shell=portal] body .layout .section-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#81948a}
 
 /* Connected KPI cells. Inset separators avoid doubled edges at every breakpoint. */
@@ -132,7 +132,7 @@ html[data-uim-shell=portal] body .layout .request-structured-card.request-worksp
 html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card :is(.request-card-title,.cr-card-title){display:block;margin:0 0 14px;font:700 16px/1.5 var(--font-body);letter-spacing:0}
 html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .document-meta{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;border:1px solid #b6c1ba;border-radius:5px}
 html[data-uim-shell=portal] body .layout .request-structured-card .document-meta>div{padding:9px 11px;box-shadow:inset -1px -1px 0 #b6c1ba}
-html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dt{font-size:9px;line-height:1.5;font-weight:800;letter-spacing:.08em;color:#6a7b71}
+html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dt{font-size:9px;line-height:1.5;font-weight:800;letter-spacing:.08em;color:#5f6e67}
 html[data-uim-shell=portal] body .layout .request-structured-card .document-meta dd{margin:0;font-size:12px;line-height:1.5;font-weight:700}
 html[data-uim-shell=portal] body .layout .request-structured-card .document-meta .avatar{display:none}
 html[data-uim-shell=portal] body .layout .request-structured-card .request-card-description{margin:0 0 14px;padding:0;border:0;background:transparent;grid-template-columns:minmax(0,1fr)}
@@ -162,7 +162,7 @@ html[data-uim-shell=portal] body .layout .filter-panel-footer .btn-primary{backg
 
 /* People and settings keep real actions and secondary data, with V26 table chrome. */
 html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table){font-size:12px}
-html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table) th{padding:14px;background:var(--surface-raised);border-bottom:1px solid #e0e8e1;color:#809188;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table) th{padding:14px;background:var(--surface-raised);border-bottom:1px solid #e0e8e1;color:#5f6e67;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 html[data-uim-shell=portal] body .layout :is(.member-table,.list-table,.committee-table,.admin-administrators table) td{padding:14px;border-bottom:1px solid #e0e8e1}
 html[data-uim-shell=portal] body .layout .ui-table-card{padding:22px;border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
 html[data-uim-shell=portal] body .layout .ui-table-card>.card-header{margin-bottom:18px;padding:0;border:0}
@@ -174,11 +174,11 @@ html[data-uim-shell=portal] body .layout .member-table .member-table-email{font-
 html[data-uim-shell=portal] body .layout .member-table .avatar{width:36px;height:36px;font-size:12px}
 html[data-uim-shell=portal] body .layout .member-table-edit{border:1px solid #cbdcd0;background:var(--surface);color:#205943}
 html[data-uim-shell=portal] body .layout .member-table-edit .icon{display:none}
-html[data-uim-shell=portal] body .layout .member-assignment-badge{border:0;border-radius:20px;background:#eef1ef;color:#66746d;font-size:11px;font-weight:650}
-html[data-uim-shell=portal] body .layout .member-unassigned-badge{border:0;border-radius:20px;background:#fff0d9;color:#a4681a;font-size:11px}
+html[data-uim-shell=portal] body .layout .member-assignment-badge{border:0;border-radius:20px;background:#eef1ef;color:#5f6e67;font-size:11px;font-weight:650}
+html[data-uim-shell=portal] body .layout .member-unassigned-badge{border:0;border-radius:20px;background:#fff0d9;color:#8a5410;font-size:11px}
 html[data-uim-shell=portal] body .layout .member-table .btn{font-size:12px}
-html[data-uim-shell=portal] body .layout .list-count{font-size:12px;color:#71817a}
-html[data-uim-shell=portal] body .layout .list-context{font-size:11px;color:#71817a}
+html[data-uim-shell=portal] body .layout .list-count{font-size:12px;color:#5f6e67}
+html[data-uim-shell=portal] body .layout .list-context{font-size:11px;color:#5f6e67}
 html[data-uim-shell=portal] body .layout .list-view-toggle{gap:3px;padding:3px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface)}
 html[data-uim-shell=portal] body .layout .list-view-toggle button{min-height:44px;min-width:44px;padding:7px 11px;border:0;border-radius:6px;background:transparent;color:var(--ink-soft)}
 html[data-uim-shell=portal] body .layout .list-view-toggle button[aria-pressed=true]{background:#e6f1ea;color:var(--pine);font-weight:750}

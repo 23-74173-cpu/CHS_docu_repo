@@ -93,9 +93,10 @@
   </div>
   @endif
   <div class="notif-wrap{{ $workspace ? '' : ' topbar-profile' }}">
-    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu" aria-label="Account menu for {{ $chipUser->name }}">
+    {{-- The name comes from the visible first name plus hidden context (WCAG 2.5.3 label in name). --}}
+    <button type="button" class="profile-chip" id="profileBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="profileMenu">
       <x-avatar :user="$chipUser" size="sm" />
-      <span class="who"><strong>{{ $firstName }}</strong></span>
+      <span class="who"><strong>{{ $firstName }}</strong></span><span class="visually-hidden">: account menu for {{ $chipUser->name }}</span>
     </button>
     <div class="notif-panel profile-menu" id="profileMenu" role="menu" aria-label="Account menu" hidden>
       @if($profileUrl)

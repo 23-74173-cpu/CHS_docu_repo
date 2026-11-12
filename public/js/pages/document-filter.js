@@ -927,7 +927,12 @@
           if (filterTrigger) filterTrigger.focus();
         } else if (target.closest('[data-open-document-search]')) {
           searchToggle = target.closest('[data-open-document-search]');
-          setSearchOpen(searchForm && searchForm.isConnected && !searchForm.hidden ? false : true);
+          var opening = !(searchForm && searchForm.isConnected && !searchForm.hidden);
+          // On narrow screens the toggle sits in the modal Locations drawer while the search field
+          // opens in the path bar behind it; close the drawer first so the field is usable.
+          var drawer = searchToggle.closest('#folderLocations.uim-modal.is-open');
+          if (opening && drawer && window.UIMModal) window.UIMModal.close(drawer, { immediate: true });
+          setSearchOpen(opening);
           var filterPopover = workspace.querySelector('[data-document-filter-panel]');
           if (filterPopover) filterPopover.hidden = true;
           closeMenu(workspace.querySelector('.explorer-actions-menu'));
