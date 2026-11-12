@@ -8,7 +8,9 @@ stay **BLOCKED** until the owner's separate approval of each step.
 | Author pre-review (by the plans' author, the coding agent) | DONE. Findings and corrections below |
 | First independent document review | Received: findings F-01 … F-08 |
 | Author corrections for F-01 … F-08 (revision 2) | DONE by the coding agent; see §0. **Not independently reviewed** |
-| Independent safety review of revision 2 | **NOT STARTED** |
+| Review findings on revision 2 | Relayed by the owner: F2-01 … F2-06 |
+| Author corrections for F2-01 … F2-06 (revision 3) | DONE by the coding agent; see review package §0A. **Not independently reviewed** |
+| Independent safety review of revision 3 | **NOT STARTED** |
 | Owner authorization of each step | **NOT GIVEN** |
 
 The author pre-review is **not** the independent review the plans require. It only checks the

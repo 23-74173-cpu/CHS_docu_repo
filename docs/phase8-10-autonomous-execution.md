@@ -766,6 +766,87 @@ Preparation only; no database, Docker, account, grant or batch execution.**
 - **Status:** author corrections only; **not independently reviewed**. Batch A and Batch D stay
   BLOCKED and disabled. Phase 8.10 stays PENDING.
 
+**W-SEC.2 — 12 November, author corrections for review findings F2-01 … F2-06 (owner mandate).
+Preparation only; no database, Docker, account, grant, lock removal or batch execution.**
+- **Environment observation:** the host rebooted at 18:38, which cleared tmpfs `/tmp`.
+  `/tmp/opencode` was gone, so 19 tests in `security-audit-qa-source` failed with `ENOENT`
+  (environmental only). The author re-created it as an empty directory with the recorded mode
+  (`drwxr-xr-x`, operator-owned), and the suite then passed 99/99. This became risk R-13: Batch A
+  runtime evidence under `/tmp/opencode` does not survive a reboot.
+- **Commits (local, not pushed):**
+  - `e308617` (F2-01): an exact 3316 target pin in the launcher and helper; 3316 names refused
+    on other ports;
+  - `c2a83ec` (F2-02): `Qa3316BatchDState`, a fail-closed hash-chained ledger;
+  - `8b31567` (F2-03): `qa-instance-lock.py` (inert), plus the unapplied runner patch;
+  - `d8ccf42` (F2-04): the read-only witness collector (disabled) and the Python recompute tool;
+  - `7cc1dd5` (F2-05): `Qa3316BatchDArming` (`ARMED = false`), `Qa3316BatchDState::inspect()`,
+    and the unapplied arming patch;
+  - `693aff1` (F2-06): `Qa3316AccountCheck`, plus the procedure document;
+  - `f450012`: the A-2 port patch now also flips the F2-01 "still refuses 3316" assertion;
+  - the documentation commit: review package revision 3 (§0A, §10.3, §11), this entry, and the
+    tracker.
+- **Offline verification (all in this session):**
+
+  | Suite | Result |
+  |---|---|
+  | `security-audit-3316-target` (new) | 8/8 |
+  | `qa-instance-lock` (new) | 11/11 |
+  | `Qa3316BatchDStateTest` (new) | 13/13, 107 assertions |
+  | `Qa3316AuditWitnessTest` (new) | 8/8, 116 assertions |
+  | `Qa3316BatchDArmingTest` (new) | 13/13, 147 assertions |
+  | `Qa3316AccountCheckTest` (new) | 6/6, 50 assertions |
+  | `security-audit-3316-guards` | 7/7 |
+  | `security-audit-qa-source` | 99/99 |
+  | `security-audit-source` | 5/5 |
+  | `qa-runner-storage-source` | 3/3 |
+  | `local-qa-source` | 4/4 |
+  | `batch-d-preparation-source` | 5/5 |
+  | `Qa3316AuditProfileTest` | 10/10 |
+  | `Qa3316BatchDTest` | 14/14 |
+  | `FreshQaBaselineSourceTest` | 33/33 |
+  | `QaStoragePathTest` | 2/2 |
+  | `DisposableDatabaseGuardTest` | 4/4 |
+  | `LocalQaDatabaseTest` | 10/10 with the pre-existing notice |
+
+  All three patches pass `git apply --check`.
+- **Mutation checks:** every guard was weakened in turn, and the matching suite was confirmed to
+  fail. Each file was restored from a scratchpad copy and checked with `cmp`. Survivors were
+  handled honestly:
+  - F2-01: a call wrapped in `if (false)` survived until the test pinned the unconditional
+    statement.
+  - F2-02: the count-check fixture was fixed, and a redundant approval loop was removed.
+  - F2-03: a nested-acquire case was added; a redundant `/proc` path check, the mode variable
+    and an unused probe parameter were removed.
+  - F2-04: a redundant phase check was removed.
+  - F2-05: the refusal tests were first vacuous, because the lock checks always refused.
+    `authorize()` was restructured so its positive path is testable, the locks are checked in
+    `application()` (order pinned by a source test), and an unreachable `assertTarget()` call
+    was removed.
+  - F2-06: a pin-mismatch case was added.
+- **Patch trials, in throwaway detached worktrees only, each removed afterwards:**
+  - The arming patch passed 5/5 and 13/13; the main checkout stayed `ARMED = false`.
+  - The A-2 patch passed 8/8 and 7/7. The source contract was 97/99 both with and without the
+    patch, because the worktree's vendor symlink is refused by the fingerprint.
+- **Side effects outside the repository:**
+  - Empty lock files for fictitious ports 65530-65534 in the per-uid lock namespace.
+  - One lock file for port `0`, created while the loosened port-regex mutation was active. It
+    was not removed (never-remove rule); tmpfs clears it.
+  - A regenerable `scripts/qa/__pycache__` from a `py_compile` check was removed without first
+    being inspected.
+  - Scratch directories (under `/tmp` and `$HOME/.cache`) were removed by the tests.
+- **Verified fact:** the MySQL 8.0 manual (*When Privilege Changes Take Effect*) says a
+  schema-level REVOKE reaches an open session only at its next `USE`. R-7 now requires zero runner
+  sessions before a revoke counts.
+- **Not done (needs review and approval):**
+  - A-2, D-1 and the instance-lock patch;
+  - the Batch D runner;
+  - the baseline launcher;
+  - the witness entry point;
+  - every live measurement (V-1 … V-8);
+  - the Q-1 host decision.
+- **Status:** author corrections only; **not independently reviewed**. Batch A and Batch D stay
+  BLOCKED and disabled. Phase 8.10 stays PENDING.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |

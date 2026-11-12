@@ -1,5 +1,26 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — Batch A/D author corrections for review findings F2-01 … F2-06, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.2);
+package: [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md) (revision 3, §0A, §11);
+procedure: [`phase8-10-account-host-verification.md`](phase8-10-account-host-verification.md).
+- Applied locally, unarmed or inert, with offline tests only:
+  - `e308617` (F2-01): an exact 3316 target pin in both Batch A guards;
+  - `c2a83ec` (F2-02): a persistent Batch D ledger;
+  - `8b31567` (F2-03): the instance-lock tool;
+  - `d8ccf42` (F2-04): the witness collector and recompute tool;
+  - `7cc1dd5` (F2-05): the Batch D arming path, `ARMED = false`;
+  - `693aff1` (F2-06): the account checks;
+  - `f450012`: the A-2 patch update.
+- **Unapplied:**
+  - the A-2 port patch;
+  - the Batch D arming patch (D-1);
+  - the instance-lock runner patch (Q-8).
+- **New risk R-13:** a reboot cleared `/tmp/opencode`, so Batch A runtime evidence there does not
+  survive a reboot.
+- **Not independently reviewed.** Batch A and Batch D stay BLOCKED. Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — Batch A/D author corrections for review findings F-01 … F-08, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.1);

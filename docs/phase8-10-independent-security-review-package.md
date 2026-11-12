@@ -1,13 +1,13 @@
-# CHS SC · UIM — Phase 8.10 Batch A / Batch D independent security review package (revision 2)
+# CHS SC · UIM — Phase 8.10 Batch A / Batch D independent security review package (revision 3)
 
 | | |
 |---|---|
-| Revision | 2, 12 November 2026. It responds to the first independent document review (findings F-01 … F-08) |
+| Revision | 3, 12 November 2026. It responds to the review findings F2-01 … F2-06 on revision 2, as relayed in the owner's mandate of 12 November 2026 (§0A, §10.3). Revision 2 answered F-01 … F-08 (§0) |
 | Prepared by | The coding agent that wrote the plans **and** the corrections. Nothing here is independently reviewed |
-| Repository state | Branch `dev/continue`. Code evidence is at commit `162e360`, the last code commit. The documentation commit that adds this revision sits on top of it and changes no cited source line |
+| Repository state | Branch `dev/continue`. Revision 3 code evidence is at commit `f450012` (§0A, §11). **§5 line references stay pinned to `162e360`.** Commit `e308617` inserted lines into `security-audit-console.php` after line 117 and into `test-security-audit.sh` after line 167, so read the §5 references in those two files at `162e360` |
 | Phase 8.9 | **COMPLETE** (owner decision, 11 November 2026) |
 | Phase 8.10 | **PENDING** |
-| Independent review of revision 2 | **NOT STARTED** |
+| Independent review of revision 3 | **NOT STARTED** |
 | Owner authorization to execute anything | **NONE GIVEN** |
 
 > **Preparing this package authorizes nothing.** No Batch A or Batch D step and no database
@@ -25,6 +25,25 @@ Labels:
   database connection was opened and no credential file was read.
 
 No secrets appear here. Passwords are placeholders. Only credential *field names* are listed.
+
+---
+
+## 0A. Findings disposition (revision 3: F2-01 … F2-06)
+
+"Corrected by author" means the coding agent made the change and tested it offline. It is
+**not** independent review. Nothing was executed against any database; no account, grant, Docker
+resource or lock was changed. Every test count was observed in this session. "Mutations" means
+that the guard was weakened, the suite was confirmed to fail, and the file was restored and
+checked byte-identical with `cmp`.
+
+| Finding ID | Correction | Test evidence | Remaining risk | Independent-review status | Owner authorization required |
+|---|---|---|---|---|---|
+| **F2-01** Batch A execution-path target restriction | **[APPLIED] `e308617`, `f450012`.** Both active guards pin 3316 to the exact target: launcher block `test-security-audit.sh:168-183` and helper `SecurityAuditQa::assertInstanceTarget()` (`security-audit-console.php:174-191`, called unconditionally at `:118`). On 3316 they accept only `test_uim_qa3316_audit`, `uim_qa3316_audit`, `CURRENT_USER()` `uim_qa3316_audit@%`, the pinned container, server UUID, version and digest image, and the two 3316 browser names. On any other port they refuse every `test_uim_qa3316_*` schema and `uim_qa3316_*` account. Other ports keep their rules. The port allowlist (`:113`) **still refuses 3316**; the A-2 patch is unapplied and now also covers the new test | `security-audit-3316-target.test.mjs` 8/8: reset/browser schemas, 9 unexpected disposable names, 5 wrong accounts, 5 wrong `CURRENT_USER()` values, wrong container/UUID/version/image, inconsistent browser names, 10 missing fields, 3316 names on all 6 other ports, non-canonical port spellings, key shape, a profile cross-check, and an in-memory simulation of A-2. 7 mutations detected. Existing contracts: 99/99, 7/7, 5/5, 3/3, 4/4. A-2 trial in a throwaway worktree: 8/8 and 7/7; the source contract is 97/99 there both with and without the patch, because the worktree's vendor symlink is refused | The pins are literals in three places (launcher, helper, profile), kept equal by a test. If Q-1 picks a pinned host, all three change together | NOT REVIEWED | A-2 (port patch), after review |
+| **F2-02** Batch D persistent recovery state | **[APPLIED] `c2a83ec`, `7cc1dd5`.** `scripts/qa/qa3316-batch-d-state.php` (`Qa3316BatchDState`). A hash-chained JSON ledger in a private `0700` directory outside the checkout, with `0600` single-link files. Writes are atomic: `O_EXCL` temp file, `fsync`, `rename`, directory `fsync`. An exclusive non-blocking lock is held for the object's lifetime. Every load verifies the digest and canonical bytes and must match the owner-recorded head (`ledger_id:generation:digest`). Initialization needs an empty directory and an approval id, and is never implicit. Entries are never removed, so a used schema is never reselected. An interrupted write needs the owner to approve the exact SHA-256 of the leftover file, which is kept as `interrupted-<gen>-<sha>.json`. An interrupted case needs a single-use recovery approval and can only end `failed-revoked`. Terminal states need USAGE-only grants. `assertDurableLocation()` refuses `/tmp`, `/var/tmp`, `/dev/shm`, `/run`, `/proc` and `/sys` | `Qa3316BatchDStateTest` 13/13 (107 assertions): missing, unsafe storage, durable policy, 8 corruptions, 11 forged self-consistent documents, stale rollback and stale head, silent re-initialization, lock contention, out-of-band change, release with the lock file kept, interrupted write, interrupted case. 12 mutations detected | A same-uid process can rewrite the ledger with a valid self-digest. Only the owner-recorded head detects that, so the head must be kept outside the operator account's reach (Q-10). Not wired to any runner | NOT REVIEWED | D-1 (with the runner); the owner records the head after every write |
+| **F2-03** Instance-wide coordination | **[APPLIED, inert] `8b31567`:** `scripts/qa/qa-instance-lock.py`. `acquire shared\|exclusive PORT -- CMD` takes a non-blocking flock on `sha256("mysql\n127.0.0.1\nPORT\n@instance").lock` in the existing namespace and execs the command holding it. `verify` confirms that the inherited descriptor is this lock (same device and inode), in the stated mode, and never downgrades a window or upgrades a shared run. Contention refuses; the lock is never removed. **[PREPARED-UNAPPLIED]** `docs/patches/phase8-10-instance-lock-runners.patch` (adds lines only): `test-phpunit.sh`, `test-browser.sh`, `prepare-browser-write.sh` and `prepare-browser-persistent.sh` take the lock shared after their existing guards and before preflight; the Batch A launcher verifies an inherited exclusive window before its schema lock. `prepare-browser-persistent.sh` was missing from revision 2's list of three | `qa-instance-lock.test.mjs` 11/11 on fictitious ports 65530-65534: shared coexistence, exclusive refusal both ways, other ports unaffected, normal release, SIGKILL release with the inode unchanged, verify, no downgrade or upgrade, nested and forged descriptors, 15 malformed invocations, symlink refusal. On a patched scratch copy: only additions, all original lines kept in order, `bash -n`, contention refusal before preflight, existing guards still refusing first, uncontended run reaches the unchanged preflight. Mutations detected after removing two redundant checks | Covers cooperating processes of the same uid only (manual clients are not covered). `provision.sh` (bootstrap admin) is not patched (Q-9). An empty lock file for fictitious port `0` was left by a mutation run; per the never-remove rule it was not deleted, and it clears at reboot | NOT REVIEWED | **Q-8**: apply the runner patch (changes everyday QA) |
+| **F2-04** Batch A witness evidence | **[APPLIED, disabled] `d8ccf42`:** `scripts/qa/qa3316-audit-witness.php`. `collect()` runs as the separate witness: exact identity `uim_qa3316_audit_ro@%`, role NONE, UUID, version, UTC, `partial_revokes` 0, one visible schema, exactly `SELECT, SHOW VIEW`. It gathers only the runner's snapshot inputs plus post-run per-row ledger SHA-256 digests; no row values, credentials or personal data. Every statement passes a read-only allowlist. Evidence is labelled `pre-run` (for `apply-and-test`, A-5) or `post-run` (for `verify-existing`, A-7) and always `NOT APPROVED`. It refuses inside an approval-bearing runner context. `connect()` refuses unconditionally. `scripts/qa/qa3316-witness-recompute.py` (`python3 -I`, files only) is a second, byte-compatible encoder: it recomputes the fingerprint and ledger digest, verifies canonical bytes, and with `--previous` proves earlier ledger rows unchanged. It approves nothing | `Qa3316AuditWitnessTest` 8/8 (116 assertions): runner-format snapshot and equality with `baselineFingerprint()`, PHP/Python parity on non-ASCII and escaped DDL, distinct pre- and post-run fingerprints, the prefix proof, refusal of 3 earlier-row changes, 9 tamper forms, phase rules, 15 identity and grant refusals, 23 refused statements, disabled collection, and the runner never loading the witness. 16 mutations detected | Live typing (whether PDO returns ints for `migrations.id` and `batch` under the runner's options) is not observed; a mismatch would fail closed at A-5 (V-8). The owner must recompute independently, not trust the collector's own field | NOT REVIEWED | A-5 and A-7 collection windows, after review |
+| **F2-05** Batch D arming patch | **[APPLIED, unarmed] `7cc1dd5`:** `scripts/qa/qa3316-batch-d-arming.php` (`Qa3316BatchDArming`, `ARMED = false`; `application()` refuses before reading anything). `authorize()` requires: the exact launch shape; a bounded case index and its exact schema, with a retry only under its approved schema; an approval window of at most 1 h; the exact source digest; one PHPUnit selection; a private runtime; and a durable, verified, **held** ledger whose active `running` case is this run. `application()` then requires the inherited exclusive instance lock and case schema lock, refuses reset traits, builds the 3316 configuration, checks the runner session (identity, one visible schema, exactly the case grant) and installs a statement boundary. **[PREPARED-UNAPPLIED]** `docs/patches/phase8-10-batch-d-arming.patch`: sets `ARMED` and delegates `createApplication()`. The three existing refusals are unchanged | `Qa3316BatchDArmingTest` 13/13 (147 assertions), including the positive path and every refusal through `authorize()`, the lock-order source check, held-lock semantics against another process, 13 session refusals, 6 allowed and 28 refused statements, reset traits. 21 mutations detected after removing one unreachable check. Patch trial in a throwaway worktree: 5/5 and 13/13, then the worktree was removed; the main checkout stayed `ARMED = false` | No runner (`test-batch-d.sh`), baseline step or launch writer exists. The statement boundary is untested against real Feature-test SQL. The runner's environment must also satisfy `Tests\TestCase` | NOT REVIEWED | D-1 (patch plus runner, source digest), D-3 per case |
+| **F2-06** Account host and privilege verification | **[APPLIED, review text and pure checks] `693aff1`:** `scripts/qa/qa3316-account-check.php`, plus the procedure in `docs/phase8-10-account-host-verification.md`. 14 read-only statements cover the connection source, accounts, effective grants, settings, sessions, schemas and post-revoke state. Evaluators: `connectionSource()` (gateway only; a pinned host needs `skip_name_resolve` ON); `wildcardExposure()` / `assertNoExistingExposure()` (MySQL pattern semantics); `assertRevokeEffective()` (no open runner session, plus USAGE on a new connection). Decision record for `%` versus a pinned host | `Qa3316AccountCheckTest` 6/6 (50 assertions). **Offline result:** the existing unescaped grants, as `provision.sh` writes them, reach none of the 511 planned schemas. The MySQL 8.0 manual confirms that a schema-level REVOKE reaches an open session only at its next `USE`. 8 mutations detected | Every measurement is still live and unperformed: V-1 … V-7. R-7 now requires a session check before a revoke counts | NOT REVIEWED | A-1 (admin read-only plus the source measurement); Q-1 decision |
 
 ---
 
@@ -916,17 +935,62 @@ ledger persistence; applying the instance lock; and the live checks for R-3 and 
 
 ### 10.3 Reviewer findings (to be completed by the independent reviewer)
 
-No findings have been recorded for revision 2. The rows are blank on purpose.
+The owner relayed findings F2-01 … F2-06 on revision 2 in the mandate of 12 November 2026.
+The author recorded the finding and required-correction columns from that mandate. The mandate
+gave no severities, so that column stays blank. The author's response is §0A. The reviewer
+completes the remaining columns, and only the owner fills the last one.
 
-| Finding ID | Finding | Severity | Required correction | Evidence | Recommendation | Owner decision |
+| Finding ID | Finding (as relayed) | Severity | Required correction (as relayed) | Evidence | Recommendation | Owner decision |
 |---|---|---|---|---|---|---|
-| F2-1 | | | | | | |
-| F2-2 | | | | | | |
-| F2-3 | | | | | | |
-| F2-4 | | | | | | |
-| F2-5 | | | | | | |
+| F2-01 | The unarmed 3316 profile requires `test_uim_qa3316_audit`, but once 3316 is enabled the shared runner may accept other eligible schema names | | The active Batch A path accepts only the exact approved 3316 audit target; other ports keep their restrictions; negative offline tests | §0A | | |
+| F2-02 | Batch D has no persistent recovery state | | Fail-closed, private, outside the repo, restrictive modes, atomic, integrity-verified, no silent reset, no schema reuse, explicit recovery approval | §0A | | |
+| F2-03 | No instance-wide coordination | | Exclusive for security batches; ordinary runners respect it and keep their schema locks; not activated before review and approval | §0A | | |
+| F2-04 | No witness evidence for Batch A | | Read-only collector with a separate identity, minimal secret-free metadata, reproducible, pre- and post-run fingerprints distinguished, never self-approving; collection disabled | §0A | | |
+| F2-05 | The Batch D arming patch is design text only | | A complete implementation for review, with the existing refusals still effective, all listed preconditions and offline refusal tests; not armed | §0A | | |
+| F2-06 | Account host and privileges are unverified | | Read-only procedures for the connection source, `USER()` / `CURRENT_USER()`, account host, effective grants, wildcard exposure and revocation on new connections; a `%` versus pinned decision record | §0A | | |
 
 ---
 
-*End of revision 2. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
+## 11. Revision 3 additions
+
+### 11.1 New and changed risks
+
+| ID | Risk | Status |
+|---|---|---|
+| R-6 | Races and competing writers | **OPEN.** Tool written and tested; runner integration unapplied (Q-8) |
+| R-7 | Incomplete revocation | **OPEN, now sharper.** The MySQL 8.0 manual confirms that a schema-level REVOKE reaches an open session only at its next `USE`. The per-case order in `docs/phase8-10-account-host-verification.md` §3 requires zero runner sessions before a revoke counts |
+| R-8 | Crash recovery | **OPEN.** The ledger exists (F2-02); the runner does not. Same-uid tampering is detectable only through the owner-recorded head |
+| R-3 | Wildcard grants | **OPEN, narrowed.** Offline, the provisioned unescaped grants reach no planned schema; the live `SHOW GRANTS` (V-3) is still required |
+| **R-13** | **Evidence on tmpfs** [OBSERVED 12 Nov 2026: the host rebooted at 18:38 and `/tmp/opencode` was gone; the author re-created it as an empty directory with the recorded mode, `drwxr-xr-x`, so the offline tests could run] | **OPEN.** Batch A's runtime evidence (`launch.json`, `baseline.json`, `testing.json`, `result.json`, `junit.xml`) lives in `/tmp/opencode/security-audit-qa-*`, so a reboot deletes it. The procedure must copy it to durable private storage, and record its digest, before any reboot. The Batch D ledger refuses tmpfs through `assertDurableLocation()` |
+| **R-14** | Arming boundary untested against real SQL | **OPEN.** `assertCaseQuery()` is tested against synthetic statements only |
+
+### 11.2 Checklist additions (all NOT REVIEWED)
+
+| # | Item | Status |
+|---|---|---|
+| RA-17 | F2-01: launcher and helper accept only the exact 3316 target and refuse 3316 names elsewhere; other ports unchanged | NOT REVIEWED |
+| RA-18 | F2-04: the witness collects only the listed metadata and cannot write; the recompute tool is an independent, byte-compatible implementation | NOT REVIEWED |
+| RA-19 | F2-03: the instance-lock tool and the runner patch keep every existing runner check and refuse on contention | NOT REVIEWED |
+| RD-16 | F2-02: the ledger cannot be reset, rolled back or reused without detection by the recorded head | NOT REVIEWED |
+| RD-17 | F2-05: `authorize()` and `application()` enforce every listed precondition before boot; `ARMED` and the three refusals are effective | NOT REVIEWED |
+| RD-18 | F2-06: the statements are read-only; the evaluators are correct; the R-7 order is complete | NOT REVIEWED |
+
+### 11.3 New questions
+
+| ID | Question | Status |
+|---|---|---|
+| Q-9 | Should `provision.sh` (bootstrap admin) also take the instance lock exclusively? | NOT REVIEWED |
+| Q-10 | Where does the owner keep the recorded ledger heads (outside the operator account)? | NOT REVIEWED |
+| Q-11 | Where is the durable Batch D state directory (not tmpfs, outside the checkout, `0700`)? | NOT REVIEWED |
+| Q-12 | May the admin `KILL` a lingering runner session before a revoke, or must the operator wait? | NOT REVIEWED |
+
+### 11.4 Still not built
+
+The Batch D runner (`test-batch-d.sh`) and its per-case baseline step; the launcher that calls
+`Qa3316AuditProfile::baseline()` (Q-5); the witness collection entry point; the durable copy of
+Batch A runtime evidence (R-13). Every database step (A-1 … A-8, D-1 … D-4) remains unauthorized.
+
+---
+
+*End of revision 3. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
 PENDING. Phase 8.9: COMPLETE.*
