@@ -896,6 +896,51 @@ execution.**
 - **Status:** verification only; no new correction. Batch A and Batch D stay BLOCKED and
   disabled, nothing is independently reviewed, and Phase 8.10 stays PENDING.
 
+**W-SEC.4 — 12 November, preparation for R3-01 … R3-05 (owner mandate continuation).** Offline
+source, tests and documentation only. No application boot, database, Docker command,
+account/grant change, migration, baseline or runner execution occurred; `ARMED` remains
+`false` and every integration patch remains unapplied.
+
+- **R3-01 durable evidence:** `scripts/qa/qa-audit-evidence-vault.php` implements a single
+  durable directory per `run_uuid`, a hash-chained manifest, atomic `O_EXCL` + `fsync` +
+  `rename` writes, restrictive modes, five ordered artifacts, preserve-only interrupted
+  handling and secret refusal. `scripts/qa/qa-audit-evidence.php` is a file-only
+  `verify`/`preserve` CLI that refuses in a runner context. The runner integration is
+  `docs/patches/phase8-10-batch-a-evidence-vault.patch` (additions only, `git apply --check`
+  passes, unapplied). `QaAuditEvidenceVaultTest` 16/16 (137 assertions);
+  `audit-evidence-vault-source.test.mjs` 9/9.
+- **R3-02 head custody:** `scripts/qa/qa3316-batch-d-head-custody.php` is a read-only owner
+  journal validator with a pure `renderLine()` generator and no write API. `authorize()` now
+  requires the exact owner-approved head and run UUID before inspecting the ledger;
+  `application()` supplies `UIM_QA_BATCHD_HEAD_DIR`. `Qa3316BatchDHeadCustodyTest` 10/10 (80
+  assertions); `Qa3316BatchDArmingTest` 14/14 (154). Procedure:
+  `docs/phase8-10-batch-d-head-custody.md`.
+- **R3-03 runner and baseline:** `scripts/qa/test-batch-d.sh` refuses at an unconditional
+  `ARMED` probe before reading an argument, an environment value or a lock. Its armed branch
+  validates the owner window/source/target, takes the exclusive instance lock and then the
+  case lock, and execs `scripts/qa/qa3316-batch-d-run.php`, which refuses first, requires the
+  owner's launch and baseline receipt, and runs exactly one anchored PHPUnit selection with no
+  retry, provisioning or revocation. `Qa3316BatchDBaselineTest` 5/5 (39);
+  `Qa3316BatchDStatementBoundaryTest` 7/7 (173); `batch-d-runner-source.test.mjs` 8/8.
+  Known out-of-scope raw SQL (`GET_LOCK` in `FolderService`, `Schema::` in `UatEnvironment`)
+  is documented as unreachable and refused if a future case reaches it; `R-14` is narrowed,
+  not closed.
+- **R3-04 instance lock:** the Batch D wrapper takes the exclusive instance lock natively; the
+  existing unapplied runner patch now also covers `provision.sh` exclusively, leaving the four
+  ordinary runners shared and the Batch A window verify-only.
+  `qa-instance-lock-coverage.test.mjs` 6/6; the existing `qa-instance-lock.test.mjs`
+  remains 11/11.
+- **R3-05 documentation:** review package revision 4 (§12), custody procedure, this entry and
+  the consolidated tracker. Revision-3 rows are labelled superseded where §12 changes what
+  exists; nothing is rewritten to look better than the evidence.
+- **D-1 patch maintenance:** `docs/patches/phase8-10-batch-d-arming.patch` was regenerated
+  against the new `authorize()` signature/head-custody test and again passes `git apply
+  --check`; it stays unapplied.
+- **Status:** preparation only. Batch A and Batch D remain BLOCKED, Batch D is still
+  unreachable, nothing is independently reviewed, no owner decision (Q-8, Q-10, Q-11, Q-12,
+  Q-13) was made, and Phase 8.10 stays PENDING.
+
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
