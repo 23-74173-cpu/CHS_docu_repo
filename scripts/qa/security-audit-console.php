@@ -103,7 +103,8 @@ final class SecurityAuditQa
         self::require(self::env('DB_CONNECTION') === 'mysql' && self::env('DB_HOST') === '127.0.0.1');
         $schema = self::env('DB_DATABASE');
         self::require(preg_match('/\Atest_uim_[a-z0-9_]{1,48}\z/D', $schema) === 1);
-        self::require(! in_array($schema, ['test_uim_qa_browser', 'test_uim_qa_browser_write', 'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031'], true));
+        // Named refusals: never the reset PHPUnit schema or the persistent browser schemas.
+        self::require(! in_array($schema, ['test_uim_qa_browser', 'test_uim_qa_browser_write', 'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031', 'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'], true));
         self::require($schema === self::env('UIM_QA_PHPUNIT_DB') && $schema === self::env('UIM_QA_EXPECTED_PHPUNIT_DB'));
         self::require($schema === self::env('UIM_TEST_DISPOSABLE_DB'));
         self::require($schema !== self::env('UIM_QA_BROWSER_DB') && $schema !== self::env('UIM_QA_BROWSER_WRITE_DB'));

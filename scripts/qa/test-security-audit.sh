@@ -154,12 +154,17 @@ try:
     require(len({fields[k] for k in ('UIM_QA_PHPUNIT_DB', 'UIM_QA_BROWSER_DB', 'UIM_QA_BROWSER_WRITE_DB')}) == 3)
     require(fields['UIM_QA_PHPUNIT_DB'] not in (
         'test_uim_qa_browser', 'test_uim_qa_browser_write',
-        'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031'))
+        'test_uim_workspace_phase1_20261030', 'test_uim_workspace_phase2_20261031',
+        'test_uim_qa3316_phpunit', 'test_uim_qa3316_browser', 'test_uim_qa3316_browser_write'))
     require(re.fullmatch(r'[a-z][a-z0-9_]{0,31}', fields['UIM_QA_PHPUNIT_USERNAME']) is not None)
     require(fields['UIM_QA_PHPUNIT_USERNAME'] != 'root')
     require(re.fullmatch(r'uim-mysql-[a-z0-9-]+', fields['UIM_QA_CONTAINER']) is not None)
     require(re.fullmatch(r'8\.0\.[0-9]+', fields['UIM_QA_MYSQL_VERSION']) is not None)
-    require(inherited['UIM_QA_EXPECTED_IMAGE'] == 'mysql:' + fields['UIM_QA_MYSQL_VERSION'])
+    # The exact version tag, optionally pinned to one owner-approved registry digest. The helper
+    # still requires Docker's Config.Image to equal this whole value (validateContainer).
+    image_tag = 'mysql:' + fields['UIM_QA_MYSQL_VERSION']
+    require(inherited['UIM_QA_EXPECTED_IMAGE'] == image_tag
+            or re.fullmatch(re.escape(image_tag) + r'@sha256:[a-f0-9]{64}', inherited['UIM_QA_EXPECTED_IMAGE']) is not None)
 
     env = {k: fields[k] for k in allowed if k != 'UIM_QA_PHPUNIT_PASSWORD'}
     env.update({k: inherited[k] for k in expected_keys})
