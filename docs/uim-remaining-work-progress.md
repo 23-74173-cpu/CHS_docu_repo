@@ -1,5 +1,25 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — regression complete; QA-8.10-06/09/17 resolved, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-FM.1, W-Q.1,
+W-K.7, W-K.8, W-G.2). Authorization package:
+[`phase8-10-batch-a-d-authorization-request.md`](phase8-10-batch-a-d-authorization-request.md).
+- **File-manager browser acceptance:** all five scripts pass (`7700947`).
+- **Full Feature regression:** 726 tests / 7,339 assertions. After targeted fixes, **717 pass**.
+  The remaining 9:
+  - 6 environment-limited by design: `ContactTest` ×3 (synthetic contacts under unified QA),
+    `BackupWriteGuardIntegrationTest` ×3 (needs its own SQLite configuration);
+  - 2 owner-deferred: `DemoDataSeederTest`;
+  - 1 intended skip.
+- **QA-8.10-06, 09 and 17 resolved.** QA-8.10-17 was a production defect: unpinned document
+  shares could never be revoked (`5f937cc`).
+- **Accessibility:** the automated axe audit passes at all 8 viewports. Screen reader, real
+  devices and 400% zoom remain manual and unverified.
+- **Blocked:** Batch A (target, accounts, allowlist) and Batch D (the 51-case plan is bound to
+  superseded Option B and needs a reviewed retarget, plus an armed harness).
+- Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — automated accessibility audit passing, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-G.1).

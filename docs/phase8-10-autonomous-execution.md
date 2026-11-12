@@ -458,6 +458,168 @@ Corrections, all test-side; the redesign is the accepted baseline:
 - No secrets in logs; no leftover server or Chromium; `artifacts/` untouched.
 - Evidence: `browser-batch15/` to `browser-batch19/`, `browser-probe/` in the session scratchpad.
 
+**W-Q.1 — 03:15–03:52, QA-8.10-06 / QA-8.10-09 / QA-8.10-17 (owner Priorities 2 and 3).**
+Guarded PHPUnit runs 7–12 on `test_uim_qa3316_phpunit`, focused on the affected files.
+
+*QA-8.10-06 (UI drift; the November redesign is the accepted baseline).* Each assertion was
+checked against the page it actually rendered (the HTML from its own failure message):
+- **Copy:** "Log out" (confirmed) instead of "Sign out"; the login `<h1>` "Welcome back.";
+  committee copy; the "Selected period:" dashboard scope; "Review details".
+- **Structure:**
+  - first-name chip; Profile in the admin account menu; the wired admin notification bell;
+  - editorial page header; the Account sidebar with "View public site";
+  - "Member navigation sections"; overflow assignments listed in a disclosure;
+  - the Reset link on auto-applying filters; `page-header-help` notes;
+  - the topbar filter card; the direct quick action; the shared `x-modal` close;
+  - the consent-evidence `<details>` as the only disclosure;
+  - folder-card component icons and `docs-list__header`; the browser-history folder
+    navigation group;
+  - the logo at 56 px; the login DOM order kept.
+- **Contract changes:** `admin/dashboard` deliberately owns one topbar control (the workload
+  filter, `9ce72ee`). It leaves the "control-free" list, and an assertion pins that exact
+  control.
+- **Overly broad assertion fixed:** "must not contain `page-head-card`" matched inline CSS; it
+  now checks the class attribute.
+- **One accessibility fix (app):** the CMS navigation link-target `<select>` gains a
+  visually-hidden `<label for>` (same text as its `aria-label`).
+- No application interface was changed to satisfy an obsolete test.
+
+*QA-8.10-09 (approved flow: Project Head → Committee Member → Facilitating Officer).*
+- `Phase3BWorkflowTest::routedRequest()`: the Project Head submits to an assigned Committee
+  Member, who completes the review. It asserts the approval stage. All Facilitating Officer
+  decision assertions are unchanged.
+- `AllCommitteeActivationTest` separation, mid-flow revocation and expiry tests are
+  re-expressed at the step where each rule applies. Every separation and denial property is
+  kept, and new ones are added:
+  - the creator can't be its own reviewer;
+  - neither the creator nor the Project Head submitter can complete the review;
+  - the hand-off can't go to the creator or the submitter;
+  - a deactivated Project Head can't submit;
+  - reassignment removes the original reviewer, and this is asserted;
+  - the hand-off can't go to a deactivated or expired officer;
+  - expiry hides the request with a concealed 404.
+- `PhaseFourVersioningTest::approve()`, `DocumentsTest` and `DocumentFulfillmentTest` use the
+  approved flow. The configured reviewer authority is the Project Head, and the assigned
+  reviewer has an active assignment.
+- Two cases now expect the app's **concealed 404** rather than 403 for a reviewer who lost
+  their assignment. It is still a denial, matching "403 versus concealed 404".
+- `DocumentWorkflowTest`: Project Head stage-skipping is refused outright (403); the
+  status-unchanged assertion is kept.
+- Protected grant, archive and revoke calls in these files now send the actor's real proof
+  from a bound session. For a non-owning recipient, a correct password still yields 403.
+- **Test-harness finding:** a later plain `actingAs()` for a user whose bound session was
+  dropped is correctly signed out by the single-session middleware. Two places re-bind, and a
+  reassignment step now asserts that it took effect; previously its weak `assertRedirect()`
+  hid the sign-out.
+
+*QA-8.10-17 (production defect).*
+- Revoking, or changing the expiry of, a document share **without a pinned version** failed with
+  503 ("The protected change could not be confirmed"), and the change rolled back. **Such access
+  could never be revoked.**
+- Diagnosis: a temporary stderr diagnostic in `ProtectedAction`, removed afterwards (`git diff`
+  clean), showed `InvalidArgumentException: Invalid security audit event` from
+  `SecurityAuditEventData::field()`.
+- Cause: `ProtectedGrantState::document()` emitted `version_id = ''`, but the schema demanded a
+  non-null id. `document_shares.document_version_id` is nullable (`nullOnDelete`), and the
+  versioning migration backfills only shares whose document had an approved version, so
+  unpinned shares legitimately exist.
+- Fix: the state emits `null`, and `SecurityAuditAction` declares `version_id` as `?id`. The
+  audit stays mandatory; `''` and non-ids are still rejected.
+- Regression tests:
+  - `ProtectedGrantStateTest::test_unpinned_share_projects_a_null_version_not_an_empty_id`;
+  - `SecurityAuditEventDataTest::test_unpinned_document_grant_is_auditable_but_an_empty_version_is_not`
+    (null accepted; `''` and `not-an-id` rejected; the revocation flag still required).
+- Pure units: 63/63, 326 assertions. Against `HEAD`'s two production files they fail (2
+  failures), then pass on restore. The HTTP revocation tests in `DocumentWorkflowTest` pass
+  with real proof.
+
+Targeted results:
+- Drift group run 9: 228 passed, 7 failed (all QA-8.10-09, fixed next).
+- Workflow group run 10: 165 passed, 4 failed (fixture issues above).
+- Run 11: 37 passed, 2 failed. Run 12: **10/10**.
+- Full regression: W-K.7.
+
+**W-G.2 — accessibility evidence (owner Priority 4).**
+- **Automated, verified** (W-G.1, run 14 on the final markup): the hosted `accessibility-responsive`
+  audit (axe-core plus geometry and keyboard checks) passes at 320/360/390/640-reflow/768/1024/
+  1280/1440 px. No critical or serious violations on the audited public, adviser and member
+  pages.
+- Also passing: `phase7-acceptance` (responsive and keyboard, 100/100), the focus-return
+  regression (QA-8.10-11), the explicit-label conventions (QA-8.10-08 plus the CMS select) and
+  33 offline UI runtime scripts.
+- **Automated results don't establish full WCAG conformance.** axe covers a subset of success
+  criteria on the pages it visits.
+- **Pending (manual, no evidence claimed):**
+  1. screen-reader testing (NVDA/JAWS/VoiceOver/TalkBack) of navigation, dialogs, proof
+     prompts, status announcements and error association;
+  2. real-device touch interaction (iOS/Android phones and tablets);
+  3. 400% zoom / 320 CSS-px reflow on desktop browsers;
+  4. owner-dependent checks: content readability and copy, colour-only cues on the redesigned
+     tokens beyond the audited pages, and the deferred public landing (outside Phase 8.10).
+
+**W-K.7 — 03:52–05:00, full Feature regression on `test_uim_qa3316_phpunit`.**
+- Six functional groups, one guarded `test-phpunit.sh` invocation each, with documented
+  `UIM_UNIFIED_QA=1`. `BatchDProtectedActionsTest` (unarmed) and `Phase7PerformanceEvidenceTest`
+  (deferred) are excluded.
+- Tree: `7700947` plus the uncommitted QA-8.10-06/09/17 work.
+- Preflight passed for every group; no secrets in any log; no other schema touched.
+- **Totals: 726 tests, 7,339 assertions: 705 passed, 12 failures, 8 errors, 1 skipped.**
+
+| Group | Tests | Assertions | Fail | Error | Result |
+|---|---|---|---|---|---|
+| G1 auth and security | 136 | 797 | 0 | 0 | **PASS** |
+| G2 accounts and media | 102 | 1,074 | 0 | 0 | **PASS** |
+| G3 documents and grants | 110 | 2,593 | 7 | 1 | all `FolderDmsTest` (see below) |
+| G4 requests and guest | 227 | 1,566 | 5 | 2 | `ContactTest` ×3, `RequestsTest` ×1, `GuestDeliveryTest` ×2, `GuestEligibilityTest` ×1 |
+| G5 UI and portal | 118 | 1,213 | 0 | 0 | **PASS** (all QA-8.10-06 corrections) |
+| G6 operations | 33 | 96 | 0 | 5 | `BackupWriteGuardIntegrationTest` ×3, `DemoDataSeederTest` ×2; 1 intended skip |
+
+Classification of the 20 (none is a regression from this round; all failed identically in W-K.4):
+- **Test fixtures, 12 (QA-8.9-05 residue in four files not yet adapted).** Protected folder
+  archive, delete and grant calls, request-grant management, guest-delivery revocation and a
+  roster write ran without proof or a bound session, so the app correctly refused or rolled
+  back. Two `FolderDmsTest` checks read folder activity that now loads in the folder-info
+  dialog (copy and structure drift).
+- **Environment limits, 6 (by design):**
+  - `ContactTest` ×3: unified QA swaps in synthetic contacts via `IsolatedQaContactProvider`.
+    These pass outside unified QA (W-K.3).
+  - `BackupWriteGuardIntegrationTest` ×3: requires its own isolated SQLite configuration.
+- **Owner-deferred, 2:** `DemoDataSeederTest` (the demo seeder calls `DocumentWorkflow::submit()`
+  with an outdated signature; demo-seeder work deferred per `9ce72ee`).
+- **Application defects: 0.**
+
+The four affected files were then corrected: bound sessions plus the actors' real proof;
+folder activity asserted through `member.folders.info` JSON, including a no-leak check on the
+other committee's document. They are re-run alone in W-K.8.
+
+**Runtime note.** Files converted to `ProtectedActionFixtures` truncate all tables before each
+test (`DatabaseTruncation`) and again in teardown (copied from PasswordPolicyTest). That makes
+G4 about 35 minutes. The teardown truncation is redundant and could be removed in a separate,
+verified change.
+
+**W-K.8 — 05:01–07:53, rerun of only the four corrected files.**
+- **F1** (`FolderDmsTest`, `RequestsTest`, `GuestDeliveryTest`, `GuestEligibilityTest`):
+  **76 passed, 3 failed.** The three:
+  1. `FolderDmsTest:548`: the same harness pattern as W-K.5. A later plain `actingAs($admin)`
+     was signed out (single session), so the explicit document share never happened.
+  2. `RequestsTest:240`: a one-second clock race between the server's processing time and the
+     expected expiry.
+  3. `GuestEligibilityTest:37`: the roster dialog now opens from the page-header action. The
+     quick-action link is pushed but not mounted on that page, matching the accepted "no
+     duplicate actions" design verified offline by `search-actions-toolbar`.
+- Fixes: re-bind the admin and assert no session errors; `freezeTime()` for the extend step
+  (the expiry is still compared exactly); assert the header action.
+- **F2** (those three methods, filtered): 2 passed, 1 failed. `GuestEligibilityTest:43` is a roster
+  **deactivation**, a protected action; the app correctly required proof. Fix: a bound session
+  plus the administrator's proof.
+- **F3** (`GuestEligibilityTest`): **3/3 PASS.**
+
+**Result:**
+- From the full run's 705 plus the 12 corrected: **717 of 726 pass**.
+- The remaining 9 are classified: 6 environment-limited by design, 2 owner-deferred, 1 intended
+  skip.
+- No application defect was found in this item.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -468,8 +630,8 @@ Corrections, all test-side; the redesign is the accepted baseline:
 | QA-8.10-05: the `b3-navigation-runtime` dashboard fixture placed the range form outside `[data-workload-menu]`, unlike the real Blade markup | **RESOLVED** (test fixture) | `b3-navigation-runtime` PASS |
 | QA-8.10-07: the member dashboard returns HTTP 500 ("Undefined variable `$approverOptions`") when its attention list renders a request's actions | **RESOLVED** (W-K.4) | `DashboardController` passes the same eligible-people sets as the committee-requests page; the three `MemberDashboardTest` cases pass |
 | QA-8.10-08: the shared `x-actor-password` proof field relied on an implicit `<label>` wrapper (valid HTML, but breaks the project's explicit-label convention) | **RESOLVED** (pending W-K.5 confirmation) | Explicit `for`/`id` with a unique id; compiled Blade lints; offline suites pass |
-| QA-8.9-05: about 20 Feature files on protected routes use an outer transaction and no audit origin | **RESOLVED for the protected-action fixture defects** | All 88 audit 503s gone (W-K.4). Shared `ProtectedActionFixtures` trait (truncation, audit origin, durable cache, bound session). Real proof payloads for scope, authority, media, deletion and email changes. Remaining failures are QA-8.10-06 and QA-8.10-09 |
-| QA-8.10-09: the Feature tests for the earlier two-stage Phase 3B request/document flow don't match the current three-stage draft → Committee Member review → Facilitating Officer flow (`9ce72ee`); 14 cases | **DEFERRED** (business-flow rewrite; owner/workflow-author decision) | W-K.6 |
+| QA-8.9-05: about 20 Feature files on protected routes use an outer transaction and no audit origin | **RESOLVED** (W-K.4–W-K.8) | All 88 audit 503s gone (W-K.4). Shared `ProtectedActionFixtures` trait (truncation, audit origin, durable cache, bound session). Real proof payloads for scope, authority, media, deletion and email changes. Remaining failures are QA-8.10-06 and QA-8.10-09 |
+| QA-8.10-09: the Feature tests for the earlier two-stage Phase 3B request/document flow don't match the current three-stage draft → Committee Member review → Facilitating Officer flow (`9ce72ee`); 14 cases | **RESOLVED** after the owner approved the three-stage flow (W-Q.1; G2/G3/G4 pass in W-K.7/W-K.8) | Authorization rules unchanged; separation properties extended |
 | QA-8.10-10: `sidebar-breakpoint` logged in 15 times a minute, tripping the (correct) `throttle:10,1` login limit | **RESOLVED** (test: one login, reused state) | W-B.1 |
 | QA-8.10-11: keyboard focus does not return to the trigger after Escape (committee picker opened from the quick-actions dial; the `workspace-phase1` case was test timing) | **RESOLVED** (W-P.2/W-P.3) | `dial-focus-return.test.mjs` fails before the fix and passes after; `all-committee-workflow` 166/166 live |
 | QA-8.10-12: "New folder" not found by `folder-dms` / `phase8-folder-history` | **RESOLVED: test drift, not a defect** | The control is a visible `role="menuitem"` in the Location actions menu (correct ARIA menu pattern); the scripts are corrected (W-P.1/W-P.2) |
@@ -477,6 +639,8 @@ Corrections, all test-side; the redesign is the accepted baseline:
 | QA-8.10-14: `system-wide-ui-review.mjs` passed the shared UAT password inside a `tinker --execute` argument (visible in the process list) | **RESOLVED** (read from the child's environment via `getenv`) | W-B.1 |
 | QA-8.10-15: on narrow screens, location search opened from the modal Locations drawer was inert behind it (no search possible) | **RESOLVED** (W-G.1) | `drawer-search.test.mjs`; live audit search step passes at all widths |
 | QA-8.10-16: serious axe findings (contrast, a prohibited ARIA attribute, label-in-name) on the portal pages | **RESOLVED** (W-G.1) | Hosted axe audit: all checks passed at 8 viewports |
+| QA-8.10-17: revoking, or changing the expiry of, a document share without a pinned version failed with 503 and rolled back; the access could never be revoked | **RESOLVED** (`5f937cc`) | Unit tests fail on the previous code; HTTP revocation tests pass with proof |
+| QA-8.10-06: UI copy/markup contract drift | **RESOLVED** (owner accepted the November redesign; G5 118/118 in W-K.7) | W-Q.1 |
 | QA-8.10-03: the full Feature suite aborts inside `Phase7PerformanceEvidenceTest` (process ended prematurely; 5,000-document profiling under 128 MB) | **DEFERRED** (Phase 7 performance evidence; environment limit) | W-K.1 |
 
 ## 7. Fixes implemented
