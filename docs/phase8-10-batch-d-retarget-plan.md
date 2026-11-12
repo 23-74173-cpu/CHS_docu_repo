@@ -42,34 +42,53 @@ not an edit of Option B.
 
 Two dedicated accounts, created by one reviewed bootstrap-admin script. **Not executed.**
 
-```sql
-CREATE USER 'uim_qa3316_batchd'@'%'    IDENTIFIED BY '<generated; private handoff only>';
-CREATE USER 'uim_qa3316_batchd_ro'@'%' IDENTIFIED BY '<generated; private witness file only>';
+**Constraint found in the pre-review (12 November).** The shared preflight
+(`scripts/qa/preflight.sh:62-64`) and the Batch A identity check
+(`security-audit-console.php:457-461`) both require the account to see **exactly one**
+non-system schema. Case schemas are retained, so an account granted on all 51 schemas would
+fail that rule from case 2 onward. The original "51 grants up front" and "pattern grant"
+options are therefore **withdrawn**.
 
--- Option 1 (preferred for review clarity): 51 explicit, fully escaped grants, e.g.
+**Recommended: one runner account, with a single-case grant window.**
+
+```sql
+-- once
+CREATE USER 'uim_qa3316_batchd'@'%'    IDENTIFIED BY '<generated; private runner handoff only>'
+  PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+CREATE USER 'uim_qa3316_batchd_ro'@'%' IDENTIFIED BY '<generated; separate private witness file>'
+  PASSWORD EXPIRE NEVER FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
+
+-- per case NN, immediately before the case (bootstrap admin)
+CREATE DATABASE `test_uim_qa3316_batchd_cNN` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
       CREATE TEMPORARY TABLES
-  ON `test\_uim\_qa3316\_batchd\_c01`.* TO 'uim_qa3316_batchd'@'%';
--- … repeated for c02 … c51 (generated from LocalQaBatchD::cases(), reviewed as text)
-GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_batchd\_c01`.* TO 'uim_qa3316_batchd_ro'@'%';
--- … c02 … c51
+  ON `test\_uim\_qa3316\_batchd\_cNN`.* TO 'uim_qa3316_batchd'@'%';
+GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_batchd\_cNN`.* TO 'uim_qa3316_batchd_ro'@'%';
+
+-- per case NN, after the case and its witness evidence (bootstrap admin)
+REVOKE ALL PRIVILEGES ON `test\_uim\_qa3316\_batchd\_cNN`.* FROM 'uim_qa3316_batchd'@'%';
+-- the witness keeps SELECT on every retained case schema for the evidence review
 ```
 
-- **Option 2:** a single pattern grant on `` `test\_uim\_qa3316\_batchd\_c%` `` (escaped
-  underscores, wildcard `%` suffix only). It is shorter, but it also covers future `rN`
-  names. The new `assertGrants()` and `TestCase`'s grant check must then accept that exact
-  pattern, a parser change to review. Option 1 needs no pattern logic.
-- **Schema creation:** the bootstrap admin creates each case schema just before its case runs.
-  The runner gets **no** global CREATE, so it cannot create or drop schemas.
+- During case `NN` the runner sees only `cNN`, so the one-schema rule holds. After the revoke,
+  `SHOW GRANTS` for the runner is back to `USAGE` only. The next case checks this before its
+  grant.
+- `REVOKE` takes effect for new connections. The runner process must have exited (lock
+  released) before the revoke, so no session keeps rights to a closed case.
+- **Alternative: one account per case** (`uim_qa3316_bd_cNN`, 51 accounts, each dropped or
+  locked after its case). Isolation is the same, at the cost of more credential handling. Use
+  it only if the reviewer rejects grant reuse.
+- **Schema creation:** the bootstrap admin creates each case schema. The runner gets **no**
+  global CREATE, so it cannot create or drop schemas.
 - **Excluded:** no GRANT OPTION, roles, global privileges, TRIGGER, EVENT or ROUTINE rights.
   `assertServer()` requires none to exist.
-- **Grant check:** with Option 1, `SHOW GRANTS` returns USAGE plus 51 schema grants. The new
-  `assertGrants()` for the 3316 profile must require exactly the case's own grant among them,
-  and refuse any grant outside `test\_uim\_qa3316\_batchd\_cNN`.
-- **One-schema rule:** each case connects only to its own `cNN` schema, and `DATABASE()` must
-  equal it. Visibility of the other case schemas is acceptable only because they share the
-  same synthetic provenance. The review must accept or reject that; if rejected, use Option 3.
-- **Option 3:** one account per case, which is more isolated and generates 51 accounts.
+- **Grant check:** the new profile's `assertGrants(string $case)` requires exactly `USAGE` plus
+  the one escaped `cNN` grant with the ten privileges above. Anything else is refused,
+  including leftover grants on an earlier case.
+- **No name collision with existing 3316 grants:** the reset and browser accounts have
+  unescaped grants (`test_uim_qa3316_phpunit` etc., where `_` is a single-character wildcard).
+  None of those patterns matches `test_uim_qa3316_batchd_cNN`, so they gain no access, and
+  their preflight still sees only their own schema.
 
 ## 4. Expected destructive operations (all inside the current `cNN` only)
 
@@ -135,11 +154,13 @@ ledger, or any write to `test_uim_qa3316_phpunit`, `_browser`, `_browser_write` 
 - An independent source review of the items in §5: constants, identity expectations, the grant
   parser, the ledger digest and the arming path. It must confirm Option B files are untouched
   (`git diff` empty for them).
-- A review of the generated 51-grant SQL as text, checking that every underscore is escaped.
+- A review of the per-case GRANT/REVOKE template, generated from `casesFor()` as text, checking
+  that every underscore is escaped.
 - A re-review of the 52-path baseline manifest against the current migrations. The inventory
   is still 52 non-ledger plus 1 ledger = 53 files. Re-measure the manifest SHA. It was
   `2ec866c7…f7f4` at the Option B review, so re-measure rather than assume.
-- Owner sign-off on the cross-case visibility choice (Option 1, 2 or 3).
+- Owner sign-off on the account model: the single-case grant window (recommended) or one
+  account per case.
 
 ## 7. Proposed execution procedure (each step its own approval)
 
@@ -147,14 +168,16 @@ ledger, or any write to `test_uim_qa3316_phpunit`, `_browser`, `_browser_write` 
    (partial_revokes, event_scheduler, local_infile, time_zone). Stop on any mismatch; do not
    change server variables without a separate approval.
 2. Land the reviewed harness, pass the offline tests, and measure the source digest.
-3. Bootstrap admin: create the two accounts and the 51 grants. Record `SHOW GRANTS`.
+3. Bootstrap admin: create the two accounts. Record `SHOW GRANTS` (USAGE only).
 4. Write the private handoff in a new 0700 directory and record its digest.
 5. Per case `NN` = 01 … 51, sequentially, inside an approved window (≤ 1 h per approval; the
    approvals may be batched):
-   1. admin `CREATE DATABASE test_uim_qa3316_batchd_cNN`;
+   1. admin: confirm the runner has `USAGE` only, then `CREATE DATABASE …_cNN` and the
+      `cNN` grants (§3);
    2. the runner baselines and migrates the ledger in that schema only;
    3. the runner executes exactly that case;
    4. the witness collects the inventory, the ledger count and digest, and the fixture deltas;
+      then the admin revokes the runner's `cNN` grant;
    5. stop on the first unexpected result, preserve everything and report. Fixture defects
       are corrected by reviewed source changes that do not weaken assertions, then the case
       re-runs on a new `rN` name.

@@ -702,6 +702,34 @@ Documentation only; nothing executed.**
 - No accounts, grants, schemas, ports, allowlists or security gates were changed. The two
   untracked collector files were left untouched.
 
+**W-O.1 — 12 November, QA-8.10-13 resolved with owner verification.**
+- **Owner's statement:** `git status --short -- artifacts/ui-ux-review/` in
+  `/home/joed/docu_repo_main` returned no output, and the owner's `git restore --
+  artifacts/ui-ux-review/` completed without errors. The owner asked for QA-8.10-13 to be marked
+  resolved.
+- **Agent read-only confirmation:** the same `git status` returns nothing; 404 tracked files are
+  under the path. The agent did not restore anything and did not run the UI review script.
+- The script fix stands: unified runs write only to the private evidence directory. The
+  owner's instruction is that the destructive legacy script is not to be re-run.
+
+**W-PREP.2 — 12 November, Batch A / Batch D author pre-review and authorization packet.
+Documentation only; nothing executed.**
+- [`phase8-10-batch-a-d-safety-review-packet.md`](phase8-10-batch-a-d-safety-review-packet.md):
+  - 15 plan claims checked against source (P-1 … P-15);
+  - corrections;
+  - 6 reviewer questions;
+  - the independent reviewer checklist (22 items, all NOT REVIEWED);
+  - blank single-use authorization forms for A-0 … A-8 and D-0 … D-4.
+- **Correction, Batch D:** `preflight.sh:62-64` and the Batch A `identity()` require the account
+  to see exactly one schema. So the "51 grants up front" and "pattern grant" options are
+  withdrawn and replaced by a single-case grant window: grant `cNN`, run, witness, revoke, then
+  confirm USAGE only.
+- **Additions, Batch A:** the `/tmp/opencode` and UTC `TIMEDIFF` pre-checks; the witness
+  credential moved to its own private directory.
+- This is the **author's** pre-review, not the independent review the plans require. No
+  account, grant, schema, port, allowlist or gate was changed. Batch A and Batch D remain
+  BLOCKED pending separate owner approval.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -717,7 +745,7 @@ Documentation only; nothing executed.**
 | QA-8.10-10: `sidebar-breakpoint` logged in 15 times a minute, tripping the (correct) `throttle:10,1` login limit | **RESOLVED** (test: one login, reused state) | W-B.1 |
 | QA-8.10-11: keyboard focus does not return to the trigger after Escape (committee picker opened from the quick-actions dial; the `workspace-phase1` case was test timing) | **RESOLVED** (W-P.2/W-P.3) | `dial-focus-return.test.mjs` fails before the fix and passes after; `all-committee-workflow` 166/166 live |
 | QA-8.10-12: "New folder" not found by `folder-dms` / `phase8-folder-history` | **RESOLVED: test drift, not a defect** | The control is a visible `role="menuitem"` in the Location actions menu (correct ARIA menu pattern); the scripts are corrected (W-P.1/W-P.2) |
-| QA-8.10-13: `system-wide-ui-review.mjs` deletes and recreates the tracked `artifacts/ui-ux-review` tree; in this run it deleted 394 tracked files and rewrote 10 | **CONTAINED** (unified runs now write only to the private evidence directory); restoring the working tree is left to the owner | §9 |
+| QA-8.10-13: `system-wide-ui-review.mjs` deletes and recreates the tracked `artifacts/ui-ux-review` tree; in this run it deleted 394 tracked files and rewrote 10 | **RESOLVED — owner verified 12 November** (unified runs write only to the private evidence directory; the owner confirmed the tracked tree is clean) | §9, W-O.1 |
 | QA-8.10-14: `system-wide-ui-review.mjs` passed the shared UAT password inside a `tinker --execute` argument (visible in the process list) | **RESOLVED** (read from the child's environment via `getenv`) | W-B.1 |
 | QA-8.10-15: on narrow screens, location search opened from the modal Locations drawer was inert behind it (no search possible) | **RESOLVED** (W-G.1) | `drawer-search.test.mjs`; live audit search step passes at all widths |
 | QA-8.10-16: serious axe findings (contrast, a prohibited ARIA attribute, label-in-name) on the portal pages | **RESOLVED** (W-G.1) | Hosted axe audit: all checks passed at 8 viewports |
@@ -835,7 +863,8 @@ Documentation only; nothing executed.**
 - Rewriting them would encode new UI conventions, which is a UI-owner decision, so they are
   listed, not changed. Per-test list: §6.
 
-**Owner action — tracked artifacts deleted by a test run (QA-8.10-13).**
+**RESOLVED — tracked artifacts deleted by a test run (QA-8.10-13), owner verified 12 November
+(W-O.1).** The historical record follows.
 - During W-B.1, `system-wide-ui-review.mjs` removed the tracked `artifacts/ui-ux-review/`
   directory before writing (its legacy design): 394 files deleted, 10 modified, all in the
   working tree only. Every file is committed, so nothing is lost. The directory had no
@@ -875,4 +904,5 @@ Blocking acceptance:
 - **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
   the superseded two-stage workflow).
 - **Manual:** screen reader, real devices, 200% and 400% zoom.
-- **Owner action:** restore `artifacts/ui-ux-review` (QA-8.10-13).
+- ~~**Owner action:** restore `artifacts/ui-ux-review` (QA-8.10-13).~~ **Resolved, owner
+  verified 12 November (W-O.1).**

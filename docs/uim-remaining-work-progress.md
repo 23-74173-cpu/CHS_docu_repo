@@ -1,5 +1,16 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — QA-8.10-13 resolved (owner verified); Batch A/D safety review packet, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-O.1, W-PREP.2).
+- **QA-8.10-13 RESOLVED.** The owner verified `artifacts/ui-ux-review/` is clean, and the
+  agent confirmed read-only. The destructive legacy UI review script is not to be re-run.
+- **Batch A/D:** an author pre-review and authorization packet:
+  [`phase8-10-batch-a-d-safety-review-packet.md`](phase8-10-batch-a-d-safety-review-packet.md).
+  The Batch D grant model was corrected to one visible schema per case. The independent review
+  is **NOT STARTED**, and both batches stay **BLOCKED** without separate approval.
+- Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — fixture teardown measured; Batch A/D and manual accessibility prepared, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-T.1, W-PREP.1).
@@ -83,9 +94,8 @@ Full log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.m
 - **Deferred (owner/UI):** QA-8.10-06 (UI drift) and QA-8.10-09 (superseded two-stage workflow
   tests).
 - **Blocked:** Batch A and Batch D.
-- **Owner action:** a test run deleted 394 tracked files under `artifacts/ui-ux-review`
-  (QA-8.10-13). Restore them with
-  `git -C /home/joed/docu_repo_main restore -- artifacts/ui-ux-review`.
+- ~~**Owner action:** a test run deleted 394 tracked files under `artifacts/ui-ux-review`
+  (QA-8.10-13).~~ **Resolved: owner verified the tracked tree is clean, 12 November** (log W-O.1).
 
 ### Phase 8.10 — QA-8.10-01 RESOLVED and verified live, 12 November 2026
 

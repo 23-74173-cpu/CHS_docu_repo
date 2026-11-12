@@ -185,7 +185,11 @@ Preparation (before the window; no database change):
    - no host listener other than docker-proxy on 3316;
    - no running `test-phpunit.sh`, `test-browser.sh`, `prepare-browser-write.sh`, `php artisan
      serve` or Playwright process for this checkout;
-   - `git status` clean for the source-manifest paths.
+   - `git status` clean for the source-manifest paths;
+   - `/tmp/opencode` exists, is owned by the operator and is not group- or world-writable
+     (`test-security-audit.sh:213-216`). Checked 12 November: `drwxr-xr-x joed`;
+   - with root, read-only: `SELECT TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `00:00:00`
+     (`identity()` requires it; the runner's raw PDO session does not set a time zone).
 2. Land the reviewed §5 changes, run the offline source tests, and re-measure the source digest.
 3. Bootstrap admin runs the §3 pre-check SQL, then stage 1. Record the redacted output and the
    exact `SHOW GRANTS` for both accounts.
@@ -197,7 +201,10 @@ Preparation (before the window; no database change):
      passwords.
 
    Record only its SHA-256 as `UIM_QA_APPROVED_HANDOFF_SHA256`. The witness password goes in a
-   separate 0600 file in the same directory and is never parsed by the runner.
+   **separate** private directory (0700, file 0600), for example `…-audit-witness/`, so the
+   runner's selector directory never holds a second credential. The runner tolerates extra
+   files (`private_directory()` checks only modes and owners), but separating them keeps the
+   handoff digest's scope obvious.
 5. **Baseline (blocked until a 3316 profile is reviewed).** A reviewed driver modelled on
    `LocalQaDatabase::baseline()`:
    - asserts an empty schema;
