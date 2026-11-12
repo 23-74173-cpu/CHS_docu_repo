@@ -2,6 +2,13 @@
 
 Prepared 12 November 2026 for owner decision. **Nothing in this document has been executed.**
 
+**Revision 3 (12 November):** the author corrections for review findings F2-01 … F2-06 are in
+the review package (§0A, §11). New owner decisions: Q-8 (apply the instance-lock runner patch),
+Q-9 … Q-12, and the Q-1 host decision with its read-only measurements
+([`phase8-10-account-host-verification.md`](phase8-10-account-host-verification.md)). D-1 now
+covers `docs/patches/phase8-10-batch-d-arming.patch` plus a runner that is not yet written.
+Nothing is authorized or independently reviewed.
+
 **Revision 2 (12 November):** the author corrections for the independent review findings
 F-01 … F-08 are in [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md), §0.
 - Applied locally, unarmed and offline-tested, but **not independently reviewed**:
