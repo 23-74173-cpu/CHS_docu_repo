@@ -52,12 +52,22 @@ const pdfPath = process.env.UIM_QA_EVIDENCE_DIR
   : '/tmp/browser-workflow-doc.pdf';
 writeFileSync(pdfPath, '%PDF-1.4\n%workflow\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n');
 
+// Each account logs in once; later pages reuse that session's cookies. Eleven fresh logins a
+// minute would (correctly) trip the login throttle (throttle:10,1).
+const sessionCookies = new Map();
 async function login(page, email, portal = 'member') {
+  if (sessionCookies.has(email)) {
+    await page.context().addCookies(sessionCookies.get(email));
+    await page.goto(`${base}/${portal}/dashboard`);
+    await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
+    return;
+  }
   await page.goto(`${base}/login`);
   await page.fill('#email', email);
   await page.fill('#password', 'pw123456');
   await page.locator('button[type=submit]').click();
   await page.waitForURL((url) => url.pathname.startsWith(`/${portal}/`));
+  sessionCookies.set(email, await page.context().cookies());
 }
 
 async function uploadDoc(page, title) {
@@ -243,7 +253,10 @@ try {
   await admin.locator(`#${adModal2} [data-doc-panel="sharing"]:not([hidden])`).waitFor();
   ok(true, 'chip jump activates the Sharing panel');
   // Revoke from the share list: the recipient becomes selectable again.
-  await admin.locator(`#${adModal2} button:has-text("Revoke")`).first().click();
+  // Revoking a grant is protected: the form requires the actor's current password as proof.
+  const revokeForm = admin.locator(`#${adModal2} form`, { has: admin.locator('button:has-text("Revoke")') }).first();
+  await revokeForm.locator('[data-actor-password]').fill('pw123456');
+  await revokeForm.locator('button:has-text("Revoke")').click();
   await confirmAndSubmit(admin);
   await admin.locator('[data-toast]').first().waitFor({ timeout: 10000 });
   ok(((await admin.locator('body').textContent()) || '').includes('Share revoked'), 'revoke toast confirms the removal');

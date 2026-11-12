@@ -90,16 +90,21 @@ try {
   }
 
   await member.setViewportSize({ width: 390, height: 844 });
-  const locationsSummary = member.locator('.folder-locations-summary');
-  await locationsSummary.click();
-  ok(await locations.evaluate((element) => element.open), 'mobile Locations disclosure opens on touch/click');
-  await member.locator('.folder-grid .folder-card').first().click();
-  await member.waitForURL((url) => Boolean(url.searchParams.get('folder')) && url.searchParams.get('folder') !== 'all');
-  ok(!(await locations.evaluate((element) => element.open)), 'choosing a mobile folder closes the drawer');
-  await member.getByRole('button', { name: 'Locations' }).click();
-  await locations.getByRole('link', { name: 'All folders' }).click();
-  await member.waitForURL((url) => url.searchParams.get('folder') === 'all');
-  ok(!(await locations.evaluate((element) => element.open)), 'choosing a mobile location closes the drawer');
+  // Narrow screens open the Files sidebar as the modal "Open folder locations" drawer.
+  const drawerOpener = member.getByRole('button', { name: 'Open folder locations', exact: true });
+  const drawerOpen = () => member.locator('#folderLocations.is-open').count();
+  const drawerClosed = () => member.waitForFunction(() => !document.querySelector('#folderLocations.is-open'), null, { timeout: 5000 }).then(() => true, () => false);
+  await drawerOpener.click();
+  await member.locator('#folderLocations.is-open').waitFor();
+  ok(await drawerOpen() === 1, 'mobile Locations drawer opens on touch/click');
+  await member.locator('#folderLocations .folder-nav .folder-root-link').filter({ hasText: 'CFIM' }).first().click();
+  await member.waitForURL((url) => Boolean(url.searchParams.get('folder')) && !['all', 'home'].includes(url.searchParams.get('folder')));
+  ok(await drawerClosed(), 'choosing a mobile folder closes the drawer');
+  await drawerOpener.click();
+  await member.locator('#folderLocations.is-open').waitFor();
+  await member.locator('#folderLocations .folder-nav a', { hasText: 'Home' }).first().click();
+  await member.waitForURL((url) => url.searchParams.get('folder') === 'home');
+  ok(await drawerClosed(), 'choosing a mobile location closes the drawer');
 
   await member.goto(`${base}/member/dashboard`, { waitUntil: 'networkidle' });
   ok(await member.locator('#appSidebar').count() === 1, 'member dashboard keeps the existing portal sidebar');

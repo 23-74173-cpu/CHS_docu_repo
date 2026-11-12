@@ -414,6 +414,50 @@ and seed (run 8).
 - Evidence: `browser-batch10/` to `browser-batch14/` (report JSON in
   `browser-batch14/accessibility-responsive-evidence/`), `feature-groups-run5/`, `-run6/`.
 
+**W-FM.1 — 02:58–03:13, file-manager browser acceptance (owner Priority 1).**
+Guarded runs 11–15, each after `prepare-browser-write.sh` reset and seed. Two read-only probes
+(deleted after use) settled behavior questions.
+
+Corrections, all test-side; the redesign is the accepted baseline:
+- **Folder tiles:** now `.docs-card--folder`, opened through `.docs-folder-link`.
+- **Folder creation:** non-destructive and unconfirmed (no `data-confirm`; rename and move still
+  confirm). The obsolete confirmation step is replaced by waiting for the new tile. The move
+  and grant confirmations still run.
+- **Location actions:** "New folder" and "Upload document" are `menuitem`s in the actions menu.
+  Document details open from the tile's "Actions for …" menu (real user path, no programmatic
+  click).
+- **Protected actions now send real proof, which shows the security gates working:**
+  - Revoking a document grant (the form requires `actor_password`; without it, native
+    validation correctly blocked submission).
+  - Creating a Council Shared grant: with no proof the server rejected the grant, so the
+    view-only grant was correctly absent and the member had no Council Shared access.
+- **Narrow screens:** the Files sidebar is the modal "Open folder locations" drawer.
+  - `phase8-folder-history` opens it when needed.
+  - `workspace-phase1` keeps its intent: the drawer opens, and choosing a folder or location
+    navigates and closes it. It now uses the drawer's own links, since the grid behind a modal
+    drawer is inert.
+- **Documents workspace shell:** it has no portal `#appSidebar`. `layout-audit` asserts, at
+  ≥1024 px, that the Files sidebar is visible and not a modal drawer.
+- **Scrolling:** the workspace scrolls inside `.folder-main`; the document does not scroll
+  (probe: 520/520 vs 551/408). The scroll and "starts at the top" checks use `.folder-main`,
+  so they can fail again.
+- **Back navigation:** works in the exact `folder-dms` sequence (probe: immediately back to the
+  folder). The check now waits, bounded at 5 s, for the expected folder.
+- **Login throttle:** `document-workflow` reuses each account's session (11 logins a minute
+  hit `throttle:10,1`).
+
+| Script | Before | After |
+|---|---|---|
+| `folder-dms` | 4 passed (stopped) | **50/50 PASS** |
+| `phase8-folder-history` | 2 passed (stopped) | **9/9 PASS** (back/forward history evidence recorded) |
+| `document-workflow` | 33 passed (stopped) | **45/45 PASS** |
+| `workspace-phase1` | 25 passed (stopped) | **39/39 PASS** |
+| `layout-audit` | 155 passed, 2 failed | **284/284 PASS** |
+
+- No production defect found in this item.
+- No secrets in logs; no leftover server or Chromium; `artifacts/` untouched.
+- Evidence: `browser-batch15/` to `browser-batch19/`, `browser-probe/` in the session scratchpad.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |
@@ -577,9 +621,7 @@ Blocking acceptance:
   failure injection and true concurrency races.
 - **Resolved since the first assessment:** QA-8.10-11 (focus return, verified live),
   QA-8.10-12 (test drift), `committee-requests` (31/31), `all-committee-workflow` (166/166).
-- **Remaining script drift (file manager):** `document-workflow`, `folder-dms`,
-  `phase8-folder-history`, `workspace-phase1`, `layout-audit` stop at flows that changed in
-  the accepted redesign. No new application defect was observed in them.
+- **File-manager browser acceptance:** all five scripts PASS (W-FM.1).
 - **Accessibility (automated):** verified. The axe audit passes at all 8 viewports after the
   QA-8.10-15/16 fixes (W-G.1).
 - **Owner/UI decisions:** QA-8.10-06 (UI copy and design-token drift), QA-8.10-09 (tests for
