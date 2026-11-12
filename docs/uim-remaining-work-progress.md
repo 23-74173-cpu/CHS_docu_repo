@@ -1,5 +1,20 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — fixture teardown measured; Batch A/D and manual accessibility prepared, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-T.1, W-PREP.1).
+- **Fixture teardown kept.** The second truncation is not redundant: without it, 3 users
+  leaked into the next `RefreshDatabase` class (9 failures). There was no measurable time
+  saving. No fixture change.
+- **Batch A (A1) prepared, not executed:**
+  [`phase8-10-batch-a-3316-preparation.md`](phase8-10-batch-a-3316-preparation.md). New
+  blockers: the digest-pinned image check, and no reviewed 3316 baseline driver.
+- **Batch D retarget prepared, not executed:**
+  [`phase8-10-batch-d-retarget-plan.md`](phase8-10-batch-d-retarget-plan.md).
+- **Manual accessibility checklist prepared; all checks NOT VERIFIED:**
+  [`phase8-10-manual-accessibility-checklist.md`](phase8-10-manual-accessibility-checklist.md).
+- Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — regression complete; QA-8.10-06/09/17 resolved, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-FM.1, W-Q.1,

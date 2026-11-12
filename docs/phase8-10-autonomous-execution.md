@@ -595,7 +595,9 @@ other committee's document. They are re-run alone in W-K.8.
 **Runtime note.** Files converted to `ProtectedActionFixtures` truncate all tables before each
 test (`DatabaseTruncation`) and again in teardown (copied from PasswordPolicyTest). That makes
 G4 about 35 minutes. The teardown truncation is redundant and could be removed in a separate,
-verified change.
+verified change. *(Correction, 12 November, W-T.1: measured, it is **not** redundant. It
+gives cross-class isolation for later `RefreshDatabase` classes, and removing it saves no
+measurable time. It is kept.)*
 
 **W-K.8 — 05:01–07:53, rerun of only the four corrected files.**
 - **F1** (`FolderDmsTest`, `RequestsTest`, `GuestDeliveryTest`, `GuestEligibilityTest`):
@@ -619,6 +621,86 @@ verified change.
 - The remaining 9 are classified: 6 environment-limited by design, 2 owner-deferred, 1 intended
   skip.
 - No application defect was found in this item.
+
+**W-T.1 — 12 November, the protected-action fixture's teardown truncation (Task 1).**
+- **Question:** `ProtectedActionFixtures::tearDownProtectedActionFixtures()` truncates every
+  table after each test, although `DatabaseTruncation` already truncates before each test.
+  Is the second truncation redundant?
+- **Code reading** (`vendor/.../DatabaseTruncation.php`):
+  - before-test truncation TRUNCATEs only tables that currently hold rows, so the work moves
+    between setUp and teardown instead of doubling;
+  - `RefreshDatabase` and `DatabaseTruncation` share `RefreshDatabaseState::$migrated`, so a
+    later `RefreshDatabase` class does **not** re-migrate. It inherits whatever rows the
+    previous class left behind.
+- **Experiment:** the guarded runner (`test-phpunit.sh`, 3316, `test_uim_qa3316_phpunit`), the
+  same pair in both runs: `GuestEligibilityTest` (fixture class, 3 tests), then
+  `UatEnvironmentTest` (a `RefreshDatabase` class asserting `users` = 0).
+  - **Run A, trait as committed:** 24 tests, 23 passed, 1 skipped (by design).
+    - GuestEligibility: 379.5 s for the first test (the `migrate:fresh` by
+      DatabaseTruncation), then 21.8 s and 31.2 s.
+    - UatEnvironment: 132 s for 21 tests.
+  - **Run B, teardown truncation temporarily removed:** 24 tests, 14 passed, **9 failed**,
+    1 skipped.
+    - Every failure was `Failed asserting that table [users] matches expected entries count
+      of 0. Entries found: 3.` (`UatEnvironmentTest:88/120/156`): rows leaked from the last
+      fixture test.
+    - Timings: GuestEligibility 309.2 s (migration), then 36.0 s and 30.5 s; UatEnvironment
+      about 3.5 s per test.
+- **Timing comparison:** the comparable fixture tests (2 and 3) took 53.0 s with teardown and
+  66.5 s without. That is within run-to-run noise on this instance, so there is no measurable
+  saving. First-test and UatEnvironment differences come from migration and instance load,
+  not from the teardown.
+- **Decision:** the teardown is **not** redundant. It is the only cleanup between a fixture class
+  and a following `RefreshDatabase` class, and it runs in `tearDown` even when a test fails.
+  Per the mandate ("If the teardown is demonstrably redundant …"), nothing was removed.
+- The trait was restored byte-for-byte from the pre-experiment copy:
+  `git diff --quiet tests/Concerns/ProtectedActionFixtures.php` reports no diff. **No fixture
+  change is committed.** Before-test isolation, protected actions, durable audit and bound
+  sessions are unchanged (Run A all pass).
+- A real optimisation would need a different design, for example ordering fixture classes
+  last, or making every following class use `DatabaseTruncation`. That is out of scope and
+  not proposed.
+
+**W-PREP.1 — 12 November, Batch A / Batch D / manual-accessibility preparation (Tasks 2–4).
+Documentation only; nothing executed.**
+- **Batch A (A1, 3316 dedicated schema):**
+  [`phase8-10-batch-a-3316-preparation.md`](phase8-10-batch-a-3316-preparation.md). It
+  contains:
+  - schema `test_uim_qa3316_audit`;
+  - exact bootstrap SQL with escaped grants;
+  - a runner account `uim_qa3316_audit@%`, with stage-1 DML+DDL, then a stage-2 revoke of
+    DDL before `verify-existing`;
+  - a SELECT-only witness;
+  - the one-line port allowlist diff with its safety review and source-test update;
+  - a one-hour procedure;
+  - isolation, cleanup and rollback checks.
+
+  Read-only inspection found **two new A1 blockers**:
+  1. `test-security-audit.sh:162` and `validateContainer()` require the image `mysql:8.0.45`
+     exactly, but the 3316 container runs the digest-pinned reference. A second reviewed
+     one-line change is needed.
+  2. No reviewed 3316 baseline driver exists; the only one, `LocalQaDatabase::baseline()`,
+     is Option B / 3315.
+
+  The runner also accepts only schema-level grants, so database-enforced UPDATE/DELETE denial
+  on the ledger table alone is a residual gap. Append-only is evidenced by the query
+  boundary, `down()` refusal, the DDL revoke and witness row digests.
+- **Batch D retarget (D1):**
+  [`phase8-10-batch-d-retarget-plan.md`](phase8-10-batch-d-retarget-plan.md). It covers:
+  - the names `test_uim_qa3316_batchd_c01…c51` and their lifecycle (retain; re-runs use new
+    `rN` names);
+  - 51 explicit escaped grants, recommended over a pattern grant;
+  - the destructive-operation table;
+  - an additive 3316 profile and arming design that leaves the Option B files and refusals
+    untouched;
+  - review requirements and the procedure.
+- **Manual accessibility:**
+  [`phase8-10-manual-accessibility-checklist.md`](phase8-10-manual-accessibility-checklist.md).
+  It has 53 checks across screen readers, real devices, 400% zoom and reflow, keyboard and
+  focus, and content and colour, all **NOT VERIFIED**.
+- The authorization request was updated with the A1 image finding and links to both plans.
+- No accounts, grants, schemas, ports, allowlists or security gates were changed. The two
+  untracked collector files were left untouched.
 
 ## 6. Test results and defects
 
@@ -721,10 +803,12 @@ verified change.
   referenced from `tests/TestCase.php`) to admit 3316. It excludes 3316 deliberately.
 - Both are outside this mandate: no grant or account changes, and no change to Batch A port
   restrictions.
-- Minimum authorization:
+- Minimum authorization (prepared in detail in
+  [`phase8-10-batch-a-3316-preparation.md`](phase8-10-batch-a-3316-preparation.md), W-PREP.1):
   1. a reviewed bootstrap-admin SQL that creates one restricted runner account (and a
-     SELECT-only witness) on `test_uim_qa3316_*`;
-  2. a reviewed one-line allowlist change for 3316;
+     SELECT-only witness) on `test_uim_qa3316_audit`;
+  2. a reviewed one-line allowlist change for 3316, **plus** a one-line digest-pinned image
+     acceptance (found 12 November), plus a reviewed 3316 baseline driver;
   3. one approved "apply-and-test" window running the sole ledger migration, then the fixed
      two-file Batch A tests.
 

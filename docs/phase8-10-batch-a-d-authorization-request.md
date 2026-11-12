@@ -41,12 +41,23 @@ Every gate below is quoted from the source, not inferred:
 3. Both are created by one reviewed bootstrap-admin SQL script. Credentials go only into the
    private handoff directory (0700, files 0600), never into a checkout.
 
-**Source change needed (one line, separately reviewed):**
+**Source changes needed for A1 (separately reviewed; full text and safety review in
+[`phase8-10-batch-a-3316-preparation.md`](phase8-10-batch-a-3316-preparation.md) §5):**
 - `security-audit-console.php` line 112 allows ports `3306|3311|3312|3313|3314|3315`. Option
   A1 needs `3316` added, together with its source-contract test
   (`tests/browser/security-audit-qa-source.test.mjs` currently asserts that 3316 is *excluded*;
-  it would assert inclusion for that schema only).
-- Under option A2 no source change is needed.
+  it would assert inclusion for that schema only), plus an explicit deny of the 3316 reset
+  schema `test_uim_qa3316_phpunit`.
+- **Added 12 November after inspection:** `test-security-audit.sh:162` requires the expected
+  image to be exactly `mysql:<version>`, and `validateContainer()` compares it with Docker's
+  `Config.Image`. The 3316 container runs the digest-pinned
+  `mysql:8.0.45@sha256:4af1f881…c2ff`, so A1 also needs a reviewed one-line change accepting
+  an optional exact `@sha256:<64 hex>` suffix. With only the port change, the runner would
+  refuse 3316.
+- Both changes alter the source manifest, so `UIM_QA_APPROVED_SOURCE_SHA256` must be
+  re-measured and approved.
+- Under option A2 no source change is needed, as long as that instance is created from a
+  tag-only image reference.
 
 **Gates already enforced by the runner (unchanged):**
 - `UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET=1`, `UIM_QA_ALLOW_TESTS=1`, `UIM_UNIFIED_QA=1`,
@@ -89,6 +100,11 @@ Every gate below is quoted from the source, not inferred:
 - On any unexpected result: stop, keep the schema and evidence, never retry automatically.
 
 ## Batch D — request
+
+A full retarget design (case naming and lifecycle, grants, destructive operations, harness
+changes, review and procedure) is in
+[`phase8-10-batch-d-retarget-plan.md`](phase8-10-batch-d-retarget-plan.md). Nothing there is
+executed.
 
 **Existing prepared plan** (source only; never executed). Defined in
 `scripts/qa/local-qa-batch-d.php` and asserted by `tests/Unit/LocalQaDatabaseTest.php`:
@@ -151,10 +167,13 @@ Never retry a committed-but-pending result automatically.
 ## Minimum authorization requested now
 
 1. Choose target **A1** or **A2** for Batch A.
-2. Approve the bootstrap-admin SQL (to be written for review; not executed) that creates the
-   Batch A schema, runner and witness.
-3. For A1, approve the one-line allowlist change plus its source-test update, with an
-   independent review.
+2. Approve the bootstrap-admin SQL that creates the Batch A schema, runner and witness. It is
+   now written for review (preparation doc §3–§4, including the stage-2 DDL revoke) and not
+   executed.
+2a. Approve a reviewed 3316 baseline driver (preparation doc §6 step 5). The only reviewed
+   driver today is Option B's `LocalQaDatabase::baseline()`, which is bound to 3315.
+3. For A1, approve the port-allowlist line and the digest-pinned image line, plus their
+   source-test updates, with an independent review.
 4. Approve one Batch A `apply-and-test` window with an approval id and a ≤1 h expiry.
 5. Choose Batch D target **D1** or **D2**, and approve the independent review of the retargeted
    Option-B-free profile plus the Batch D harness (no execution). Option B itself must not be
