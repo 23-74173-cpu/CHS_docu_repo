@@ -142,17 +142,20 @@ final class Qa3316BatchDLifecycleTest extends TestCase
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchDLifecycle::revocation($result, 'not-a-hash', $witnessSha, [self::USAGE], $this->utc(self::NOW))));
     }
 
-    public function test_revocation_closes_only_a_failed_case_and_never_a_clean_run_without_a_witness(): void
+    public function test_a_receipt_alone_closes_no_case_and_a_clean_run_never_closes_without_a_witness(): void
     {
         $failed = array_replace($this->caseResult(), ['exit_status' => 1]);
         $failedSha = hash('sha256', \Qa3316BatchDLifecycle::encode($failed));
         $failedWitness = \Qa3316BatchDLifecycle::witnessHandoff($failed, $failedSha, $this->utc(self::NOW));
         $receipt = \Qa3316BatchDLifecycle::revocation($failed, $failedSha, hash('sha256', \Qa3316BatchDLifecycle::encode($failedWitness)), [self::USAGE], $this->utc(self::NOW));
-        $this->assertSame('failed-revoked', \Qa3316BatchDLifecycle::terminalState($receipt, $failed, $failedSha, $failedWitness, self::NOW));
+        // The owner's receipt alone no longer closes even a failed case: an independent
+        // post-revoke observation is required (Qa3316BatchDWitnessTest covers the accepted path).
+        \Qa3316BatchDLifecycle::assertRevocation($receipt, $failed, $failedSha, $failedWitness, self::NOW);
+        $this->assertTrue($this->refuses(fn () => \Qa3316BatchDLifecycle::terminalState($receipt, $failed, $failedSha, $failedWitness, self::NOW)));
         $this->assertContains('failed-revoked', \Qa3316BatchD::TRANSITIONS['failed']);
 
-        // A clean run is `ran`; `ran` cannot reach `revoked` without `witnessed`, which the
-        // disabled collector never supplies.
+        // A clean run is `ran`; `ran` cannot reach `revoked` without `witnessed`, which needs
+        // verified witness evidence that this receipt does not carry.
         $clean = $this->caseResult();
         $cleanSha = hash('sha256', \Qa3316BatchDLifecycle::encode($clean));
         $cleanWitness = $this->witness($cleanSha);
