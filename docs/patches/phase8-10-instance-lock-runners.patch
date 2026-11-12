@@ -1,0 +1,94 @@
+Phase 8.10 F2-03 instance-wide QA lock integration. UNAPPLIED: do not apply before independent
+review and owner approval (Q-8). Adds lines only; removes none. Ordinary runners take the
+instance lock shared via scripts/qa/qa-instance-lock.py; the Batch A launcher verifies an
+inherited exclusive window lock. Apply with: git apply docs/patches/phase8-10-instance-lock-runners.patch
+
+diff -ruN a/scripts/qa/prepare-browser-persistent.sh b/scripts/qa/prepare-browser-persistent.sh
+--- a/scripts/qa/prepare-browser-persistent.sh
++++ b/scripts/qa/prepare-browser-persistent.sh
+@@ -28,6 +28,14 @@
+ export APP_CONFIG_CACHE="$storage/framework/config.php"
+ [[ ! -e "$APP_CONFIG_CACHE" ]] || fail 'cached Laravel configuration exists'
+ 
++# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
++# run, so an exclusive security window refuses this run and this run refuses it. The
++# existing checks above run again after the re-exec; the lock file is never removed.
++if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
++    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/prepare-browser-persistent.sh" "$@"
++fi
++/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
++
+ "$ROOT/scripts/qa/preflight.sh"
+ 
+ # Never migrate or seed persistent browser data if this is not a fresh schema.
+diff -ruN a/scripts/qa/prepare-browser-write.sh b/scripts/qa/prepare-browser-write.sh
+--- a/scripts/qa/prepare-browser-write.sh
++++ b/scripts/qa/prepare-browser-write.sh
+@@ -38,6 +38,14 @@
+     fi
+ fi
+ 
++# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
++# run, so an exclusive security window refuses this run and this run refuses it. The
++# existing checks above run again after the re-exec; the lock file is never removed.
++if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
++    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/prepare-browser-write.sh" "$@"
++fi
++/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
++
+ "$ROOT/scripts/qa/preflight.sh"
+ 
+ export APP_CONFIG_CACHE="${APP_CONFIG_CACHE:-$ROOT/storage/qa/nonexistent-browser-write.php}"
+diff -ruN a/scripts/qa/test-browser.sh b/scripts/qa/test-browser.sh
+--- a/scripts/qa/test-browser.sh
++++ b/scripts/qa/test-browser.sh
+@@ -15,6 +15,13 @@
+ [[ "${DB_USERNAME:-}" == "${BROWSER_DB_USERNAME:-}" ]] || fail 'DB username mismatch'
+ [[ "${DB_PASSWORD:-}" == "${BROWSER_DB_PASSWORD:-}" ]] || fail 'DB password mismatch'
+ export UIM_TEST_DISPOSABLE_DB="$BROWSER_DB_DATABASE"
++# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
++# run, so an exclusive security window refuses this run and this run refuses it. The
++# existing checks above run again after the re-exec; the lock file is never removed.
++if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
++    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/test-browser.sh" "$@"
++fi
++/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
+ "$ROOT/scripts/qa/preflight.sh"
+ 
+ if [[ $# -eq 0 ]]; then
+diff -ruN a/scripts/qa/test-phpunit.sh b/scripts/qa/test-phpunit.sh
+--- a/scripts/qa/test-phpunit.sh
++++ b/scripts/qa/test-phpunit.sh
+@@ -22,6 +22,13 @@
+ [[ -z "${DATABASE_URL:-}" && -z "${DB_URL:-}" && -z "${DB_SOCKET:-}" ]] || fail 'URL/socket overrides are prohibited'
+ command -v flock >/dev/null || fail 'flock is required'
+ command -v python3 >/dev/null || fail 'python3 is required for safe lock storage'
++# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
++# run, so an exclusive security window refuses this run and this run refuses it. The
++# existing checks above run again after the re-exec; the lock file is never removed.
++if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
++    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/test-phpunit.sh" "$@"
++fi
++/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
+ 
+ # The inherited descriptor keeps the lock alive even if a writing child survives
+ # its shell. Never close it explicitly or unlink the persistent lock file.
+diff -ruN a/scripts/qa/test-security-audit.sh b/scripts/qa/test-security-audit.sh
+--- a/scripts/qa/test-security-audit.sh
++++ b/scripts/qa/test-security-audit.sh
+@@ -203,6 +203,15 @@
+         if key in inherited and key not in expected_keys and key not in ('PATH', 'LANG', 'ROOT'):
+             require(inherited[key] == value)
+ 
++    # F2-03: the whole security window holds the instance lock exclusively (qa-instance-lock.py
++    # acquire exclusive). This run only verifies the inherited descriptor; it never acquires,
++    # converts or removes it.
++    instance_fd = int(inherited['UIM_QA_INSTANCE_LOCK_FD'])
++    subprocess.run(['/usr/bin/python3', '-I', str(root / 'scripts/qa/qa-instance-lock.py'), 'verify', 'exclusive', fields['DB_PORT']],
++                   env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'UIM_QA_INSTANCE_LOCK_FD': str(instance_fd)},
++                   pass_fds=(instance_fd,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
++                   stderr=subprocess.DEVNULL, check=True, timeout=30)
++
+     # Exactly the same shared namespace/hash as test-phpunit.sh. Never remove the lock.
+     parent = os.open('/tmp', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+     info = os.fstat(parent)
