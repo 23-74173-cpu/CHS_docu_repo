@@ -63,7 +63,7 @@ enum SecurityAuditAction: string
             self::RosterDeactivated => ['active' => 'bool'],
             self::FolderDeleted, self::FolderArchived => ['scope' => 'folder_scope', 'committee_key' => '?committee', 'parent_id' => '?id', 'archived' => 'bool', 'deleted' => 'bool', 'placement_count' => 'count'],
             self::DocumentArchived => ['archived' => 'bool', 'version_count' => 'count'],
-            self::DocumentGrantCreated, self::DocumentGrantChanged, self::DocumentGrantRevoked => ['document_id' => 'id', 'version_id' => 'id', 'recipient_type' => 'recipient_type', 'recipient_key' => 'recipient_key', 'active' => 'bool', 'expires_at' => '?time', 'revoked' => 'bool'],
+            self::DocumentGrantCreated, self::DocumentGrantChanged, self::DocumentGrantRevoked => ['document_id' => 'id', 'version_id' => '?id', 'recipient_type' => 'recipient_type', 'recipient_key' => 'recipient_key', 'active' => 'bool', 'expires_at' => '?time', 'revoked' => 'bool'],
             self::FolderGrantChanged, self::FolderGrantRevoked => ['folder_id' => 'id', 'subject_type' => 'recipient_type', 'subject_key' => 'recipient_key', 'can_view' => 'bool', 'can_manage' => 'bool', 'expires_at' => '?time', 'revoked' => 'bool'],
             self::GuestDeliveryRevoked => ['revoked' => 'bool', 'receipt_invalidated' => 'bool'],
             self::IdentityEmailChanged => ['changed' => 'true'],
