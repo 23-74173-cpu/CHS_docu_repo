@@ -152,6 +152,7 @@
             <input id="n-label-{{ $i }}" type="text" name="navigation[{{ $i }}][label]" value="{{ $linkLabel }}" required maxlength="60" />
           </div>
           <div class="field" style="margin-bottom:0">
+            <label class="visually-hidden" for="n-href-select-{{ $i }}">Link target for {{ $linkLabel !== '' ? $linkLabel : 'navigation link' }}</label>
             <select id="n-href-select-{{ $i }}" aria-label="Link target for {{ $linkLabel !== '' ? $linkLabel : 'navigation link' }}" data-nav-target-select data-name="navigation[{{ $i }}][href]" @if(!$customTarget) name="navigation[{{ $i }}][href]" @endif required>
               <option value="" disabled @selected($linkTarget === '')>Choose a section</option>
               @foreach($navigationAnchors as $anchor => $anchorLabel)
