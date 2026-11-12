@@ -4,6 +4,22 @@ Prepared 12 November 2026 for owner review. **No schema was created, the harness
 and Batch D was not run.** Option B stays **SUPERSEDED — NOT VERIFIED** and is not resumed or
 edited by this plan.
 
+**Revision 2 (12 November):** superseded in detail by [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md), §4.
+- **[APPLIED `162e360`]** The §5 profile exists as `scripts/qa/qa3316-batch-d.php`
+  (`Qa3316BatchD`; the file name differs from the §5 proposal). It is additive and unarmed, and
+  it provides:
+  - the case and retry naming (`cNN`, `cNNrK`, K ≤ 9);
+  - an anchored single-case selector, with exact argument and target checks;
+  - per-case grant, revoke and visibility checks;
+  - an approval window and source-digest check;
+  - a fail-closed per-case ledger (`assertCanStart()`, `transition()`);
+  - review-only SQL generators;
+  - a 3316-only case configuration.
+
+  `application()` refuses unconditionally.
+- **Still prepared, unapplied:** the arming integration (package §6.6) and the runner
+  `test-batch-d.sh`. Option B files are unchanged.
+
 Status: **PREPARED — NOT EXECUTED — NOT VERIFIED.** Companion to
 [`phase8-10-batch-a-d-authorization-request.md`](phase8-10-batch-a-d-authorization-request.md)
 (option D1).

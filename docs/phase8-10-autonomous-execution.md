@@ -730,6 +730,42 @@ Documentation only; nothing executed.**
   account, grant, schema, port, allowlist or gate was changed. Batch A and Batch D remain
   BLOCKED pending separate owner approval.
 
+**W-SEC.1 — 12 November, author corrections for the independent review findings F-01 … F-08.
+Preparation only; no database, Docker, account, grant or batch execution.**
+- **Commits (local, not pushed):**
+  - `c8d9dc9`: Batch A guards deny `test_uim_qa3316_phpunit` and the two 3316 browser schemas by
+    name (F-02); a narrow digest-pinned image predicate, with `Config.Image` equality kept
+    (F-06);
+  - `7f7f412`: `Qa3316AuditProfile`, the unarmed Batch A 3316 target profile and baseline loader
+    (F-02, A-5);
+  - `162e360`: `Qa3316BatchD`, the unarmed additive Batch D 3316 profile with fail-closed
+    lifecycle, grant, visibility, selection and approval checks (F-03, F-04);
+  - the documentation commit: review package revision 2, the disposition table, the
+    unapplied port-allowlist patch, and updated plans.
+- **Offline verification:**
+  - `security-audit-qa-source.test.mjs`: 99/99 before and after the changes.
+  - `security-audit-3316-guards.test.mjs`: 7/7. Mutation check: removing the reset-schema deny,
+    or widening the digest to `[a-f0-9]+`, fails the matching test.
+  - `Qa3316AuditProfileTest`: 10/10, 145 assertions.
+  - `Qa3316BatchDTest`: 14/14, 306 assertions.
+    - Mutation check: removing the terminal-state rule from `assertCanStart()` at first
+      *survived*, because other checks covered the tested scenarios. A stale-retry scenario was
+      added, and it now kills that mutant.
+    - The selectors were checked with `phpunit --list-tests --filter`, which enumerates names
+      only and runs no test.
+  - `LocalQaDatabaseTest` (Option B): 10/10, with the same pre-existing PHPUnit notice as
+    before (a mock without expectations).
+  - Port-allowlist patch: trial-applied, 99/99 and 7/7 with it applied, then reversed;
+    the files are byte-identical.
+- **Not done (needs review and approval):**
+  - applying the port patch (A-2);
+  - the Batch D arming integration and runner;
+  - the instance lock for ordinary runners (F-08);
+  - the witness evidence tool (F-05);
+  - the account host decision (F-07).
+- **Status:** author corrections only; **not independently reviewed**. Batch A and Batch D stay
+  BLOCKED and disabled. Phase 8.10 stays PENDING.
+
 ## 6. Test results and defects
 
 | Finding | Status | Evidence |

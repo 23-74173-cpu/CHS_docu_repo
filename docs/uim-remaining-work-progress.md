@@ -1,5 +1,17 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — Batch A/D author corrections for review findings F-01 … F-08, 12 November 2026
+
+Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.1);
+package: [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md) (revision 2, §0).
+- Applied locally and unarmed, with offline tests only:
+  - `c8d9dc9`: reset and browser schema denial, digest-pinned image;
+  - `7f7f412`: Batch A 3316 profile and loader;
+  - `162e360`: Batch D 3316 profile.
+- The Batch A port allowlist still refuses 3316; the patch is prepared, not applied.
+- F-01, F-07 and F-08 remain open decisions or designs. **Not independently reviewed.** Batch A
+  and Batch D stay BLOCKED. Phase 8.10 stays **PENDING**.
+
 ### Phase 8.10 — QA-8.10-13 resolved (owner verified); Batch A/D safety review packet, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-O.1, W-PREP.2).

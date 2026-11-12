@@ -6,11 +6,33 @@ stay **BLOCKED** until the owner's separate approval of each step.
 | Stage | Status |
 |---|---|
 | Author pre-review (by the plans' author, the coding agent) | DONE. Findings and corrections below |
-| Independent safety review (by someone other than the author) | **NOT STARTED** |
+| First independent document review | Received: findings F-01 … F-08 |
+| Author corrections for F-01 … F-08 (revision 2) | DONE by the coding agent; see §0. **Not independently reviewed** |
+| Independent safety review of revision 2 | **NOT STARTED** |
 | Owner authorization of each step | **NOT GIVEN** |
 
 The author pre-review is **not** the independent review the plans require. It only checks the
 plans against the source so the reviewer starts from verified facts.
+
+## 0. Revision 2: disposition of the independent review findings
+
+The full disposition, evidence and residual risks are in the review package, §0
+([`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md)). "Corrected by author" is not "reviewed".
+
+| Finding | Correction (local commit) | Evidence | Remaining risk | Status |
+|---|---|---|---|---|
+| F-01 ledger immutability (HIGH) | Capability boundary documented; `deployment_append_only` stays NOT VERIFIED; database-level probe described as future work only | `security-audit-console.php:629`; query boundary `:255-288` | No database-enforced immutability | OPEN (documented). Pending review |
+| F-02 reset-schema exclusion (HIGH) | Named deny of the 3316 reset and browser schemas in both guards (`c8d9dc9`); audit-only target profile (`7f7f412`) | `security-audit-3316-guards.test.mjs` 7/7 (mutation-checked); `Qa3316AuditProfileTest` 10/10 | The name list must be kept current | Corrected by author. Pending review |
+| F-03 Batch D grant lifecycle (HIGH) | Fail-closed lifecycle, grant, revoke and visibility checks (`162e360`) | `Qa3316BatchDTest` 14/14 (mutation-checked) | No runner or ledger persistence yet; live revoke timing unverified | Partially addressed. Pending review |
+| F-04 Batch D arming and isolation (HIGH) | Additive unarmed 3316 profile (`162e360`); arming patch prepared, not applied | Same; both existing refusals intact | Arming patch not compiled; runner not written | Partially addressed. Pending review |
+| F-05 fingerprint approvals (MEDIUM) | Separate pre-run (A-5) and post-run (A-7) owner approvals, recomputed from witness evidence | Package §3.7 | Witness tool not written | Documented. Pending review |
+| F-06 image identity (MEDIUM) | Narrow digest predicate; exact `Config.Image` equality kept (`c8d9dc9`) | 2 accepted / 19 refused cases | Owner verifies the digest at the registry | Corrected by author. Pending review |
+| F-07 account host (MEDIUM) | Analysis: `'%'` versus the measured gateway `172.19.0.1`; no change | Docker network metadata | `USER()` not measured live | OPEN: decision Q-1 |
+| F-08 cross-schema concurrency (MEDIUM) | Instance-lock design (exclusive for security batches, shared for ordinary runners); not applied | Only `test-phpunit.sh` takes any lock | Operator attestation until applied | OPEN: design, pending review |
+
+Additional checklist items for revision 2, **all NOT REVIEWED**: RA-13 … RA-16 and RD-11 …
+RD-15, plus questions Q-7 (witness tool) and Q-8 (instance lock). They are listed in the
+package §8. The 22 items in §4 below remain NOT REVIEWED.
 
 Plans under review:
 - Batch A: [`phase8-10-batch-a-3316-preparation.md`](phase8-10-batch-a-3316-preparation.md)
