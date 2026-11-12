@@ -96,7 +96,13 @@ try {
       ok(geometry.scrollWidth <= geometry.clientWidth + 1, `[${viewportName}] ${routeName} has no horizontal overflow`);
       ok(consoleErrors.length === 0 && runtimeErrors.length === 0, `[${viewportName}] ${routeName} has no browser errors${[...consoleErrors, ...runtimeErrors].length ? `: ${[...consoleErrors, ...runtimeErrors].join(' | ')}` : ''}`);
 
-      if (width >= 1024) {
+      const workspaceShell = await page.locator('html[data-uim-shell="workspace"]').count() === 1;
+      if (width >= 1024 && workspaceShell) {
+        // The isolated Documents shell has no portal sidebar; its Files sidebar is the persistent
+        // desktop navigation (a modal drawer only below 900px).
+        ok(await page.locator('#folderLocations .folder-sidebar').isVisible(), `[${viewportName}] ${routeName} shows the persistent Files sidebar`);
+        ok(await page.locator('#folderLocations.uim-modal').count() === 0, `[${viewportName}] ${routeName} Files sidebar is not a modal drawer on desktop`);
+      } else if (width >= 1024) {
         ok(geometry.sidebarPosition === 'sticky', `[${viewportName}] ${routeName} uses a sticky desktop sidebar`);
         ok(geometry.sidebarHeight >= geometry.viewportHeight - 1, `[${viewportName}] ${routeName} sidebar fills the viewport`);
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

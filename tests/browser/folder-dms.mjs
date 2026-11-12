@@ -57,13 +57,14 @@ async function createFolder(page, name) {
   await action.click();
   await page.locator('#folderCreateModal.is-open').waitFor();
   await page.fill('#folder-name', name);
+  // Creating a folder is non-destructive and unconfirmed in the redesigned file manager
+  // (rename and move still confirm).
   await page.getByRole('button', { name: 'Create folder' }).click();
-  await confirm(page, 'Create folder');
-  await page.locator('.folder-card', { hasText: name }).first().waitFor({ timeout: 10000 });
+  await page.locator('.docs-card--folder', { hasText: name }).first().waitFor({ timeout: 10000 });
 }
 
 async function openFolder(page, name) {
-  await page.locator('.folder-card', { hasText: name }).first().click();
+  await page.locator('.docs-card--folder', { hasText: name }).first().locator('.docs-folder-link').click();
   await page.waitForLoadState('networkidle');
   await page.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: name }).waitFor({ timeout: 10000 });
 }
@@ -97,8 +98,9 @@ try {
   ok((await member.locator('.folder-breadcrumbs').innerText()).includes('Board Minutes'), 'breadcrumb shows the current folder');
   await member.screenshot({ path: path.join(shots, 'member-folder-1440.png') });
 
-  const uploadAction = member.getByRole('button', { name: 'Upload document', exact: true }).first();
-  if (!(await uploadAction.isVisible())) await member.locator('.explorer-actions-menu > summary').click();
+  // "Upload document" is a menu item in the Location actions menu.
+  await openWorkspaceActions(member);
+  const uploadAction = member.locator('.explorer-actions-menu').getByRole('menuitem', { name: 'Upload document', exact: true });
   await uploadAction.click();
   await member.locator('#uploadModal.is-open').waitFor();
   ok((await member.locator('.folder-upload-context').innerText()).includes('Board Minutes'), 'upload modal names the destination folder');
@@ -134,9 +136,10 @@ try {
   ok(await selectableDocument.getAttribute('aria-selected') === null, 'clearing selection leaves no invalid aria-selected attribute');
   ok(await selectableDocument.evaluate((element) => document.activeElement === element), 'clear selection restores focus to the selected item');
 
-  await selectableDocument.hover();
-  const opener = selectableDocument.locator('.docGrid__info-button');
-  const modalId = await opener.getAttribute('data-info-modal');
+  // Document details open from the tile's own actions menu in the redesigned grid.
+  await selectableDocument.getByRole('button', { name: /^Actions for / }).or(selectableDocument.locator('summary[aria-label^="Actions for"]')).first().click();
+  const opener = selectableDocument.locator('[data-explorer-open-details]');
+  const modalId = await opener.getAttribute('data-open-modal');
   await opener.click();
   await member.locator(`#${modalId}.is-open`).waitFor();
   const folderCell = (await member.locator(`#${modalId}`).innerText()) || '';
@@ -177,6 +180,8 @@ try {
   await admin.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'Council Shared' }).waitFor();
   await admin.locator('.folder-shared-access summary').click();
   await admin.selectOption('#grant-committee', 'cfim');
+  // Creating or changing a Council Shared grant is protected: send the actor's proof.
+  await admin.locator('form', { has: admin.locator('#grant-committee') }).locator('[data-actor-password]').fill('pw123456');
   await admin.getByRole('button', { name: 'Grant committee access' }).click();
   await confirm(admin, 'Grant committee access');
   await admin.locator('.folder-shared-access summary').click();
@@ -188,7 +193,6 @@ try {
   await member.getByRole('link', { name: 'Council Shared' }).first().click();
   await member.waitForLoadState('networkidle');
   await member.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'Council Shared' }).waitFor();
-  await openWorkspaceActions(member);
   // Menu items are only exposed while the Location actions menu is open.
   await openWorkspaceActions(member);
   ok(await member.getByRole('menuitem', { name: 'New folder', exact: true }).count() === 0, 'view-only shared grant cannot create folders');
@@ -201,6 +205,8 @@ try {
   await admin.locator('.folder-shared-access summary').click();
   await admin.selectOption('#grant-committee', 'cfim');
   await admin.locator('form:has(#grant-committee) input[name="can_manage"]').check();
+  // Creating or changing a Council Shared grant is protected: send the actor's proof.
+  await admin.locator('form', { has: admin.locator('#grant-committee') }).locator('[data-actor-password]').fill('pw123456');
   await admin.getByRole('button', { name: 'Grant committee access' }).click();
   await confirm(admin, 'Grant committee access');
   await admin.locator('.folder-shared-access summary').click();
@@ -210,7 +216,6 @@ try {
   await member.getByRole('link', { name: 'Council Shared' }).first().click();
   await member.waitForLoadState('networkidle');
   await member.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'Council Shared' }).waitFor();
-  await openWorkspaceActions(member);
   // Menu items are only exposed while the Location actions menu is open.
   await openWorkspaceActions(member);
   ok(await member.getByRole('menuitem', { name: 'New folder', exact: true }).count() === 1, 'manage shared grant can create folders');
@@ -222,18 +227,21 @@ try {
   await member.setViewportSize({ width: 1440, height: 520 });
   await member.goto(`${base}/member/documents?view=grid&folder=${boardFolderId}&tab=draft`);
   await member.locator('.folder-workspace').waitFor();
-  await member.evaluate(() => window.scrollTo(0, 160));
-  ok(await member.evaluate(() => window.scrollY) > 0, 'folder page can scroll before keyboard navigation');
+  // The workspace shell scrolls inside .folder-main, not the window.
+  await member.locator('.folder-main').evaluate((element) => { element.scrollTop = 160; });
+  ok(await member.locator('.folder-main').evaluate((element) => element.scrollTop) > 0, 'folder page can scroll before keyboard navigation');
   const homeLocation = member.locator('.folder-nav a', { hasText: 'Home' }).first();
   await homeLocation.focus();
   ok(await homeLocation.evaluate((element) => document.activeElement === element), 'keyboard can focus the Home location link');
   await member.keyboard.press('Enter');
   await member.waitForURL((url) => url.searchParams.get('folder') === 'home', { waitUntil: 'commit' });
   await member.locator('.folder-breadcrumbs [aria-current="page"]', { hasText: 'CFIM — Committee Files' }).waitFor();
-  const afterScroll = await member.evaluate(() => window.scrollY);
+  const afterScroll = await member.locator('.folder-main').evaluate((element) => element.scrollTop);
   ok(afterScroll <= 4, 'full folder navigation to Home starts at the top of the page');
   ok(await member.locator('.folder-nav a.is-active:visible', { hasText: 'Home' }).count() === 1, 'selected Home location is marked active after navigation');
   await member.goBack({ waitUntil: 'commit' });
+  // Returning from an in-place navigation completes on a later task; wait (bounded) for it.
+  await member.waitForURL((url) => url.searchParams.get('folder') === boardFolderId, { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
   const backFolder = new URL(member.url()).searchParams.get('folder');
   ok(backFolder === boardFolderId, `browser back returns to the prior folder (actual ${backFolder ?? 'none'})`);
   if (backFolder === boardFolderId) {

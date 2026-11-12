@@ -38,8 +38,17 @@ async function login(page) {
   await page.waitForURL((url) => url.pathname.startsWith('/member/'));
 }
 
+async function openLocations(page) {
+  // Narrow screens keep the Files sidebar in the modal Locations drawer.
+  const opener = page.getByRole('button', { name: 'Open folder locations', exact: true });
+  if (await opener.isVisible().catch(() => false) && await page.locator('#folderLocations.is-open').count() === 0) {
+    await opener.click();
+    await page.locator('#folderLocations.is-open').waitFor();
+  }
+}
+
 async function createFolderIfMissing(page) {
-  const folder = page.locator('.folder-card[data-folder-name="Phase 8 History Probe"]').first();
+  const folder = page.locator('.docs-card--folder', { has: page.locator('.docs-card-name', { hasText: /^Phase 8 History Probe$/ }) }).first();
   if (await folder.count() > 0) return folder;
 
   const actions = page.locator('.explorer-actions-menu');
@@ -49,9 +58,8 @@ async function createFolderIfMissing(page) {
   await actions.getByRole('menuitem', { name: 'New folder', exact: true }).click();
   await page.locator('#folderCreateModal.is-open').waitFor();
   await page.locator('#folder-name').fill(folderName);
+  // Folder creation is unconfirmed in the redesigned file manager (non-destructive).
   await page.locator('#folderCreateModal button[type="submit"]').click();
-  await page.locator('#uimConfirmModal.is-open').waitFor();
-  await page.locator('#uimConfirmGo').click();
   await page.waitForLoadState('networkidle');
   await folder.waitFor();
 
@@ -73,11 +81,12 @@ try {
   console.log(`folder roots discovered: ${roots.map((name) => name.trim()).filter(Boolean).join(' | ')}`);
   const cfimRoot = page.locator('.folder-nav .folder-root-link').filter({ hasText: 'CFIM' }).first();
   ok(await cfimRoot.count() === 1, 'member can see the assigned CFIM root');
+  await openLocations(page);
   await cfimRoot.click();
   await page.waitForLoadState('networkidle');
   const rootId = new URL(page.url()).searchParams.get('folder');
   const historyFolder = await createFolderIfMissing(page);
-  await historyFolder.click();
+  await historyFolder.locator('.docs-folder-link').click();
   await page.waitForLoadState('networkidle');
   const boardId = new URL(page.url()).searchParams.get('folder');
   await page.evaluate(() => window.scrollTo(0, 160));
@@ -87,7 +96,7 @@ try {
   const beforeHomeUrl = page.url();
   ok(Boolean(rootId && boardId && boardId !== rootId), 'nested folder navigation reaches the probe-owned folder');
 
-  if (await page.locator('.folder-locations > summary').isVisible() && !(await page.locator('.folder-locations').evaluate((element) => element.open))) await page.locator('.folder-locations > summary').click();
+  await openLocations(page);
   await homeLink.focus();
   ok(await homeLink.evaluate((element) => document.activeElement === element), 'keyboard focuses the Home link');
   await page.keyboard.press('Enter');
