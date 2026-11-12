@@ -141,13 +141,20 @@ test('custody: the wrapper requires a configured separate owner and a runner-unw
 
 test('witness: the runner never collects or claims evidence, and collection stays disabled', () => {
     const witness = source('scripts/qa/qa3316-batch-d-witness.php');
-    for (const needle of ['Qa3316BatchDWitness', 'witnessedState(', 'observe(', "'witnessed'"]) {
+    for (const needle of ['Qa3316BatchDWitness', 'witnessedState(', 'observe(', 'probeRunner(', "'witnessed'"]) {
         assert.equal(runner.includes(needle), false, needle);
     }
     assert.ok(witness.includes('public static function connect(): never'));
     assert.ok(/public static function connect\(\): never\s*\{\s*throw new RuntimeException/.test(witness));
     assert.equal(witness.includes('new PDO'), false);
     assert.ok(witness.includes("fwrite(STDERR, \"Batch D witness has no entry point"));
+    // V3-01: the witness is granted no wider system-table access; global and proxy privileges
+    // come from the runner account's own SHOW GRANTS, and unobserved sources are declared.
+    assert.equal(witness.includes('`mysql`.`user`'), false);
+    assert.equal(witness.includes('proxies_priv'), false);
+    assert.ok(witness.includes("'runner-accounts-on-other-hosts' => 'NOT OBSERVED'"));
+    assert.ok(witness.includes("'generated_row_integrity' => 'NOT VERIFIED'"));
+    assert.ok(witness.includes("'immutable_storage' => 'NOT VERIFIED'"));
     const refused = refusal('/usr/bin/php', ['-n', 'scripts/qa/qa3316-batch-d-witness.php']);
     assert.equal(refused.status, 2);
 });

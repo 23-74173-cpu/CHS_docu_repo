@@ -121,8 +121,10 @@ final class Qa3316BatchDLifecycle
 
     /**
      * The only ledger state the owner may record after a verified D-4 receipt. The receipt is
-     * never enough by itself: an independent post-revoke observation (Qa3316BatchDWitness)
-     * must show no runner session and no remaining runner privilege row.
+     * never enough by itself. Revocation is accepted only with both independent documents
+     * (Qa3316BatchDWitness): the runner probe, where the server reports the runner account's
+     * own effective privileges after the revoke, and the later witness observation of no
+     * runner session and no remaining runner privilege row.
      *
      * A failed case ends `failed-revoked` without witness evidence. A clean run ends `revoked`
      * only with complete, verified witness evidence (which also allowed `ran` -> `witnessed`);
@@ -134,19 +136,21 @@ final class Qa3316BatchDLifecycle
      * @param  array<string, mixed>|null  $observation  independent post-revoke observation
      * @param  array<string, mixed>|null  $evidence  verified witness evidence (clean runs)
      * @param  array<string, mixed>|null  $baseline  the D-3 baseline receipt (clean runs)
+     * @param  array<string, mixed>|null  $probe  the post-revoke runner probe
+     * @param  array<string, mixed>|null  $contract  the event contract used at collection, if any
      */
-    public static function terminalState(array $receipt, array $result, string $resultSha256, array $witness, int $now, ?array $observation = null, ?array $evidence = null, ?array $baseline = null): string
+    public static function terminalState(array $receipt, array $result, string $resultSha256, array $witness, int $now, ?array $observation = null, ?array $evidence = null, ?array $baseline = null, ?array $probe = null, ?array $contract = null): string
     {
         self::assertRevocation($receipt, $result, $resultSha256, $witness, $now);
-        self::require($observation !== null);
+        self::require($observation !== null && $probe !== null);
         if ($result['exit_status'] !== 0) {
-            \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, null, $receipt, $now);
+            \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, null, $receipt, $probe, $now);
 
             return 'failed-revoked';
         }
         self::require($evidence !== null && $baseline !== null);
-        \Qa3316BatchDWitness::assertEvidence($evidence, $result, $resultSha256, $witness, $baseline, $now);
-        \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, $evidence, $receipt, $now);
+        \Qa3316BatchDWitness::assertEvidence($evidence, $result, $resultSha256, $witness, $baseline, $now, $contract);
+        \Qa3316BatchDWitness::assertObservation($observation, $result, $resultSha256, $witness, $evidence, $receipt, $probe, $now);
 
         return 'revoked';
     }
