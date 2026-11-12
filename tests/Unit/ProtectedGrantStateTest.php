@@ -21,6 +21,17 @@ final class ProtectedGrantStateTest extends TestCase
         $this->assertStringNotContainsString('note', json_encode($state));
     }
 
+    public function test_unpinned_share_projects_a_null_version_not_an_empty_id(): void
+    {
+        // QA-8.10-17: legacy or version-deleted shares have no pinned version (nullable FK).
+        $share = new DocumentShare;
+        $share->setRawAttributes(['id' => 1, 'document_id' => 2, 'document_version_id' => null, 'committee_key' => 'chear', 'expires_at' => null], true);
+        $state = ProtectedGrantState::document($share);
+        $this->assertArrayHasKey('version_id', $state);
+        $this->assertNull($state['version_id']);
+        $this->assertSame('chear', $state['recipient_key']);
+    }
+
     public function test_folder_projection_has_only_the_approved_access_fields(): void
     {
         $this->assertTrue(class_exists(ProtectedGrantState::class));

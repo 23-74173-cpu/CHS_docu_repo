@@ -466,6 +466,25 @@ class SecurityAuditEventDataTest extends TestCase
         $this->event(['action' => SecurityAuditAction::WorkflowAuthorityChanged, 'resourceType' => 'authority_set', 'resourceKey' => 'cfim', 'committeeKeys' => ['cfim'], 'beforeState' => ['authorities' => []], 'afterState' => ['authorities' => array_fill(0, 33, $authority)]]);
     }
 
+    public function test_unpinned_document_grant_is_auditable_but_an_empty_version_is_not(): void
+    {
+        // QA-8.10-17: shares without a pinned version (nullable FK) must still be revocable and audited.
+        $unpinned = ['document_id' => '1', 'version_id' => null, 'recipient_type' => 'committee', 'recipient_key' => 'cfim', 'active' => true, 'expires_at' => null];
+        $event = $this->event(['action' => SecurityAuditAction::DocumentGrantRevoked, 'resourceType' => 'share', 'resourceKey' => '5', 'committeeKeys' => ['cfim'], 'beforeState' => $unpinned, 'afterState' => ['revoked' => true]]);
+        $this->assertInstanceOf(SecurityAuditEventData::class, $event);
+        foreach (['', 'not-an-id'] as $invalid) {
+            try {
+                $this->event(['action' => SecurityAuditAction::DocumentGrantRevoked, 'resourceType' => 'share', 'resourceKey' => '5', 'committeeKeys' => ['cfim'], 'beforeState' => array_replace($unpinned, ['version_id' => $invalid]), 'afterState' => ['revoked' => true]]);
+                $this->fail('An invalid version id must be rejected: '.var_export($invalid, true));
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        // The revocation itself is still required.
+        $this->expectException(InvalidArgumentException::class);
+        $this->event(['action' => SecurityAuditAction::DocumentGrantRevoked, 'resourceType' => 'share', 'resourceKey' => '5', 'committeeKeys' => ['cfim'], 'beforeState' => $unpinned, 'afterState' => []]);
+    }
+
     public function test_every_taxonomy_accepts_its_minimized_success_or_effect_shape(): void
     {
         $share = ['document_id' => '1', 'version_id' => '2', 'recipient_type' => 'committee', 'recipient_key' => 'cfim', 'active' => true, 'expires_at' => null];

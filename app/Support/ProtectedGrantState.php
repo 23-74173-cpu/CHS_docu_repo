@@ -16,7 +16,8 @@ final class ProtectedGrantState
         $expiry = $share->expires_at;
 
         return [
-            'document_id' => (string) $share->document_id, 'version_id' => (string) $share->document_version_id,
+            // Legacy or version-deleted shares are unpinned (nullable FK, nullOnDelete): record null, never ''.
+            'document_id' => (string) $share->document_id, 'version_id' => $share->document_version_id === null ? null : (string) $share->document_version_id,
             'recipient_type' => $share->isDirect() ? 'user' : 'committee',
             'recipient_key' => $share->isDirect() ? (string) $share->recipient_user_id : (string) $share->committee_key,
             'active' => $expiry === null || $expiry->isFuture(), 'expires_at' => self::time($expiry),
