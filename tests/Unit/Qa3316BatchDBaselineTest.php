@@ -80,6 +80,24 @@ final class Qa3316BatchDBaselineTest extends TestCase
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchDBaseline::assertReceipt($receipt, $plan, self::SOURCE, self::NOW)));
     }
 
+    public function test_the_owner_can_render_the_d3_receipt_and_every_measurement_is_rechecked(): void
+    {
+        $plan = \Qa3316BatchDBaseline::plan(1, 0, self::APPROVAL, $this->expires, self::NOW);
+        $created = gmdate('Y-m-d\TH:i:s\Z', self::NOW - 60);
+        $receipt = \Qa3316BatchDBaseline::renderReceipt($plan, self::SOURCE, 45, \Qa3316BatchDBaseline::REQUIRED_TABLES, 0, $created, self::NOW);
+        $this->assertSame(\Qa3316BatchDBaseline::RECEIPT_KEYS, array_keys($receipt));
+        \Qa3316BatchDBaseline::assertReceipt($receipt, $plan, self::SOURCE, self::NOW);
+
+        foreach ([
+            'no migrations' => fn () => \Qa3316BatchDBaseline::renderReceipt($plan, self::SOURCE, 0, \Qa3316BatchDBaseline::REQUIRED_TABLES, 0, $created, self::NOW),
+            'pre-seeded audit' => fn () => \Qa3316BatchDBaseline::renderReceipt($plan, self::SOURCE, 45, \Qa3316BatchDBaseline::REQUIRED_TABLES, 1, $created, self::NOW),
+            'missing table' => fn () => \Qa3316BatchDBaseline::renderReceipt($plan, self::SOURCE, 45, ['users', 'migrations'], 0, $created, self::NOW),
+            'future receipt' => fn () => \Qa3316BatchDBaseline::renderReceipt($plan, self::SOURCE, 45, \Qa3316BatchDBaseline::REQUIRED_TABLES, 0, gmdate('Y-m-d\TH:i:s\Z', self::NOW + 3600), self::NOW),
+        ] as $label => $call) {
+            $this->assertTrue($this->refuses($call), $label);
+        }
+    }
+
     public function test_freshness_and_migration_invariants_refuse_pre_seeded_state(): void
     {
         \Qa3316BatchDBaseline::assertFresh(['mysql', 'test_uim_qa3316_batchd_c00'], 'test_uim_qa3316_batchd_c01');
