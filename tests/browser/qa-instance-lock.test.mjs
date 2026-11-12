@@ -144,7 +144,7 @@ test('a symlink in place of the lock file refuses', () => {
 const patched = () => {
     const directory = mkdtempSync(`${tmpdir()}/uim-qa-instance-lock-patch-`);
     mkdirSync(`${directory}/scripts/qa`, { recursive: true });
-    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'preflight.sh', 'qa-instance-lock.py']) {
+    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh', 'preflight.sh', 'qa-instance-lock.py']) {
         cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
     }
     execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', patch], { env: cleanEnvironment });
@@ -155,7 +155,7 @@ test('the runner patch only adds lines: every existing runner check is preserved
     const directory = patched();
     try {
         assert.doesNotMatch(readFileSync(patch, 'utf8'), /^-(?!--)/m);
-        for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh']) {
+        for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh']) {
             const before = readFileSync(`${root}scripts/qa/${name}`, 'utf8').split('\n');
             const after = readFileSync(`${directory}/scripts/qa/${name}`, 'utf8').split('\n');
             let index = 0;
@@ -173,6 +173,13 @@ test('the runner patch only adds lines: every existing runner check is preserved
             assert.ok(lock > text.lastIndexOf("fail '", lock) && text.lastIndexOf("fail '", lock) > 0, name);
             assert.doesNotMatch(text, /acquire exclusive/, name);
         }
+        // Provisioning creates the database, schemas and accounts, so it holds the same window exclusively.
+        const provision = readFileSync(`${directory}/scripts/qa/provision.sh`, 'utf8');
+        const provisionLock = provision.indexOf('qa-instance-lock.py" acquire exclusive "$UIM_QA_PORT" -- /bin/bash "$repo/scripts/qa/provision.sh"');
+        assert.ok(provisionLock > provision.indexOf("openssl is required"));
+        assert.ok(provision.indexOf('qa-instance-lock.py" verify exclusive "$UIM_QA_PORT"') > provisionLock);
+        assert.ok(provisionLock < provision.indexOf('docker ps -aq'), 'lock before any Docker or database step');
+
         // The Batch A launcher only verifies an inherited exclusive window, before its schema lock.
         const launcher = readFileSync(`${directory}/scripts/qa/test-security-audit.sh`, 'utf8');
         const verify = launcher.indexOf("'verify', 'exclusive', fields['DB_PORT']");
