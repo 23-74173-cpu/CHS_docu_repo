@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Revision | 4, 12 November 2026, with §13 (source-review corrections SR-01 … SR-05) and §14 (bundle-v2 review findings V2-01 … V2-03), 12 November 2026. It records the R3-01 … R3-05 preparation work (§12) and does not replace revision 3's F2 evidence (§0A). Revision 3 answered F2-01 … F2-06; revision 2 answered F-01 … F-08 (§0) |
+| Revision | 4, 12 November 2026, with §13 (source-review corrections SR-01 … SR-05) and §14 (bundle-v2 review findings V2-01 … V2-03) and §15 (bundle-v3 review findings V3-01, V3-02), 12 November 2026. It records the R3-01 … R3-05 preparation work (§12) and does not replace revision 3's F2 evidence (§0A). Revision 3 answered F2-01 … F2-06; revision 2 answered F-01 … F-08 (§0) |
 | Prepared by | The coding agent that wrote the plans **and** the corrections. Nothing here is independently reviewed |
 | Repository state | Branch `dev/continue`. Revision 3 code evidence is at commit `f450012` (§0A, §11). Revision 4 work is on top of `3201f31`; local commits only, nothing pushed. **§5 line references stay pinned to `162e360`.** Commit `e308617` inserted lines into `security-audit-console.php` after line 117 and into `test-security-audit.sh` after line 167, so read the §5 references in those two files at `162e360` |
 | Phase 8.9 | **COMPLETE** (owner decision, 11 November 2026) |
@@ -988,6 +988,7 @@ completes the remaining columns, and only the owner fills the last one.
 | Q-11 | Where is the durable Batch D state directory (not tmpfs, outside the checkout, `0700`)? | NOT REVIEWED |
 | Q-12 | May the admin `KILL` a lingering runner session before a revoke, or must the operator wait? | NOT REVIEWED |
 | Q-14 | Are the witness observation grants acceptable (`PROCESS` globally; `SELECT` on `mysql`.`db`, `tables_priv`, `columns_priv`, `procs_priv`, `global_grants`, `role_edges`, `default_roles`; never `mysql`.`user`)? Added in §14 | NOT REVIEWED |
+| Q-15 | Are owner-approved per-case event contracts required for Batch D acceptance, and who authors and approves them? None exists; without one, event completeness for that case is recorded NOT VERIFIED. Added in §15 | NOT REVIEWED |
 
 ### 11.4 Still not built
 
@@ -1095,6 +1096,44 @@ The `failed-revoked` path now requires an independent observation. That makes th
 revocation stricter than it was at `9a1848e`. Recovery and the transition table are unchanged.
 
 *End of §14. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10: PENDING.
+Phase 9: NOT STARTED.*
+
+## 15. Bundle-v3 review findings (V3-01, V3-02, 12 November 2026)
+
+The independent source review of `uim-security-review-bundle-v3-8fdd080.zip` raised two
+actionable findings. Preparation only, on top of `8fdd080`; status vocabulary as §12.1. Nothing
+was armed, executed, connected or applied. **No live observation exists; every "verified"
+below describes what the contract checks on synthetic input, not a measurement of MySQL.**
+
+| Finding ID | Correction | Test evidence | Remaining risk | Independent-review status | Owner authorization required |
+|---|---|---|---|---|---|
+| **V3-01** The witness's seven privilege tables do not cover every source of effective privilege (global, proxy) | **[PREPARED-DISABLED]** The contract no longer treats the seven tables as sufficient, and the witness is granted **no** additional system-table access. `Qa3316BatchDWitness::PRIVILEGE_SOURCES` lists every privilege source for the runner on MySQL 8.0 and what observes it. The authoritative evidence is `probeRunner()`: one new connection as the runner account after the revoke (the existing V-7 / F2-06 procedure), where the server reports the account's own state. `SHOW GRANTS FOR CURRENT_USER()` must be exactly `USAGE`, so any global static, dynamic, schema, table, column, routine, role or proxy grant refuses; `CURRENT_ROLE()` must be `NONE`; `@@proxy_user` null; `@@GLOBAL.mandatory_roles` empty; `partial_revokes` 0; no non-system schema visible. A probe that is not the runner account on the pinned server, or whose statements fail, is `incomplete` and never verifies (fail-closed). `observe()` binds the probe by hash and must come after it, so the zero session count also shows the probe session ended. `terminalState()` requires receipt + probe + observation for both `revoked` and `failed-revoked`. Two sources are declared `NOT OBSERVED` and copied into every observation's `not_verified`: runner-named accounts on other hosts, and accounts allowed to proxy as the runner. No session is ever killed | `Qa3316BatchDWitnessTest` 11/11, 316 assertions: 9 kinds of remaining grant (global static, dynamic, schema, table, routine, role, proxy, grant option), active role, mandatory role, proxied session, partial revokes and visible schema each refuse and cannot be relabelled; wrong account/host/server/version, failed statements and empty `SHOW GRANTS` are incomplete; a pre-revoke probe, a missing probe, and a clean seven-table observation bound to a dirty probe all refuse. `batch-d-runner-source.test.mjs` 11/11 (no wider `mysql` access; runner never probes) | **NOT VERIFIED live.** What `SHOW GRANTS` prints for mandatory roles and after a schema revoke on 8.0.45 is from documentation, not measurement. The claim is scoped to the matched account `uim_qa3316_batchd@%`; other-host accounts and inbound proxy rely on the admin's V-2/V-3 listing. The probe needs the runner credential, so it is an owner act | **[PENDING REVIEW]** | Each D-3 window (the probe is a runner-account login); V-2, V-3, V-7 |
+| **V3-02** Two matching snapshots show consistency during collection only; they prove neither pre-collection integrity nor completeness | **[PREPARED-DISABLED]** Evidence format v2 is bound to the exact case, attempt, schema, run UUID, source digest, ledger head, result, handoff, **baseline receipt (by hash)** and event contract (by hash). It records three separate claims, recomputed on verification so a label cannot be upgraded. (1) `collection_consistency`: two reads identical. (2) `baseline_integrity`: `ledgerExtension()` requires the trusted baseline rows to be present, unaltered and in order, with every other row after them; a Batch D baseline is audit-empty by contract (`audit_rows = 0`), so every post-run row is classed as generated by the case. (3) `event_completeness`: `VERIFIED AGAINST CONTRACT` only when an owner-approved event contract bound to the case, attempt, schema and source digest matches the generated rows' `(action, outcome)` counts exactly (`closed` forbids other pairs); otherwise **`NOT VERIFIED`**. `generated_row_integrity` and `immutable_storage` are always `NOT VERIFIED`. The witness now reads each row's `action`, `outcome` and `phase` alongside its digest, and nothing else from the row | Same suite: valid append-only extensions; altered, missing, truncated, inserted, swapped and re-keyed baseline rows; missing, excess and unexpected events; contracts for another case, attempt, schema or source; a contract withheld, swapped or added after collection; claims that cannot be relabelled; a deleted generated row passes without a contract (`NOT VERIFIED`) and refuses with one | Rows the case wrote can be altered or removed before collection without detection unless a contract exists; the statement boundary and the ended runner session reduce, but do not close, this. **No event contract exists for any of the 51 cases** (Q-15). The baseline is the owner's D-3 statement, not an independent pre-run snapshot. Storage is not immutable | **[PENDING REVIEW]** | `Q-15`; D-3 |
+
+**Naming correction.** "D-4 receipt" in the lifecycle source, the custody procedure and the
+retarget plan means the per-case revocation receipt inside a D-3 case window. The §9 form's
+D-4 (controlled disposal) is a different step. The plan now says so.
+
+**Step-5 check.** No other concrete defect was demonstrated in the affected code by source,
+tests or documents. Offline preparation for an independently reviewable Batch A/D workflow is
+complete; what remains is review, owner decisions, live verification and manual UAT (§15.1).
+
+### 15.1 What remains, by kind
+
+- **Independent review:** §12 … §15 and the 31 checklist items.
+- **Owner decisions:** Q-1 … Q-15 (§8.1).
+- **Live verification, never performed (authorization blockers, not implementation gaps):**
+  - Batch A: A-1 read-only pre-checks with V-1 … V-6; A-2 … A-8 in order, including the
+    witness/runner fingerprint parity check at A-5 (V-8).
+  - Batch D: D-0, D-1, D-2; per case in D-3: V-5/V-6 pre-check, grant, baseline receipt,
+    one case, witness `collect()`, session check, revoke, runner probe (V-7), witness
+    `observe()`; then D-4 disposal.
+  - First-use measurements: how MySQL 8.0.45 prints `SHOW GRANTS` after the revoke and with
+    mandatory roles; whether the witness's `PROCESS` and table grants return the expected
+    rows; revoke timing on open sessions (R-7).
+- **Manual UAT:** the manual accessibility checklist, all items NOT VERIFIED.
+
+*End of §15. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10: PENDING.
 Phase 9: NOT STARTED.*
 
 *End of revision 4. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:

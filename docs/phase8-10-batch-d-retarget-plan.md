@@ -58,27 +58,46 @@ the owner before its head is appended.
 3. **Runner (D-2 window, armed only after D-1):** one case. Ledger `running → ran` (exit 0)
    or `running → failed`. Writes `result.json` and `witness-handoff.json`, then exits. The
    owner checks `head_after` against the ledger and appends it.
-4. **Witness, clean runs only:** `collect()` after the runner has exited. The document is
-   preserved whatever its status. Only a `complete` document that passes `assertEvidence()`
-   allows `ran → witnessed` (`witnessedState()`). An `incomplete` or `mismatch` document is
-   evidence of a problem: stop, preserve and report.
+4. **Witness, clean runs only:** `collect()` after the runner has exited, bound to the case,
+   result, handoff, the D-3 baseline receipt and, if the owner approved one, the case's event
+   contract. The document is preserved whatever its status. Only a `complete` document that
+   passes `assertEvidence()` allows `ran → witnessed` (`witnessedState()`). An `incomplete` or
+   `mismatch` document is evidence of a problem: stop, preserve and report. The document's
+   `claims` say what it establishes (revision 4): consistency during collection; integrity
+   against the audit-empty baseline; event completeness only against a contract, otherwise
+   **NOT VERIFIED**. Integrity of the rows the case wrote, between insertion and collection,
+   and immutable storage are always **NOT VERIFIED**.
 5. **Admin (D-4):** confirm that no runner session is open (the witness evidence shows zero,
    and the admin re-checks). If a session remains, **stop and wait**; never kill it. Only then
    revoke the runner's case grant (`Qa3316BatchD::revokeSql()`) and record the post-revoke
    `SHOW GRANTS` in the D-4 receipt (`Qa3316BatchDLifecycle::revocation()`).
-6. **Witness:** `observe()` after the revoke, independently of the admin: no runner session
-   and no runner privilege row in `mysql.db`, `tables_priv`, `columns_priv`, `procs_priv`,
-   `global_grants`, `role_edges` or `default_roles`.
-7. **Owner:** `Qa3316BatchDLifecycle::terminalState()` with the receipt, the observation and,
-   for a clean run, the verified evidence. Clean run: `witnessed → revoked`. Failed run:
-   `failed → failed-revoked`, with no witness evidence needed but an observation still
-   required. Anything else refuses.
+6. **Independent revocation check (revision 4), in this order:**
+   - **Owner, runner probe (V-7):** open one **new** connection as the runner account with
+     its credential and run only `Qa3316BatchDWitness::probeRunner()`: session identity,
+     `SHOW GRANTS FOR CURRENT_USER()`, role, proxy and mandatory-role settings, and visible
+     schemas. The server must report `USAGE` only, no role, no proxy and no visible schema.
+     Close the connection. This is not a case run and uses no lock or approval window.
+   - **Witness:** `observe()` after the probe, independently of the admin: no runner session
+     (so the probe session has gone too) and no runner privilege row in `mysql.db`,
+     `tables_priv`, `columns_priv`, `procs_priv`, `global_grants`, `role_edges` or
+     `default_roles`. These tables corroborate the probe; they are never sufficient alone.
+   - Runner-named accounts on other hosts and accounts allowed to proxy as the runner are
+     outside both documents (`not_verified`); the admin's V-2/V-3 listing covers them.
+7. **Owner:** `Qa3316BatchDLifecycle::terminalState()` with the receipt, the probe, the
+   observation and, for a clean run, the verified evidence (and its contract, if any).
+   Clean run: `witnessed → revoked`. Failed run: `failed → failed-revoked`, with no witness
+   evidence needed but the probe and observation still required. Anything else refuses.
 8. **Admin:** after the terminal state, revoke the witness's `cNN` grant as well. The witness
    identity check requires exactly one case grant, so a leftover grant refuses the next
    case's collection. Later evidence review uses the preserved documents; re-reading a
    retained schema needs a separate approval.
 9. The next case starts only after a terminal state with its head appended. There is no
    automatic retry: a re-run is a new, separately approved `cNNrK` schema.
+
+Naming note: in this plan, the custody procedure and the lifecycle source, "D-4 receipt" means
+the per-case revocation receipt, which happens inside an approved **D-3** case window. The
+approval forms' **D-4** (controlled disposal of retained schemas and accounts) is a different,
+later step and is unchanged.
 
 Interrupted case: `Qa3316BatchDState::recover()` with a single-use recovery approval; the case
 becomes `failed` and can only end `failed-revoked` (unchanged).
@@ -89,7 +108,7 @@ becomes `failed` and can only end `failed-revoked` (unchanged).
 |---|---|
 | Profile, ledger, arming path, runner, baseline contract, lifecycle contracts | Prepared; offline-tested; runner unreachable while `ARMED = false` |
 | Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directory do not exist** (owner action, Q-10) |
-| Witness evidence and revocation observation | Prepared; offline-tested; `connect()` refuses; observer grants are an owner decision (Q-14) |
+| Witness evidence, runner probe and revocation observation | Prepared; offline-tested; `connect()` refuses; observer grants are an owner decision (Q-14); per-case event contracts are an owner decision (Q-15) and none exists yet |
 | Durable preservation of witness documents | **Not implemented**; the procedure requires write-once `0600` files in the owner's durable evidence location |
 | Any live measurement or execution | **None performed** |
 

@@ -195,6 +195,12 @@ before the owner records the terminal state against an owner-approved head. A se
 custody owner account (C-1) and a decision on the witness observation grants (Q-14) are
 additional prerequisites. None of these is authorized by this request.
 
+**[ADDED 12 November, review of bundle v3]** Each D-3 case window also includes one read-only
+login as the runner account after the revoke (the runner probe, V-7), so the approval must
+name it. If the owner wants event completeness verified for a case, an owner-approved event
+contract for that case must exist before its window (Q-15); without one, the witness evidence
+records completeness as NOT VERIFIED.
+
 **Expected mutations:** in each `_cNN` schema only: baseline tables, the case's synthetic
 fixtures, the protected-action writes and the ledger rows. Media effects go only to that case's
 private runtime storage. Nothing touches the PHPUnit, browser, browser-write or protected
