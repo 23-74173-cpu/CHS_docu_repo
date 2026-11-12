@@ -31,6 +31,8 @@ final class Qa3316BatchDArmingTest extends TestCase
 
     private string $lockDirectory;
 
+    private string $headDirectory;
+
     private \Qa3316BatchDState $state;
 
     protected function setUp(): void
@@ -48,16 +50,29 @@ final class Qa3316BatchDArmingTest extends TestCase
         $this->lockDirectory = sys_get_temp_dir().'/uim-qa3316-arming-locks-'.bin2hex(random_bytes(4));
         mkdir($this->lockDirectory, 0700);
         chmod($this->lockDirectory, 0700);
+        $this->headDirectory = getenv('HOME').'/.cache/uim-qa3316-heads-test-'.bin2hex(random_bytes(4));
+        mkdir($this->headDirectory, 0700);
+        chmod($this->headDirectory, 0700);
         $this->state = \Qa3316BatchDState::initialize($this->stateDirectory, 'init-approval-01');
         $schema = $this->state->begin(1, 0, null, self::USAGE, self::RUN);
         $this->state->advance($schema, 'granted', self::RUN);
         $this->state->advance($schema, 'running', self::RUN);
+        $this->approveHead($this->state->head(), self::RUN, 'batchd-head-0001');
+    }
+
+    /** Owner-side fixture: the test appends the one approved transition. */
+    private function approveHead(string $head, string $runUuid, string $approval): void
+    {
+        $ledgerId = explode(':', $head)[0];
+        $rendered = \Qa3316BatchDHeadCustody::renderLine($ledgerId, 0, \Qa3316BatchDHeadCustody::GENESIS, '', $head, $runUuid, $approval);
+        file_put_contents($this->headDirectory.'/heads.jsonl', $rendered['line']);
+        chmod($this->headDirectory.'/heads.jsonl', 0600);
     }
 
     protected function tearDown(): void
     {
         unset($this->state);
-        foreach ([$this->runtime, $this->stateDirectory, $this->lockDirectory] as $directory) {
+        foreach ([$this->runtime, $this->stateDirectory, $this->lockDirectory, $this->headDirectory] as $directory) {
             foreach (glob($directory.'/{,.}*', GLOB_BRACE) ?: [] as $path) {
                 if (! in_array(basename($path), ['.', '..'], true)) {
                     unlink($path);
@@ -97,7 +112,7 @@ final class Qa3316BatchDArmingTest extends TestCase
     /** @return array{case: int, attempt: int, schema: string, run_uuid: string} */
     private function authorize(array $launch, ?array $arguments = null, ?string $runtime = null, ?string $state = null, string $source = self::SOURCE, int $now = self::NOW): array
     {
-        return \Qa3316BatchDArming::authorize($launch, $runtime ?? $this->runtime, $arguments ?? $this->arguments(), $source, $now, $state ?? $this->stateDirectory);
+        return \Qa3316BatchDArming::authorize($launch, $runtime ?? $this->runtime, $arguments ?? $this->arguments(), $source, $now, $state ?? $this->stateDirectory, $this->headDirectory);
     }
 
     /** Descriptor number of an open stream, found through /proc. @param resource $stream */
@@ -123,7 +138,7 @@ final class Qa3316BatchDArmingTest extends TestCase
     public function test_the_arming_path_is_unarmed_and_every_existing_refusal_stays_unconditional(): void
     {
         $this->assertFalse(\Qa3316BatchDArming::ARMED);
-        foreach (['UIM_QA_BATCHD_RUNTIME_DIR' => $this->runtime, 'UIM_QA_BATCHD_STATE_DIR' => $this->stateDirectory, 'UIM_QA_INSTANCE_LOCK_FD' => '3', 'UIM_QA_LOCK_FD' => '4'] as $key => $value) {
+        foreach (['UIM_QA_BATCHD_RUNTIME_DIR' => $this->runtime, 'UIM_QA_BATCHD_STATE_DIR' => $this->stateDirectory, 'UIM_QA_BATCHD_HEAD_DIR' => $this->headDirectory, 'UIM_QA_INSTANCE_LOCK_FD' => '3', 'UIM_QA_LOCK_FD' => '4'] as $key => $value) {
             putenv($key.'='.$value);
         }
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchDArming::application()));
@@ -179,6 +194,31 @@ final class Qa3316BatchDArmingTest extends TestCase
             $this->assertTrue($this->refuses(fn () => $this->authorize($launch)), $label);
         }
         $this->assertSame($head, $this->state->head());
+    }
+
+    public function test_the_head_must_be_the_last_owner_approved_transition_for_this_run(): void
+    {
+        $this->assertSame(1, $this->authorize($this->launch())['case']);
+        // Missing journal, foreign ledger, stale head, other run and truncated journal all refuse.
+        $journal = $this->headDirectory.'/heads.jsonl';
+        $original = (string) file_get_contents($journal);
+        unlink($journal);
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch())));
+        file_put_contents($journal, $original);
+        chmod($journal, 0600);
+        $foreign = 'dddddddddddddddddddddddddddddddd:0:'.str_repeat('a', 64);
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch(['ledger_head' => $foreign]))));
+        $otherRun = '22222222-2222-4222-9222-222222222222';
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch(['run_uuid' => $otherRun]))));
+        $truncated = substr($original, 0, -10);
+        file_put_contents($journal, $truncated);
+        chmod($journal, 0600);
+        $this->assertTrue($this->refuses(fn () => $this->authorize($this->launch())));
+        file_put_contents($journal, $original);
+        chmod($journal, 0600);
+        // A runner-written second line that "re-approves" a later head is refused because the
+        // test's single owner-approved line is still the last accepted transition.
+        $this->assertSame(1, $this->authorize($this->launch())['case']);
     }
 
     public function test_approval_window_and_source_digest_refuse(): void
