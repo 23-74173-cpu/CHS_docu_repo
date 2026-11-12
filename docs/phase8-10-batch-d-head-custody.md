@@ -1,6 +1,7 @@
 # Batch D ledger-head custody (R3-02)
 
-Status: **implemented and offline-tested**, wired into the unarmed arming path only.
+Status: **implemented and offline-tested**, wired into the unarmed arming path only. The
+owner custody requirements (SR-04) are **documented, not implemented**.
 Batch D remains **BLOCKED**; no case, database, Docker resource or account was touched.
 Nothing here is independently reviewed, and no step below is authorized.
 
@@ -99,6 +100,27 @@ Run by the owner, between a runner transition and the next run. The class has no
 
 If two transitions are rendered for the same sequence, or the rendered `previous` does not
 match the last accepted line, stop: the journal is out of custody and no run may start.
+
+## Owner custody requirements (SR-04, final)
+
+These are the requirements the owner must meet before D-1. They are documented, not
+implemented: no OS account, group, ACL, mount or medium was created or changed for them.
+Meeting them is an owner action outside this repository.
+
+| # | Requirement | Verified by |
+|---|-------------|-------------|
+| C-1 | The head directory is owned by an owner-controlled OS account that is **not** the runner account, and the runner account cannot write it (no write bit, ACL or group path). Until that exists, custody is detection only (`Q-10`) | Owner, before D-1; `stat` and `getfacl` recorded in the approval |
+| C-2 | The head directory is outside the checkout, outside the ledger directory and not on tmpfs | `assertApprovedHead()` (location, modes, symlink) |
+| C-3 | The owner keeps an independent copy of every accepted `line_digest` outside the head directory and outside the runner account's reach | Owner; compared before every launch |
+| C-4 | Only the owner appends to `heads.jsonl`, once per transition, with `renderLine()` bytes and a fresh single-use `approval_id` | Journal validation (chain, sequence, approval reuse) |
+| C-5 | The runner writes exactly one transition, `running` → `ran` or `failed`. Every other transition, including `created`, `granted`, `running`, `witnessed`, `revoked` and `failed-revoked`, is an owner act | `batch-d-runner-source.test.mjs` (SR-02 test) |
+| C-6 | After a case, the owner reads `head_after` from `result.json`, checks it against the ledger, and only then appends it. A head taken from the runner's message alone is never accepted | Owner procedure step 1; `assertResult()` binds `head_before` and `head_after` |
+| C-7 | A case is closed only after a verified D-4 receipt: `Qa3316BatchDLifecycle::terminalState()` re-verifies the result, the witness handoff and USAGE-only grants. A failed case may end `failed-revoked`. A clean run stays `ran` until a witness exists, and the collector is disabled | `Qa3316BatchDLifecycleTest` |
+| C-8 | On any mismatch (rendered `previous`, duplicate sequence, unexpected head, missing independent copy), no run starts and nothing is repaired or reconstructed | Owner; journal validation |
+
+Runtime handoff files (`result.json`, `witness-handoff.json`) are written once, `0600`, in the
+private runtime, never overwritten. The runner refuses before PHPUnit if any handoff or its
+temporary file already exists there.
 
 ## Test evidence
 

@@ -1,5 +1,18 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — SR-01 … SR-05 source-review corrections, 12 November 2026
+
+Log: W-SEC.5; package §13; custody requirements C-1 … C-8.
+
+- SR-01 ledger-mutation SQL boundary (`Qa3316BatchDStatementBoundaryTest` 8/8, 188).
+- SR-02 lifecycle contracts and runner handoffs, prepared-unreachable
+  (`Qa3316BatchDLifecycleTest` 5/5, 54; `Qa3316BatchDBaselineTest` 6/6, 44;
+  `batch-d-runner-source.test.mjs` 9/9).
+- SR-03 / SR-05 review bundle v2 (missing dependencies; corrected README name).
+- SR-04 owner custody requirements, documented only: no host account was changed.
+- Batch A and Batch D remain **BLOCKED**; independent review **NOT STARTED**; Phase 8.10
+  **PENDING**.
+
 ### Phase 8.10 — R3-01 … R3-05 security preparation, 12 November 2026
 
 Log: [`phase8-10-autonomous-execution.md`](phase8-10-autonomous-execution.md) (W-SEC.4);
