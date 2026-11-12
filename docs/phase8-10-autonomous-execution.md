@@ -940,6 +940,31 @@ account/grant change, migration, baseline or runner execution occurred; `ARMED` 
   unreachable, nothing is independently reviewed, no owner decision (Q-8, Q-10, Q-11, Q-12,
   Q-13) was made, and Phase 8.10 stays PENDING.
 
+**W-SEC.5 — 12 November, source-review corrections SR-01 … SR-05.** This entry resumes an
+interrupted session. Its uncommitted SR-01/SR-02 edits were traced to that session's own
+record and kept. Offline source, tests and documentation only: no application boot,
+database, Docker command, account/grant change, migration, baseline, runner execution or patch
+application. `ARMED` remains `false`.
+
+- **SR-01:** the ledger-mutation refusal in `assertCaseQuery()` now holds whatever the
+  qualification or statement shape. `Qa3316BatchDStatementBoundaryTest` 8/8 (188).
+- **SR-02:** lifecycle contracts (`qa3316-batch-d-lifecycle.php`), runner state lock, pre-run
+  handoff refusal, single runner transition, private result/witness handoffs, owner D-3
+  renderer and D-4 `terminalState()`. The resumed session added the missing `head_before`
+  binding, the result-bytes binding of the witness handoff and the witness re-verification
+  in the revocation check. `Qa3316BatchDLifecycleTest` 5/5 (54); `Qa3316BatchDBaselineTest`
+  6/6 (44); `batch-d-runner-source.test.mjs` 9/9.
+- **SR-03 / SR-05:** bundle v2 adds the two missing dependencies, adds a dependency sweep and
+  corrects the README name expansion.
+- **SR-04:** owner custody requirements C-1 … C-8 in `phase8-10-batch-d-head-custody.md`.
+- **Guards re-checked:** `ARMED = false`; `BatchDProtectedActionsTest::createApplication()`,
+  `LocalQaBatchD::application()` and `Qa3316BatchD::application()` throw; the runner, wrapper
+  and lifecycle entry points exit 2; `security-audit-3316-guards.test.mjs` still shows the
+  Batch A port allowlist refusing 3316; all four patches pass `git apply --check` and stay
+  unapplied.
+- **Status:** preparation only. Batch A and Batch D remain BLOCKED, nothing is independently
+  reviewed, and Phase 8.10 stays PENDING.
+
 
 ## 6. Test results and defects
 
