@@ -55,6 +55,40 @@ final class Qa3316BatchDStatementBoundaryTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_schema_qualified_and_complex_ledger_mutations_are_refused_while_reads_and_appends_stay_allowed(): void
+    {
+        // The append-only ledger may be read and appended, never mutated. Qualification,
+        // joins, CTEs and upserts must not hide the mutation from the boundary.
+        foreach ([
+            'select * from `security_audit_events` where `actor_id` = ?',
+            'select count(*) as aggregate from `test_uim_qa3316_batchd_c01`.`security_audit_events` where `action` = ?',
+            'insert into `security_audit_events` (`action`, `actor_id`, `created_at`) values (?, ?, ?)',
+            'insert into `test_uim_qa3316_batchd_c01`.`security_audit_events` (`action`) select `action` from `users`',
+        ] as $sql) {
+            \Qa3316BatchDArming::assertCaseQuery($sql, self::SCHEMA);
+        }
+        $this->addToAssertionCount(1);
+
+        foreach ([
+            'update `test_uim_qa3316_batchd_c01`.`security_audit_events` set `actor_id` = ? where `id` = ?',
+            'update `chs_uim`.`security_audit_events` set `actor_id` = ? where `id` = ?',
+            'delete from `test_uim_qa3316_batchd_c01`.`security_audit_events` where `id` = ?',
+            'replace into `test_uim_qa3316_batchd_c01`.`security_audit_events` (`action`) values (?)',
+            'alter table `test_uim_qa3316_batchd_c01`.`security_audit_events` add column `x` int',
+            'insert into `security_audit_events` (`action`) values (?) on duplicate key update `action` = ?',
+            'with `x` as (select 1) update `security_audit_events` set `actor_id` = 1',
+            'update `users` `u` join `security_audit_events` `s` on `s`.`actor_id` = `u`.`id` set `s`.`actor_id` = ?',
+            'delete `u` from `users` `u` join `security_audit_events` `s` on `s`.`actor_id` = `u`.`id`',
+            'rename table `security_audit_events` to `audit_old`',
+            'lock tables `security_audit_events` write',
+            'prepare `s` from `update security_audit_events set actor_id = 1`',
+            'execute `s`',
+            'call `p`()',
+        ] as $sql) {
+            $this->assertTrue($this->refuses($sql), $sql);
+        }
+    }
+
     public function test_statements_outside_the_case_schema_or_boundary_are_refused(): void
     {
         foreach ([
