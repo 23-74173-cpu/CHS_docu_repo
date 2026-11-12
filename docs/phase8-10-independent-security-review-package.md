@@ -990,6 +990,21 @@ The Batch D runner (`test-batch-d.sh`) and its per-case baseline step; the launc
 `Qa3316AuditProfile::baseline()` (Q-5); the witness collection entry point; the durable copy of
 Batch A runtime evidence (R-13). Every database step (A-1 … A-8, D-1 … D-4) remains unauthorized.
 
+### 11.5 Re-verification at the revision-3 checkpoint (12 November 2026)
+
+A second author session re-ran the W-SEC.2 offline evidence at commit `2751294` without changing
+any source. Every suite reproduced its recorded count — `security-audit-3316-target` 8/8,
+`qa-instance-lock` 11/11, `security-audit-3316-guards` 7/7, `security-audit-qa-source` 99/99,
+`security-audit-source` 5/5, `batch-d-preparation-source` 5/5, `qa-runner-storage-source` 3/3,
+`local-qa-source` 4/4, `Qa3316BatchDStateTest` 13/13 (107 assertions),
+`Qa3316AuditWitnessTest` 8/8 (116), `Qa3316BatchDArmingTest` 13/13 (147),
+`Qa3316AccountCheckTest` 6/6 (50), `Qa3316AuditProfileTest` 10/10 (145),
+`Qa3316BatchDTest` 14/14 (306), `FreshQaBaselineSourceTest` 33/33, `QaStoragePathTest` 2/2,
+`DisposableDatabaseGuardTest` 4/4, `LocalQaDatabaseTest` 10/10. The three patches still pass
+`git apply --check` and remain unapplied; the helper allowlist still refuses 3316 and
+`ARMED` is still `false`. This re-verification is **not** independent review and approves
+nothing. Details: execution log W-SEC.3.
+
 ---
 
 *End of revision 3. Independent review: NOT STARTED. Execution: NOT AUTHORIZED. Phase 8.10:
