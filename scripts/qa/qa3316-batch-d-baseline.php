@@ -39,6 +39,26 @@ final class Qa3316BatchDBaseline
     }
 
     /**
+     * Owner-side D-3 handoff renderer. The owner supplies the values measured after the
+     * approved baseline; this class never connects and never writes a file. The rendered
+     * receipt is accepted only by the same checks the runner applies.
+     *
+     * @param  array{case: int, attempt: int, schema: string, approval_id: string}  $plan
+     * @param  list<string>  $tables
+     * @return array<string, mixed>
+     */
+    public static function renderReceipt(array $plan, string $sourceDigest, int $migrations, array $tables, int $auditRows, string $createdAt, int $now): array
+    {
+        $receipt = ['schema' => $plan['schema'], 'attempt' => $plan['attempt'], 'source_sha256' => $sourceDigest,
+            'approval_id' => $plan['approval_id'], 'migrations' => $migrations, 'tables' => array_values($tables),
+            'audit_rows' => $auditRows, 'runner_account' => Qa3316BatchD::RUNNER.'@'.Qa3316BatchD::ACCOUNT_HOST,
+            'server_uuid' => Qa3316BatchD::SERVER_UUID, 'created_at' => $createdAt];
+        self::assertReceipt($receipt, $plan, $sourceDigest, $now);
+
+        return $receipt;
+    }
+
+    /**
      * Verify the owner's baseline receipt against the approved plan. Any mismatch, missing
      * field, pre-seeded audit row or foreign account/server stops the run before PHPUnit.
      *

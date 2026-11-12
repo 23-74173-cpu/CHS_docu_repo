@@ -98,6 +98,29 @@ test('R3-03: no provisioning, grant, revocation, shell or Docker path exists in 
     assert.ok(runner.includes('the witness collector remains disabled'));
 });
 
+test('SR-02: the runner holds the ledger, refuses stale handoffs before PHPUnit and never closes a case', () => {
+    const open = runner.indexOf('Qa3316BatchDState::open($state, $launch[\'ledger_head\'])');
+    const authorize = runner.indexOf('Qa3316BatchDArming::authorize(');
+    const handoffs = runner.indexOf('self::assertNoHandoffs($runtime);');
+    const phpunit = runner.indexOf('$status = self::phpunit(');
+    const advance = runner.indexOf('$ledger->advance(');
+    const result = runner.indexOf("self::writePrivateFile($runtime, 'result.json'");
+    const witness = runner.indexOf("self::writePrivateFile($runtime, 'witness-handoff.json'");
+    assert.ok(open > 0 && authorize > open, 'the state lock is held before authorize() inspects it');
+    assert.ok(handoffs > authorize && phpunit > handoffs, 'stale handoffs refuse before the case runs');
+    assert.ok(advance > phpunit && result > advance && witness > result, 'advance, then result, then witness handoff');
+    assert.ok(runner.includes("$status === 0 ? 'ran' : 'failed'"));
+    for (const terminal of ["'revoked'", "'failed-revoked'", "'witnessed'", 'revocation(', 'terminalState(']) {
+        assert.equal(runner.includes(`advance($plan['schema'], ${terminal}`), false, terminal);
+    }
+    assert.equal(runner.includes('terminalState('), false, 'only the owner records a terminal state');
+    assert.equal(runner.includes('Qa3316BatchDLifecycle::revocation('), false, 'the runner cannot write a D-4 receipt');
+    const lifecycle = source('scripts/qa/qa3316-batch-d-lifecycle.php');
+    for (const needle of ['fopen(', 'file_put_contents(', 'rename(', 'getenv(', 'PDO', 'mysqli', 'proc_open(']) {
+        assert.equal(lifecycle.includes(needle), false, needle);
+    }
+});
+
 test('R3-03: arming stays false and the arming patch is still unapplied', () => {
     assert.ok(arming.includes('public const ARMED = false;'));
     assert.ok(!source('scripts/qa/qa3316-batch-d.php').includes('ARMED = true'));
@@ -107,7 +130,7 @@ test('R3-03: arming stays false and the arming patch is still unapplied', () => 
 
 test('R3-03: the shell wrapper and PHP runner parse cleanly', () => {
     assert.doesNotThrow(() => execFileSync('/bin/bash', ['-n', `${root}scripts/qa/test-batch-d.sh`], { cwd: root, encoding: 'utf8', env: clean }));
-    for (const file of ['scripts/qa/qa3316-batch-d-run.php', 'scripts/qa/qa3316-batch-d-baseline.php', 'tests/Unit/Qa3316BatchDBaselineTest.php', 'tests/Unit/Qa3316BatchDStatementBoundaryTest.php']) {
+    for (const file of ['scripts/qa/qa3316-batch-d-run.php', 'scripts/qa/qa3316-batch-d-baseline.php', 'scripts/qa/qa3316-batch-d-lifecycle.php', 'tests/Unit/Qa3316BatchDLifecycleTest.php', 'tests/Unit/Qa3316BatchDBaselineTest.php', 'tests/Unit/Qa3316BatchDStatementBoundaryTest.php']) {
         assert.doesNotThrow(() => execFileSync('/usr/bin/php', ['-n', '-l', `${root}${file}`], { cwd: root, encoding: 'utf8', env: clean }));
     }
 });

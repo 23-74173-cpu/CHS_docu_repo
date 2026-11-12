@@ -3,6 +3,7 @@
 require_once __DIR__.'/security-audit-bootstrap.php';
 require_once __DIR__.'/qa3316-batch-d-arming.php';
 require_once __DIR__.'/qa3316-batch-d-baseline.php';
+require_once __DIR__.'/qa3316-batch-d-lifecycle.php';
 
 /**
  * Phase 8.10 R3-03: the Batch D 3316 case runner. PREPARATION ONLY, UNREACHABLE.
@@ -36,7 +37,12 @@ final class Qa3316BatchDRunner
             $heads = self::env('UIM_QA_BATCHD_HEAD_DIR');
             $source = SecurityAuditRuntime::fingerprint($root);
             $selection = [Qa3316BatchD::SELECTION, '--filter', Qa3316BatchD::selector($case)];
-            $plan = Qa3316BatchDArming::authorize(Qa3316BatchDArming::readLaunch($runtime), $runtime, $selection, $source, time(), $state, $heads);
+            // Hold the state ledger's exclusive lock for the whole case. authorize() and the
+            // booted PHPUnit child inspect the ledger and require exactly this holder; without
+            // it the armed path would refuse before boot.
+            $launch = Qa3316BatchDArming::readLaunch($runtime);
+            $ledger = Qa3316BatchDState::open($state, $launch['ledger_head']);
+            $plan = Qa3316BatchDArming::authorize($launch, $runtime, $selection, $source, time(), $state, $heads);
             self::require($plan['case'] === $case && $plan['attempt'] === $attempt);
             // Inherited, exclusive instance window and this case's schema lock.
             Qa3316BatchDArming::assertHeldLock(self::descriptor('UIM_QA_INSTANCE_LOCK_FD'), Qa3316BatchDArming::lockPath('@instance'));
@@ -47,9 +53,26 @@ final class Qa3316BatchDRunner
                 self::launchField($runtime, 'expires_at'), time(), $retry);
             Qa3316BatchDBaseline::assertReceipt(self::receipt($runtime), $baseline, $source, time());
             self::assertNoAmbientOverrides();
+            // A pre-existing or half-written handoff would block the result only after the
+            // case had already run; refuse it now, before PHPUnit.
+            self::assertNoHandoffs($runtime);
             $status = self::phpunit($root, $selection);
+            // `ran` and `failed` both keep the active slot. Only the owner may advance to
+            // `witnessed` and then `revoked`/`failed-revoked` after the separate D-4 checks.
+            $ledger->advance($plan['schema'], $status === 0 ? 'ran' : 'failed', $plan['run_uuid']);
+            $now = time();
+            $result = ['format' => Qa3316BatchDLifecycle::RESULT_FORMAT, 'case' => $plan['case'], 'attempt' => $plan['attempt'],
+                'schema' => $plan['schema'], 'run_uuid' => $plan['run_uuid'], 'source_sha256' => $source,
+                'head_before' => $launch['ledger_head'], 'head_after' => $ledger->head(), 'exit_status' => $status,
+                'finished_at' => gmdate('Y-m-d\TH:i:s\Z', $now), 'witness' => Qa3316BatchDLifecycle::WITNESS_PENDING];
+            Qa3316BatchDLifecycle::assertResult($result, $plan, $source, $launch['ledger_head'], $now);
+            $bytes = Qa3316BatchDLifecycle::encode($result);
+            self::writePrivateFile($runtime, 'result.json', $bytes);
+            $witness = Qa3316BatchDLifecycle::witnessHandoff($result, hash('sha256', $bytes), gmdate('Y-m-d\TH:i:s\Z', $now));
+            Qa3316BatchDLifecycle::assertWitnessHandoff($witness, $result, hash('sha256', $bytes), $now);
+            self::writePrivateFile($runtime, 'witness-handoff.json', Qa3316BatchDLifecycle::encode($witness));
             if ($status === 0) {
-                fwrite(STDERR, "Batch D case finished. The runner session has exited. Do not start another case until the owner closes the session and revokes the grant (D-4); the witness collector remains disabled.\n");
+                fwrite(STDERR, "Batch D case finished. result.json and witness-handoff.json are in the private runtime. The runner session has exited. Do not start another case until the owner records the witness outcome and verifies the D-4 revocation; the witness collector remains disabled.\n");
             } else {
                 fwrite(STDERR, "Batch D case did not finish cleanly. Preserve the runtime, ledger and head journal; no retry and no schema reuse.\n");
             }
@@ -154,6 +177,49 @@ final class Qa3316BatchDRunner
         self::require(is_resource($process));
 
         return proc_close($process);
+    }
+
+    private static function assertNoHandoffs(string $runtime): void
+    {
+        $names = scandir($runtime);
+        self::require($names !== false);
+        foreach ($names as $name) {
+            foreach (['result.json', 'witness-handoff.json', 'revocation.json'] as $handoff) {
+                self::require($name !== $handoff && ! str_starts_with($name, '.'.$handoff.'.'));
+            }
+        }
+    }
+
+    /** One private, never-overwritten handoff file in the already-verified 0700 runtime. */
+    private static function writePrivateFile(string $runtime, string $name, string $bytes): void
+    {
+        self::require(in_array($name, ['result.json', 'witness-handoff.json'], true));
+        $path = $runtime.'/'.$name;
+        clearstatcache(true, $path);
+        self::require(! file_exists($path) && ! is_link($path));
+        $temporary = $runtime.'/.'.$name.'.'.bin2hex(random_bytes(8));
+        $previous = umask(0077);
+        try {
+            $stream = fopen($temporary, 'x');
+        } finally {
+            umask($previous);
+        }
+        self::require($stream !== false);
+        try {
+            self::require(chmod($temporary, 0600) && fwrite($stream, $bytes) === strlen($bytes) && fflush($stream) && fsync($stream));
+        } finally {
+            fclose($stream);
+        }
+        self::require(rename($temporary, $path));
+        $directory = fopen($runtime, 'r');
+        self::require($directory !== false);
+        try {
+            self::require(fsync($directory));
+        } finally {
+            fclose($directory);
+        }
+        $stat = lstat($path);
+        self::require($stat !== false && $stat['uid'] === posix_getuid() && ($stat['mode'] & 0777) === 0600 && $stat['nlink'] === 1);
     }
 
     private static function require(bool $condition): void
