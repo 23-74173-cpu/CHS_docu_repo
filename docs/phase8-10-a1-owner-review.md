@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Date | 13 November 2026 |
+| Date | Updated 14 November 2026 (PHT); execution timestamps are UTC |
 | Prepared by | The coding agent. **Not independent review** |
 | Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 6 (V-1 PHPUnit-role bindings; earlier safeguards retained), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
-| Status | **REVISION 6: NOT APPROVED, NOT EXECUTED.** Earlier authorized attempts refused (§3.0.2/§3.0.1). This correction used no Docker/MySQL or live credentials |
+| Status | **A-1 v5 / revision 6: PASS**, one execution under consumed approval `UIM-QA-A1-20261114-03` (§3.0.3). Earlier attempts remain REFUSED. No later-step authorization |
 
 Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not begun.
 
@@ -13,22 +13,25 @@ Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not
 
 | Item | Recorded value | Live status |
 |---|---|---|
-| Container | `uim-mysql-qa-3316-20261111`, image `mysql:8.0.45@sha256:4af1f881…c2ff`, no restart policy | Matched before/after authorized startup on 13 November; not rechecked during revision-5 work |
+| Container | `uim-mysql-qa-3316-20261111`, image `mysql:8.0.45@sha256:4af1f881…c2ff`, no restart policy | Matched before/after authorized startup and during A-1 v5 PASS; not rechecked in this documentation task |
 | Volume, network | `uim-mysql-qa-3316-20261111-data`; `uim-mysql-qa-3316-20261111-net` (`172.19.0.0/16`, gateway `172.19.0.1`, sole member) | Matched during authorized startup checks; not rechecked |
 | Publication | `127.0.0.1:3316 → 3306/tcp` only | Matched during authorized startup checks; not rechecked |
-| Server | MySQL `8.0.45`, UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c` | Root identity matched during the second authorized attempt; not rechecked during this correction |
-| Schemas, accounts | three `test_uim_qa3316_*` schemas; `uim_qa_phpunit`, `uim_qa_browser`, `uim_qa_browser_write` @ `%` | Root V-2 … V-6 passed during the second attempt; V-1 account view unmeasured; not rechecked |
-| Running state | Initially stopped; authorized startup `2026-11-13T12:13:02.677159816Z` | Last observed running before the refused A-1 attempt; no stop was performed. Current state not rechecked |
+| Server | MySQL `8.0.45`, UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c` | Matched during A-1 v5 PASS; InnoDB, UTC offset zero; not rechecked here |
+| Schemas, accounts | three `test_uim_qa3316_*` schemas; `uim_qa_phpunit`, `uim_qa_browser`, `uim_qa_browser_write` @ `%` | V-2 … V-6 passed; V-1 account saw only its own schema during A-1 v5; not rechecked here |
+| Running state | Initially stopped for the successful attempt; authorized startup `2026-11-13T17:14:45.178540068Z` | Reverified running and left running; no stop performed. Current state not rechecked |
 
 The recorded values come from the 11 November provisioning evidence and earlier metadata.
-Container-only observations were refreshed before both refused A-1 attempts. The second
-attempt reached root server/V-2 … V-6 checks, but not V-1 queries (§3.0.2). This correction
-performed no Docker/MySQL operation and makes no new current-state or A-1 acceptance claim.
+Both refusals remain historical observations (§3.0.2/§3.0.1); the later single A-1 v5 run
+completed V-1 … V-6 (§3.0.3). This documentation task made no Docker/MySQL query or change
+and makes no fresh current-state claim. A-1 acceptance does not authorize later steps.
 
 ## 2. The A-1 command (exact copy)
 
 A-1 is one script. It is copied byte for byte from §3 of the A-1 document; SHA-256 of the block
-is `831d2bfbf2788dae490fa78a4995a00ce91b4516a60c909414908991a34cdaee`. It is run as a file, once, after the owner signs §9:
+is `831d2bfbf2788dae490fa78a4995a00ce91b4516a60c909414908991a34cdaee`. The unchanged
+script was executed once under the external approval recorded in §3.0.3. Its source text
+below is retained byte-for-byte; its default NOT APPROVED comment is not ongoing authority.
+Any future run needs a new approval; §9 remains an unsigned template, not a reusable grant.
 
 ```text
 bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
@@ -463,6 +466,48 @@ echo 'A-1 checks passed; evidence finalization still required.'
 
 ## 3. Corrections
 
+### 3.0.3 Completed A-1 v5 PASS — consumed owner authorization
+
+| Field | Historical record |
+|---|---|
+| Owner / approval | Joed / `UIM-QA-A1-20261114-03`, one execution, now consumed |
+| Approval date / expiry | `2026-11-14` (date only) / `2026-11-15T12:00:00Z` |
+| Approved commit | `9edae4cb2f632648c7da0ea615beb41d5871df2d` |
+| Script SHA-256 | `831d2bfbf2788dae490fa78a4995a00ce91b4516a60c909414908991a34cdaee` |
+| Actual execution UTC | `2026-11-13T17:16:24.998649Z` (14 November PHT) |
+| Normal completion UTC / exit | `2026-11-13T17:16:26.199309Z` / **0**, one attempt |
+| Outcome / receipt | **PASS** / `checks-passed`, digest verified |
+| External owner record | `/home/joed/uim-a1-v5-authorization-UIM-QA-A1-20261114-03.md` |
+| Evidence directory | `/home/joed/.local/share/uim-qa/a1-20261113T171625Z/` |
+| Log SHA-256 | `b5edbf3fdfde89c778479dc9e4038ecd6653da0997fe8db5bf08a1a1d051b176` |
+
+Actual UTC was checked against the explicit expiry; the date-only approval was not an
+invented UTC not-before boundary. Exact branch/HEAD, clean tracked tree, script digest and
+historical container/server records matched. The existing container was stopped, verified
+before its separately authorized startup, then identity/readiness rechecked. No restart of
+another container occurred; it was left running and was not stopped afterward.
+
+| Observation | Recorded result |
+|---|---|
+| V-1 | Shared preflight PASS; `USER()=uim_qa_phpunit@172.19.0.1`, `CURRENT_USER()=uim_qa_phpunit@%`, `skip_name_resolve=1`; account view exactly `test_uim_qa3316_phpunit` |
+| V-2 | Exactly `uim_qa_phpunit`, `uim_qa_browser`, `uim_qa_browser_write` at `%`; unlocked, unexpired; `caching_sha2_password` |
+| V-3 | USAGE plus ALL PRIVILEGES on each recorded account's own schema; no planned-schema exposure |
+| V-4 | partial_revokes=0; skip_name_resolve=1; local_infile=0; event_scheduler=ON |
+| V-5 | Zero open `uim_qa%` sessions |
+| V-6 | Exactly information_schema, mysql, performance_schema, sys and `test_uim_qa3316_{phpunit,browser,browser_write}` |
+| Server/container | Expected UUID, MySQL 8.0.45, InnoDB, UTC offset zero; exact pinned image, ID, mounts, network, publication, limits and restart policy matched |
+
+Normal foreground completion and the matching finalized receipt establish this A-1 PASS;
+no redaction/refusal occurred. The recorder's permanent `INCOMPLETE` marker is retained by
+design, not deleted or used alone to classify the outcome. The two earlier refusals retain
+their own original log digests/markers/receipt states and remain **REFUSED**, never passes.
+No raw private evidence or credentials are copied into this record.
+
+No A-2 patch, Batch D operation, migration, grant/account/schema change, push or deployment
+occurred. Q-1/Q-3 are now **PROPOSED — awaiting owner approval**, not implemented decisions.
+The [A-2 proposal](phase8-10-a2-port-authorization.md) requires separate owner authorization;
+neither this PASS nor the consumed approval authorizes another A-1 or any later step.
+
 ### 3.0.2 Revision 6: missing V-1 PHPUnit-role environment bindings
 
 The single execution of revision 5 at `28ca0ce0a26bfd1b185e825aedf83b10f1229fd7`
@@ -715,7 +760,10 @@ Starting the container is a separate Docker state change. It needs its own owner
 A-1 must then be re-run in full (new evidence folder), because a restart can change the
 container's state and the listener.
 
-## 9. Owner approval (left blank: NOT AUTHORIZED)
+## 9. Future approval template (left blank: no new execution authorized)
+
+The completed approval is recorded historically in §3.0.3 and is consumed. These unchanged
+blank rows do not erase it, authorize a repeat or approve A-2.
 
 | Step | What is authorized | Approved commit (full 40-hex) | Script SHA-256 | Approval id | Expires (UTC) | Owner | Date |
 |---|---|---|---|---|---|---|---|
@@ -734,9 +782,9 @@ and is empty for every row. Full text: [`phase8-10-owner-decisions.md`](phase8-1
 
 | ID | Recommendation (author) | Needs A-1? | Approved decision (owner) |
 |---|---|---|---|
-| Q-1 | Pin `172.19.0.1` only if V-1 and V-4 support it; otherwise `%` | **Yes** (V-1, V-4) | PENDING |
+| Q-1 | **PROPOSED:** pin the intended PHPUnit-account host to measured `172.19.0.1`, subject to stable dedicated gateway and intended-client reachability | Measured (V-1, V-4) | PENDING |
 | Q-2 | Keep named denials plus the exact Batch A target pin | No | PENDING |
-| Q-3 | Keep exact digest equality; confirm live image | **Yes** (step 2) | PENDING |
+| Q-3 | **PROPOSED:** retain exact digest identity matched in A-1 v5 | Measured | PENDING |
 | Q-4 | Run Batch A with `deployment_append_only` NOT VERIFIED | No | PENDING |
 | Q-5 | Existing `Qa3316AuditProfile::baseline()`; launcher needed before A-5 | No | PENDING |
 | Q-6 | One runner account, one per-case grant at a time | No | PENDING |
@@ -750,5 +798,5 @@ and is empty for every row. Full text: [`phase8-10-owner-decisions.md`](phase8-1
 | Q-14 | Least-privilege witness grants plus runner self-probe | No | PENDING |
 | Q-15 | Event contracts wherever completeness is an acceptance criterion | No | PENDING |
 
-*Revision 6: NOT APPROVED, NOT EXECUTED. Both prior authorized attempts: REFUSED, not passes.
-Phase 8.10: PENDING. Batch A and Batch D: disabled.*
+*A-1 v5 / revision 6: PASS, one consumed authorization. Earlier two attempts remain REFUSED.
+Phase 8.10: PENDING. A-2 and all other later Batch A/Batch D steps remain disabled/unapproved.*

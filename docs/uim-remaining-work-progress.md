@@ -1,5 +1,34 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-1 v5 PASS; A-2 proposed only, 14 November 2026 (PHT)
+
+- Joed's `UIM-QA-A1-20261114-03` authorized one unchanged A-1 v5 execution
+  (script revision 6): commit `9edae4cb2f632648c7da0ea615beb41d5871df2d`, script SHA-256
+  `831d2bfbf2788dae490fa78a4995a00ce91b4516a60c909414908991a34cdaee`.
+  Approval date 14 November; expiry `2026-11-15T12:00:00Z`; authorization now consumed.
+- Actual execution `2026-11-13T17:16:24.998649Z` (14 November PHT): **PASS, exit 0,
+  one attempt**, normal foreground completion and verified `checks-passed` receipt.
+  Exact container/configuration matched; initially stopped, conditionally started after
+  identity checks and reverified. Left running. No A-2 or Batch D operation occurred.
+- V-1: `USER()=uim_qa_phpunit@172.19.0.1`, `CURRENT_USER()=uim_qa_phpunit@%`,
+  `skip_name_resolve=1`; shared preflight passed and only its own schema was visible.
+  V-2: three recorded unlocked/unexpired accounts. V-3: own-schema grants only.
+  V-4: partial_revokes=0, skip_name_resolve=1, local_infile=0, event_scheduler=ON.
+  V-5: zero QA sessions. V-6: four system plus three recorded QA schemas. Expected
+  server UUID, MySQL 8.0.45, InnoDB and UTC offset zero all matched.
+- Evidence `/home/joed/.local/share/uim-qa/a1-20261113T171625Z/`; log SHA-256
+  `b5edbf3fdfde89c778479dc9e4038ecd6653da0997fe8db5bf08a1a1d051b176` verified against
+  the receipt. Permanent `INCOMPLETE` marker retained by design; exit 0 plus verified
+  receipt settle this run. The two earlier attempts remain **REFUSED**, with original
+  digests, markers and receipt states preserved, not superseded as successful attempts.
+- Q-1/Q-3 are **PROPOSED — awaiting owner approval**, not approved changes. See
+  [owner decisions](phase8-10-owner-decisions.md). The proposed host pin requires
+  dedicated-gateway stability and confirmation that intended QA clients remain reachable.
+- [A-2 proposal](phase8-10-a2-port-authorization.md): existing helper port patch plus
+  a test-state companion requiring explicit review; **NOT APPLIED / NOT AUTHORIZED**. No new
+  live checks, broad test run or implementation in this documentation task.
+  **Phase 8.10 PENDING; Batch A beyond completed A-1 and Batch D remain disabled.**
+
 ### Phase 8.10 — V-1 PHPUnit-role binding correction, 13 November 2026
 
 - Approval `UIM-QA-A1-20261113-02` was consumed by the single `13:12:29Z` A-1 attempt:

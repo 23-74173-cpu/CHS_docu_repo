@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Date | 13 November 2026 |
+| Date | Updated 14 November 2026 (PHT); execution timestamps are UTC |
 | Prepared by | The coding agent |
-| Source commit | §3 revision 6 corrects V-1 PHPUnit-role bindings after `28ca0ce0a26bfd1b185e825aedf83b10f1229fd7`; fresh approval must name the new exact commit and script digest |
-| Status | **REVISION 6: PREPARED. NOT EXECUTED. NOT APPROVED.** Both earlier authorized attempts refused (§3.0). This correction used no Docker/MySQL or live credentials |
+| Source commit | Executed revision 6 at `9edae4cb2f632648c7da0ea615beb41d5871df2d`; the script block is retained unchanged. Documentation updates grant no new execution authority |
+| Status | **A-1 v5 / revision 6: PASS**, exit 0, one execution under consumed `UIM-QA-A1-20261114-03`. Both earlier attempts remain REFUSED. No A-2 or Batch D authority |
 | Scope | **A-1 only.** A-2 … A-8 and D-0 … D-4 are **not** requested and **not** authorized |
 | Related | [Owner decisions Q-1 … Q-15](phase8-10-owner-decisions.md); [account-host verification](phase8-10-account-host-verification.md) (V-1 … V-7); review package §3.7 step 1 and §9.1 |
 
@@ -39,8 +39,8 @@ environment dump is recorded.
 
 **Preconditions.**
 1. The container is already running. It was last observed running after the separately
-   authorized conditional startup on 13 November at `12:13:02Z`; it has no restart policy
-   and was not rechecked during this correction. A-1 itself never starts it. Any further
+   authorized conditional startup on 13 November at `17:14:45Z`; it has no restart policy
+   and was not rechecked during this documentation task. A-1 itself never starts it. Any further
    startup is a Docker state change requiring separate owner approval.
 2. No QA runner, browser harness or `artisan serve` process is running for this checkout.
 3. The working tree is clean for tracked files at the approved commit.
@@ -103,6 +103,8 @@ re-provision or retry on the operator's own decision.
 | A-1 | The §3 script, once | | | | | |
 
 A blank row means **not authorized**.
+These rows remain a future-request template. The completed external authorization and
+PASS are recorded below and in the owner review §3.0.3; they are not reusable authority.
 
 ## 2. What A-1 verifies
 
@@ -596,7 +598,21 @@ echo "for Q-1: V-1=$(head -n 1 <<<"$V1_OUT")"
 echo 'A-1 checks passed; evidence finalization still required.'
 ```
 
-### 3.0 Earlier refused attempts and fresh revision-6 boundary
+### 3.0 A-1 v5 completion and earlier refused attempts
+
+**Later completion record:** revision 6 / A-1 v5 passed once under Joed's
+`UIM-QA-A1-20261114-03` (approval date `2026-11-14`, expiry `2026-11-15T12:00:00Z`).
+Approved commit `9edae4cb2f632648c7da0ea615beb41d5871df2d`, script SHA-256
+`831d2bfbf2788dae490fa78a4995a00ce91b4516a60c909414908991a34cdaee`.
+Actual execution `2026-11-13T17:16:24.998649Z` (14 November PHT), normal exit 0,
+verified `checks-passed` receipt; V-1 … V-6 passed/measured as recorded in
+[owner review §3.0.3](phase8-10-a1-owner-review.md). Evidence:
+`/home/joed/.local/share/uim-qa/a1-20261113T171625Z/`, log SHA-256
+`b5edbf3fdfde89c778479dc9e4038ecd6653da0997fe8db5bf08a1a1d051b176`.
+The permanent marker remains by design; receipt plus observed normal completion settle
+this run. This approval is consumed. The two earlier refusals below are unchanged;
+no A-2 or Batch D execution occurred. [A-2](phase8-10-a2-port-authorization.md) needs
+separate owner review and authorization. No script source was changed to record this PASS.
 
 Revision 5 at commit `28ca0ce0a26bfd1b185e825aedf83b10f1229fd7`, script SHA-256
 `cf025a4a119710412a89a490b80b7a280010a46e550302a8ea13e13335eae3ca`, ran once under
@@ -770,5 +786,5 @@ After A-1 the owner records the Q-1 and Q-3 decisions in
 [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md). Any later step needs its own
 approval row in the review package §9.
 
-*Revision 6: NOT APPROVED, NOT EXECUTED. Earlier attempts: REFUSED, never reclassified as passing.
-Phase 8.10: PENDING. Batch A and Batch D remain disabled.*
+*Revision 6 / A-1 v5: PASS, authorization consumed. Earlier attempts remain REFUSED.
+Phase 8.10: PENDING. Later Batch A and all Batch D steps remain disabled/unapproved.*
