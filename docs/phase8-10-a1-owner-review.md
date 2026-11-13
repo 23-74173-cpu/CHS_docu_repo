@@ -4,7 +4,7 @@
 |---|---|
 | Date | 13 November 2026 |
 | Prepared by | The coding agent. **Not independent review** |
-| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) revision 2 (§3), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
+| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 3 (findings A1-01 … A1-04), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
 | Status | **A-1: NOT APPROVED, NOT EXECUTED.** No Docker or MySQL connection was made to prepare this package |
 
 Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not begun.
@@ -26,149 +26,205 @@ and earlier read-only `docker inspect` notes. None has been re-read since the re
 ## 2. The A-1 command (exact copy)
 
 A-1 is one script. It is copied byte for byte from §3 of the A-1 document; SHA-256 of the block
-is `f3852ea6af487cee0740cc209bf34b312f6758837845227586b792ecbb85f823`. It is run as a file, once, after the owner signs §8:
+is `8d2bae8c79d19cc0da0f7da4078d29aa94054d3e005fbfa091da8103f1d40365`. It is run as a file, once, after the owner signs §8:
 
 ```text
-bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <expected 64-hex container id from the private record>
+bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
 ```
 
 ```bash
 #!/bin/bash
 # Phase 8.10 A-1: read-only preflight of the isolated 3316 QA instance. NOT APPROVED.
-# Run only after the owner signs the A-1 row, as a file (never pasted):
-#   bash --noprofile --norc a1-preflight.sh <expected 64-hex container id from the private record>
-# Every check refuses (exit 2) before the next step runs. Nothing is started, created,
-# altered, granted, revoked, killed, migrated, reset or seeded.
+# Run only after the owner signs the A-1 row, as a file outside the checkout (never pasted):
+#   bash --noprofile --norc a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
+# Every refusal prints `A-1 REFUSED [<code>]: <reason>` and exits 2 before the next step.
+# Nothing is started, created, altered, granted, revoked, killed, migrated, reset or seeded.
 set -euo pipefail
 set +x
 umask 077
 export LC_ALL=C
 
-refuse() { printf 'A-1 REFUSED: %s\n' "$1" >&2; exit 2; }
+refuse() { printf 'A-1 REFUSED [%s]: %s\n' "$1" "$2" >&2; exit 2; }
+# A1-04: any other failure is reported in the same form, with the same exit status.
+trap 'rc=$?; if (( rc != 0 && rc != 2 )); then printf "A-1 REFUSED [A1-04-unexpected-failure]: a command failed (exit %s); nothing after it ran\n" "$rc" >&2; exit 2; fi' EXIT
 
-[[ $# -eq 1 && "$1" =~ ^[0-9a-f]{64}$ ]] || refuse 'usage: a1-preflight.sh <expected 64-hex container id>'
-EXPECTED_ID="$1"
+[[ $# -eq 2 ]] || refuse A1-04-usage 'usage: a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>'
+[[ "$1" =~ ^[0-9a-f]{40}$ ]] || refuse A1-03-commit-format 'the approved commit must be a full 40-hex SHA-1'
+[[ "$2" =~ ^[0-9a-f]{64}$ ]] || refuse A1-04-usage 'the container id must be 64 lowercase hex characters'
+APPROVED="$1"
+EXPECTED_ID="$2"
 REPO=/home/joed/docu_repo_main
+DOC=docs/phase8-10-a1-preflight-authorization.md
 C=uim-mysql-qa-3316-20261111
 NETWORK=uim-mysql-qa-3316-20261111-net
 VOLUME=uim-mysql-qa-3316-20261111-data
 IMAGE='mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff'
-SERVER_UUID=ce0ac410-ddaf-11f1-b0a3-d6b545af897c
 SECRETS="$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111"
-SQL_SHA256=0fde7481b40d55e26ace0c5d87fa0a3b5b296a55d32f61abd669c290531328f4
-
-# The Docker CLI must talk to the local daemon, not a remote or alternative context.
-[[ -z "${DOCKER_HOST:-}" && -z "${DOCKER_CONTEXT:-}" ]] || refuse 'DOCKER_HOST or DOCKER_CONTEXT is set'
-cd "$REPO"
+SQL_SHA256=064ab663070398e72f8d3a668f1020b8554859c7070cccc526693a6557ddeb99
+SELF="$(readlink -f -- "$0")"
+[[ -f "$SELF" && "$SELF" != "$REPO"/* ]] || refuse A1-03-script-location 'run this script as a file outside the checkout'
 
 EV="$HOME/.local/share/uim-qa/a1-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -m 700 "$EV"
+mkdir -m 700 "$EV" || refuse A1-04-evidence 'cannot create the private evidence folder'
 exec > >(tee "$EV/a1.txt") 2>&1
 echo "A-1 evidence: $EV/a1.txt"
 
-echo '== 1 host'
-git rev-parse --short HEAD
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || refuse 'tracked changes in the checkout'
+echo '== 1 source commit (A1-03)'
+cd "$REPO"
+HEAD="$(git rev-parse HEAD)"
+echo "approved=$APPROVED head=$HEAD"
+[[ "$HEAD" == "$APPROVED" ]] || refuse A1-03-commit-mismatch 'HEAD is not the owner-approved commit'
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || refuse A1-03-tracked-changes 'tracked files differ from the approved commit'
+
+# From here on the repository is the approved commit, so its evaluators may be loaded.
+check() {
+    local out code reason
+    out="$(/usr/bin/php -n -d display_errors=stderr -r '
+        require "scripts/qa/qa3316-a1-check.php";
+        try { echo Qa3316A1Check::evaluate($argv[1], array_slice($argv, 2)), "\n"; }
+        catch (A1Refusal $e) { echo "REFUSE\t", $e->refusalCode, "\t", $e->getMessage(), "\n"; }
+        catch (Throwable $e) { echo "REFUSE\tA1-04-evaluator-error\t", get_class($e), "\n"; }' "$@")" \
+        || refuse A1-04-evaluator-error "the $1 evaluator did not run"
+    if [[ "$out" == REFUSE$'\t'* ]]; then
+        IFS=$'\t' read -r _ code reason <<<"$out"
+        refuse "$code" "$reason"
+    fi
+    printf '%s\n' "$out"
+}
+
+DOC_TEXT="$(git show "$APPROVED:$DOC"; printf x)"; DOC_TEXT="${DOC_TEXT%x}"
+SELF_TEXT="$(cat -- "$SELF"; printf x)"; SELF_TEXT="${SELF_TEXT%x}"
+check script-binding "$DOC_TEXT" "$SELF_TEXT"
+
+echo '== 2 host'
 ls -ld /tmp/opencode 2>/dev/null || echo '/tmp/opencode absent (recorded only; needed from A-6)'
 ! pgrep -af 'test-phpunit\.sh|test-browser\.sh|prepare-browser|test-security-audit\.sh|test-batch-d\.sh|artisan serve|playwright' \
-    || refuse 'a QA process is running'
+    || refuse HOST-qa-process 'a QA process is running'
 
-echo '== 2 container (read-only inspection)'
-STATE="$(docker inspect --format '{{.Id}} {{.State.Running}} {{.State.StartedAt}} {{.HostConfig.RestartPolicy.Name}}' "$C" 2>/dev/null)" \
-    || refuse 'container not found'
+echo '== 3 Docker daemon and context (A1-02)'
+OVERRIDES=''
+for name in DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG DOCKER_CERT_PATH DOCKER_TLS DOCKER_TLS_VERIFY; do
+    if [[ -v "$name" ]]; then OVERRIDES+="$name=set"$'\n'; fi
+done
+CONTEXT=''; ENDPOINT=''; SOCKET=''
+if [[ -z "$OVERRIDES" ]]; then
+    # Local files only; no daemon is contacted by these three reads.
+    CONTEXT="$(docker context show)"
+    ENDPOINT="$(docker context inspect --format '{{.Endpoints.docker.Host}}' default)"
+    SOCKET="$(stat -L -c '%F %U' /var/run/docker.sock 2>/dev/null || true)"
+fi
+check docker-context "$OVERRIDES" "$CONTEXT" "$ENDPOINT" "$SOCKET"
+DOCKER=(docker --context default)
+check docker-daemon "$("${DOCKER[@]}" info --format '{{.Name}}')" "$(uname -n)"
+
+echo '== 4 container (read-only inspection)'
+STATE="$("${DOCKER[@]}" inspect --format '{{.Id}} {{.State.Running}} {{.State.StartedAt}} {{.HostConfig.RestartPolicy.Name}}' "$C" 2>/dev/null)" \
+    || refuse CONTAINER-missing 'container not found'
 echo "$STATE"
 read -r ID RUNNING STARTED RESTART <<<"$STATE" || true
-[[ "$ID" == "$EXPECTED_ID" ]] || refuse 'container id differs from the private record'
-[[ "$RUNNING" == true ]] || refuse 'container is not running; A-1 never starts it (separate owner approval)'
-[[ "${RESTART:-no}" == no ]] || refuse 'restart policy changed'
-[[ "$(docker inspect --format '{{.Config.Image}}' "$C")" == "$IMAGE" ]] || refuse 'image reference differs (Q-3)'
-MOUNTS="$(docker inspect --format '{{range .Mounts}}{{.Destination}}|{{.Name}}|{{.RW}};{{end}}' "$C")"
+[[ "$ID" == "$EXPECTED_ID" ]] || refuse CONTAINER-id 'container id differs from the private record'
+[[ "$RUNNING" == true ]] || refuse CONTAINER-stopped 'container is not running; A-1 never starts it (separate owner approval)'
+[[ "${RESTART:-no}" == no ]] || refuse CONTAINER-restart-policy 'restart policy changed'
+[[ "$("${DOCKER[@]}" inspect --format '{{.Config.Image}}' "$C")" == "$IMAGE" ]] || refuse CONTAINER-image 'image reference differs (Q-3)'
+MOUNTS="$("${DOCKER[@]}" inspect --format '{{range .Mounts}}{{.Destination}}|{{.Name}}|{{.RW}};{{end}}' "$C")"
 echo "$MOUNTS"
 [[ "$(tr -cd ';' <<<"$MOUNTS")" == ';;' \
     && "$MOUNTS" == *"/var/lib/mysql|$VOLUME|true;"* \
-    && "$MOUNTS" == *'/run/secrets/mysql_root_password||false;'* ]] || refuse 'mounts differ'
-[[ "$(docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' "$C")" == '805306368 1000000000 256' ]] \
-    || refuse 'resource limits differ'
-[[ "$(docker port "$C")" == '3306/tcp -> 127.0.0.1:3316' ]] || refuse 'port publication differs'
-[[ "$(docker inspect --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}};{{end}}' "$C")" == "$NETWORK;" ]] \
-    || refuse 'container networks differ'
-[[ "$(docker network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{end}} {{len .Containers}}' "$NETWORK")" == '172.19.0.0/16 172.19.0.1 1' ]] \
-    || refuse 'network differs'
-docker volume inspect --format '{{.Name}} {{.CreatedAt}}' "$VOLUME"
+    && "$MOUNTS" == *'/run/secrets/mysql_root_password||false;'* ]] || refuse CONTAINER-mounts 'mounts differ'
+[[ "$("${DOCKER[@]}" inspect --format '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' "$C")" == '805306368 1000000000 256' ]] \
+    || refuse CONTAINER-limits 'resource limits differ'
+[[ "$("${DOCKER[@]}" port "$C")" == '3306/tcp -> 127.0.0.1:3316' ]] || refuse CONTAINER-publication 'port publication differs'
+[[ "$("${DOCKER[@]}" inspect --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}};{{end}}' "$C")" == "$NETWORK;" ]] \
+    || refuse CONTAINER-networks 'container networks differ'
+[[ "$("${DOCKER[@]}" network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{end}} {{len .Containers}}' "$NETWORK")" == '172.19.0.0/16 172.19.0.1 1' ]] \
+    || refuse CONTAINER-network 'network differs'
+"${DOCKER[@]}" volume inspect --format '{{.Name}} {{.CreatedAt}}' "$VOLUME"
 LISTEN="$(ss -ltnH 'sport = :3316' | awk '{print $4}')"
-[[ "$LISTEN" == 127.0.0.1:3316 ]] || refuse "unexpected listener set on 3316: ${LISTEN:-none}"
+[[ "$LISTEN" == 127.0.0.1:3316 ]] || refuse HOST-listener "unexpected listener set on 3316: ${LISTEN:-none}"
 
-echo '== 3 statements'
+echo '== 5 statements'
 mapfile -t ADMIN < <(/usr/bin/php -n -r 'require "scripts/qa/qa3316-account-check.php"; echo implode("\n", Qa3316AccountCheck::measurementSql()["admin-read-only"]), "\n";')
-[[ ${#ADMIN[@]} -eq 11 ]] || refuse 'statement list changed'
+[[ ${#ADMIN[@]} -eq 11 ]] || refuse SQL-list 'statement list changed'
 V1_SQL="$(/usr/bin/php -n -r 'require "scripts/qa/qa3316-account-check.php"; echo Qa3316AccountCheck::measurementSql()["unprivileged-source"][0];')"
 IDENTITY_SQL='SELECT @@server_uuid AS server_uuid, VERSION() AS version, @@GLOBAL.time_zone AS time_zone, @@default_storage_engine AS engine, TIMEDIFF(NOW(), UTC_TIMESTAMP()) AS utc_offset'
-SQL=("$IDENTITY_SQL" "${ADMIN[0]}" "${ADMIN[1]}" "${ADMIN[2]}" "${ADMIN[3]}" "${ADMIN[8]}" "${ADMIN[9]}" "${ADMIN[10]}" "$V1_SQL")
+VIEW_SQL="SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME NOT IN ('information_schema','mysql','performance_schema','sys') ORDER BY SCHEMA_NAME"
+SQL=("$IDENTITY_SQL" "${ADMIN[0]}" "${ADMIN[1]}" "${ADMIN[2]}" "${ADMIN[3]}" "${ADMIN[8]}" "${ADMIN[9]}" "${ADMIN[10]}" "$V1_SQL" "$VIEW_SQL")
 # Exactly the reviewed text, and every statement passes the read-only allowlist, before any is sent.
-[[ "$(printf '%s\n' "${SQL[@]}" | sha256sum | cut -d' ' -f1)" == "$SQL_SHA256" ]] || refuse 'statement text differs from the reviewed text'
+[[ "$(printf '%s\n' "${SQL[@]}" | sha256sum | cut -d' ' -f1)" == "$SQL_SHA256" ]] || refuse SQL-text 'statement text differs from the reviewed text'
 /usr/bin/php -n -r 'require "scripts/qa/qa3316-audit-witness.php"; foreach (array_slice($argv, 1) as $q) { Qa3316AuditWitness::assertReadOnly($q); } echo count($argv) - 1, " statements pass the read-only allowlist\n";' "${SQL[@]}" \
-    || refuse 'a statement failed the read-only allowlist'
+    || refuse SQL-allowlist 'a statement failed the read-only allowlist'
 
 # One fixed statement per root connection, over the container's own local socket.
 admin_ro() {
-    docker exec "$C" sh -ec 'test -r /run/secrets/mysql_root_password; MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B --raw -e "$1"' sh "$1" </dev/null
+    "${DOCKER[@]}" exec "$C" sh -ec 'test -r /run/secrets/mysql_root_password; MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B --raw -e "$1"' sh "$1" </dev/null
 }
 
-echo '== 4 server identity (root, inside the container)'
+echo '== 6 server identity (root, inside the container)'
 ROW="$(admin_ro "$IDENTITY_SQL")"; printf '%s\n' "$ROW"
-read -r R_UUID R_VERSION R_TZ R_ENGINE R_OFFSET <<<"$ROW" || true
-[[ "$R_UUID" == "$SERVER_UUID" && "$R_VERSION" == 8.0.45 && "$R_ENGINE" == InnoDB && "$R_OFFSET" == 00:00:00 ]] \
-    || refuse 'server identity differs'
+check server-identity "$ROW"
 
-echo '== 5 V-2 accounts'
+echo '== 7 V-2 accounts'
 V2="$(admin_ro "${ADMIN[0]}")"; printf '%s\n' "$V2"
-[[ "$(awk -F'\t' '{print $1, $2, $3, $4}' <<<"$V2")" == $'uim_qa_browser % N N\nuim_qa_browser_write % N N\nuim_qa_phpunit % N N' ]] \
-    || refuse 'accounts differ from the three recorded ones'
+check accounts "$V2"
 
-echo '== 6 V-3 existing grants'
+echo '== 8 V-3 existing grants'
 G1="$(admin_ro "${ADMIN[1]}")"; G2="$(admin_ro "${ADMIN[2]}")"; G3="$(admin_ro "${ADMIN[3]}")"
 printf '%s\n' "$G1" "$G2" "$G3"
-/usr/bin/php -n -r 'require "scripts/qa/qa3316-account-check.php"; $g = fn ($s) => explode("\n", $s);
-    Qa3316AccountCheck::assertNoExistingExposure(["uim_qa_phpunit" => $g($argv[1]), "uim_qa_browser" => $g($argv[2]), "uim_qa_browser_write" => $g($argv[3])]);
-    echo "V-3: no existing grant reaches a planned schema\n";' "$G1" "$G2" "$G3" \
-    || refuse 'existing grants differ or reach a planned schema (R-3)'
+check grants "$G1" "$G2" "$G3"
 
-echo '== 7 V-4 settings'
+echo '== 9 V-4 settings'
 V4="$(admin_ro "${ADMIN[8]}")"; printf '%s\n' "$V4"
-read -r PARTIAL SKIP_NAME LOCAL_INFILE EVENTS <<<"$V4" || true
-[[ "$PARTIAL" == 0 ]] || refuse 'partial_revokes is not 0'
+check settings "$V4"
 
-echo '== 8 V-5 sessions'
+echo '== 10 V-5 sessions'
 V5="$(admin_ro "${ADMIN[9]}")"; printf '%s\n' "${V5:-(none)}"
-[[ -z "$V5" ]] || refuse 'a uim_qa% session is open'
+check sessions "$V5"
 
-echo '== 9 V-6 schemas'
+echo '== 11 V-6 schemas, root view (A1-01)'
 V6="$(admin_ro "${ADMIN[10]}")"; printf '%s\n' "$V6"
-[[ "$V6" == $'information_schema\nmysql\nperformance_schema\nsys\ntest_uim_qa3316_browser\ntest_uim_qa3316_browser_write\ntest_uim_qa3316_phpunit' ]] \
-    || refuse 'schemas differ from the recorded ones'
+check schemas "$V6"
 
-echo '== 10 V-1 connection source (uim_qa_phpunit over 127.0.0.1:3316)'
-(
-    set +x
+echo '== 12 V-1 connection source and the account view (uim_qa_phpunit over 127.0.0.1:3316)'
+V1_OUT="$(
+    set -euo pipefail
     set -a; . "$SECRETS/credentials.env"; set +a
     export UIM_QA_ROLE=phpunit UIM_QA_PORT="$DB_PORT"
     export UIM_QA_EXPECTED_CURRENT_USER="${UIM_QA_PHPUNIT_USERNAME}@%"
     export UIM_TEST_DISPOSABLE_DB="$DB_DATABASE"
-    [[ "$DB_HOST" == 127.0.0.1 && "$DB_PORT" == 3316 ]] || { echo 'A-1 REFUSED: handoff target is not 127.0.0.1:3316' >&2; exit 2; }
-    scripts/qa/preflight.sh
-    V1_SQL="$V1_SQL" /usr/bin/php -d zend.exception_ignore_args=1 -d display_errors=0 -r '
+    [[ "$DB_HOST" == 127.0.0.1 && "$DB_PORT" == 3316 && "$DB_USERNAME" == uim_qa_phpunit ]] || exit 3
+    # The shared single-schema guard for ordinary runners, unchanged (A1-01).
+    scripts/qa/preflight.sh >&2
+    V1_SQL="$V1_SQL" VIEW_SQL="$VIEW_SQL" /usr/bin/php -d zend.exception_ignore_args=1 -d display_errors=0 -r '
         try {
             $pdo = new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"),
                 getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-            echo "V-1\t", implode("\t", $pdo->query(getenv("V1_SQL"))->fetch(PDO::FETCH_NUM)), "\n";
-        } catch (Throwable $e) { fwrite(STDERR, "V-1 refused: ".get_class($e)."\n"); exit(2); }'
-) || refuse 'preflight or V-1 failed'
-echo "V-4 for Q-1: skip_name_resolve=$SKIP_NAME local_infile=$LOCAL_INFILE event_scheduler=$EVENTS time_zone=$R_TZ"
+            echo implode("\t", $pdo->query(getenv("V1_SQL"))->fetch(PDO::FETCH_NUM)), "\n";
+            echo implode("\n", $pdo->query(getenv("VIEW_SQL"))->fetchAll(PDO::FETCH_COLUMN)), "\n";
+        } catch (Throwable $e) { fwrite(STDERR, "V-1 refused: ".get_class($e)."\n"); exit(4); }'
+)" || refuse V-1-connection 'the handoff target, preflight.sh or the V-1 query refused (reason above)'
+printf '%s\n' "$V1_OUT"
+check account-schemas uim_qa_phpunit "$(tail -n +2 <<<"$V1_OUT")"
+echo "for Q-1: V-1=$(head -n 1 <<<"$V1_OUT")"
 
 echo 'A-1 READ-ONLY CHECKS COMPLETE. This is evidence for the owner, not an approval of any later step.'
 ```
 
-## 3. Corrections made in this review (A-1 document revision 2)
+## 3. Corrections
+
+### 3.1 Revision 3: findings A1-01 … A1-04 of the independent review
+
+| Finding | What was wrong | Correction | Offline evidence |
+|---|---|---|---|
+| **A1-01** (HIGH) Schema verification conflict | A-1 expected three QA schemas while the shared `preflight.sh` requires one. At run time the two do not collide: `preflight.sh` runs as `uim_qa_phpunit`, which can see only the schema it holds a grant on, while V-6 runs as root, which sees all. But A-1 never said so, its V-6 check was an untested string comparison, and the account's view was confirmed only inside the shared guard | Two named, tested evaluators in `scripts/qa/qa3316-a1-check.php`. `assertRecordedSchemas()` is root's view: exactly the four system schemas plus the three recorded QA schemas, in any order. `assertAccountSchemaView()` is the V-1 account's view: exactly its own schema, confirmed by one added read-only statement in the same session (statement 10). `preflight.sh` is **unchanged** and still runs first; a test asserts its single-schema rule is intact | `Qa3316A1CheckTest`: expected set in two orders; each recorded schema missing; five unexpected names (including Batch A/D names and a case-variant); a duplicate; empty output; the one-schema ordinary-runner view refused as the root view; the account view refusing none, another, all three, or own-plus-another schema; the `preflight.sh` source rule unchanged |
+| **A1-02** (MEDIUM) Docker context | Only `DOCKER_HOST` and `DOCKER_CONTEXT` were checked | Before any daemon is contacted: refuse if `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `DOCKER_CERT_PATH`, `DOCKER_TLS` or `DOCKER_TLS_VERIFY` is set (names only, never values); the current context must be `default` with endpoint `unix:///var/run/docker.sock`, and that path must be a root-owned socket. First daemon contact (`docker info`) must report this host's name. Every later call uses `docker --context default`. No Docker configuration is changed | Evaluator tests for each variable, a non-default context, TCP, SSH and rootless endpoints, a non-root or non-socket path, and a daemon reporting another host. Source test: only local context reads precede the check, and every later call uses the pinned context |
+| **A1-03** (MEDIUM) Git commit | The script checked for tracked changes but accepted any HEAD | The owner's full 40-hex commit is a required argument. Before any repository code is loaded, HEAD must equal it and no tracked file may differ. Then the script must be byte for byte the block in the A-1 document **at that commit** (`git show <commit>:…`), and it must be run from outside the checkout. HEAD is never approved by default | Mocked runs: a short or uppercase commit refuses `A1-03-commit-format`; an unapproved commit refuses `A1-03-commit-mismatch` with Docker never called and the refusal recorded in the evidence file. Evaluator tests: an edited script, a missing final newline, an extra line, no script block or two blocks all refuse |
+| **A1-04** (LOW) Refusal reporting | Messages were free text; some failures (an unexpected command error) exited with their own status and no standard message | Every refusal prints `A-1 REFUSED [<code>]: <reason>` and exits 2. An `EXIT` trap converts any other non-zero exit into `A1-04-unexpected-failure` with exit 2. Evaluator refusals carry stable codes. Fail-fast is unchanged | Source test: 24 coded `refuse` calls, all codes in one pattern, no other exit status; mocked runs: usage, format, missing evidence folder and a missing `git` (exit 127, reported as `A1-04-unexpected-failure`) all exit 2 in the standard form |
+
+Revision 3 also fixes one defect found while making these changes: inside a command
+substitution, bash does not inherit `set -e`, so in the V-1 step a refusing `preflight.sh`
+would not have stopped the V-1 query. The V-1 subshell now sets `set -euo pipefail` itself.
+
+### 3.2 Revision 2 (earlier in this review)
 
 Revision 1 of the A-1 document had these defects. All are corrected in its §3.
 
@@ -190,15 +246,17 @@ credential handling are those of revision 1.
 
 | Step | Commands | Effect | Can it change Docker or the database? | Secrets |
 |---|---|---|---|---|
-| Setup | `set`, `umask`, `cd`, `mkdir -m 700` of a new evidence folder, `tee` | Creates one private evidence file under `$HOME/.local/share/uim-qa/` | No | Not printed |
-| 1 Host | `git rev-parse`, `git status`, `ls -ld`, `pgrep -af` | Reads the checkout and process list | No | None |
-| 2 Container | `docker inspect --format …` (5), `docker port`, `docker network inspect --format`, `docker volume inspect --format`, `ss -ltnH` | Reads Docker metadata and the listener table. Fixed formats, so `Config.Env` is never printed | No. No `start`, `stop`, `run`, `exec`, `rm`, `create` or `update` in this step | The root-secret mount path is printed; its contents are not |
-| 3 Statements | `/usr/bin/php -n -r` with the reviewed generator, `sha256sum`, the allowlist check | Builds and checks the statement text offline | No connection | None |
-| 4–9 Root reads | `docker exec "$C" sh -ec '… exec mysql -uroot … -e "$1"' sh "<fixed statement>"` | One non-interactive client per statement over the container's own socket | `docker exec` starts a short-lived client process only. The statements are `SELECT`/`SHOW` only | The root password is read from the read-only secret mount **inside** the container into `MYSQL_PWD` of that one process; never printed or copied to the host |
-| 10 V-1 | subshell: source the private handoff, `preflight.sh`, one PDO `SELECT` | Connects as `uim_qa_phpunit` to `127.0.0.1:3316` | No. `preflight.sh` runs only `SELECT`s and refuses unless the identity matches; no test, migration or reset | The password exists only in that subshell's environment; on error only the exception class is printed |
+| Setup | `set`, `umask`, `trap`, `readlink`, `mkdir -m 700` of a new evidence folder, `tee` | Creates one private evidence file under `$HOME/.local/share/uim-qa/` | No | Not printed |
+| 1 Commit (A1-03) | `git rev-parse HEAD`, `git status --porcelain`, `git show <commit>:<A-1 doc>`, `cat` of the script, one evaluator | Reads the checkout and the script file | No | None |
+| 2 Host | `ls -ld`, `pgrep -af` | Reads the process list | No | None |
+| 3 Docker (A1-02) | `[[ -v NAME ]]` for six variables, `docker context show`, `docker context inspect --format`, `stat -L`, then `docker --context default info --format '{{.Name}}'`, `uname -n` | Local context files, then one read-only daemon query | No | Variable values are never read or printed |
+| 4 Container | `docker --context default inspect --format …` (5), `docker port`, `docker network inspect --format`, `docker volume inspect --format`, `ss -ltnH` | Reads Docker metadata and the listener table. Fixed formats, so `Config.Env` is never printed | No. No `start`, `stop`, `run`, `exec`, `rm`, `create` or `update` in this step | The root-secret mount path is printed; its contents are not |
+| 5 Statements | `/usr/bin/php -n -r` with the reviewed generator, `sha256sum`, the allowlist check | Builds and checks the statement text offline | No connection | None |
+| 6–11 Root reads | `docker exec "$C" sh -ec '… exec mysql -uroot … -e "$1"' sh "<fixed statement>"` | One non-interactive client per statement over the container's own socket | `docker exec` starts a short-lived client process only. The statements are `SELECT`/`SHOW` only | The root password is read from the read-only secret mount **inside** the container into `MYSQL_PWD` of that one process; never printed or copied to the host |
+| 12 V-1 | subshell: source the private handoff, `preflight.sh`, two PDO `SELECT`s (V-1 and the account's schema view) | Connects as `uim_qa_phpunit` to `127.0.0.1:3316` | No. `preflight.sh` runs only `SELECT`s and refuses unless the identity matches; no test, migration or reset | The password exists only in that subshell's environment; on error only the exception class is printed |
 
-Statement check: all nine statements pass `Qa3316AuditWitness::assertReadOnly()` (checked
-offline on 13 November). `SET SESSION TRANSACTION READ ONLY` fails it. The script's `bash -n`
+Statement check: all ten statements pass `Qa3316AuditWitness::assertReadOnly()` (checked
+offline on 13 November; SHA-256 of the list `064ab663…eb99`). `SET SESSION TRANSACTION READ ONLY` fails it. The script's `bash -n`
 syntax check passes. Neither check ran a command against Docker or MySQL.
 
 Words checked absent from what the script sends to MySQL or Docker: `CREATE`, `ALTER`, `DROP`,
@@ -208,22 +266,30 @@ Words checked absent from what the script sends to MySQL or Docker: `CREATE`, `A
 ## 5. Preconditions and refusal conditions
 
 **Preconditions.**
-1. The owner signs the A-1 row in §8 with an approval id and an expiry.
+1. The owner signs the A-1 row in §9 with the full 40-hex commit, an approval id and an
+   expiry.
 2. The container is already running. A-1 never starts it.
 3. No QA runner, browser harness, `artisan serve` or Playwright process is running.
-4. No tracked change in the checkout; the approval names the commit.
+4. HEAD is exactly the approved commit and no tracked file differs (A1-03).
 5. The operator has the container id from the private provisioning record.
 6. The script is saved outside the checkout and run as a file with `bash --noprofile --norc`.
+7. No Docker endpoint, context, config or TLS variable is set; the current context is
+   `default` (A1-02).
 
-**Refusal conditions** (each is enforced by the script, in this order): wrong usage or id
-format; `DOCKER_HOST`/`DOCKER_CONTEXT` set; tracked changes; a QA process running; container
+**Refusal conditions** (each is enforced by the script, in this order, and reported as
+`A-1 REFUSED [<code>]: <reason>` with exit 2): wrong usage, commit or id format; script inside
+the checkout; evidence folder cannot be created; HEAD is not the approved commit; tracked
+changes; the script differs from the approved document; a QA process running; a Docker
+override variable set; context not `default`; endpoint not the local socket; socket not
+root-owned; daemon not this host; container
 missing; container id differs; **not running**; restart policy changed; image differs; mounts
 differ; limits differ; publication differs; container networks differ; network differs;
 listener is not exactly `127.0.0.1:3316`; statement text hash differs; a statement fails the
 allowlist; server UUID, version, engine or UTC offset differs; accounts differ from the three
 recorded; existing grants differ or reach a planned schema; `partial_revokes` is not 0; a
-`uim_qa%` session is open; schemas differ; the handoff does not target `127.0.0.1:3316`;
-`preflight.sh` or V-1 fails.
+`uim_qa%` session is open; root's schema view differs from the recorded one; the handoff does
+not target `127.0.0.1:3316` as `uim_qa_phpunit`; `preflight.sh` or V-1 fails; the account's
+schema view is not exactly its own schema.
 
 ## 6. Evidence and its preservation
 
@@ -250,18 +316,19 @@ recorded; existing grants differ or reach a planned schema; `partial_revokes` is
 
 ## 8. Stopped-container handling
 
-If the container is stopped, the script refuses at step 2 with "container is not running", after
-only `git`, `ps` and `docker inspect` reads. No credential is used and nothing is started.
+If the container is stopped, the script refuses at step 4 with
+`A-1 REFUSED [CONTAINER-stopped]`, after only `git`, `ps`, local Docker context reads,
+`docker info` and `docker inspect`. No credential is used and nothing is started.
 Starting the container is a separate Docker state change. It needs its own owner approval, and
 A-1 must then be re-run in full (new evidence folder), because a restart can change the
 container's state and the listener.
 
 ## 9. Owner approval (left blank: NOT AUTHORIZED)
 
-| Step | What is authorized | Commit | Script SHA-256 | Approval id | Expires (UTC) | Owner | Date |
+| Step | What is authorized | Approved commit (full 40-hex) | Script SHA-256 | Approval id | Expires (UTC) | Owner | Date |
 |---|---|---|---|---|---|---|---|
 | Start container | Start `uim-mysql-qa-3316-20261111` only, if found stopped | | n/a | | | | |
-| A-1 | Run the §2 script once | | `f3852ea6af487cee0740cc209bf34b312f6758837845227586b792ecbb85f823` | | | | |
+| A-1 | Run the §2 script once | | `8d2bae8c79d19cc0da0f7da4078d29aa94054d3e005fbfa091da8103f1d40365` | | | | |
 
 **NOT AUTHORIZED** (not requested by this package): A-2 port patch; A-3 schema and accounts; A-4
 handoff; A-5 baseline; A-6 `apply-and-test`; A-7 revoke and `verify-existing`; A-8 disposal;

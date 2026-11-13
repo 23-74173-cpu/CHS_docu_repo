@@ -1033,6 +1033,17 @@ the V-3 evaluator accepts the provisioned grant form and refuses a pattern grant
 `bash -n` passes. A-1 remains NOT APPROVED and NOT EXECUTED; the container is NOT LIVE
 VERIFIED.
 
+**W-ACC.3 — 13 November, A-1 review findings A1-01 … A1-04.** Offline only; no Docker or
+MySQL call, nothing executed. §3 of the A-1 document is now revision 3: tested evaluators for
+root's and the V-1 account's schema views, with `preflight.sh` unchanged (A1-01); local Docker
+context, socket and daemon checks before any other Docker call (A1-02); a required
+owner-approved 40-hex commit, checked before repository code is loaded, and a byte-for-byte
+binding of the script to the A-1 document at that commit (A1-03); one refusal format,
+`A-1 REFUSED [<code>]`, with exit 2 for every failure (A1-04). Also fixed: the V-1 subshell
+did not inherit `set -e`. `Qa3316A1CheckTest` 8/8 (113); `a1-preflight-source.test.mjs` 8/8,
+including mocked runs that refuse before any Docker call. A-1 remains NOT APPROVED and NOT
+EXECUTED.
+
 
 ## 6. Test results and defects
 
