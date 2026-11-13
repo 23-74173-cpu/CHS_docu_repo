@@ -51,7 +51,7 @@ test('A1-04: every refusal uses one format, a code and exit status 2', () => {
     assert.ok(script.includes(`refuse() { printf 'A-1 REFUSED [%s]: %s\\n' "$1" "$2" >&2; exit 2; }`));
     assert.ok(script.includes('A1-04-unexpected-failure'));
     const calls = [...script.matchAll(/refuse ("?)([^ "]+)\1 /g)].map((m) => m[2]).filter((c) => c !== '$code');
-    assert.equal(calls.length, 23, 'evidence failure is now owned by the checked recorder, not a Bash refuse call');
+    assert.equal(calls.length, 22, 'evidence failures and the stage-2 guard own their coded refusals in isolated Python');
     for (const code of calls) {
         assert.match(code, /^(A1-0[1-5]|V-[1-6]|HOST|CONTAINER|SQL|SERVER)-[a-z0-9-]+$/, code);
     }

@@ -4,29 +4,31 @@
 |---|---|
 | Date | 13 November 2026 |
 | Prepared by | The coding agent. **Not independent review** |
-| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 4 (A1-05; A1-01 … A1-04 retained), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
-| Status | **A-1: NOT APPROVED, NOT EXECUTED.** No Docker or MySQL connection was made to prepare this package |
+| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 5 (stage-2 PID-only process inspection; A1-01 … A1-05 retained), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
+| Status | **REVISION 5: NOT APPROVED, NOT EXECUTED.** Revision 4's authorized attempt refused (§3.0.1). This correction/package used no Docker/MySQL or credentials |
 
 Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not begun.
 
-## 1. Environment status: NOT LIVE VERIFIED
+## 1. Environment status: historical observations, no new live verification
 
 | Item | Recorded value | Live status |
 |---|---|---|
-| Container | `uim-mysql-qa-3316-20261111`, image `mysql:8.0.45@sha256:4af1f881…c2ff`, no restart policy | **NOT LIVE VERIFIED** |
-| Volume, network | `uim-mysql-qa-3316-20261111-data`; `uim-mysql-qa-3316-20261111-net` (`172.19.0.0/16`, gateway `172.19.0.1`, sole member) | **NOT LIVE VERIFIED** |
-| Publication | `127.0.0.1:3316 → 3306/tcp` only | **NOT LIVE VERIFIED** |
+| Container | `uim-mysql-qa-3316-20261111`, image `mysql:8.0.45@sha256:4af1f881…c2ff`, no restart policy | Matched before/after authorized startup on 13 November; not rechecked during revision-5 work |
+| Volume, network | `uim-mysql-qa-3316-20261111-data`; `uim-mysql-qa-3316-20261111-net` (`172.19.0.0/16`, gateway `172.19.0.1`, sole member) | Matched during authorized startup checks; not rechecked |
+| Publication | `127.0.0.1:3316 → 3306/tcp` only | Matched during authorized startup checks; not rechecked |
 | Server | MySQL `8.0.45`, UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c` | **NOT LIVE VERIFIED** |
 | Schemas, accounts | three `test_uim_qa3316_*` schemas; `uim_qa_phpunit`, `uim_qa_browser`, `uim_qa_browser_write` @ `%` | **NOT LIVE VERIFIED** |
-| Running state | — | **Unknown, probably stopped.** Not observed. The host rebooted at 18:38 and 21:03 on 12 November and at 18:10 on 13 November (recorded from host boot time, not Docker), and the container has no restart policy |
+| Running state | Initially stopped; authorized startup `2026-11-13T12:13:02.677159816Z` | Last observed running before the refused A-1 attempt; no stop was performed. Current state not rechecked |
 
-The values above come from the 11 November provisioning record (`docs/QA_UNIFIED_ENVIRONMENT.md`)
-and earlier read-only `docker inspect` notes. None has been re-read since the reboots.
+The recorded values come from the 11 November provisioning evidence and earlier metadata.
+Container-only observations were refreshed under the prior authorization before its refused
+A-1 attempt (§3.0.1). Server/schema/account observations were not reached. This correction
+performed no Docker/MySQL operation and makes no new current-state or A-1 acceptance claim.
 
 ## 2. The A-1 command (exact copy)
 
 A-1 is one script. It is copied byte for byte from §3 of the A-1 document; SHA-256 of the block
-is `9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5`. It is run as a file, once, after the owner signs §9:
+is `cf025a4a119710412a89a490b80b7a280010a46e550302a8ea13e13335eae3ca`. It is run as a file, once, after the owner signs §9:
 
 ```text
 bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
@@ -289,8 +291,65 @@ check script-binding "$DOC_TEXT" "$SELF_TEXT"
 
 echo '== 2 host'
 ls -ld /tmp/opencode 2>/dev/null || echo '/tmp/opencode absent (recorded only; needed from A-6)'
-! pgrep -af 'test-phpunit\.sh|test-browser\.sh|prepare-browser|test-security-audit\.sh|test-batch-d\.sh|artisan serve|playwright' \
-    || refuse HOST-qa-process 'a QA process is running'
+# Inspect full command lines, but never emit them. Exclude only this verified Bash PID.
+/usr/bin/python3 -I - "$BASHPID" <<'A1_HOST_PY'
+import os
+import re
+import subprocess
+import sys
+
+class HostRefusal(Exception):
+    pass
+
+def require(condition, code):
+    if not condition:
+        raise HostRefusal(code)
+
+def bash_identity(pid):
+    proc = '/proc/' + str(pid)
+    require(os.stat(proc).st_uid == os.getuid(), 'HOST-process-identity')
+    executable = os.stat(proc + '/exe')
+    bash = os.stat('/bin/bash')
+    require((executable.st_dev, executable.st_ino) == (bash.st_dev, bash.st_ino), 'HOST-process-identity')
+    with open(proc + '/stat', 'rb') as source:
+        raw = source.read()
+    require(raw.startswith(str(pid).encode() + b' ('), 'HOST-process-identity')
+    fields = raw.rsplit(b') ', 1)[1].split()
+    require(fields[0] in (b'R', b'S') and int(fields[19]) > 0, 'HOST-process-identity')
+    return (int(fields[1]), int(fields[19]), executable.st_dev, executable.st_ino)
+
+def inspect_host(arguments):
+    try:
+        require(len(arguments) == 1 and re.fullmatch(r'[1-9][0-9]{0,9}', arguments[0]), 'HOST-process-identity')
+        pid = int(arguments[0])
+        require(pid == os.getppid(), 'HOST-process-identity')
+        identity = bash_identity(pid)
+        for _ in range(2):
+            result = subprocess.run(['/usr/bin/pgrep', '-f', r'test-phpunit\.sh|test-browser\.sh|prepare-browser|test-security-audit\.sh|test-batch-d\.sh|artisan serve|playwright'],
+                                    capture_output=True, timeout=3)
+            require(result.returncode in (0, 1) and not result.stderr, 'HOST-process-query')
+            if result.returncode == 1:
+                require(not result.stdout, 'HOST-process-query')
+                raise HostRefusal('HOST-process-observation')  # Self must match its source-bearing argv.
+            require(re.fullmatch(rb'(?:[1-9][0-9]{0,9}\n)+', result.stdout), 'HOST-process-output')
+            pids = [int(value) for value in result.stdout.splitlines()]
+            require(len(set(pids)) == len(pids) and all(value <= 2147483647 for value in pids), 'HOST-process-output')
+            require(pid in pids, 'HOST-process-observation')
+            require(all(value == pid for value in pids), 'HOST-qa-process')
+            require(os.getppid() == pid and bash_identity(pid) == identity, 'HOST-process-observation')
+        print('host: no other matching QA process; exact executing Bash identity verified', flush=True)
+        return 0
+    except HostRefusal as refusal:
+        code = refusal.args[0]
+    except Exception:
+        code = 'HOST-process-inspection'
+    # Never forward process-query stdout/stderr, argv or exception details.
+    print('A-1 REFUSED [' + code + ']: host process inspection refused', file=sys.stderr, flush=True)
+    return 2
+
+if __name__ == '__main__':
+    sys.exit(inspect_host(sys.argv[1:]))
+A1_HOST_PY
 
 echo '== 3 Docker daemon and context (A1-02)'
 OVERRIDES=''
@@ -402,6 +461,50 @@ echo 'A-1 checks passed; evidence finalization still required.'
 
 ## 3. Corrections
 
+### 3.0.1 Revision 5: stage-2 source-bearing process false positive
+
+The prior revision at `be9138e5681606434789c7486159a39dc0d147a6` was authorized by Joed
+under `UIM-QA-A1-20261113-01`, dated `2026-11-13`, expiring `2026-11-14T12:00:00Z`.
+Its approved script SHA-256 was
+`9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5`.
+Conditional startup of the exact existing identity-verified container occurred. Its single
+A-1 attempt at `2026-11-13T12:14:24Z` refused in stage 2 with exit 2 and
+`A1-05-evidence-incomplete`; V-1 … V-6 remain unmeasured. No automatic retry occurred.
+
+Evidence remains at `/home/joed/.local/share/uim-qa/a1-20261113T121424Z/`: permanent
+`INCOMPLETE`, partial log SHA-256
+`1b039bc3b95ea249a1bb7b1956830f08bdaeb125bac1be7dd878099a1a3bde06`, no receipt.
+Do not modify, copy into this review package or settle that run as complete. The discarded
+line is unavailable: the source-bearing self-match/credential-label false positive is
+reproducible, but **actual secret disclosure is not established**.
+
+The correction is confined to stage 2. The same full-command patterns use PID-only
+`/usr/bin/pgrep -f` without `-a`. An isolated stdin-fed Python block verifies `BASHPID`
+against its actual parent, UID, Bash executable device/inode and `/proc` start ticks.
+Two observations must contain that one stable self identity and no other matches. No broad
+parent/session/name exclusion is used in production. Any other PID, malformed/duplicate
+output, missing identity/self, unexpected query status/stderr, timeout or changed identity
+refuses with a stable `HOST-*` code and exit 2. Captured process output and exception details
+are never printed. The evidence recorder and secret detection remain byte-identical;
+every script byte outside stage 2 is unchanged.
+
+Focused offline coverage: `tests/Unit/a1_host_process_test.py` covers exact self exclusion,
+another matching synthetic process, malformed/query failure output, missing/wrong owner/
+executable/PID/state, changed start ticks/observations and no-argument evidence. The real
+synthetic credential-assignment fixture still redacts/refuses. Tests bind the recorder and
+non-stage-2 bytes to the old revision; existing A1-01 … A1-05 contracts remain required.
+The test-only real process query is scoped to its new synthetic session; production has
+no such restriction. No live A-1/QA/container/database operation is part of this correction.
+
+Verification: 14 stage-2 tests, 16 recorder tests, 27 focused Node contracts and 8 pure PHP
+tests / 113 assertions pass, plus targeted Bash/Node/Python syntax and diff checks. The
+original incident log digest and `INCOMPLETE` contents are unchanged; no receipt was added.
+
+**New review and fresh owner approval naming the new exact commit and script digest are
+required. The previous approval does not authorize this modified script or another run.**
+Q-1 remains unmeasured. Q-3's earlier matching image observation is not completed A-1
+acceptance or an owner decision. Phase 8.10 remains PENDING; Batch A and D stay disabled.
+
 ### 3.0 Revision 4: A1-05 evidence-recorder failure propagation
 
 Revision 3's `exec > >(tee ...) 2>&1` did not wait for or check `tee`. Main-shell
@@ -478,7 +581,7 @@ credential handling are those of revision 1.
 |---|---|---|---|---|
 | Setup / finalization (A1-05) | `set`, `umask`, isolated embedded Python, descriptor-relative exclusive evidence creation, checked capture/sync/readback/close, checked local child lifecycle | Creates a fresh private evidence directory, `INCOMPLETE`, `a1.txt`, and a candidate `result.txt` under `$HOME/.local/share/uim-qa/`; preserves partial files | No Docker/database change; only its own newly-created host child group is stopped on completion/failure | No credentials read; raw output not forwarded; secret-labelled lines redact/refuse |
 | 1 Commit (A1-03) | `git rev-parse HEAD`, `git status --porcelain`, `git show <commit>:<A-1 doc>`, `cat` of the script, one evaluator | Reads the checkout and the script file | No | None |
-| 2 Host | `ls -ld`, `pgrep -af` | Reads the process list | No | None |
+| 2 Host | `ls -ld`, isolated stdin-fed inspection, two PID-only `pgrep -f` observations, verified executing Bash `/proc` identity | Reads bounded host-process metadata; excludes only exact stable self; other matches/errors refuse | No | No process argv/query diagnostics/exception details are recorded; secret detector unchanged |
 | 3 Docker (A1-02) | `[[ -v NAME ]]` for six variables, `docker context show`, `docker context inspect --format`, `stat -L`, then `docker --context default info --format '{{.Name}}'`, `uname -n` | Local context files, then one read-only daemon query | No | Variable values are never read or printed |
 | 4 Container | `docker --context default inspect --format …` (5), `docker port`, `docker network inspect --format`, `docker volume inspect --format`, `ss -ltnH` | Reads Docker metadata and the listener table. Fixed formats, so `Config.Env` is never printed | No. No `start`, `stop`, `run`, `exec`, `rm`, `create` or `update` in this step | The root-secret mount path is printed; its contents are not |
 | 5 Statements | `/usr/bin/php -n -r` with the reviewed generator, `sha256sum`, the allowlist check | Builds and checks the statement text offline | No connection | None |
@@ -569,7 +672,7 @@ container's state and the listener.
 | Step | What is authorized | Approved commit (full 40-hex) | Script SHA-256 | Approval id | Expires (UTC) | Owner | Date |
 |---|---|---|---|---|---|---|---|
 | Start container | Start `uim-mysql-qa-3316-20261111` only, if found stopped | | n/a | | | | |
-| A-1 | Run the §2 script once | | `9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5` | | | | |
+| A-1 | Run the §2 script once | | `cf025a4a119710412a89a490b80b7a280010a46e550302a8ea13e13335eae3ca` | | | | |
 
 **NOT AUTHORIZED** (not requested by this package): A-2 port patch; A-3 schema and accounts; A-4
 handoff; A-5 baseline; A-6 `apply-and-test`; A-7 revoke and `verify-existing`; A-8 disposal;
@@ -599,4 +702,5 @@ and is empty for every row. Full text: [`phase8-10-owner-decisions.md`](phase8-1
 | Q-14 | Least-privilege witness grants plus runner self-probe | No | PENDING |
 | Q-15 | Event contracts wherever completeness is an acceptance criterion | No | PENDING |
 
-*A-1: NOT APPROVED, NOT EXECUTED. Phase 8.10: PENDING. Batch A and Batch D: disabled.*
+*Revision 5: NOT APPROVED, NOT EXECUTED. Prior authorized attempt: REFUSED, evidence incomplete.
+Phase 8.10: PENDING. Batch A and Batch D: disabled.*

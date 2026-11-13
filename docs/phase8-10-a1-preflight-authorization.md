@@ -4,8 +4,8 @@
 |---|---|
 | Date | 13 November 2026 |
 | Prepared by | The coding agent |
-| Source commit | §3 revision 4 corrects A1-05 after `cfdb0331fb3595f752ac9f4751924cb71e901b2f`; the approval must name the new exact commit |
-| Status | **PREPARED. NOT EXECUTED. NOT APPROVED.** No command below has been run. No Docker or MySQL connection was made to prepare this document |
+| Source commit | §3 revision 5 corrects stage-2 process inspection after `be9138e5681606434789c7486159a39dc0d147a6`; a new approval must name the new exact commit and script digest |
+| Status | **REVISION 5: PREPARED. NOT EXECUTED. NOT APPROVED.** Revision 4's single authorized attempt refused; see §3.0. No Docker/MySQL access occurred during this correction |
 | Scope | **A-1 only.** A-2 … A-8 and D-0 … D-4 are **not** requested and **not** authorized |
 | Related | [Owner decisions Q-1 … Q-15](phase8-10-owner-decisions.md); [account-host verification](phase8-10-account-host-verification.md) (V-1 … V-7); review package §3.7 step 1 and §9.1 |
 
@@ -38,10 +38,10 @@ log with the approval id. No password, `authentication_string`, handoff content 
 environment dump is recorded.
 
 **Preconditions.**
-1. The container is already running. **It probably is not:** it has no restart policy and the
-   host rebooted at 18:38 and 21:03 on 12 November and at 18:10 on 13 November. A-1 does not
-   start it. Starting it is a
-   Docker state change that needs its own owner approval first.
+1. The container is already running. It was last observed running after the separately
+   authorized conditional startup on 13 November at `12:13:02Z`; it has no restart policy
+   and was not rechecked during this correction. A-1 itself never starts it. Any further
+   startup is a Docker state change requiring separate owner approval.
 2. No QA runner, browser harness or `artisan serve` process is running for this checkout.
 3. The working tree is clean for tracked files at the approved commit.
 4. The operator runs the §3 script as a file outside the checkout with
@@ -54,6 +54,9 @@ environment dump is recorded.
    `$HOME/.local/share/uim-qa` is operator-owned `0700`, with no symlink ancestors or
    group/world-writable ancestors (only root-owned sticky ancestor directories are allowed).
    A-1 never repairs permissions or creates missing parent directories.
+9. Linux `/proc` must supply the executing Bash process's UID, executable device/inode,
+   parent PID and start ticks. `/usr/bin/pgrep -f` must observe that exact process; missing
+   identity or inconsistent observations refuse rather than widening exclusions.
 
 **Refusal conditions.** The script enforces each one, reports `A-1 REFUSED [<code>]: <reason>` and
 exits 2 (A1-04). Stop at the first one, change nothing, and report:
@@ -130,6 +133,13 @@ every write and sync, waits for the child, verifies the closed-out log digest an
 and only then reports success. No repository helper is loaded before the approved-commit
 check. V-1 retains its ordering and adds explicit failure exits because Bash suppresses
 `errexit` inside a substitution whose caller is in an OR-list, even with `set -e` inside it.
+
+**Revision 5 (13 November, stage 2 only).** Keeps the same full-command QA patterns,
+but captures PID-only `pgrep -f` output without forwarding its stdout/stderr. Excludes
+only the executing source-bearing Bash process, verified through its actual child/parent
+relationship, UID, executable device/inode and stable `/proc` start ticks. Every other
+match refuses. The evidence recorder, including secret detection, is byte-identical to
+revision 4; all script bytes outside stage 2 remain unchanged.
 
 **How to run (only after the A-1 row in §1 is signed).** Save the block below, byte for byte,
 as `a1-preflight.sh` **outside** the checkout, then run it as a file. Never paste it into a
@@ -407,8 +417,65 @@ check script-binding "$DOC_TEXT" "$SELF_TEXT"
 
 echo '== 2 host'
 ls -ld /tmp/opencode 2>/dev/null || echo '/tmp/opencode absent (recorded only; needed from A-6)'
-! pgrep -af 'test-phpunit\.sh|test-browser\.sh|prepare-browser|test-security-audit\.sh|test-batch-d\.sh|artisan serve|playwright' \
-    || refuse HOST-qa-process 'a QA process is running'
+# Inspect full command lines, but never emit them. Exclude only this verified Bash PID.
+/usr/bin/python3 -I - "$BASHPID" <<'A1_HOST_PY'
+import os
+import re
+import subprocess
+import sys
+
+class HostRefusal(Exception):
+    pass
+
+def require(condition, code):
+    if not condition:
+        raise HostRefusal(code)
+
+def bash_identity(pid):
+    proc = '/proc/' + str(pid)
+    require(os.stat(proc).st_uid == os.getuid(), 'HOST-process-identity')
+    executable = os.stat(proc + '/exe')
+    bash = os.stat('/bin/bash')
+    require((executable.st_dev, executable.st_ino) == (bash.st_dev, bash.st_ino), 'HOST-process-identity')
+    with open(proc + '/stat', 'rb') as source:
+        raw = source.read()
+    require(raw.startswith(str(pid).encode() + b' ('), 'HOST-process-identity')
+    fields = raw.rsplit(b') ', 1)[1].split()
+    require(fields[0] in (b'R', b'S') and int(fields[19]) > 0, 'HOST-process-identity')
+    return (int(fields[1]), int(fields[19]), executable.st_dev, executable.st_ino)
+
+def inspect_host(arguments):
+    try:
+        require(len(arguments) == 1 and re.fullmatch(r'[1-9][0-9]{0,9}', arguments[0]), 'HOST-process-identity')
+        pid = int(arguments[0])
+        require(pid == os.getppid(), 'HOST-process-identity')
+        identity = bash_identity(pid)
+        for _ in range(2):
+            result = subprocess.run(['/usr/bin/pgrep', '-f', r'test-phpunit\.sh|test-browser\.sh|prepare-browser|test-security-audit\.sh|test-batch-d\.sh|artisan serve|playwright'],
+                                    capture_output=True, timeout=3)
+            require(result.returncode in (0, 1) and not result.stderr, 'HOST-process-query')
+            if result.returncode == 1:
+                require(not result.stdout, 'HOST-process-query')
+                raise HostRefusal('HOST-process-observation')  # Self must match its source-bearing argv.
+            require(re.fullmatch(rb'(?:[1-9][0-9]{0,9}\n)+', result.stdout), 'HOST-process-output')
+            pids = [int(value) for value in result.stdout.splitlines()]
+            require(len(set(pids)) == len(pids) and all(value <= 2147483647 for value in pids), 'HOST-process-output')
+            require(pid in pids, 'HOST-process-observation')
+            require(all(value == pid for value in pids), 'HOST-qa-process')
+            require(os.getppid() == pid and bash_identity(pid) == identity, 'HOST-process-observation')
+        print('host: no other matching QA process; exact executing Bash identity verified', flush=True)
+        return 0
+    except HostRefusal as refusal:
+        code = refusal.args[0]
+    except Exception:
+        code = 'HOST-process-inspection'
+    # Never forward process-query stdout/stderr, argv or exception details.
+    print('A-1 REFUSED [' + code + ']: host process inspection refused', file=sys.stderr, flush=True)
+    return 2
+
+if __name__ == '__main__':
+    sys.exit(inspect_host(sys.argv[1:]))
+A1_HOST_PY
 
 echo '== 3 Docker daemon and context (A1-02)'
 OVERRIDES=''
@@ -517,6 +584,42 @@ echo "for Q-1: V-1=$(head -n 1 <<<"$V1_OUT")"
 
 echo 'A-1 checks passed; evidence finalization still required.'
 ```
+
+### 3.0 Refused revision-4 attempt and revision-5 boundary
+
+Owner Joed authorized revision 4 under `UIM-QA-A1-20261113-01`, dated 13 November,
+expiring `2026-11-14T12:00:00Z`, for commit
+`be9138e5681606434789c7486159a39dc0d147a6` and script digest
+`9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5`.
+The exact historically recorded container was conditionally started after identity checks.
+The single A-1 attempt at `2026-11-13T12:14:24Z` exited 2 with
+`A1-05-evidence-incomplete` during stage 2. V-1 through V-6 were not measured; no root/server
+or V-1 database checks were reached. This is **REFUSED**, never a pass.
+
+Preserve `/home/joed/.local/share/uim-qa/a1-20261113T121424Z/` unchanged: `INCOMPLETE`,
+partial `a1.txt` SHA-256
+`1b039bc3b95ea249a1bb7b1956830f08bdaeb125bac1be7dd878099a1a3bde06`, no receipt.
+The discarded line is unavailable. An inert-source fixture confirms a false-positive
+mechanism: `pgrep -af` can print the A-1 Bash `-c` source, including a literal credential
+assignment label. **No actual secret disclosure is established.**
+
+Revision 5 addresses that mechanism only. Stage 2 now runs a small isolated stdin-fed
+inspection block, not source-bearing Python `-c` arguments. It verifies the supplied
+`BASHPID` is its actual parent and is the operator-owned Bash executable; records the
+parent PID/start ticks/executable identity; takes two PID-only process observations and
+rechecks identity after each. Self must occur exactly once. All other PIDs, duplicate or
+malformed output, missing self, query errors/signals/timeouts, unexpected stderr, unreadable
+identity and changed observations refuse with coded `HOST-*` messages and exit 2. No process
+arguments, query diagnostics or exception details enter evidence. No parent/ancestor/name
+allowlist or global ignore flag is added. These are bounded observations, not an atomic
+guarantee against later process startup or a privileged adversary.
+
+`tests/Unit/a1_host_process_test.py` uses only extracted stage-2/recorder fixtures and mocks;
+real fixture queries are restricted to the synthetic session in the test harness only.
+Production matching has no session/ancestor filter. It also binds the recorder and all
+non-stage-2 script bytes to the refused revision. The old authorization does **not** cover
+revision 5 or another attempt. New independent review and fresh exact-commit/script owner
+approval are required. Blank approval rows above apply to the new revision.
 
 ### 3.1 Evidence completion (A1-05)
 
