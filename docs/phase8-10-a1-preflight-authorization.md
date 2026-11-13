@@ -4,8 +4,8 @@
 |---|---|
 | Date | 13 November 2026 |
 | Prepared by | The coding agent |
-| Source commit | §3 revision 5 corrects stage-2 process inspection after `be9138e5681606434789c7486159a39dc0d147a6`; a new approval must name the new exact commit and script digest |
-| Status | **REVISION 5: PREPARED. NOT EXECUTED. NOT APPROVED.** Revision 4's single authorized attempt refused; see §3.0. No Docker/MySQL access occurred during this correction |
+| Source commit | §3 revision 6 corrects V-1 PHPUnit-role bindings after `28ca0ce0a26bfd1b185e825aedf83b10f1229fd7`; fresh approval must name the new exact commit and script digest |
+| Status | **REVISION 6: PREPARED. NOT EXECUTED. NOT APPROVED.** Both earlier authorized attempts refused (§3.0). This correction used no Docker/MySQL or live credentials |
 | Scope | **A-1 only.** A-2 … A-8 and D-0 … D-4 are **not** requested and **not** authorized |
 | Related | [Owner decisions Q-1 … Q-15](phase8-10-owner-decisions.md); [account-host verification](phase8-10-account-host-verification.md) (V-1 … V-7); review package §3.7 step 1 and §9.1 |
 
@@ -140,6 +140,15 @@ only the executing source-bearing Bash process, verified through its actual chil
 relationship, UID, executable device/inode and stable `/proc` start ticks. Every other
 match refuses. The evidence recorder, including secret detection, is byte-identical to
 revision 4; all script bytes outside stage 2 remain unchanged.
+
+**Revision 6 (13 November, V-1 bindings only).** The provisioning handoff supplies
+role-specific fields, not generic role-selected credentials. V-1 now requires nonempty
+`UIM_QA_PHPUNIT_DB`, `UIM_QA_PHPUNIT_USERNAME` and `UIM_QA_PHPUNIT_PASSWORD`, maps them to
+`DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` inside its existing subshell, then derives
+the disposable-schema guard. The existing pre-auth target check additionally pins
+`DB_DATABASE` to `test_uim_qa3316_phpunit`. No credential is printed or passed as a CLI
+argument. Shared preflight, account-schema evaluator, stage-2 guard and recorder stay
+unchanged. This is the mapping already documented in `QA_UNIFIED_ENVIRONMENT.md` §Preflight.
 
 **How to run (only after the A-1 row in §1 is signed).** Save the block below, byte for byte,
 as `a1-preflight.sh` **outside** the checkout, then run it as a file. Never paste it into a
@@ -564,10 +573,12 @@ echo '== 12 V-1 connection source and the account view (uim_qa_phpunit over 127.
 V1_OUT="$(
     set -euo pipefail
     set -a; . "$SECRETS/credentials.env" || exit 3; set +a
+    [[ -n "${UIM_QA_PHPUNIT_DB:-}" && -n "${UIM_QA_PHPUNIT_USERNAME:-}" && -n "${UIM_QA_PHPUNIT_PASSWORD:-}" ]] || exit 3
+    export DB_DATABASE="$UIM_QA_PHPUNIT_DB" DB_USERNAME="$UIM_QA_PHPUNIT_USERNAME" DB_PASSWORD="$UIM_QA_PHPUNIT_PASSWORD"
     export UIM_QA_ROLE=phpunit UIM_QA_PORT="$DB_PORT"
     export UIM_QA_EXPECTED_CURRENT_USER="${UIM_QA_PHPUNIT_USERNAME}@%"
     export UIM_TEST_DISPOSABLE_DB="$DB_DATABASE"
-    [[ "$DB_HOST" == 127.0.0.1 && "$DB_PORT" == 3316 && "$DB_USERNAME" == uim_qa_phpunit ]] || exit 3
+    [[ "$DB_HOST" == 127.0.0.1 && "$DB_PORT" == 3316 && "$DB_USERNAME" == uim_qa_phpunit && "$DB_DATABASE" == test_uim_qa3316_phpunit ]] || exit 3
     # The shared single-schema guard for ordinary runners, unchanged (A1-01).
     scripts/qa/preflight.sh >&2 || exit 3
     V1_SQL="$V1_SQL" VIEW_SQL="$VIEW_SQL" /usr/bin/php -d zend.exception_ignore_args=1 -d display_errors=0 -r '
@@ -585,7 +596,33 @@ echo "for Q-1: V-1=$(head -n 1 <<<"$V1_OUT")"
 echo 'A-1 checks passed; evidence finalization still required.'
 ```
 
-### 3.0 Refused revision-4 attempt and revision-5 boundary
+### 3.0 Earlier refused attempts and fresh revision-6 boundary
+
+Revision 5 at commit `28ca0ce0a26bfd1b185e825aedf83b10f1229fd7`, script SHA-256
+`cf025a4a119710412a89a490b80b7a280010a46e550302a8ea13e13335eae3ca`, ran once under
+Joed's `UIM-QA-A1-20261113-02` (13 November; expiry `2026-11-14T12:00:00Z`). The container
+was already running and matched the reviewed identity/configuration; no startup occurred.
+At `2026-11-13T13:12:29Z` A-1 exited 2 with `V-1-connection`. Recording finalized a
+**refused** receipt; stage 2, root server identity and V-2 … V-6 passed. V-1 source address,
+matched TCP account and account-visible schema measurements were not reached.
+
+Safe metadata inspection confirmed `DB_DATABASE` unset before the shared preflight/PDO
+steps. Provisioning templates and the existing runbook establish the omitted role-binding
+contract; live credential contents were not inspected. This is not an authentication,
+routing or schema-visibility rejection, and correcting it does not prove later checks pass.
+
+Preserve `/home/joed/.local/share/uim-qa/a1-20261113T131229Z/` unchanged: `INCOMPLETE`,
+finalized `result.txt` status `refused`, and `a1.txt` SHA-256
+`4415aee4ef9d5d7fdab8be5f59e5313aae52b3f2d2d03f308c392d972f12ab8e`.
+Approval `UIM-QA-A1-20261113-02` is consumed and must not be reused. Revision 6 requires
+fresh review and new exact-source execution authorization. No automatic retry is allowed.
+`tests/Unit/a1_v1_binding_test.py` uses provisioning-shaped synthetic handoffs and replaces
+both preflight and PDO with nonconnecting mocks. It covers missing/empty fields, inherited
+generic-value replacement, wrong targets, failure propagation and nonsecret evidence. Its
+source contract removes exactly the two added binding lines and schema pin and recovers
+the prior script digest; shared preflight/evaluator hashes remain pinned unchanged.
+
+The older revision-4 refusal also remains preserved:
 
 Owner Joed authorized revision 4 under `UIM-QA-A1-20261113-01`, dated 13 November,
 expiring `2026-11-14T12:00:00Z`, for commit
@@ -603,7 +640,7 @@ The discarded line is unavailable. An inert-source fixture confirms a false-posi
 mechanism: `pgrep -af` can print the A-1 Bash `-c` source, including a literal credential
 assignment label. **No actual secret disclosure is established.**
 
-Revision 5 addresses that mechanism only. Stage 2 now runs a small isolated stdin-fed
+Historical revision-5 preparation addressed that mechanism only. Stage 2 runs a small isolated stdin-fed
 inspection block, not source-bearing Python `-c` arguments. It verifies the supplied
 `BASHPID` is its actual parent and is the operator-owned Bash executable; records the
 parent PID/start ticks/executable identity; takes two PID-only process observations and
@@ -616,10 +653,11 @@ guarantee against later process startup or a privileged adversary.
 
 `tests/Unit/a1_host_process_test.py` uses only extracted stage-2/recorder fixtures and mocks;
 real fixture queries are restricted to the synthetic session in the test harness only.
-Production matching has no session/ancestor filter. It also binds the recorder and all
-non-stage-2 script bytes to the refused revision. The old authorization does **not** cover
-revision 5 or another attempt. New independent review and fresh exact-commit/script owner
-approval are required. Blank approval rows above apply to the new revision.
+Production matching has no session/ancestor filter. The original stage-2 contract bound
+the recorder and non-stage-2 bytes to the refused revision; the later V-1 delta is separately
+bound by its reconstruction test. Approval `UIM-QA-A1-20261113-01` did not cover revision 5;
+its subsequent `-02` authorization and refusal are recorded above. Current blank approval
+rows apply to revision 6, which requires fresh review and new exact-source approval.
 
 ### 3.1 Evidence completion (A1-05)
 
@@ -732,4 +770,5 @@ After A-1 the owner records the Q-1 and Q-3 decisions in
 [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md). Any later step needs its own
 approval row in the review package §9.
 
-*A-1: NOT APPROVED, NOT EXECUTED. Phase 8.10: PENDING.*
+*Revision 6: NOT APPROVED, NOT EXECUTED. Earlier attempts: REFUSED, never reclassified as passing.
+Phase 8.10: PENDING. Batch A and Batch D remain disabled.*

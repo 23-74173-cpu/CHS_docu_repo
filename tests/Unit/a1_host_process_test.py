@@ -101,8 +101,9 @@ class HostProcessTest(unittest.TestCase):
             return text.split("<<'A1_RECORDER_PY'", 1)[1].split('\n', 1)[1].split('\nA1_RECORDER_PY', 1)[0]
         digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
         self.assertEqual(digest(recorder(DOC.read_text())), 'd1e5c30bf8cb567f88447483a11f4f6e11900742ba4c680c1b4b9ec0645c6bec')
-        # The entire script outside stage 2, including every target/proof/recording guard,
-        # must remain byte-identical to the refused approved revision.
+        # Prefix stays pinned to be9138e; tail pin includes only the later V-1 binding
+        # correction. a1_v1_binding_test reconstructs the full 28ca0ce script byte-for-byte
+        # after removing exactly that authorized delta, preserving every other guard.
         def outside_host(text):
             script = re.findall(r'```bash\n(.*?)```', text, re.S)[0]
             before, host = script.split("echo '== 2 host'", 1)
@@ -110,7 +111,7 @@ class HostProcessTest(unittest.TestCase):
             return before, after
         self.assertEqual(tuple(map(digest, outside_host(DOC.read_text()))), (
             'bed159b27c5c208a6e2e8bd7d8928279327a37f7de7e70b4788342de8bc98fc9',
-            'c119465baa8a7179bd38670e5fd1bd34c685a0ea22bff4bd57a380d215030fd1'))
+            '170b3cdb7adf6e9f806d2eb5aa83b35fb2af90ea87e0990262a170f66d374835'))
 
     def test_proc_identity_rejects_wrong_owner_executable_pid_and_state(self):
         uid = os.getuid()

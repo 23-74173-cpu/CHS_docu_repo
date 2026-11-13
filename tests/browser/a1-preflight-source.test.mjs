@@ -224,7 +224,7 @@ test('V-1: a refusing preflight stops the query even in the caller OR-list', () 
     let fragment = script.slice(start, end);
     assert.ok(fragment.includes('scripts/qa/preflight.sh >&2 || exit 3'));
     // Replace just the credential source and the preflight with harmless fixture commands.
-    fragment = fragment.replace('set -a; . "$SECRETS/credentials.env" || exit 3; set +a', 'DB_HOST=127.0.0.1 DB_PORT=3316 DB_USERNAME=uim_qa_phpunit UIM_QA_PHPUNIT_USERNAME=uim_qa_phpunit DB_DATABASE=fixture');
+    fragment = fragment.replace('set -a; . "$SECRETS/credentials.env" || exit 3; set +a', 'DB_HOST=127.0.0.1 DB_PORT=3316 UIM_QA_PHPUNIT_DB=test_uim_qa3316_phpunit UIM_QA_PHPUNIT_USERNAME=uim_qa_phpunit UIM_QA_PHPUNIT_PASSWORD=synthetic-fixture-value');
     fragment = fragment.replace('scripts/qa/preflight.sh >&2 || exit 3', '(echo fixture-preflight-refused >&2; exit 17) || exit 3');
     fragment = fragment.replace(/V1_SQL="\$V1_SQL" VIEW_SQL="\$VIEW_SQL" \/usr\/bin\/php[\s\S]*?exit\(4\); }'/, 'echo QUERY-MUST-NOT-RUN');
     const result = spawnSync('/bin/bash', ['--noprofile', '--norc', '-c', `set -euo pipefail\nrefuse() { echo "A-1 REFUSED [$1]: fixture" >&2; exit 2; }\n${fragment}`], { encoding: 'utf8' });
