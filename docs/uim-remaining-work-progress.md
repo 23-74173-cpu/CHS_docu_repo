@@ -1,5 +1,24 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — V-1 PHPUnit-role binding correction, 13 November 2026
+
+- Approval `UIM-QA-A1-20261113-02` was consumed by the single `13:12:29Z` A-1 attempt:
+  **REFUSED**, exit 2, finalized `refused` receipt. Root identity and V-2 … V-6 passed;
+  V-1 failed on unset `DB_DATABASE` before shared preflight/PDO, not on authentication.
+- Its log digest `4415aee4ef9d5d7fdab8be5f59e5313aae52b3f2d2d03f308c392d972f12ab8e`,
+  receipt and permanent `INCOMPLETE` marker remain preserved at
+  `/home/joed/.local/share/uim-qa/a1-20261113T131229Z/`; the older refusal also remains.
+- Revision 6 maps the existing PHPUnit role fields inside V-1, rejects missing/empty
+  values and pins the exact schema before connection. Shared preflight/evaluator,
+  stage-2 guard and recorder are unchanged. Synthetic handoff/mocked connection tests
+  cover the omission; no live A-1, Docker/MySQL or credential access during this correction.
+- Offline checks: 8 V-1 + 14 host + 16 recorder tests, 27 Node contracts and 8 pure PHP
+  tests / 113 assertions pass; targeted syntax/diff checks pass. No runtime acceptance.
+- [Authorization §3.0](phase8-10-a1-preflight-authorization.md) and
+  [owner review §3.0.2](phase8-10-a1-owner-review.md) record scope and evidence boundaries.
+  New review and fresh exact-source approval required; neither prior approval is reusable.
+  **Phase 8.10 PENDING; Batch A and Batch D disabled. No automatic retry.**
+
 ### Phase 8.10 — A1-05 recorder correction, 13 November 2026
 
 - A-1 revision 4 replaces unchecked `tee` process substitution with a foreground embedded
