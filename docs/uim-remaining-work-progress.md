@@ -1,5 +1,16 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — ready for owner decisions and the A-1 request, 13 November 2026
+
+Log: W-ACC.1. Documents only; nothing connected or executed.
+
+- Owner decisions Q-1 … Q-15: [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md).
+  All PENDING. Q-1 and Q-3 need A-1 observations; the rest can be decided now.
+- A-1 read-only preflight and its authorization request:
+  [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md).
+  NOT APPROVED, NOT EXECUTED. A-2 … A-8 and D-0 … D-4 are not requested.
+- Batch A and Batch D remain **disabled**; Phase 8.10 **PENDING**; Phase 9 **NOT STARTED**.
+
 ### Phase 8.10 — bundle-v3 review findings V3-01 and V3-02, 12 November 2026
 
 Log: W-SEC.7; package §15 (dispositions and §15.1 "what remains, by kind").

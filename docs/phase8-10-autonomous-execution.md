@@ -1006,6 +1006,21 @@ remains `false`. No live observation was simulated as real.
 - **Status:** offline preparation is complete. Batch A and Batch D remain BLOCKED and
   disabled, nothing is independently reviewed, Phase 8.10 stays PENDING, Phase 9 not begun.
 
+**W-ACC.1 — 13 November, transition to controlled acceptance (documents only).** The owner
+relayed that the independent review of bundle v4 accepted V3-01 and V3-02. No source, test,
+patch, Docker or MySQL action; nothing was connected or executed.
+
+- `phase8-10-owner-decisions.md`: Q-1 … Q-15 with alternatives, recommendation, security
+  implications and whether a measurement is needed. Every final decision is PENDING.
+- `phase8-10-a1-preflight-authorization.md`: the A-1 read-only preflight (container identity,
+  V-1 … V-6) as exact commands with expected results and refusal conditions, and an
+  authorization request for A-1 only. The row is blank: NOT APPROVED, NOT EXECUTED.
+- The nine SQL statements were checked offline against the read-only allowlist and the
+  command blocks with `bash -n`; no command was run.
+- Observed on the host only: a third reboot (13 November 18:10). The 3316 container has no
+  restart policy, so it is probably stopped; A-1 refuses in that case and does not start it.
+- **Status:** Phase 8.10 PENDING; Batch A and Batch D disabled; Phase 9 not begun.
+
 
 ## 6. Test results and defects
 
