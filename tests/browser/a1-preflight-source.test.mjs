@@ -3,8 +3,7 @@
 // `docker` on PATH records any call, and the approved commit is never HEAD.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -22,9 +21,10 @@ const ZERO = '0'.repeat(40);
 const ID = 'a'.repeat(64);
 
 const sandbox = (withEvidenceParent = true) => {
-    const dir = mkdtempSync(join(tmpdir(), 'a1-contract-'));
+    const dir = mkdtempSync(join('/tmp/opencode', 'a1-contract-'));
     const home = join(dir, 'home');
     mkdirSync(withEvidenceParent ? join(home, '.local/share/uim-qa') : home, { recursive: true });
+    if (withEvidenceParent) chmodSync(join(home, '.local/share/uim-qa'), 0o700);
     const bin = join(dir, 'bin');
     mkdirSync(bin);
     const marker = join(dir, 'docker-called');
@@ -51,9 +51,9 @@ test('A1-04: every refusal uses one format, a code and exit status 2', () => {
     assert.ok(script.includes(`refuse() { printf 'A-1 REFUSED [%s]: %s\\n' "$1" "$2" >&2; exit 2; }`));
     assert.ok(script.includes('A1-04-unexpected-failure'));
     const calls = [...script.matchAll(/refuse ("?)([^ "]+)\1 /g)].map((m) => m[2]).filter((c) => c !== '$code');
-    assert.equal(calls.length, 24);
+    assert.equal(calls.length, 23, 'evidence failure is now owned by the checked recorder, not a Bash refuse call');
     for (const code of calls) {
-        assert.match(code, /^(A1-0[1-4]|V-[1-6]|HOST|CONTAINER|SQL|SERVER)-[a-z0-9-]+$/, code);
+        assert.match(code, /^(A1-0[1-5]|V-[1-6]|HOST|CONTAINER|SQL|SERVER)-[a-z0-9-]+$/, code);
     }
     // No other exit path in the main shell: only refuse, the trap, and the V-1 subshell's codes.
     const exits = [...script.matchAll(/(?:^|[^a-z_(])exit (\d)/gm)].map((m) => m[1]);
@@ -110,16 +110,16 @@ test('A1-01: both schema views are evaluated and the credential is used last', (
 });
 
 test('mocked: usage and format refusals happen before anything else', () => {
-    const box = sandbox();
-    try {
-        for (const [args, code] of [[[], 'A1-04-usage'], [['abc', ID], 'A1-03-commit-format'], [[ZERO, 'xyz'], 'A1-04-usage'], [[ZERO.toUpperCase().replace(/0/g, 'A'), ID], 'A1-03-commit-format']]) {
+    for (const [args, code] of [[[], 'A1-04-usage'], [['abc', ID], 'A1-03-commit-format'], [[ZERO, 'xyz'], 'A1-04-usage'], [[ZERO.toUpperCase().replace(/0/g, 'A'), ID], 'A1-03-commit-format']]) {
+        const box = sandbox();
+        try {
             const result = run(box, args);
             assert.equal(result.status, 2, args.join(' '));
             assert.match(result.stderr, new RegExp(`^A-1 REFUSED \\[${code}\\]: `, 'm'), args.join(' '));
+            assert.equal(existsSync(box.marker), false, 'docker was never called');
+        } finally {
+            rmSync(box.dir, { recursive: true, force: true });
         }
-        assert.equal(existsSync(box.marker), false, 'docker was never called');
-    } finally {
-        rmSync(box.dir, { recursive: true, force: true });
     }
 });
 
@@ -143,7 +143,7 @@ test('mocked: a missing evidence folder and an unexpected failure use the same f
     try {
         const result = run(noParent, [ZERO, ID]);
         assert.equal(result.status, 2);
-        assert.match(result.stderr, /A-1 REFUSED \[A1-04-evidence\]/);
+        assert.match(result.stderr, /A-1 REFUSED \[A1-05-evidence-incomplete\]/);
     } finally {
         rmSync(noParent.dir, { recursive: true, force: true });
     }
@@ -160,4 +160,76 @@ test('mocked: a missing evidence folder and an unexpected failure use the same f
     } finally {
         rmSync(box.dir, { recursive: true, force: true });
     }
+});
+
+test('A1-05: the foreground recorder exclusively owns success after checked finalization', () => {
+    assert.equal(script.includes('exec > >(tee'), false);
+    assert.ok(script.includes('exec /usr/bin/python3 -I - "$0" "$@"'));
+    assert.ok(script.includes('shopt -s execfail'));
+    assert.ok(script.includes('A1-05-recorder-startup'));
+    const python = script.split("<<'A1_RECORDER_PY'")[1].split('\n').slice(1).join('\n').split('\nA1_RECORDER_PY')[0];
+    assert.ok(python.indexOf('verify_log(log,') < python.indexOf("finish(directory, 'checks-passed'"));
+    assert.ok(python.indexOf("finish(directory, 'checks-passed'") < python.indexOf("print('A-1 READ-ONLY CHECKS COMPLETE"));
+    assert.equal(script.split('\n# A1_BODY\n')[1].includes('READ-ONLY CHECKS COMPLETE'), false);
+    assert.ok(python.includes('os.O_EXCL | os.O_NOFOLLOW'));
+    assert.ok(python.includes('child.wait(timeout=5)'));
+    const owner = readFileSync(`${root}docs/phase8-10-a1-owner-review.md`, 'utf8');
+    assert.equal([...owner.matchAll(/```bash\n([\s\S]*?)```/g)][0][1], script);
+    const digest = execFileSync('/usr/bin/sha256sum', { input: script, encoding: 'utf8' }).split(' ')[0];
+    assert.ok(owner.includes(`is \`${digest}\``), 'owner review pins the current full script digest');
+});
+
+test('authorization remains blank and all four activation patches remain unapplied (text only)', () => {
+    const source = (path) => readFileSync(`${root}${path}`, 'utf8');
+    assert.ok(doc.includes('| A-1 | The §3 script, once | | | | | |'));
+    const owner = source('docs/phase8-10-a1-owner-review.md');
+    assert.match(owner, /\| A-1 \| Run the §2 script once \| \| `[0-9a-f]{64}` \| \| \| \| \|/);
+    assert.ok(owner.includes('| Start container | Start `uim-mysql-qa-3316-20261111` only, if found stopped | | n/a | | | | |'));
+    assert.ok(source('scripts/qa/qa3316-batch-d-arming.php').includes('public const ARMED = false;'));
+    assert.match(source('tests/Feature/BatchDProtectedActionsTest.php'), /public function createApplication\(\): Application\s*\{\s*throw new/);
+    for (const name of ['batch-a-evidence-vault', 'batch-d-arming', 'instance-lock-runners', 'batch-a-3316-port-allowlist']) {
+        const patch = source(`docs/patches/phase8-10-${name}.patch`);
+        let file = null;
+        let before = [];
+        let active = false;
+        const check = () => {
+            if (active && before.length) assert.ok(source(file).includes(before.join('\n') + '\n'), `${name}: original hunk still present in ${file}`);
+        };
+        for (const line of patch.split('\n')) {
+            if (line.startsWith('--- a/')) {
+                check(); active = false; before = []; file = line.slice(6);
+            } else if (line.startsWith('@@ ')) {
+                check(); active = true; before = [];
+            } else if (active && (line.startsWith(' ') || line.startsWith('-'))) {
+                before.push(line.slice(1));
+            } else if (line.startsWith('diff ') || line.startsWith('index ')) {
+                check(); active = false; before = [];
+            }
+        }
+        check();
+    }
+});
+
+test('A1-05: interpreter startup failure is a standardized exit-2 refusal without body execution', () => {
+    const bootstrap = script.split('\n# A1_BODY\n')[0].replace('exec /usr/bin/python3', 'exec /nonexistent/a1-recorder-python');
+    const result = spawnSync('/bin/bash', ['--noprofile', '--norc'], { input: bootstrap + '\necho BODY-MUST-NOT-RUN\n', encoding: 'utf8' });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /A-1 REFUSED \[A1-05-recorder-startup\]: /);
+    assert.equal((result.stdout + result.stderr).includes('BODY-MUST-NOT-RUN'), false);
+});
+
+test('V-1: a refusing preflight stops the query even in the caller OR-list', () => {
+    const start = script.indexOf('V1_OUT="$(');
+    const end = script.indexOf('printf \'%s\\n\' "$V1_OUT"', start);
+    let fragment = script.slice(start, end);
+    assert.ok(fragment.includes('scripts/qa/preflight.sh >&2 || exit 3'));
+    // Replace just the credential source and the preflight with harmless fixture commands.
+    fragment = fragment.replace('set -a; . "$SECRETS/credentials.env" || exit 3; set +a', 'DB_HOST=127.0.0.1 DB_PORT=3316 DB_USERNAME=uim_qa_phpunit UIM_QA_PHPUNIT_USERNAME=uim_qa_phpunit DB_DATABASE=fixture');
+    fragment = fragment.replace('scripts/qa/preflight.sh >&2 || exit 3', '(echo fixture-preflight-refused >&2; exit 17) || exit 3');
+    fragment = fragment.replace(/V1_SQL="\$V1_SQL" VIEW_SQL="\$VIEW_SQL" \/usr\/bin\/php[\s\S]*?exit\(4\); }'/, 'echo QUERY-MUST-NOT-RUN');
+    const result = spawnSync('/bin/bash', ['--noprofile', '--norc', '-c', `set -euo pipefail\nrefuse() { echo "A-1 REFUSED [$1]: fixture" >&2; exit 2; }\n${fragment}`], { encoding: 'utf8' });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /fixture-preflight-refused/);
+    assert.match(result.stderr, /A-1 REFUSED \[V-1-connection\]/);
+    assert.equal((result.stdout + result.stderr).includes('QUERY-MUST-NOT-RUN'), false);
 });

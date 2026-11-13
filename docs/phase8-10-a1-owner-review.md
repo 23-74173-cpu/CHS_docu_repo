@@ -4,7 +4,7 @@
 |---|---|
 | Date | 13 November 2026 |
 | Prepared by | The coding agent. **Not independent review** |
-| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 3 (findings A1-01 … A1-04), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
+| Source | [`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md) §3 revision 4 (A1-05; A1-01 … A1-04 retained), [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) |
 | Status | **A-1: NOT APPROVED, NOT EXECUTED.** No Docker or MySQL connection was made to prepare this package |
 
 Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not begun.
@@ -26,7 +26,7 @@ and earlier read-only `docker inspect` notes. None has been re-read since the re
 ## 2. The A-1 command (exact copy)
 
 A-1 is one script. It is copied byte for byte from §3 of the A-1 document; SHA-256 of the block
-is `8d2bae8c79d19cc0da0f7da4078d29aa94054d3e005fbfa091da8103f1d40365`. It is run as a file, once, after the owner signs §8:
+is `9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5`. It is run as a file, once, after the owner signs §9:
 
 ```text
 bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
@@ -38,12 +38,208 @@ bash --noprofile --norc /path/outside/the/checkout/a1-preflight.sh <approved 40-
 # Run only after the owner signs the A-1 row, as a file outside the checkout (never pasted):
 #   bash --noprofile --norc a1-preflight.sh <approved 40-hex commit> <expected 64-hex container id>
 # Every refusal prints `A-1 REFUSED [<code>]: <reason>` and exits 2 before the next step.
-# Nothing is started, created, altered, granted, revoked, killed, migrated, reset or seeded.
+# No container/database is started, created, altered, granted, revoked, killed, migrated, reset or seeded.
 set -euo pipefail
 set +x
 umask 077
 export LC_ALL=C
 
+# A1-05: the foreground recorder owns exit status and success, not an unchecked tee.
+# No repository code or private handoff is loaded by this isolated, embedded supervisor.
+shopt -s execfail
+set +e  # exec failure bypasses errexit/EXIT handling on Bash; handle it explicitly below.
+exec /usr/bin/python3 -I - "$0" "$@" <<'A1_RECORDER_PY'
+import datetime
+import hashlib
+import os
+import re
+import select
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+def write_all(fd, data):
+    while data:
+        count = os.write(fd, data)
+        if count <= 0:
+            raise OSError('short evidence write')
+        data = data[count:]
+
+def private_parent(path):
+    if not path.startswith('/') or any(p in ('.', '..', '') for p in path.split('/')[1:]):
+        raise OSError('unsafe evidence path')
+    fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in path.split('/')[1:]:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = nxt
+            s = os.fstat(fd)
+            sticky_root = s.st_uid == 0 and s.st_mode & stat.S_ISVTX
+            if s.st_uid not in (0, os.getuid()) or (s.st_mode & 0o022 and not sticky_root):
+                raise OSError('unsafe evidence ancestor')
+        s = os.fstat(fd)
+        if s.st_uid != os.getuid() or stat.S_IMODE(s.st_mode) != 0o700:
+            raise OSError('evidence parent must be owned and private')
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+def new_file(directory, name, data=b''):
+    fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_RDWR, 0o600, dir_fd=directory)
+    try:
+        write_all(fd, data)
+        os.fsync(fd)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+def verify_log(fd, expected, directory):
+    os.fsync(fd)
+    s = os.fstat(fd)
+    named = os.stat('a1.txt', dir_fd=directory, follow_symlinks=False)
+    if (s.st_dev, s.st_ino) != (named.st_dev, named.st_ino) or s.st_nlink != 1 or stat.S_IMODE(s.st_mode) != 0o600:
+        raise OSError('evidence file substituted')
+    os.lseek(fd, 0, os.SEEK_SET)
+    actual = hashlib.sha256()
+    while chunk := os.read(fd, 65536):
+        actual.update(chunk)
+    if actual.hexdigest() != expected:
+        raise OSError('evidence readback mismatch')
+
+def finish(directory, status, digest):
+    receipt = f'{status}\nsha256={digest}\n'.encode()
+    fd = new_file(directory, 'result.txt', receipt)
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        if os.read(fd, len(receipt) + 1) != receipt:
+            raise OSError('receipt readback mismatch')
+    finally:
+        os.close(fd)
+    os.fsync(directory)
+
+def record(self, args, name):
+    parent = directory = log = None
+    child = None
+    interrupted = False
+    handlers = {}
+    def interrupt(signum, frame):
+        nonlocal interrupted
+        interrupted = True
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+            handlers[sig] = signal.signal(sig, interrupt)
+        os.umask(0o077)
+        parent = private_parent(os.environ['HOME'] + '/.local/share/uim-qa')
+        if not re.fullmatch(r'a1-[A-Za-z0-9-]+', name):
+            raise OSError('unsafe run name')
+        os.mkdir(name, 0o700, dir_fd=parent)  # Existing directory/file/symlink always refuses.
+        directory = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+        marker = new_file(directory, 'INCOMPLETE', b'Incomplete unless result.txt is verified AND the foreground recorder exits normally. Never retry without approval.\n')
+        os.close(marker)
+        log = new_file(directory, 'a1.txt')
+        os.fsync(directory)
+        os.fsync(parent)  # Startup durability must succeed before the child is started.
+        with open(self, 'r') as source:
+            body = source.read().split('\n# A1_BODY\n', 1)[1]
+        if interrupted:
+            raise OSError('interrupted before child startup')
+        child = subprocess.Popen(['/bin/bash', '--noprofile', '--norc', '-c', body, self, *args],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+        digest = hashlib.sha256()
+        pending = b''
+        refusal = None
+        secret = re.compile(rb'(?i)(?:(?:password|mysql_pwd|authentication_string)\s*[:=]|authorization\s*:|-----BEGIN .*PRIVATE KEY)')
+        deadline = time.monotonic() + 300
+        while True:
+            if interrupted or time.monotonic() > deadline:
+                raise OSError('interrupted or output did not finish')
+            ready, _, _ = select.select([child.stdout], [], [], 0.1)
+            if not ready:
+                continue
+            chunk = os.read(child.stdout.fileno(), 65536)
+            pending += chunk
+            if len(pending) > 1048576:
+                raise OSError('oversized evidence line')
+            while b'\n' in pending or (not chunk and pending):
+                line, sep, pending = pending.partition(b'\n')
+                line += sep
+                if secret.search(line):
+                    write_all(log, b'[REDACTED] secret-bearing output refused\n')
+                    os.fsync(log)
+                    raise OSError('secret-bearing output')
+                write_all(log, line)
+                digest.update(line)
+                if re.fullmatch(rb'A-1 REFUSED \[[A-Za-z0-9-]+\]: [^\r\n]+\n?', line):
+                    refusal = line
+            os.fsync(log)  # No buffered/unchecked recorder writes.
+            if not chunk:
+                break
+        rc = child.wait(timeout=5)
+        if interrupted or rc not in (0, 2) or (rc == 2 and refusal is None) or (rc == 0 and refusal is not None):
+            raise OSError('child did not complete normally')
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        child.stdout.close()
+        child = None
+        verify_log(log, digest.hexdigest(), directory)
+        closed_log, log = log, None
+        os.close(closed_log)  # A close/final flush failure must precede any success.
+        finish(directory, 'checks-passed' if rc == 0 else 'refused', digest.hexdigest())
+        if interrupted:
+            raise OSError('interrupted during finalization')
+        if rc == 0:
+            print('A-1 READ-ONLY CHECKS COMPLETE. Evidence durably finalized; not an approval of any later step.', flush=True)
+        else:
+            sys.stderr.write(refusal.decode('ascii', errors='replace'))
+            sys.stderr.flush()
+        return rc
+    except BaseException:
+        # Never print exception text, argv, environment or captured output here.
+        try:
+            print('A-1 REFUSED [A1-05-evidence-incomplete]: recording or execution incomplete; preserve partial evidence; no retry without approval', file=sys.stderr, flush=True)
+        except OSError:
+            pass
+        return 2
+    finally:
+        if child is not None:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)  # Only this newly-created local child group.
+            except OSError:
+                pass
+            try:
+                child.wait(timeout=5)
+                child.stdout.close()
+            except (OSError, subprocess.TimeoutExpired):
+                pass  # Already incomplete; no result or success is issued on this path.
+        for fd in (log, directory, parent):
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+
+if __name__ == '__main__':
+    name = 'a1-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    sys.exit(record(sys.argv[1], sys.argv[2:], name))
+A1_RECORDER_PY
+printf 'A-1 REFUSED [A1-05-recorder-startup]: recorder could not start\n' >&2
+exit 2
+
+# A1_BODY
+set -euo pipefail
+set +x
+umask 077
+export LC_ALL=C
 refuse() { printf 'A-1 REFUSED [%s]: %s\n' "$1" "$2" >&2; exit 2; }
 # A1-04: any other failure is reported in the same form, with the same exit status.
 trap 'rc=$?; if (( rc != 0 && rc != 2 )); then printf "A-1 REFUSED [A1-04-unexpected-failure]: a command failed (exit %s); nothing after it ran\n" "$rc" >&2; exit 2; fi' EXIT
@@ -63,11 +259,6 @@ SECRETS="$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111"
 SQL_SHA256=064ab663070398e72f8d3a668f1020b8554859c7070cccc526693a6557ddeb99
 SELF="$(readlink -f -- "$0")"
 [[ -f "$SELF" && "$SELF" != "$REPO"/* ]] || refuse A1-03-script-location 'run this script as a file outside the checkout'
-
-EV="$HOME/.local/share/uim-qa/a1-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -m 700 "$EV" || refuse A1-04-evidence 'cannot create the private evidence folder'
-exec > >(tee "$EV/a1.txt") 2>&1
-echo "A-1 evidence: $EV/a1.txt"
 
 echo '== 1 source commit (A1-03)'
 cd "$REPO"
@@ -187,13 +378,13 @@ check schemas "$V6"
 echo '== 12 V-1 connection source and the account view (uim_qa_phpunit over 127.0.0.1:3316)'
 V1_OUT="$(
     set -euo pipefail
-    set -a; . "$SECRETS/credentials.env"; set +a
+    set -a; . "$SECRETS/credentials.env" || exit 3; set +a
     export UIM_QA_ROLE=phpunit UIM_QA_PORT="$DB_PORT"
     export UIM_QA_EXPECTED_CURRENT_USER="${UIM_QA_PHPUNIT_USERNAME}@%"
     export UIM_TEST_DISPOSABLE_DB="$DB_DATABASE"
     [[ "$DB_HOST" == 127.0.0.1 && "$DB_PORT" == 3316 && "$DB_USERNAME" == uim_qa_phpunit ]] || exit 3
     # The shared single-schema guard for ordinary runners, unchanged (A1-01).
-    scripts/qa/preflight.sh >&2
+    scripts/qa/preflight.sh >&2 || exit 3
     V1_SQL="$V1_SQL" VIEW_SQL="$VIEW_SQL" /usr/bin/php -d zend.exception_ignore_args=1 -d display_errors=0 -r '
         try {
             $pdo = new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"),
@@ -206,10 +397,49 @@ printf '%s\n' "$V1_OUT"
 check account-schemas uim_qa_phpunit "$(tail -n +2 <<<"$V1_OUT")"
 echo "for Q-1: V-1=$(head -n 1 <<<"$V1_OUT")"
 
-echo 'A-1 READ-ONLY CHECKS COMPLETE. This is evidence for the owner, not an approval of any later step.'
+echo 'A-1 checks passed; evidence finalization still required.'
 ```
 
 ## 3. Corrections
+
+### 3.0 Revision 4: A1-05 evidence-recorder failure propagation
+
+Revision 3's `exec > >(tee ...) 2>&1` did not wait for or check `tee`. Main-shell
+`pipefail` cannot propagate a process substitution's failure. Revision 4 replaces only
+the recording/execution envelope with a foreground, embedded isolated Python supervisor;
+the target, commit/script binding, schema evaluators and credential-last ordering remain.
+The supervisor is part of the exact approved script digest, not a new logging framework
+or separately mutable repository helper.
+
+The supervisor owns startup, merged stdout/stderr capture, checked writes and chunk syncs,
+child status, final log sync/digest readback/close, receipt sync/readback/close and directory
+sync. Only then can it report success or finalize an ordinary A-1 refusal (still exit 2).
+Failures preserve partial evidence and the permanent `INCOMPLETE` marker, issue
+`A-1 REFUSED [A1-05-evidence-incomplete]: …` and exit 2. Interpreter startup refusal uses
+`A1-05-recorder-startup`. No raw child output, exception text, environment or private handoff
+is forwarded to the terminal. Secret-labelled lines are redacted and refused, without
+claiming arbitrary secret detection.
+
+INT/TERM/HUP/QUIT and abnormal child death refuse; a bounded capture deadline prevents
+background descendants holding the pipe open from producing an apparent success. Only
+the supervisor's own local child group is stopped, never an existing QA/MySQL session.
+SIGKILL/power loss cannot supply a controlled exit code: **absence of observed normal
+completion always means incomplete**, even if `result.txt` exists. Do not replay.
+Details and durability limits: authorization document §3.1.
+
+V-1 also now explicitly exits if sourcing the handoff or `preflight.sh` fails. This preserves
+the intended prior fail-fast correction: `set -e` alone is insufficient because its caller
+is in an OR-list. A synthetic regression confirms no query executes after preflight refusal.
+
+Focused evidence: 16 offline Python recorder tests and 12 Node A-1 source/fixture tests
+pass; the pure A-1 evaluator tests pass 8/8 (113 assertions), and the focused Node set
+(including existing exact-target/Batch A guards) passes 27/27. These retain A1-01 … A1-04.
+The recorder tests inject
+startup/write/short-write/zero-write/flush/close/readback/finalization/directory-sync failures,
+child/supervisor interruption and uncatchable termination, collisions, unsafe permissions,
+symlinks and synthetic secret-bearing output. No live A-1, Docker, MySQL or credential access.
+Independent final review of A1-05 remains pending; prior A1-01 … A1-04 source-review passes
+are not runtime acceptance or authorization.
 
 ### 3.1 Revision 3: findings A1-01 … A1-04 of the independent review
 
@@ -246,7 +476,7 @@ credential handling are those of revision 1.
 
 | Step | Commands | Effect | Can it change Docker or the database? | Secrets |
 |---|---|---|---|---|
-| Setup | `set`, `umask`, `trap`, `readlink`, `mkdir -m 700` of a new evidence folder, `tee` | Creates one private evidence file under `$HOME/.local/share/uim-qa/` | No | Not printed |
+| Setup / finalization (A1-05) | `set`, `umask`, isolated embedded Python, descriptor-relative exclusive evidence creation, checked capture/sync/readback/close, checked local child lifecycle | Creates a fresh private evidence directory, `INCOMPLETE`, `a1.txt`, and a candidate `result.txt` under `$HOME/.local/share/uim-qa/`; preserves partial files | No Docker/database change; only its own newly-created host child group is stopped on completion/failure | No credentials read; raw output not forwarded; secret-labelled lines redact/refuse |
 | 1 Commit (A1-03) | `git rev-parse HEAD`, `git status --porcelain`, `git show <commit>:<A-1 doc>`, `cat` of the script, one evaluator | Reads the checkout and the script file | No | None |
 | 2 Host | `ls -ld`, `pgrep -af` | Reads the process list | No | None |
 | 3 Docker (A1-02) | `[[ -v NAME ]]` for six variables, `docker context show`, `docker context inspect --format`, `stat -L`, then `docker --context default info --format '{{.Name}}'`, `uname -n` | Local context files, then one read-only daemon query | No | Variable values are never read or printed |
@@ -275,10 +505,12 @@ Words checked absent from what the script sends to MySQL or Docker: `CREATE`, `A
 6. The script is saved outside the checkout and run as a file with `bash --noprofile --norc`.
 7. No Docker endpoint, context, config or TLS variable is set; the current context is
    `default` (A1-02).
+8. `/usr/bin/python3` is available; the existing evidence parent is operator-owned `0700`
+   with safe nonsymlink ancestors, as specified in the authorization document §1.
 
 **Refusal conditions** (each is enforced by the script, in this order, and reported as
 `A-1 REFUSED [<code>]: <reason>` with exit 2): wrong usage, commit or id format; script inside
-the checkout; evidence folder cannot be created; HEAD is not the approved commit; tracked
+the checkout; HEAD is not the approved commit; tracked
 changes; the script differs from the approved document; a QA process running; a Docker
 override variable set; context not `default`; endpoint not the local socket; socket not
 root-owned; daemon not this host; container
@@ -290,19 +522,28 @@ recorded; existing grants differ or reach a planned schema; `partial_revokes` is
 `uim_qa%` session is open; root's schema view differs from the recorded one; the handoff does
 not target `127.0.0.1:3316` as `uim_qa_phpunit`; `preflight.sh` or V-1 fails; the account's
 schema view is not exactly its own schema.
+The recorder establishes safe evidence storage before these checks and independently
+refuses startup, storage, capture, execution or finalization failure (A1-05).
 
 ## 6. Evidence and its preservation
 
-- One file, `$HOME/.local/share/uim-qa/a1-<UTC timestamp>/a1.txt`, folder `0700`, file `0600`
-  (umask 077), outside the checkout and outside tmpfs.
+- `$HOME/.local/share/uim-qa/a1-<UTC timestamp>/`, folder `0700`, files `0600`, exclusively
+  created outside the checkout on durable private storage. `a1.txt` captures both streams;
+  `INCOMPLETE` is permanent. `result.txt` is a candidate receipt (status plus log SHA-256),
+  authoritative only with verified digest and observed normal foreground completion.
 - Contents: commit, process check, container state, image, mounts, limits, publication, network,
   volume, listener, statement hash result, server identity, V-2 rows (no password column), V-3
   grants, V-4 settings, V-5 sessions (no statement text), V-6 schemas, V-1 row, and the final
-  line or the refusal reason.
+  pending-finalization line or the refusal reason. The terminal success line is owned only
+  by the recorder after finalization, never by the A-1 body.
 - Never in it: passwords, `authentication_string`, handoff contents, `Config.Env`.
 - After the run, the owner records the file's SHA-256 and the approval id in the execution log.
   The file is not edited, re-run over or deleted; a re-run needs a new approval and makes a new
   folder.
+- Recorder failure/interruption leaves partial evidence, never an accepted pass. Preserve it
+  unchanged; do not rerun, repair permissions or delete files without separate owner approval.
+  Storage failure can prevent even the refusal from being durable. Full handling: §3.0 and
+  authorization document §3.1.
 
 ## 7. Root privilege risks and mitigations
 
@@ -328,7 +569,7 @@ container's state and the listener.
 | Step | What is authorized | Approved commit (full 40-hex) | Script SHA-256 | Approval id | Expires (UTC) | Owner | Date |
 |---|---|---|---|---|---|---|---|
 | Start container | Start `uim-mysql-qa-3316-20261111` only, if found stopped | | n/a | | | | |
-| A-1 | Run the §2 script once | | `8d2bae8c79d19cc0da0f7da4078d29aa94054d3e005fbfa091da8103f1d40365` | | | | |
+| A-1 | Run the §2 script once | | `9eff4b19dd916ec4d556464f75819d70601145295e5b4a9b2594e7a3d59d39a5` | | | | |
 
 **NOT AUTHORIZED** (not requested by this package): A-2 port patch; A-3 schema and accounts; A-4
 handoff; A-5 baseline; A-6 `apply-and-test`; A-7 revoke and `verify-existing`; A-8 disposal;
