@@ -2,6 +2,12 @@
 
 Prepared 12 November 2026 for owner decision. **Nothing in this document has been executed.**
 
+**Next step (13 November):** the owner decisions are consolidated in
+[`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) (Q-1 … Q-15, all PENDING), and
+the only step currently requested is A-1, in
+[`phase8-10-a1-preflight-authorization.md`](phase8-10-a1-preflight-authorization.md). Nothing
+else in this document is requested yet.
+
 **Revision 3 (12 November):** the author corrections for review findings F2-01 … F2-06 are in
 the review package (§0A, §11). New owner decisions: Q-8 (apply the instance-lock runner patch),
 Q-9 … Q-12, and the Q-1 host decision with its read-only measurements
