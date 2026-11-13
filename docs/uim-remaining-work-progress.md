@@ -1,5 +1,22 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A1-05 recorder correction, 13 November 2026
+
+- A-1 revision 4 replaces unchecked `tee` process substitution with a foreground embedded
+  recorder: private exclusive storage, both streams, checked writes/syncs/readback/close,
+  child status and a verified digest receipt before terminal success. Partial files and
+  a permanent `INCOMPLETE` marker survive failures; a receipt alone never proves completion.
+- V-1 now explicitly exits on handoff-source/preflight failure even in its caller's OR-list.
+  Target/commit/script checks and credential ordering remain intact. Details:
+  [`A-1 authorization §3.1`](phase8-10-a1-preflight-authorization.md) and
+  [`owner review §3.0`](phase8-10-a1-owner-review.md).
+- Focused offline evidence: 16 Python recorder tests, 12 A-1 Node source/fixture tests
+  (27 with existing target/Batch A guards) and 8 pure PHP tests / 113 assertions pass;
+  final independent A1-05 review pending. No Docker/MySQL, credentials or live A-1 access.
+- **Phase 8.10 PENDING; A-1 NOT AUTHORIZED, NOT EXECUTED; Batch A / Batch D disabled.**
+  Approval fields remain unsigned; all four activation patches remain unapplied. Prior
+  A1-01 … A1-04 source-review passes remain distinct from live acceptance.
+
 ### Phase 8.10 — ready for owner decisions and the A-1 request, 13 November 2026
 
 Log: W-ACC.1. Documents only; nothing connected or executed.
