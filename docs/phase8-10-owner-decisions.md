@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Date | 13 November 2026 |
+| Date | Updated 14 November 2026 (PHT); execution timestamps below are UTC |
 | Prepared by | The coding agent. Recommendations only; **no recommendation is an approval** |
-| Source commit | `a983615` (security bundle v4) |
+| Source | Original security bundle `a983615`; A-1 v5 observations from approved commit `9edae4cb2f632648c7da0ea615beb41d5871df2d` |
 | Status | **Every final decision is PENDING.** Nothing here authorizes a database, Docker, patch or host step |
 | Review status | The owner relayed that the independent review of bundle v4 accepted the V3-01 and V3-02 source corrections. The author did not mark any checklist item reviewed |
 | Related | [A-1 preflight and authorization request](phase8-10-a1-preflight-authorization.md); [review package](phase8-10-independent-security-review-package.md) §8.1, §11.3, §14, §15 |
@@ -14,13 +14,14 @@ Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not
 ## 1. Summary
 
 "Measurement" means a read-only observation of the 3316 instance. "A-1" is the Batch A
-read-only preflight (V-1 … V-6); it is not authorized yet.
+read-only preflight (V-1 … V-6). It passed once at `2026-11-13T17:16:24.998649Z` under
+consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run or later steps.
 
 | ID | Recommendation (not a decision) | Read-only measurement needed | Owner can decide now | Final owner decision |
 |---|---|---|---|---|
-| Q-1 | Decide after measuring; pin `172.19.0.1` only if V-1 and V-4 both support it, otherwise keep `%` | **Yes: V-1, V-4 (A-1)** | No | PENDING |
+| Q-1 | **PROPOSED — awaiting owner approval:** pin the intended PHPUnit-account host to `172.19.0.1`, conditional on the dedicated gateway and intended-client reachability | V-1/V-4 measured in A-1 PASS | Yes, with stated conditions | PENDING |
 | Q-2 | Keep the named denials and the exact-target pin already on the Batch A path; no further shared-guard change | No | Yes | PENDING |
-| Q-3 | Keep exact digest equality; confirm the live `Config.Image` | **Yes: container identity (A-1)** | Yes, conditional on A-1 | PENDING |
+| Q-3 | **PROPOSED — awaiting owner approval:** retain the existing exact digest-pinned image; A-1 identity matched | Container image measured in A-1 PASS | Yes | PENDING |
 | Q-4 | Run Batch A with `deployment_append_only` recorded NOT VERIFIED | No | Yes | PENDING |
 | Q-5 | Use the existing `Qa3316AuditProfile::baseline()`; no new loader. A launcher that calls it does not exist yet | No | Loader: yes. Launcher: before A-5 | PENDING |
 | Q-6 | One runner account with one escaped per-case grant at a time | Confirmed per case: V-3, V-7 (D-2/D-3) | Yes | PENDING |
@@ -34,9 +35,10 @@ read-only preflight (V-1 … V-6); it is not authorized yet.
 | Q-14 | Accept the least-privilege witness grants plus the runner self-probe | First use: D-2/D-3 | Yes, conditional on first use | PENDING |
 | Q-15 | Require an approved event contract wherever completeness is an acceptance criterion; otherwise record NOT VERIFIED | No | Yes | PENDING |
 
-- **Can be decided now (12):** Q-2, Q-4, Q-5 (loader), Q-6, Q-7, Q-8, Q-9, Q-10, Q-11, Q-12,
+- **Other existing decisions ready now (12):** Q-2, Q-4, Q-5 (loader), Q-6, Q-7, Q-8, Q-9, Q-10, Q-11, Q-12,
   Q-13, Q-15.
-- **Need A-1 observations (2):** Q-1 (V-1, V-4) and Q-3 (live container image identity).
+- **A-1 observations now available (2):** Q-1 (V-1/V-4 and dedicated gateway) and
+  Q-3 (exact container image). Both remain proposals, not owner-approved decisions.
 - **Decidable now, confirmed at first live use (3):** Q-6, Q-7, Q-14.
 
 ## 2. Decisions
@@ -46,13 +48,24 @@ read-only preflight (V-1 … V-6); it is not authorized yet.
 - **Decision required:** create the Batch A and Batch D accounts as `'…'@'%'`, or pinned to
   the address MySQL sees host clients from.
 - **Alternatives:** `%` (as the three existing 3316 accounts); pinned `172.19.0.1`.
-- **Recommendation:** decide after A-1. Pin only if V-1 returns exactly `172.19.0.1` and V-4
-  shows `skip_name_resolve` ON; otherwise keep `%`.
+- **Proposal status:** **PROPOSED — awaiting owner approval**.
+- **Recommendation:** pin the PHPUnit-account host for the intended host-side QA client
+  path to `172.19.0.1`, conditional on the verified dedicated Docker gateway remaining
+  stable and the owner confirming that intended QA clients remain reachable. Do not
+  infer that this measurement covers container-internal/socket or other client paths.
 - **Security implications:** `%` also admits clients inside the container namespace and any
   network later attached to the container. A pinned host fails closed if Docker changes the
   subnet. Pinning changes `ACCOUNT_HOST` in two profiles, the F2-01 pins, the witness identities
   and their tests together, which is a source change and a new review.
-- **Measurement:** V-1 and V-4. The gateway is inferred from topology, not measured.
+- **Measurement:** A-1 PASS: `USER()=uim_qa_phpunit@172.19.0.1`,
+  `CURRENT_USER()=uim_qa_phpunit@%`, `skip_name_resolve=1`. The separately recorded
+  identity checks verified gateway `172.19.0.1` on the dedicated
+  `uim-mysql-qa-3316-20261111-net` (`172.19.0.0/16`, sole recorded container member).
+  Thus the source address is measured, not merely inferred. The existing account
+  remains matched at `%`; no account, grant or network was changed by this proposal.
+- **Boundary:** the existing plan's security-account pins still use `%`. Owner approval
+  must resolve the intended account/client scope before any separate host-binding source
+  or account work. A-2 is port-only and must not alter those pins or existing accounts.
 - **Final owner decision:** PENDING
 
 ### Q-2 — Schema allowlist
@@ -72,11 +85,13 @@ read-only preflight (V-1 … V-6); it is not authorized yet.
 
 - **Decision required:** is the digest predicate narrow enough with `Config.Image` equality?
 - **Alternatives:** keep exact equality with the full digest reference; relax to tag match.
-- **Recommendation:** keep exact equality. Confirm in A-1 that the live container's
-  `Config.Image` is the recorded `mysql:8.0.45@sha256:4af1f881…c2ff`.
-- **Security implications:** a tag alone can move; the digest cannot. The live value has not
-  been re-read since the host reboots of 12 and 13 November.
-- **Measurement:** container identity in A-1 (`docker inspect`, read-only).
+- **Proposal status:** **PROPOSED — awaiting owner approval**.
+- **Recommendation:** retain exact equality with
+  `mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`.
+- **Security implications:** a tag alone can move; do not relax to tag-only matching.
+- **Measurement:** the authorized A-1 v5 identity checks matched this exact running
+  `Config.Image`; MySQL 8.0.45 and the expected server UUID also matched. These are
+  observations from that execution, not fresh Docker/MySQL checks in this documentation task.
 - **Final owner decision:** PENDING
 
 ### Q-4 — `deployment_append_only`
