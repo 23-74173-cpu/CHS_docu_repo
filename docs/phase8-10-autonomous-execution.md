@@ -1021,6 +1021,18 @@ patch, Docker or MySQL action; nothing was connected or executed.
   restart policy, so it is probably stopped; A-1 refuses in that case and does not start it.
 - **Status:** Phase 8.10 PENDING; Batch A and Batch D disabled; Phase 9 not begun.
 
+**W-ACC.2 — 13 November, A-1 owner review package (documents only).** No Docker or MySQL
+connection; nothing executed. The A-1 commands were reviewed and revision 1 was found unsafe in
+eight ways, the most serious being that V-1 could send the `uim_qa_phpunit` credential to a
+different server on `127.0.0.1:3316` if the container was stopped. §3 of
+`phase8-10-a1-preflight-authorization.md` is now one script that enforces every refusal in
+order (revision 2), with `SET SESSION TRANSACTION READ ONLY` removed. The defects, the
+command-by-command assessment and blank approval rows are in `phase8-10-a1-owner-review.md`.
+Offline checks only: the nine statements pass the read-only allowlist, their SHA-256 is pinned,
+the V-3 evaluator accepts the provisioned grant form and refuses a pattern grant, and
+`bash -n` passes. A-1 remains NOT APPROVED and NOT EXECUTED; the container is NOT LIVE
+VERIFIED.
+
 
 ## 6. Test results and defects
 
