@@ -12,9 +12,10 @@ PATH=/usr/bin:/bin
 export PATH
 
 # Run inside: qa-instance-lock.py acquire exclusive 3316 -- /bin/bash -p scripts/qa/qa3316-a5-launch.sh <mode>
-# baseline (runner, stage-1 grants) first; witness-pre-run (witness only) second, same window.
-[[ $# == 1 && ( "$1" == baseline || "$1" == witness-pre-run ) ]] || {
-    printf '%s\n' 'Refusing A-5: one explicit mode (baseline or witness-pre-run) is required.' >&2
+# A-5: baseline (runner, stage-1 grants) first; witness-pre-run (witness only) second, same window.
+# A-7: witness-post-run (witness only), after A-6 and the stage-2 REVOKE, in its own window.
+[[ $# == 1 && ( "$1" == baseline || "$1" == witness-pre-run || "$1" == witness-post-run ) ]] || {
+    printf '%s\n' 'Refusing A-5: one explicit mode (baseline, witness-pre-run or witness-post-run) is required.' >&2
     exit 2
 }
 ROOT="$(builtin cd -- "${BASH_SOURCE[0]%/*}/../.." && builtin pwd -P)"
@@ -31,7 +32,9 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -110,10 +113,27 @@ try:
         require(inherited.get(key))
     require(re.fullmatch(r'[A-Za-z0-9_-]{8,80}', inherited['UIM_QA_APPROVAL_ID']) is not None)
     require(re.fullmatch(r'[a-f0-9]{64}', inherited['UIM_QA_APPROVED_SOURCE_SHA256']) is not None)
+    # The approval window is refused here, before any lock check or credential read; PHP rechecks it.
+    expires = inherited['UIM_QA_APPROVAL_EXPIRES_AT']
+    require(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', expires) is not None)
+    deadline = datetime.strptime(expires, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp()
+    require(time.time() < deadline <= time.time() + 3600)
     evidence = inherited['UIM_QA_A5_EVIDENCE_DIR']
     require(not Path(evidence).is_relative_to(root)
             and not any((evidence + '/').startswith(p) for p in ('/tmp/', '/var/tmp/', '/dev/shm/', '/run/', '/proc/', '/sys/')))
-    os.close(private_directory(evidence))
+    evidence_fd = private_directory(evidence)
+    run_uuid = str(uuid.uuid4())
+    if mode != 'baseline':
+        # A witness binds to the A-5 run it observes: its run id is the baseline receipt's, never new.
+        receipt_fd = os.open('a5-baseline-receipt.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=evidence_fd)
+        receipt_info = checked(receipt_fd, 0o600)
+        require(0 < receipt_info.st_size <= 65536)
+        receipt = json.loads(os.read(receipt_fd, 65537).decode('utf-8'))
+        os.close(receipt_fd)
+        require(isinstance(receipt, dict) and receipt.get('operation') == 'a5-baseline' and receipt.get('outcome') == 'baseline-loaded')
+        run_uuid = receipt.get('run_uuid')
+        require(isinstance(run_uuid, str) and re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', run_uuid) is not None)
+    os.close(evidence_fd)
 
     # The exclusive 3316 instance window must already be held by an inherited descriptor.
     # Verified with the reviewed tool; this launcher never acquires, converts or removes it.
@@ -205,7 +225,7 @@ try:
             os.mkdir(runtime + '/' + name, 0o700)
     launch = {'operation': 'a5-baseline', 'mode': mode, 'approval_id': inherited['UIM_QA_APPROVAL_ID'],
               'expires_at': inherited['UIM_QA_APPROVAL_EXPIRES_AT'],
-              'source_sha256': inherited['UIM_QA_APPROVED_SOURCE_SHA256'], 'run_uuid': str(uuid.uuid4())}
+              'source_sha256': inherited['UIM_QA_APPROVED_SOURCE_SHA256'], 'run_uuid': run_uuid}
     launch_fd = os.open(runtime + '/launch.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     os.write(launch_fd, json.dumps(launch).encode('utf-8'))
     os.close(launch_fd)

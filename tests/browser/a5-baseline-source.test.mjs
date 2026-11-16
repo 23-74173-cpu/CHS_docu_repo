@@ -24,7 +24,7 @@ test('the launcher refuses before reading any argument, environment, credential 
         `[[ "$A5_LAUNCH_ARMED" == 1 ]] || { builtin printf '%s\\n' 'Refusing A-5: the baseline launcher is unarmed pending independent review and owner approval.' >&2; exit 2; }`]);
     assert.equal((launcher.match(/A5_LAUNCH_ARMED/g) || []).length, 2, 'no second definition or environment override');
     for (const env of [clean, { ...clean, A5_LAUNCH_ARMED: '1', UIM_QA_SECRET_DIR: '/nonexistent', UIM_QA_INSTANCE_LOCK_FD: '9' }]) {
-        for (const mode of ['baseline', 'witness-pre-run']) {
+        for (const mode of ['baseline', 'witness-pre-run', 'witness-post-run']) {
             const run = spawnSync('/bin/bash', ['-p', `${root}scripts/qa/qa3316-a5-launch.sh`, mode], { env, encoding: 'utf8' });
             assert.equal(run.status, 2);
             assert.match(run.stderr, /unarmed pending independent review/);
@@ -81,7 +81,8 @@ test('the arming patch is the only route: exactly three switches, additions othe
     const removed = patch.split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---'));
     assert.deepEqual(removed, ['-    public const ARMED = false;', '-A5_LAUNCH_ARMED=0']);
     assert.match(patch, /^\+    'a5 baseline'\) ;;$/m);
-    assert.doesNotMatch(patch, /^\+.*'a5 witness-pre-run'/m, 'the witness never passes the runner wrapper gate');
+    assert.doesNotMatch(patch, /^\+.*'a5 witness-p(?:re|ost)-run'/m, 'no witness mode passes the runner wrapper gate');
+    assert.match(patch, /\['baseline', 'witness-pre-run', 'witness-post-run'\], true\)\) \{$/m);
     execFileSync('/usr/bin/git', ['-C', root, 'apply', '--check', arming]);
     const directory = mkdtempSync(`${tmpdir()}/uim-a5-arming-`);
     try {
@@ -102,4 +103,38 @@ test('the arming patch is the only route: exactly three switches, additions othe
     } finally {
         rmSync(directory, { recursive: true, force: true });
     }
+});
+
+test('every protected Batch A entry verifies the same inherited exclusive 3316 window and never acquires one', () => {
+    const lock = source('docs/patches/phase8-10-instance-lock-runners.patch');
+    const runner = lock.slice(lock.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'), lock.indexOf('diff -ruN a/scripts/qa/provision.sh'));
+    // A-6/A-7 runner (after Q-8) and the A-5/A-7 launcher: verify exclusive, inherited descriptor only.
+    assert.match(runner, /qa-instance-lock\.py'\), 'verify', 'exclusive', fields\['DB_PORT'\]\]/);
+    assert.match(launcher, /qa-instance-lock\.py'\), 'verify', 'exclusive', '3316'\]/);
+    for (const text of [runner, launcher]) {
+        const code = text.split('\n').filter((line) => !/^[+ ]?\s*#/.test(line)).join('\n');
+        assert.doesNotMatch(code, /'acquire'|acquire (?:shared|exclusive)\b/);
+        assert.match(text, /pass_fds=\(instance_fd,\)/);
+    }
+    // Without Q-8 the A-6 runner checks no instance window at all: a hard A-6 prerequisite.
+    assert.doesNotMatch(source('scripts/qa/test-security-audit.sh'), /UIM_QA_INSTANCE_LOCK_FD/);
+    // One lock identity everywhere: the tool, the A-3 contract and the A-5 module name the same file.
+    const tool = source('scripts/qa/qa-instance-lock.py');
+    assert.match(tool, /identity = '\\n'\.join\(\('mysql', '127\.0\.0\.1', port, '@instance'\)\)/);
+    assert.match(source('scripts/qa/qa3316-a3-provision.php'), /implode\("\\n", \['mysql', '127\.0\.0\.1', self::LOCK_PORT, '@instance'\]\)/);
+    assert.match(module, /implode\("\\n", \['mysql', Qa3316AuditProfile::HOST, Qa3316AuditProfile::PORT, \$subject\]\)/);
+    // The only other lock A-5 takes is the audit schema lock the A-6 runner takes too.
+    const schemaLock = "hashlib.sha256('\\n'.join(('mysql', '127.0.0.1', '3316', 'test_uim_qa3316_audit')).encode('ascii'))";
+    assert.ok(launcher.includes(schemaLock));
+    assert.equal((launcher.match(/fcntl\.flock\(/g) || []).length, 2, 'one schema lock plus its contention probe');
+    assert.ok(launcher.indexOf(schemaLock) > launcher.indexOf("if mode == 'baseline':\n        # The A-4"), 'witness modes take no schema lock');
+});
+
+test('witness modes bind to the A-5 run and refuse an expired window before any credential read', () => {
+    const binding = launcher.indexOf("run_uuid = receipt.get('run_uuid')");
+    assert.ok(binding > 0 && binding < launcher.indexOf('read_handoff(inherited['));
+    assert.equal((launcher.match(/uuid\.uuid4\(\)/g) || []).length, 1);
+    assert.ok(launcher.indexOf("if mode != 'baseline':") < binding);
+    const expiry = launcher.indexOf('require(time.time() < deadline <= time.time() + 3600)');
+    assert.ok(expiry > 0 && expiry < launcher.indexOf("'verify', 'exclusive'") && expiry < launcher.indexOf('read_handoff(inherited['));
 });

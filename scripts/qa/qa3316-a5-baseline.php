@@ -35,7 +35,8 @@ final class Qa3316A5Baseline
 
     public const FORMAT = 'uim-qa3316-a5-v1';
 
-    public const MODES = ['baseline', 'witness-pre-run'];
+    /** A-5 baseline and pre-run witness; A-7 post-run witness (after A-6 and the stage-2 grant reduction). */
+    public const MODES = ['baseline', 'witness-pre-run', 'witness-post-run'];
 
     public const LAUNCH_KEYS = ['operation', 'mode', 'approval_id', 'expires_at', 'source_sha256', 'run_uuid'];
 
@@ -44,6 +45,7 @@ final class Qa3316A5Baseline
         'receipt' => 'a5-baseline-receipt.json',
         'failure' => 'a5-baseline-failure.json',
         'witness' => 'a5-witness-pre-run.json',
+        'post-run' => 'a7-witness-post-run.json',
     ];
 
     /** Q-13 owner direction; institutional retention requirements may extend it. */
@@ -197,6 +199,14 @@ final class Qa3316A5Baseline
         }
         $stat = lstat($path);
         self::require($stat !== false && ($stat['mode'] & 0777) === 0600 && $stat['nlink'] === 1);
+        // Persist the new directory entry too (same method as QaAuditEvidenceVault).
+        $handle = fopen($directory, 'r');
+        self::require($handle !== false);
+        try {
+            self::require(fsync($handle));
+        } finally {
+            fclose($handle);
+        }
     }
 
     /**
@@ -239,10 +249,67 @@ final class Qa3316A5Baseline
      */
     public static function assertWitnessReady(?array $receipt, bool $failureRecorded, bool $witnessRecorded, array $launch): void
     {
-        self::require(! $failureRecorded && ! $witnessRecorded && is_array($receipt));
+        self::assertReceiptFor($receipt, $failureRecorded, $launch);
+        self::require(! $witnessRecorded && $receipt['approval_id'] === $launch['approval_id']);
+    }
+
+    /**
+     * A-7: the post-run witness needs this A-5 run's receipt and its pre-run witness evidence,
+     * and runs once. It belongs to a later, separate approval window, so only the run (not the
+     * approval id) is bound; the source digest must still be the one A-5 ran under.
+     *
+     * @param  array<string, mixed>|null  $receipt
+     * @param  array<string, mixed>|null  $preRun  decoded a5-witness-pre-run.json
+     * @param  array<string, string>  $launch
+     */
+    public static function assertPostRunReady(?array $receipt, ?array $preRun, bool $failureRecorded, bool $postRunRecorded, array $launch): void
+    {
+        self::assertReceiptFor($receipt, $failureRecorded, $launch);
+        self::require(! $postRunRecorded && is_array($preRun));
+        self::require(Qa3316AuditWitness::encode($preRun) !== '' && $preRun['phase'] === 'pre-run' && $preRun['ledger'] === null);
+    }
+
+    /**
+     * Exact post-run shape relative to the pre-run evidence: every pre-run table definition is
+     * unchanged, exactly the ledger table and its one migration row were added, and only the
+     * users and ledger counts may differ. The ledger must exist (A-6 ran).
+     *
+     * @param  array<string, mixed>  $preRun
+     * @param  array<string, mixed>  $postRun
+     */
+    public static function assertPostRunConsistent(array $preRun, array $postRun): void
+    {
+        self::require($postRun['phase'] === 'post-run' && is_array($postRun['ledger']));
+        $before = $preRun['snapshot'];
+        $after = $postRun['snapshot'];
+        $ledger = Qa3316AuditWitness::LEDGER_TABLE;
+        self::require(! isset($before['schema'][$ledger]) && isset($after['schema'][$ledger]));
+        $tables = $after['schema'];
+        unset($tables[$ledger]);
+        self::require($tables === $before['schema']);
+        $migrations = $after['migrations'];
+        $added = array_pop($migrations);
+        self::require($migrations === $before['migrations'] && is_array($added)
+            && $added['migration'] === basename(Qa3316AuditProfile::LEDGER, '.php'));
+        self::require(array_keys($after['counts']) === array_keys($after['schema']));
+        foreach ($before['counts'] as $table => $count) {
+            // A-6 adds fixture users; every other pre-run table keeps its exact row count.
+            self::require($table === 'users' || $after['counts'][$table] === ($table === 'migrations' ? $count + 1 : $count));
+        }
+        self::require($after['counts'][$ledger] === $postRun['ledger']['count']);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $receipt
+     * @param  array<string, string>  $launch
+     */
+    private static function assertReceiptFor(?array $receipt, bool $failureRecorded, array $launch): void
+    {
+        self::require(! $failureRecorded && is_array($receipt));
         self::require(array_keys($receipt) === array_keys(self::receipt($launch, 0)));
         self::require($receipt['outcome'] === 'baseline-loaded' && $receipt['cleanup'] === false && $receipt['next_step'] === 'witness-pre-run');
-        self::require($receipt['run_uuid'] === $launch['run_uuid'] && $receipt['approval_id'] === $launch['approval_id']);
+        self::require($receipt['format'] === self::FORMAT && $receipt['operation'] === self::OPERATION);
+        self::require($receipt['run_uuid'] === $launch['run_uuid']);
         self::require($receipt['source_sha256'] === $launch['source_sha256'] && $receipt['target'] === self::target());
     }
 
@@ -294,7 +361,7 @@ final class Qa3316A5Baseline
             return;
         }
         self::assertWitnessEnvironment($env);
-        self::collectWitness($launch, $evidence);
+        self::collectWitness($launch, $evidence, $mode === 'witness-pre-run' ? 'pre-run' : 'post-run');
     }
 
     /** @param array<string, string> $launch */
@@ -315,19 +382,42 @@ final class Qa3316A5Baseline
     }
 
     /** @param array<string, string> $launch */
-    private static function collectWitness(array $launch, string $evidence): void
+    private static function collectWitness(array $launch, string $evidence, string $phase): void
     {
-        $receiptPath = $evidence.'/'.self::EVIDENCE['receipt'];
-        $receipt = is_file($receiptPath) && ! is_link($receiptPath) && filesize($receiptPath) <= 65536
-            ? json_decode((string) file_get_contents($receiptPath), true, 8, JSON_THROW_ON_ERROR) : null;
-        self::assertWitnessReady(is_array($receipt) ? $receipt : null, file_exists($evidence.'/'.self::EVIDENCE['failure']),
-            file_exists($evidence.'/'.self::EVIDENCE['witness']), $launch);
+        $receipt = self::readEvidence($evidence, self::EVIDENCE['receipt']);
+        $failure = file_exists($evidence.'/'.self::EVIDENCE['failure']);
+        $preRun = null;
+        if ($phase === 'pre-run') {
+            self::assertWitnessReady($receipt, $failure, file_exists($evidence.'/'.self::EVIDENCE['witness']), $launch);
+        } else {
+            $preRun = self::readEvidence($evidence, self::EVIDENCE['witness']);
+            self::assertPostRunReady($receipt, $preRun, $failure, file_exists($evidence.'/'.self::EVIDENCE['post-run']), $launch);
+        }
         // The witness credential reaches only this process; the runner's never does.
         $pdo = new PDO('mysql:host='.Qa3316AuditProfile::HOST.';port='.Qa3316AuditProfile::PORT.';dbname='.Qa3316AuditProfile::SCHEMA,
             Qa3316AuditProfile::WITNESS, self::env('UIM_QA_WITNESS_PASSWORD'),
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]);
-        $collected = Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), 'pre-run', gmdate('Y-m-d\TH:i:s\Z'));
-        self::writeOnce($evidence, self::EVIDENCE['witness'], Qa3316AuditWitness::encode($collected));
+        $collected = Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), $phase, gmdate('Y-m-d\TH:i:s\Z'));
+        if ($phase === 'post-run') {
+            self::assertPostRunConsistent($preRun, $collected);
+        }
+        self::writeOnce($evidence, self::EVIDENCE[$phase === 'pre-run' ? 'witness' : 'post-run'], Qa3316AuditWitness::encode($collected));
+    }
+
+    /** A secret-free evidence file written earlier by this module: private, regular, bounded. @return array<string, mixed>|null */
+    private static function readEvidence(string $directory, string $name): ?array
+    {
+        $path = $directory.'/'.$name;
+        $stat = @lstat($path);
+        if ($stat === false) {
+            return null;
+        }
+        self::require(! is_link($path) && is_file($path) && $stat['uid'] === posix_getuid() && ($stat['mode'] & 0777) === 0600
+            && $stat['nlink'] === 1 && $stat['size'] > 0 && $stat['size'] <= 4194304);
+        $document = json_decode((string) file_get_contents($path), true, 64, JSON_THROW_ON_ERROR);
+        self::require(is_array($document));
+
+        return $document;
     }
 
     /** Standard test boot with environment/storage isolated to the private runtime. */

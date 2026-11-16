@@ -59,7 +59,7 @@ final class Qa3316A5BaselineTest extends TestCase
     public function test_dispatch_refuses_while_unarmed_before_reading_anything(): void
     {
         $this->assertFalse(\Qa3316A5Baseline::ARMED);
-        foreach (['baseline', 'witness-pre-run', 'apply-and-test'] as $mode) {
+        foreach (['baseline', 'witness-pre-run', 'witness-post-run', 'apply-and-test'] as $mode) {
             putenv('UIM_QA_A5_RUNTIME_DIR=/nonexistent/a5-baseline-qa-probe');
             $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::dispatch($mode)), $mode);
         }
@@ -183,6 +183,8 @@ final class Qa3316A5BaselineTest extends TestCase
         unlink($directory.'/a5-baseline-receipt.json');
         rmdir($directory);
         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-a5-baseline.php');
+        $this->assertSame(1, substr_count($source, '$handle = fopen($directory, \'r\');'), 'directory fsync after each write');
+        $this->assertSame(1, substr_count($source, 'self::require(fsync($handle));'), 'directory fsync is checked');
         foreach (['unlink(', 'rmdir(', 'rename(', 'ftruncate(', "'w'", 'DROP ', 'TRUNCATE', 'REVOKE', 'proc_open', 'shell_exec', 'exec('] as $needle) {
             $this->assertStringNotContainsString($needle, $source, $needle);
         }
@@ -226,6 +228,119 @@ final class Qa3316A5BaselineTest extends TestCase
         }
     }
 
+    /**
+     * Witness evidence from a fake read-only session (pre-run without, post-run with the ledger).
+     *
+     * @param  array<string, array{0: string, 1: int}>  $extra
+     * @return array<string, mixed>
+     */
+    private static function evidence(bool $ledger, int $users = 0, array $extra = [], ?string $addedMigration = null): array
+    {
+        $tables = ['folders' => ["CREATE TABLE `folders` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 4],
+            'migrations' => ["CREATE TABLE `migrations` (\n  `id` int unsigned NOT NULL\n) ENGINE=InnoDB", 2],
+            'users' => ["CREATE TABLE `users` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", $users]];
+        $tables = array_replace($tables, $extra);
+        $migrations = [['id' => 1, 'migration' => '0001_01_01_000000_create_users_table', 'batch' => 1],
+            ['id' => 2, 'migration' => '2026_01_01_000000_create_folders_table', 'batch' => 1]];
+        $rows = [];
+        if ($ledger) {
+            $tables['security_audit_events'] = ["CREATE TABLE `security_audit_events` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 3];
+            $tables['migrations'][1] = 3;
+            $migrations[] = ['id' => 3, 'migration' => $addedMigration ?? '2026_11_05_230000_create_security_audit_events_table', 'batch' => 2];
+            $rows = [[1, hash('sha256', 'a')], [2, hash('sha256', 'b')], [3, hash('sha256', 'c')]];
+        }
+        ksort($tables);
+        $query = function (string $sql) use ($tables, $migrations, $rows): array {
+            if (str_starts_with($sql, 'SELECT DATABASE() AS schema_name')) {
+                return [['schema_name' => 'test_uim_qa3316_audit', 'account' => 'uim_qa3316_audit_ro@%', 'role_name' => 'NONE', 'version' => '8.0.45',
+                    'server_uuid' => 'ce0ac410-ddaf-11f1-b0a3-d6b545af897c', 'partial_revokes' => 0, 'utc_offset' => '00:00:00']];
+            }
+            if (str_contains($sql, 'information_schema.SCHEMATA')) {
+                return [['SCHEMA_NAME' => 'test_uim_qa3316_audit']];
+            }
+            if ($sql === 'SHOW GRANTS FOR CURRENT_USER()') {
+                return [['g' => 'GRANT USAGE ON *.* TO `uim_qa3316_audit_ro`@`%`'], ['g' => 'GRANT SELECT, SHOW VIEW ON `test\_uim\_qa3316\_audit`.* TO `uim_qa3316_audit_ro`@`%`']];
+            }
+            if (str_contains($sql, 'FROM information_schema.TABLES')) {
+                return array_map(fn ($n) => ['TABLE_NAME' => $n, 'TABLE_TYPE' => 'BASE TABLE', 'ENGINE' => 'InnoDB'], array_keys($tables));
+            }
+            if (preg_match('/\ASHOW CREATE TABLE `([a-z_]+)`\z/', $sql, $m) === 1) {
+                return [['Create Table' => $tables[$m[1]][0]]];
+            }
+            if (preg_match('/\ASELECT COUNT\(\*\) AS row_count FROM `([a-z_]+)`\z/', $sql, $m) === 1) {
+                return [['row_count' => $tables[$m[1]][1]]];
+            }
+            if (str_contains($sql, 'information_schema.TRIGGERS') || str_contains($sql, 'information_schema.EVENTS')) {
+                return [['object_count' => 0]];
+            }
+            if ($sql === 'SELECT id, migration, batch FROM migrations ORDER BY id') {
+                return $migrations;
+            }
+            if (str_contains($sql, 'information_schema.COLUMNS')) {
+                return array_map(fn ($c) => ['COLUMN_NAME' => $c], ['id', ...array_map(fn ($i) => 'column_'.$i, range(2, 24))]);
+            }
+            if (str_starts_with($sql, 'SELECT id, SHA2(JSON_ARRAY(')) {
+                return array_map(fn ($row) => ['id' => $row[0], 'row_digest' => $row[1]], $rows);
+            }
+            throw new \LogicException('unexpected statement');
+        };
+
+        return \Qa3316AuditWitness::collect($query, $ledger ? 'post-run' : 'pre-run', '2026-11-17T10:00:00Z');
+    }
+
+    public function test_a_witness_binds_to_the_baseline_run_not_a_new_launcher_run(): void
+    {
+        // R-1: each launcher invocation is its own process; the witness launch carries the receipt's run id.
+        $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-a5-launch.sh');
+        $this->assertStringContainsString("run_uuid = receipt.get('run_uuid')", $source);
+        $this->assertStringContainsString("'run_uuid': run_uuid}", $source);
+        $this->assertSame(1, substr_count($source, 'uuid.uuid4()'));
+        $receipt = \Qa3316A5Baseline::receipt(self::launch(), self::NOW);
+        $fresh = array_replace(self::launch('witness-pre-run'), ['run_uuid' => '9b7f6f0e-6f39-4c0a-9d43-6a0f3f0a2b11']);
+        $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::assertWitnessReady($receipt, false, false, $fresh)));
+    }
+
+    public function test_post_run_witness_needs_this_runs_receipt_and_pre_run_evidence_once(): void
+    {
+        $receipt = \Qa3316A5Baseline::receipt(self::launch(), self::NOW);
+        // A-7 is a later window: a different approval id is expected, the run and source are not.
+        $launch = array_replace(self::launch('witness-post-run'), ['approval_id' => 'UIM-QA-A7-SYNTHETIC-01']);
+        $pre = self::evidence(false);
+        \Qa3316A5Baseline::assertPostRunReady($receipt, $pre, false, false, $launch);
+        foreach ([
+            'no receipt' => [null, $pre, false, false, $launch],
+            'no pre-run evidence' => [$receipt, null, false, false, $launch],
+            'post-run as pre-run' => [$receipt, self::evidence(true), false, false, $launch],
+            'tampered pre-run fingerprint' => [$receipt, array_replace($pre, ['baseline_fingerprint' => str_repeat('0', 64)]), false, false, $launch],
+            'failure recorded' => [$receipt, $pre, true, false, $launch],
+            'already collected' => [$receipt, $pre, false, true, $launch],
+            'other run' => [$receipt, $pre, false, false, array_replace($launch, ['run_uuid' => '1b7f6f0e-6f39-4c0a-9d43-6a0f3f0a2b11'])],
+            'other source' => [$receipt, $pre, false, false, array_replace($launch, ['source_sha256' => str_repeat('c', 64)])],
+        ] as $label => $arguments) {
+            $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::assertPostRunReady(...$arguments)), $label);
+        }
+    }
+
+    public function test_post_run_shape_is_exactly_the_pre_run_plus_the_ledger(): void
+    {
+        $pre = self::evidence(false);
+        \Qa3316A5Baseline::assertPostRunConsistent($pre, self::evidence(true, 5));
+        $this->assertNotSame($pre['baseline_fingerprint'], self::evidence(true)['baseline_fingerprint']);
+        $changed = ['folders' => ["CREATE TABLE `folders` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 5]];
+        foreach ([
+            'no ledger' => [$pre, $pre],
+            'extra table' => [$pre, self::evidence(true, 0, ['sessions' => ["CREATE TABLE `sessions` (\n  `id` int NOT NULL\n) ENGINE=InnoDB", 0]])],
+            'row count changed' => [$pre, self::evidence(true, 0, $changed)],
+            'other migration added' => [$pre, self::evidence(true, 0, [], '2026_12_01_000000_unreviewed')],
+            'ledger already present before' => [self::evidence(true), self::evidence(true)],
+        ] as $label => [$before, $after]) {
+            $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::assertPostRunConsistent($before, $after)), $label);
+        }
+        $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-a5-baseline.php');
+        $collect = substr($source, strpos($source, 'private static function collectWitness('));
+        $this->assertLessThan(strpos($collect, 'self::writeOnce('), strpos($collect, 'self::assertPostRunConsistent($preRun, $collected);'));
+    }
+
     public function test_connection_profile_is_the_only_exact_runner_connection(): void
     {
         $profile = \Qa3316A5Baseline::connectionProfile('synthetic-secret');
@@ -248,7 +363,8 @@ final class Qa3316A5BaselineTest extends TestCase
         $collect = substr($source, strpos($source, 'private static function collectWitness('));
         $this->assertLessThan(strpos($collect, 'new PDO('), strpos($collect, 'self::assertWitnessReady('));
         $this->assertStringContainsString("Qa3316AuditProfile::WITNESS, self::env('UIM_QA_WITNESS_PASSWORD')", $collect);
-        $this->assertStringContainsString("Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery(\$pdo), 'pre-run'", $collect);
+        $this->assertStringContainsString('Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), $phase,', $collect);
+        $this->assertStringContainsString("\$mode === 'witness-pre-run' ? 'pre-run' : 'post-run'", $source);
         // The baseline is the reviewed profile loader; no second loader or migration call exists.
         $this->assertSame(1, substr_count($source, 'Qa3316AuditProfile::baseline($app'));
         $this->assertStringNotContainsString("'migrate'", $source);

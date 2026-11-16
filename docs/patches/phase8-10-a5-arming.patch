@@ -1,8 +1,8 @@
 diff --git a/scripts/qa/qa3316-a5-baseline.php b/scripts/qa/qa3316-a5-baseline.php
-index 7fdff86..7db3739 100644
+index e8027bc..8588b7c 100644
 --- a/scripts/qa/qa3316-a5-baseline.php
 +++ b/scripts/qa/qa3316-a5-baseline.php
-@@ -29,7 +29,7 @@
+@@ -29,7 +29,7 @@ require_once __DIR__.'/qa3316-a3-provision.php';
   */
  final class Qa3316A5Baseline
  {
@@ -12,7 +12,7 @@ index 7fdff86..7db3739 100644
      public const OPERATION = 'a5-baseline';
  
 diff --git a/scripts/qa/qa3316-a5-launch.sh b/scripts/qa/qa3316-a5-launch.sh
-index 26c7daa..19788fc 100644
+index 70e927c..12daad7 100644
 --- a/scripts/qa/qa3316-a5-launch.sh
 +++ b/scripts/qa/qa3316-a5-launch.sh
 @@ -5,7 +5,7 @@ set -euo pipefail
@@ -25,15 +25,15 @@ index 26c7daa..19788fc 100644
  [[ "$-" == *p* ]] || { builtin printf '%s\n' 'Refusing A-5: invoke /bin/bash -p from a trusted clean OS launcher.' >&2; exit 2; }
  PATH=/usr/bin:/bin
 diff --git a/scripts/qa/security-audit-bootstrap.php b/scripts/qa/security-audit-bootstrap.php
-index 4e0924b..e0715e4 100644
+index 4e0924b..6dd3436 100644
 --- a/scripts/qa/security-audit-bootstrap.php
 +++ b/scripts/qa/security-audit-bootstrap.php
-@@ -217,6 +217,11 @@ public static function verifyIncluded(): void
+@@ -217,6 +217,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
              SecurityAuditQa::preflight();
          } elseif (count($arguments) === 2 && $arguments[0] === 'helper' && in_array($arguments[1], ['apply-and-test', 'verify-existing'], true)) {
              SecurityAuditQa::run(['run', $arguments[1]]);
-+        } elseif (count($arguments) === 2 && $arguments[0] === 'a5' && in_array($arguments[1], ['baseline', 'witness-pre-run'], true)) {
-+            // A-5 (Phase 8.10): reviewed baseline load or pre-run witness collection; approves nothing.
++        } elseif (count($arguments) === 2 && $arguments[0] === 'a5' && in_array($arguments[1], ['baseline', 'witness-pre-run', 'witness-post-run'], true)) {
++            // Phase 8.10 A-5/A-7: reviewed baseline load or witness collection; approves nothing.
 +            require __DIR__.'/qa3316-a5-baseline.php';
 +            SecurityAuditRuntime::verifyIncluded();
 +            Qa3316A5Baseline::dispatch($arguments[1]);
