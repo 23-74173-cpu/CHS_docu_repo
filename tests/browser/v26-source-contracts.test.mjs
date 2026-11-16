@@ -113,3 +113,13 @@ test('mobile committee details reuse the authorized edit route and shared modal'
   assert.match(view, /route\('admin\.committees\.edit', \$c\['id'\]\)/);
   assert.match(view, /Needs confirmation/);
 });
+
+test('portal shell starts with a visible-on-focus skip link to the focusable main landmark', () => {
+  const shell = source('resources/views/components/app-shell.blade.php');
+  const skip = shell.indexOf('<a class="skip-link" href="#main">Skip to main content</a>');
+  assert.ok(skip > shell.indexOf('<div class="layout') && skip < shell.indexOf('<aside class="sidebar"'), 'skip link is the first focus stop');
+  assert.match(shell, /<main id="main" tabindex="-1" class="wrap/);
+  const base = source('resources/views/layouts/base.blade.php');
+  assert.match(base, /\.skip-link\{position:fixed;top:-64px;[^}]*min-height:44px/);
+  assert.match(base, /\.skip-link:focus\{top:\.75rem/);
+});

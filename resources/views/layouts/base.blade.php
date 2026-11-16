@@ -76,6 +76,9 @@ h2{font-family:var(--font-display);font-weight:600;font-size:var(--fs-section-ti
 .muted{color:var(--ink-soft);font-size:.875rem}
 .muted-zero{color:var(--ink-soft);font-weight:400}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;top:-64px;left:1rem;z-index:10000;display:inline-flex;align-items:center;min-height:44px;padding:.6rem 1rem;border-radius:8px;background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none}
+.skip-link:focus{top:.75rem;color:var(--paper)}
+#main[tabindex="-1"]:focus{outline:none}
 .muted a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--card-bg);border:1px solid var(--card-border-color);border-radius:var(--card-radius);padding:var(--card-padding);margin-top:0;box-shadow:var(--shadow-sm);min-width:0}
 /* Solid-white card variant: same shape as .card, no cream texture. Opt-in per page. */

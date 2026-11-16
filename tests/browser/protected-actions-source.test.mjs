@@ -21,6 +21,13 @@ test('secret field is excluded from trimming and error flashing', () => {
   assert.match(source, /dontFlash\(\['actor_password'\]/);
 });
 
+test('a rejected actor proof is announced and linked to its own field', () => {
+  const source = read('resources/views/components/actor-password.blade.php');
+  assert.match(source, /@if\(\$errors->has\('actor_password'\)\) aria-invalid="true" aria-describedby="\{\{ \$passwordHelpId \}\} \{\{ \$passwordId \}\}-error"/);
+  assert.match(source, /@error\('actor_password'\)<p class="muted" id="\{\{ \$passwordId \}\}-error" role="alert">/);
+  assert.doesNotMatch(source, /value=/);
+});
+
 test('folder delete and archive enter the protected coordinator after existing lookup', () => {
   const source = read('app/Http/Controllers/FolderController.php');
   assert.match(source, /SecurityAuditAction::FolderArchived/);
