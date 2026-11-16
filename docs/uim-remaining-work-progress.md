@@ -1,5 +1,33 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-3 offline readiness consolidated, 16 November 2026
+
+- Accepted state: Phase 8.9 COMPLETE, Phase 8.10 PENDING, A-1 PASS, A-2 COMPLETE
+  (applied at `9969807`, helper port allowlist admits only `3316`; verified by source
+  read, not re-executed here). Batch D remains unarmed (`Qa3316BatchDArming::ARMED =
+  false`, Feature preboot refusal intact); the arming, evidence-vault and instance-lock
+  patches remain unapplied and still pass `git apply --check`.
+- The accepted A-3 host-coupling correction (`scripts/qa/qa3316-account-check.php`,
+  SHA-256 `48677b9f…7d5ec`) is committed alone as `7c5b516`; the owner-accepted
+  source-v3 `0001be4b…22e02` (11,057 paths) was re-measured before and after that
+  commit and is byte-identical.
+- New preparation: [A-3 execution readiness](phase8-10-a3-execution-readiness.md) and
+  the pure `Qa3316A3Provision` contract module plus
+  `tests/Unit/Qa3316A3ProvisionTest.php` (13 tests/101 assertions) covering the
+  exclusive instance-lock identity, fresh-target/schema/account/session collision
+  refusal, the source-adopted account host, the five exact stage-1 statements, two
+  separate private handoff contracts, empty exact post-state and a durable
+  hash-bound receipt with failure preservation and no cleanup.
+- Offline verification: 67 focused PHPUnit tests/852 assertions and 162 Node
+  source/offline checks PASS; no database, Docker, credential, runner, migration or
+  seed action. Q-1 (host) and Q-3 (image retention) remain **PROPOSED, PENDING**;
+  witness routing for the four planned QA identities is **NOT VERIFIED** (only the
+  existing PHPUnit account's `172.19.0.1` source is measured).
+- New source inventory 11,059 paths; source-v3
+  `0cc24f95eb1e3dcd27db7fd488f7c5f977540deabea8217e17a3645b7593de73` is **PENDING
+  OWNER ACCEPTANCE** (two added paths only; no content change to the accepted
+  baseline). A-3 live provisioning is not authorized.
+
 ### Phase 8.10 — A-1 v5 PASS; A-2 proposed only, 14 November 2026 (PHT)
 
 - Joed's `UIM-QA-A1-20261114-03` authorized one unchanged A-1 v5 execution

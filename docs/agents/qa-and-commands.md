@@ -41,6 +41,20 @@ an approval. Pure/static/offline checks do not establish HTTP/CSRF/DB/storage/ac
 portal acceptance; authenticated browser GETs may write sessions/personal roots and
 need isolated-QA approval too.
 
+Phase 8.10 A-3 preparation: [A-3 execution readiness](../phase8-10-a3-execution-readiness.md)
+is the single provisioning checklist (target, host/routing, lock, evidence, handoffs,
+rollback, next live step). `scripts/qa/qa3316-a3-provision.php`
+(`Qa3316A3Provision`) is a pure, non-executing contract module: no entry point (exit 2),
+no PDO/Docker/`getenv()`/file writes. It asserts the inherited exclusive 3316 instance
+lock identity, fresh-target and collision refusal, the profile-adopted account host,
+the five exact stage-1 statements, two separate private handoff field contracts, the
+empty exact post-state and a durable hash-bound evidence receipt with no cleanup.
+Offline guard: `php vendor/bin/phpunit --no-configuration --do-not-cache-result
+--bootstrap vendor/autoload.php tests/Unit/Qa3316A3ProvisionTest.php`. Always pass
+`--do-not-cache-result`: `vendor/bin/.phpunit.result.cache` is inside the source-v3
+manifest, and a cached run rewrites one measured hash. A-3 is not authorized; the
+instance-lock integration patch stays unapplied and Batch D stays unarmed.
+
 Batch C completion adds pure Unit `ProfilePhotoChangeTest.php`, `BatchCStateTest.php`,
 `AuthorityDeltaTest.php`, `ProtectedCommandLifecycleTest.php`, `ProtectedDenialTest.php`
 (vendor autoload/--no-configuration only) and source-only
