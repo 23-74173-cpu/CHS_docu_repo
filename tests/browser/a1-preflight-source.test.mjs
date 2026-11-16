@@ -2,6 +2,7 @@
 // Static checks, `bash -n`, and mocked runs that refuse before any Docker or MySQL call: a fake
 // `docker` on PATH records any call, and the approved commit is never HEAD.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -179,7 +180,7 @@ test('A1-05: the foreground recorder exclusively owns success after checked fina
     assert.ok(owner.includes(`is \`${digest}\``), 'owner review pins the current full script digest');
 });
 
-test('authorization remains blank and all four activation patches remain unapplied (text only)', () => {
+test('authorization remains blank; only exact reviewed A-2 post-state is present (text only)', () => {
     const source = (path) => readFileSync(`${root}${path}`, 'utf8');
     assert.ok(doc.includes('| A-1 | The §3 script, once | | | | | |'));
     const owner = source('docs/phase8-10-a1-owner-review.md');
@@ -187,7 +188,21 @@ test('authorization remains blank and all four activation patches remain unappli
     assert.ok(owner.includes('| Start container | Start `uim-mysql-qa-3316-20261111` only, if found stopped | | n/a | | | | |'));
     assert.ok(source('scripts/qa/qa3316-batch-d-arming.php').includes('public const ARMED = false;'));
     assert.match(source('tests/Feature/BatchDProtectedActionsTest.php'), /public function createApplication\(\): Application\s*\{\s*throw new/);
-    for (const name of ['batch-a-evidence-vault', 'batch-d-arming', 'instance-lock-runners', 'batch-a-3316-port-allowlist']) {
+    // Source-state assertions only; this does not authorize A-2 or any runner.
+    const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+    assert.equal(sha256(readFileSync(`${root}docs/patches/phase8-10-batch-a-3316-port-allowlist.patch`)), '48093c416c0c02efb15f70e7257ada3efd17e12f4d13969751890fbcd83614cd', 'A-2 artifact must match the reviewed patch');
+    const a2ExpectedPostState = {
+        'scripts/qa/security-audit-console.php': '744de18bb67b2992b4a559af46e6a754807892512e1fa8cede9d1be0ecc73d08',
+        'tests/browser/security-audit-3316-guards.test.mjs': '5b4c4831ea1d88e7e8f3fa81df6d93b218699e636660f7189977a0e4a326c285',
+        'tests/browser/security-audit-qa-source.test.mjs': '40cb099be04c12fdbe1e3c897cc149e87137649284a166f3422302f21c21b11c',
+        'tests/browser/security-audit-3316-target.test.mjs': 'f53017c3b4bcda2f856d641ae58e3e87e393e2cfb31bcf7f7078b6d5540f496c',
+        'tests/Unit/Qa3316AuditProfileTest.php': '0e19703a6b0bc8a11010eb8337c755ee5632e8428756ff91466c17866c7794b9',
+        'tests/browser/audit-evidence-vault-source.test.mjs': '89e2731bcce90fd80fb680f6ec7f28cf257a2dd0f3f9e99787a8a8668f1ce8cc',
+    };
+    for (const [path, digest] of Object.entries(a2ExpectedPostState)) {
+        assert.equal(sha256(readFileSync(`${root}${path}`)), digest, `exact A-2 post-state required: ${path}`);
+    }
+    for (const name of ['batch-a-evidence-vault', 'batch-d-arming', 'instance-lock-runners']) {
         const patch = source(`docs/patches/phase8-10-${name}.patch`);
         let file = null;
         let before = [];

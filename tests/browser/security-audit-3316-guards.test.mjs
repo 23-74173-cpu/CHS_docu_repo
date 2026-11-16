@@ -94,8 +94,10 @@ test('F-06: the helper still requires Config.Image to equal the whole approved r
     assert.equal(result.denied, 3);
 });
 
-test('Batch A stays disabled for 3316: the helper port allowlist still refuses it', () => {
+test('after owner approval A-2 the helper admits 3316, but only in canonical form', () => {
     const condition = source('scripts/qa/security-audit-console.php').match(/preg_match\(('.*?'), self::env\('DB_PORT'\)\) === 1/);
     assert.ok(condition);
-    assert.deepEqual(pure(`echo json_encode(preg_match(${condition[1]}, '3316') === 1);`), false);
+    const ports = ['3316', '03316', '33160', '3316\n', ' 3316', '3317'];
+    const data = Buffer.from(JSON.stringify(ports)).toString('base64');
+    assert.deepEqual(pure(`echo json_encode(array_map(fn ($p) => preg_match(${condition[1]}, $p) === 1, json_decode(base64_decode('${data}'), true)));`), [true, false, false, false, false, false]);
 });

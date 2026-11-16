@@ -110,7 +110,7 @@ final class SecurityAuditQa
         self::require($schema !== self::env('UIM_QA_BROWSER_DB') && $schema !== self::env('UIM_QA_BROWSER_WRITE_DB'));
         self::require(self::env('DB_USERNAME') === self::env('UIM_QA_PHPUNIT_USERNAME'));
         self::require(self::env('DB_USERNAME') === self::env('UIM_QA_EXPECTED_PHPUNIT_USERNAME') && self::env('DB_USERNAME') !== 'root');
-        self::require(preg_match('/\A(?:3306|3311|3312|3313|3314|3315)\z/D', self::env('DB_PORT')) === 1);
+        self::require(preg_match('/\A(?:3306|3311|3312|3313|3314|3315|3316)\z/D', self::env('DB_PORT')) === 1);
         self::require(self::env('DB_PORT') === self::env('UIM_QA_EXPECTED_PORT') && self::env('DB_PORT') === self::env('UIM_QA_PORT'));
         self::require(self::env('UIM_QA_MYSQL_VERSION') === self::env('UIM_QA_EXPECTED_MYSQL_VERSION'));
         self::require(self::env('UIM_QA_SERVER_UUID') === self::env('UIM_QA_EXPECTED_SERVER_UUID'));

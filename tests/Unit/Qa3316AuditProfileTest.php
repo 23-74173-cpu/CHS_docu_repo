@@ -193,6 +193,6 @@ final class Qa3316AuditProfileTest extends TestCase
         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-audit-profile.php');
         $this->assertDoesNotMatchRegularExpression('/->statement\(|->unprepared\(|new PDO|Artisan|migrate:fresh|db:wipe|getenv\(/', $source);
         $helper = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/security-audit-console.php');
-        $this->assertStringContainsString("'/\\A(?:3306|3311|3312|3313|3314|3315)\\z/D'", $helper);
+        $this->assertStringContainsString("'/\\A(?:3306|3311|3312|3313|3314|3315|3316)\\z/D'", $helper);
     }
 }

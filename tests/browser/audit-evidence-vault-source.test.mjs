@@ -69,7 +69,7 @@ test('R3-01: the patch is not applied, so the safety-critical runner is unchange
     assert.ok(!console.includes('QaAuditEvidenceVault'), 'the runner must not load the vault before review');
     assert.ok(!launcher.includes('UIM_QA_AUDIT_EVIDENCE_DIR'));
     // Existing gates stay exactly as reviewed.
-    assert.ok(console.includes("preg_match('/\\A(?:3306|3311|3312|3313|3314|3315)\\z/D', self::env('DB_PORT')) === 1"));
+    assert.ok(console.includes("preg_match('/\\A(?:3306|3311|3312|3313|3314|3315|3316)\\z/D', self::env('DB_PORT')) === 1"));
 });
 
 test('R3-01: vault refuses volatile, checkout and non-private locations and never overwrites artifacts', () => {
