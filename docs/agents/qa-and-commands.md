@@ -59,6 +59,8 @@ and `scripts/qa/qa3316-a5-launch.sh` (refuses first); arming only via
 `docs/patches/phase8-10-a5-arming.patch` after review
 ([package](../phase8-10-a5-review-package.md)). Offline guards: `Qa3316A5BaselineTest.php`
 (same PHPUnit flags) and `node --test tests/browser/a5-baseline-source.test.mjs`.
+A-7 witness modes `witness-post-run`/`witness-post-verify` live in the same module and are unarmed.
+The order for A-3 … A-8 is in [the Batch A execution plan](../phase8-10-batch-a-execution-plan.md).
 
 Batch C completion adds pure Unit `ProfilePhotoChangeTest.php`, `BatchCStateTest.php`,
 `AuthorityDeltaTest.php`, `ProtectedCommandLifecycleTest.php`, `ProtectedDenialTest.php`

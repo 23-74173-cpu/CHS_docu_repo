@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **SOURCE-ONLY, UNARMED, NOT REVIEWED, NOT EXECUTED.** Phase 8.10 PENDING |
-| Commit | `1c35e14` (local `dev/continue`) |
-| Source-v3 | `a0e5d1cf4515944b463d5d18bbc8b5dabd0676a700ea0d6a5a0bd98b216474b0`, 11,063 paths — **PENDING OWNER ACCEPTANCE** |
+| Status | **SOURCE-ONLY, UNARMED, NOT EXECUTED.** Same-agent review done (§7); **independent review still required.** Phase 8.10 PENDING |
+| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
+| Source-v3 | `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19`, 11,063 paths at `72bcc36` — **PENDING OWNER ACCEPTANCE** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; no live execution |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -68,7 +68,7 @@ naive boot would refuse on every run. It would fail closed, but A-5 would be unu
 boot therefore replaces `database` whole with the exact runner profile, as the Batch D case
 profile does, and verifies it.
 
-## 5. Reviewer questions (open)
+## 5. Reviewer questions (answered in §7)
 
 1. The witness uses the wrapper's PHP options directly so that it does not carry the runner gate
    that `collect()` refuses. Is the option-for-option equality guard sufficient?
@@ -87,3 +87,48 @@ launcher switch) and adds one wrapper case and one bootstrap branch. It applies 
 without the instance-lock patch. Then re-run the two offline suites, re-measure source-v3, and
 have the owner accept the new digest. Arming authorizes nothing by itself: A-5 still needs A-3
 and A-4 complete and its own approval window.
+
+## 7. Same-agent review, 17 November 2026 (not independent)
+
+The implementing agent reviewed `1c35e14`. **This is not an independent approval.** Defects found
+and fixed in `a3ba951` (each has a regression test that fails without the fix):
+
+| ID | Defect | Fix |
+|---|---|---|
+| R-1 | Each launcher run minted a new `run_uuid`, but the witness requires the baseline receipt's run id, so `witness-pre-run` could never pass (fail-closed, but A-5 was unusable) | Witness modes take the run id from the private receipt (`0600`, `O_NOFOLLOW`, bounded) before any credential read; PHP still rechecks the binding |
+| R-2 | Evidence files were fsynced but their directory entries were not. §5 Q2 assumed PHP cannot fsync a directory; it can (`QaAuditEvidenceVault` does) | `writeOnce()` fsyncs the directory after each file |
+| R-3 | The launcher read the runner handoff before checking the approval window | It refuses an expired or over-one-hour window before the lock check and any credential read |
+
+Answers to §5:
+1. **Witness PHP options:** sufficient. The environment is built explicitly (no inherited keys),
+   the options are guarded option-for-option against the wrapper, and the bootstrap re-runs
+   `assertStartup()`: no ini, the exact extension set, and the PHP binary.
+2. **Directory sync:** fixed (R-2).
+3. **Early expiry:** fixed (R-3).
+4. **Lock classification:** verify-only is correct. A-5 and A-7 never acquire the instance lock.
+   The only lock they create is the audit schema lock (baseline mode only), the same file the A-6
+   runner takes. Without Q-8, `test-security-audit.sh` checks **no** instance window, so the Q-8
+   runner section is a hard prerequisite of A-6 (guarded in `a5-baseline-source.test.mjs`).
+
+Also checked, no defect: runner and witness process separation; the exact target, accounts and
+grants (`assertTarget`, `assertServer`, witness `assertGrants` = `SELECT, SHOW VIEW`); the source
+digest bound in launch and receipt; `verifySources()` around the loader; the UTC session
+(`connectionProfile`); write-once with no unlink, rename or truncate; the failure record with no
+replay advice; no fingerprint in the runner receipt.
+
+**A-7 post-run witness (`a3ba951`):** `witness-post-run` runs as the witness only, in its own
+approval window, bound to this A-5 run. It needs the pre-run evidence, runs once, and refuses
+unless the post-run snapshot is exactly the pre-run schema plus `security_audit_events` and its
+single migration row. Only the `users` and ledger counts may change.
+`witness-post-verify` (`72bcc36`) runs after `verify-existing`, once. It requires the same
+schema and migrations as post-run, every earlier ledger row digest unchanged, and growth only.
+
+**For the independent reviewer:**
+- `git diff 5cdf991..72bcc36 -- scripts/qa tests docs/patches` together with `git show 1c35e14`, plus §2–§4 above;
+- run `php vendor/bin/phpunit --no-configuration --do-not-cache-result --bootstrap vendor/autoload.php tests/Unit/Qa3316A5BaselineTest.php`
+  and `node --test tests/browser/a5-baseline-source.test.mjs`;
+- confirm R-1 to R-3 independently, and record PASS / CHANGES REQUIRED here with the reviewer's
+  name and date.
+
+Not covered by any offline test: real PDO types, live grants and the effect of fsync on the real
+filesystem. Those are first observed at A-5 and A-7.
