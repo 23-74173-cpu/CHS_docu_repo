@@ -59,7 +59,7 @@ final class Qa3316A5BaselineTest extends TestCase
     public function test_dispatch_refuses_while_unarmed_before_reading_anything(): void
     {
         $this->assertFalse(\Qa3316A5Baseline::ARMED);
-        foreach (['baseline', 'witness-pre-run', 'witness-post-run', 'apply-and-test'] as $mode) {
+        foreach (['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify', 'apply-and-test'] as $mode) {
             putenv('UIM_QA_A5_RUNTIME_DIR=/nonexistent/a5-baseline-qa-probe');
             $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::dispatch($mode)), $mode);
         }
@@ -234,7 +234,7 @@ final class Qa3316A5BaselineTest extends TestCase
      * @param  array<string, array{0: string, 1: int}>  $extra
      * @return array<string, mixed>
      */
-    private static function evidence(bool $ledger, int $users = 0, array $extra = [], ?string $addedMigration = null): array
+    private static function evidence(bool $ledger, int $users = 0, array $extra = [], ?string $addedMigration = null, string $ledgerSalts = 'abc'): array
     {
         $tables = ['folders' => ["CREATE TABLE `folders` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 4],
             'migrations' => ["CREATE TABLE `migrations` (\n  `id` int unsigned NOT NULL\n) ENGINE=InnoDB", 2],
@@ -244,10 +244,10 @@ final class Qa3316A5BaselineTest extends TestCase
             ['id' => 2, 'migration' => '2026_01_01_000000_create_folders_table', 'batch' => 1]];
         $rows = [];
         if ($ledger) {
-            $tables['security_audit_events'] = ["CREATE TABLE `security_audit_events` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 3];
+            $tables['security_audit_events'] = ["CREATE TABLE `security_audit_events` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", strlen($ledgerSalts)];
             $tables['migrations'][1] = 3;
             $migrations[] = ['id' => 3, 'migration' => $addedMigration ?? '2026_11_05_230000_create_security_audit_events_table', 'batch' => 2];
-            $rows = [[1, hash('sha256', 'a')], [2, hash('sha256', 'b')], [3, hash('sha256', 'c')]];
+            $rows = array_map(fn (int $i) => [$i + 1, hash('sha256', $ledgerSalts[$i])], array_keys(str_split($ledgerSalts)));
         }
         ksort($tables);
         $query = function (string $sql) use ($tables, $migrations, $rows): array {
@@ -341,6 +341,28 @@ final class Qa3316A5BaselineTest extends TestCase
         $this->assertLessThan(strpos($collect, 'self::writeOnce('), strpos($collect, 'self::assertPostRunConsistent($preRun, $collected);'));
     }
 
+    public function test_post_verify_recheck_proves_earlier_ledger_rows_unchanged_and_growth_only(): void
+    {
+        $postRun = self::evidence(true);
+        \Qa3316A5Baseline::assertPostVerifyConsistent($postRun, self::evidence(true, 4, [], null, 'abcde'));
+        \Qa3316A5Baseline::assertPostVerifyConsistent($postRun, $postRun);
+        $changed = ['folders' => ["CREATE TABLE `folders` (\n  `id` bigint unsigned NOT NULL\n) ENGINE=InnoDB", 9]];
+        foreach ([
+            'earlier row changed' => self::evidence(true, 0, [], null, 'abXde'),
+            'ledger shrank' => self::evidence(true, 0, [], null, 'ab'),
+            'row count changed' => self::evidence(true, 0, $changed),
+            'pre-run shape' => self::evidence(false),
+            'other migration' => self::evidence(true, 0, [], '2026_12_01_000000_unreviewed'),
+        ] as $label => $after) {
+            $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::assertPostVerifyConsistent($postRun, $after)), $label);
+        }
+        $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::assertPostVerifyConsistent(self::evidence(false), $postRun)), 'no post-run');
+        $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-a5-baseline.php');
+        $collect = substr($source, strpos($source, 'private static function collectWitness('));
+        $this->assertLessThan(strpos($collect, 'self::writeOnce('), strpos($collect, 'self::assertPostVerifyConsistent($postRun, $collected);'));
+        $this->assertLessThan(strpos($collect, 'new PDO('), strpos($collect, "\$postRun = self::readEvidence(\$evidence, self::EVIDENCE['post-run']);"));
+    }
+
     public function test_connection_profile_is_the_only_exact_runner_connection(): void
     {
         $profile = \Qa3316A5Baseline::connectionProfile('synthetic-secret');
@@ -364,7 +386,7 @@ final class Qa3316A5BaselineTest extends TestCase
         $this->assertLessThan(strpos($collect, 'new PDO('), strpos($collect, 'self::assertWitnessReady('));
         $this->assertStringContainsString("Qa3316AuditProfile::WITNESS, self::env('UIM_QA_WITNESS_PASSWORD')", $collect);
         $this->assertStringContainsString('Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), $phase,', $collect);
-        $this->assertStringContainsString("\$mode === 'witness-pre-run' ? 'pre-run' : 'post-run'", $source);
+        $this->assertStringContainsString("\$phase = \$mode === 'witness-pre-run' ? 'pre-run' : 'post-run';", $source);
         // The baseline is the reviewed profile loader; no second loader or migration call exists.
         $this->assertSame(1, substr_count($source, 'Qa3316AuditProfile::baseline($app'));
         $this->assertStringNotContainsString("'migrate'", $source);
