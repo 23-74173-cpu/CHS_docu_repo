@@ -1,0 +1,105 @@
+// Phase 8.10 A-5: offline source guards for the unarmed baseline launcher and its arming patch.
+// Never acquires a lock, reads a credential, opens a database, boots the app or runs Docker.
+// The arming patch is applied only to a scratch copy.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const source = (path) => readFileSync(`${root}${path}`, 'utf8');
+const launcher = source('scripts/qa/qa3316-a5-launch.sh');
+const module = source('scripts/qa/qa3316-a5-baseline.php');
+const arming = 'docs/patches/phase8-10-a5-arming.patch';
+const patch = source(arming);
+const clean = { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' };
+
+test('the launcher refuses before reading any argument, environment, credential or lock', () => {
+    execFileSync('/bin/bash', ['-n', `${root}scripts/qa/qa3316-a5-launch.sh`]);
+    const lines = launcher.split('\n').filter((line) => line !== '' && !line.startsWith('#'));
+    assert.equal(launcher.split('\n')[0], '#!/bin/bash -p');
+    assert.deepEqual(lines.slice(0, 4), ['set +x', 'set -euo pipefail', 'A5_LAUNCH_ARMED=0',
+        `[[ "$A5_LAUNCH_ARMED" == 1 ]] || { builtin printf '%s\\n' 'Refusing A-5: the baseline launcher is unarmed pending independent review and owner approval.' >&2; exit 2; }`]);
+    assert.equal((launcher.match(/A5_LAUNCH_ARMED/g) || []).length, 2, 'no second definition or environment override');
+    for (const env of [clean, { ...clean, A5_LAUNCH_ARMED: '1', UIM_QA_SECRET_DIR: '/nonexistent', UIM_QA_INSTANCE_LOCK_FD: '9' }]) {
+        for (const mode of ['baseline', 'witness-pre-run']) {
+            const run = spawnSync('/bin/bash', ['-p', `${root}scripts/qa/qa3316-a5-launch.sh`, mode], { env, encoding: 'utf8' });
+            assert.equal(run.status, 2);
+            assert.match(run.stderr, /unarmed pending independent review/);
+        }
+    }
+    assert.match(module, /public const ARMED = false;/);
+});
+
+test('the reviewed runner files are unchanged: no a5 dispatch exists while unarmed', () => {
+    assert.doesNotMatch(source('scripts/qa/security-audit-bootstrap.php'), /a5|Qa3316A5Baseline/);
+    assert.doesNotMatch(source('scripts/qa/security-audit-php.sh'), /a5/);
+    assert.doesNotMatch(source('scripts/qa/test-security-audit.sh'), /a5|baseline\)/);
+    assert.doesNotMatch(source('scripts/qa/security-audit-console.php'), /Qa3316A5Baseline/);
+});
+
+test('the launcher reuses the reviewed handoff helpers, lock namespace and pinned PHP options', () => {
+    const reviewed = source('scripts/qa/test-security-audit.sh');
+    const helpers = (text) => text.slice(text.indexOf('def checked('), text.indexOf('    return fd\n', text.indexOf('def private_directory(')) + 14);
+    assert.equal(helpers(launcher), helpers(reviewed));
+    for (const line of ["require(info.st_uid == 0 and info.st_mode & stat.S_ISVTX)", "directory = 'uim-qa-phpunit-locks-' + str(os.getuid())",
+        'fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)', 'os.set_inheritable(fd, True)']) {
+        assert.ok(reviewed.includes(line) && launcher.includes(line), line);
+    }
+    // Same exclusive-window verification as the instance-lock patch: verify only, never acquire.
+    assert.match(launcher, /qa-instance-lock\.py'\), 'verify', 'exclusive', '3316'\]/);
+    assert.doesNotMatch(launcher, /'acquire'|LOCK_UN|os\.(?:unlink|remove|rmdir)\(|shutil/);
+    // The integrity gate runs before any handoff is read.
+    assert.ok(launcher.indexOf("'integrity'") < launcher.indexOf('read_handoff(inherited['));
+    // Witness options equal the runner wrapper's pinned PHP command, option for option.
+    const wrapper = source('scripts/qa/security-audit-php.sh');
+    const options = [...wrapper.matchAll(/-d (\S+)/g)].map((match) => match[1]);
+    const witness = [...launcher.slice(launcher.lastIndexOf("os.execve('/usr/bin/php'")).matchAll(/'-d', '([^']+)'/g)].map((match) => match[1]);
+    assert.deepEqual(witness, options);
+});
+
+test('each mode carries only its own identity', () => {
+    const baseline = launcher.slice(launcher.indexOf("if mode == 'baseline':\n        # The A-4"), launcher.indexOf('    else:\n        # The separate witness'));
+    const witness = launcher.slice(launcher.indexOf('    else:\n        # The separate witness'), launcher.indexOf('    os.set_inheritable(instance_fd, True)'));
+    assert.match(baseline, /'credentials\.env', inherited\['UIM_QA_APPROVED_HANDOFF_SHA256'\]/);
+    assert.match(baseline, /require\('UIM_QA_WITNESS_PASSWORD' not in fields\)/);
+    assert.doesNotMatch(baseline, /witness\.env/);
+    assert.match(witness, /'witness\.env', inherited\['UIM_QA_APPROVED_WITNESS_HANDOFF_SHA256'\]/);
+    assert.match(witness, /set\(fields\) == \{'UIM_QA_WITNESS_USERNAME', 'UIM_QA_WITNESS_PASSWORD'\}/);
+    assert.doesNotMatch(witness, /DB_PASSWORD|credentials\.env|UIM_QA_LOCK_FD|ALLOW_SECURITY_AUDIT_NON_RESET/);
+    for (const key of ['UIM_QA_APPROVED_BASELINE_SHA256', 'UIM_QA_ALLOW_TESTS', 'UIM_QA_ALLOW_MIGRATIONS', 'DB_PASSWORD']) {
+        assert.ok(launcher.indexOf(`'${key}'`) < launcher.indexOf('for key in (\'UIM_QA_APPROVAL_ID\''), `${key} refused first`);
+    }
+});
+
+test('the arming patch is the only route: exactly three switches, additions otherwise, applies on a scratch copy', () => {
+    const files = [...patch.matchAll(/^diff --git a\/(\S+) b\//gm)].map((match) => match[1]).sort();
+    assert.deepEqual(files, ['scripts/qa/qa3316-a5-baseline.php', 'scripts/qa/qa3316-a5-launch.sh',
+        'scripts/qa/security-audit-bootstrap.php', 'scripts/qa/security-audit-php.sh']);
+    const removed = patch.split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---'));
+    assert.deepEqual(removed, ['-    public const ARMED = false;', '-A5_LAUNCH_ARMED=0']);
+    assert.match(patch, /^\+    'a5 baseline'\) ;;$/m);
+    assert.doesNotMatch(patch, /^\+.*'a5 witness-pre-run'/m, 'the witness never passes the runner wrapper gate');
+    execFileSync('/usr/bin/git', ['-C', root, 'apply', '--check', arming]);
+    const directory = mkdtempSync(`${tmpdir()}/uim-a5-arming-`);
+    try {
+        mkdirSync(`${directory}/scripts/qa`, { recursive: true });
+        for (const name of ['qa3316-a5-baseline.php', 'qa3316-a5-launch.sh', 'security-audit-bootstrap.php', 'security-audit-php.sh', 'test-security-audit.sh', 'test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'provision.sh']) {
+            cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
+        }
+        execFileSync('/usr/bin/git', ['-C', directory, 'apply', `${root}${arming}`]);
+        // Independent of the reviewed instance-lock patch: both apply to the same copy.
+        execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', `${root}docs/patches/phase8-10-instance-lock-runners.patch`]);
+        execFileSync('/bin/bash', ['-n', `${directory}/scripts/qa/qa3316-a5-launch.sh`]);
+        execFileSync('/bin/bash', ['-n', `${directory}/scripts/qa/security-audit-php.sh`]);
+        execFileSync('/usr/bin/php', ['-l', `${directory}/scripts/qa/security-audit-bootstrap.php`], { stdio: 'ignore' });
+        execFileSync('/usr/bin/php', ['-l', `${directory}/scripts/qa/qa3316-a5-baseline.php`], { stdio: 'ignore' });
+        const bootstrap = readFileSync(`${directory}/scripts/qa/security-audit-bootstrap.php`, 'utf8');
+        assert.ok(bootstrap.indexOf('SecurityAuditRuntime::approveSources();') < bootstrap.indexOf("require __DIR__.'/qa3316-a5-baseline.php';"));
+        assert.ok(bootstrap.indexOf("require __DIR__.'/qa3316-a5-baseline.php';") < bootstrap.indexOf('Qa3316A5Baseline::dispatch('));
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+});
