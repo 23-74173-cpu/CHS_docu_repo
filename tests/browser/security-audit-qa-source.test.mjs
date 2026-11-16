@@ -605,7 +605,7 @@ test('changed ordinary PHP source still fails complete snapshot revalidation', (
 }));
 
 // Exercise the actual finite helper predicate and TestCase constant without booting either path.
-const approvedQaPorts = ['3306', '3311', '3312', '3313', '3314', '3315'];
+const approvedQaPorts = ['3306', '3311', '3312', '3313', '3314', '3315', '3316'];
 const helperPortResults = (ports) => {
     const condition = source('scripts/qa/security-audit-console.php').match(/preg_match\(('.*?'), self::env\('DB_PORT'\)\) === 1/);
     assert.ok(condition, 'helper must retain an explicit DB_PORT predicate');
@@ -616,20 +616,18 @@ test('3315 helper allowlist accepts exactly the existing ports plus the new QA p
     assert.deepEqual(helperPortResults(approvedQaPorts), approvedQaPorts.map(() => true));
 });
 
-// The fresh disposable provisioner port is a TestCase-only addition: the Batch A
-// helper must keep refusing it (also asserted in the denied-port test below).
-const freshDisposablePort = '3316';
+// 3316 is admitted to the Batch A helper only for the dedicated audit schema; the
+// reset and browser schemas on it stay refused by name (security-audit-3316-guards).
 
 test('TestCase allowlist is exactly the helper set plus the fresh disposable port, without changing defaults', () => {
     const ports = pure(`require_once 'tests/TestCase.php'; echo json_encode((new ReflectionClass(Tests\\TestCase::class))->getConstant('APPROVED_TEST_PORTS'));`);
-    assert.deepEqual(ports, [...approvedQaPorts, freshDisposablePort]);
-    assert.deepEqual(helperPortResults([freshDisposablePort]), [false], 'Batch A helper must not accept the fresh port');
+    assert.deepEqual(ports, approvedQaPorts);
     assert.match(source('phpunit.xml'), /<env name="DB_PORT" value="3306"\/>/);
     assert.match(source('phpunit.xml'), /<env name="DB_DATABASE" value="chs_uim_test"\/>/);
 });
 
 test('3315 amendment does not accept unapproved ports or noncanonical spellings', () => {
-    const denied = ['0', '3307', '3310', '3316', '65535', '65536', '03315', '33150', '3315\n', ' 3315', '3315 ', '+3315', '3315.0', ''];
+    const denied = ['0', '3307', '3310', '3317', '65535', '65536', '03315', '33150', '3315\n', ' 3315', '3315 ', '+3315', '3315.0', '03316', '33160', '3316\n', ' 3316', '3316 ', ''];
     assert.deepEqual(helperPortResults(denied), denied.map(() => false));
 });
 

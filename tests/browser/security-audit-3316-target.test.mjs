@@ -129,10 +129,9 @@ test('F2-01: with the unapplied A-2 port patch simulated in memory, the combined
     const helper = source('scripts/qa/security-audit-console.php');
     const condition = helper.match(/preg_match\(('.*?'), self::env\('DB_PORT'\)\) === 1/);
     assert.ok(condition);
-    // The repository itself still refuses 3316 (asserted by security-audit-3316-guards); only this test widens it.
-    assert.equal(php(`echo json_encode(preg_match(${condition[1]}, '3316') === 1);`), false);
-    const widened = condition[1].replace('3315)', '3315|3316)');
-    assert.notEqual(widened, condition[1]);
+    // A-2 applied: the repository admits 3316 itself; the target gate alone decides.
+    assert.equal(php(`echo json_encode(preg_match(${condition[1]}, '3316') === 1);`), true);
+    const widened = condition[1];
     const candidates = [exact, ...refusals.map(([, change]) => ({ ...exact, ...change }))];
     const result = php(`
         $out = [];
