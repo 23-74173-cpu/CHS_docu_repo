@@ -13,9 +13,10 @@ export PATH
 
 # Run inside: qa-instance-lock.py acquire exclusive 3316 -- /bin/bash -p scripts/qa/qa3316-a5-launch.sh <mode>
 # A-5: baseline (runner, stage-1 grants) first; witness-pre-run (witness only) second, same window.
-# A-7: witness-post-run (witness only), after A-6 and the stage-2 REVOKE, in its own window.
-[[ $# == 1 && ( "$1" == baseline || "$1" == witness-pre-run || "$1" == witness-post-run ) ]] || {
-    printf '%s\n' 'Refusing A-5: one explicit mode (baseline, witness-pre-run or witness-post-run) is required.' >&2
+# A-7: witness-post-run (witness only), after A-6 and the stage-2 REVOKE, then
+# witness-post-verify after verify-existing; each in an approved window.
+[[ $# == 1 && ( "$1" == baseline || "$1" == witness-pre-run || "$1" == witness-post-run || "$1" == witness-post-verify ) ]] || {
+    printf '%s\n' 'Refusing A-5: one explicit mode (baseline, witness-pre-run, witness-post-run or witness-post-verify) is required.' >&2
     exit 2
 }
 ROOT="$(builtin cd -- "${BASH_SOURCE[0]%/*}/../.." && builtin pwd -P)"

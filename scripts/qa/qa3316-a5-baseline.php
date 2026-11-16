@@ -35,8 +35,11 @@ final class Qa3316A5Baseline
 
     public const FORMAT = 'uim-qa3316-a5-v1';
 
-    /** A-5 baseline and pre-run witness; A-7 post-run witness (after A-6 and the stage-2 grant reduction). */
-    public const MODES = ['baseline', 'witness-pre-run', 'witness-post-run'];
+    /**
+     * A-5 baseline and pre-run witness; A-7 post-run witness (after A-6 and the stage-2 grant
+     * reduction) and the post-verify re-check (after verify-existing).
+     */
+    public const MODES = ['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify'];
 
     public const LAUNCH_KEYS = ['operation', 'mode', 'approval_id', 'expires_at', 'source_sha256', 'run_uuid'];
 
@@ -46,6 +49,7 @@ final class Qa3316A5Baseline
         'failure' => 'a5-baseline-failure.json',
         'witness' => 'a5-witness-pre-run.json',
         'post-run' => 'a7-witness-post-run.json',
+        'post-verify' => 'a7-witness-post-verify.json',
     ];
 
     /** Q-13 owner direction; institutional retention requirements may extend it. */
@@ -300,6 +304,30 @@ final class Qa3316A5Baseline
     }
 
     /**
+     * A-7 after verify-existing: the schema and migrations are exactly the post-run ones, every
+     * earlier ledger row digest is unchanged, the ledger only grew, and only users and ledger
+     * counts may differ (the same rule `qa3316-witness-recompute.py --previous` recomputes).
+     *
+     * @param  array<string, mixed>  $postRun
+     * @param  array<string, mixed>  $postVerify
+     */
+    public static function assertPostVerifyConsistent(array $postRun, array $postVerify): void
+    {
+        self::require($postRun['phase'] === 'post-run' && $postVerify['phase'] === 'post-run');
+        self::require(is_array($postRun['ledger']) && is_array($postVerify['ledger']));
+        $before = $postRun['snapshot'];
+        $after = $postVerify['snapshot'];
+        self::require($after['schema'] === $before['schema'] && $after['migrations'] === $before['migrations']);
+        self::require(array_keys($after['counts']) === array_keys($before['counts']));
+        foreach ($before['counts'] as $table => $count) {
+            self::require(in_array($table, ['users', Qa3316AuditWitness::LEDGER_TABLE], true) || $after['counts'][$table] === $count);
+        }
+        $earlier = $postRun['ledger']['row_digests'];
+        self::require($postVerify['ledger']['count'] >= $postRun['ledger']['count']);
+        self::require(array_slice($postVerify['ledger']['row_digests'], 0, count($earlier)) === $earlier);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $receipt
      * @param  array<string, string>  $launch
      */
@@ -361,7 +389,7 @@ final class Qa3316A5Baseline
             return;
         }
         self::assertWitnessEnvironment($env);
-        self::collectWitness($launch, $evidence, $mode === 'witness-pre-run' ? 'pre-run' : 'post-run');
+        self::collectWitness($launch, $evidence, $mode);
     }
 
     /** @param array<string, string> $launch */
@@ -382,26 +410,34 @@ final class Qa3316A5Baseline
     }
 
     /** @param array<string, string> $launch */
-    private static function collectWitness(array $launch, string $evidence, string $phase): void
+    private static function collectWitness(array $launch, string $evidence, string $mode): void
     {
         $receipt = self::readEvidence($evidence, self::EVIDENCE['receipt']);
         $failure = file_exists($evidence.'/'.self::EVIDENCE['failure']);
-        $preRun = null;
-        if ($phase === 'pre-run') {
+        $phase = $mode === 'witness-pre-run' ? 'pre-run' : 'post-run';
+        $target = ['witness-pre-run' => 'witness', 'witness-post-run' => 'post-run', 'witness-post-verify' => 'post-verify'][$mode];
+        $preRun = $postRun = null;
+        if ($mode === 'witness-pre-run') {
             self::assertWitnessReady($receipt, $failure, file_exists($evidence.'/'.self::EVIDENCE['witness']), $launch);
         } else {
             $preRun = self::readEvidence($evidence, self::EVIDENCE['witness']);
-            self::assertPostRunReady($receipt, $preRun, $failure, file_exists($evidence.'/'.self::EVIDENCE['post-run']), $launch);
+            self::assertPostRunReady($receipt, $preRun, $failure, file_exists($evidence.'/'.self::EVIDENCE[$target]), $launch);
+            if ($mode === 'witness-post-verify') {
+                $postRun = self::readEvidence($evidence, self::EVIDENCE['post-run']);
+                self::require(is_array($postRun) && Qa3316AuditWitness::encode($postRun) !== '');
+            }
         }
         // The witness credential reaches only this process; the runner's never does.
         $pdo = new PDO('mysql:host='.Qa3316AuditProfile::HOST.';port='.Qa3316AuditProfile::PORT.';dbname='.Qa3316AuditProfile::SCHEMA,
             Qa3316AuditProfile::WITNESS, self::env('UIM_QA_WITNESS_PASSWORD'),
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]);
         $collected = Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), $phase, gmdate('Y-m-d\TH:i:s\Z'));
-        if ($phase === 'post-run') {
+        if ($mode === 'witness-post-run') {
             self::assertPostRunConsistent($preRun, $collected);
+        } elseif ($mode === 'witness-post-verify') {
+            self::assertPostVerifyConsistent($postRun, $collected);
         }
-        self::writeOnce($evidence, self::EVIDENCE[$phase === 'pre-run' ? 'witness' : 'post-run'], Qa3316AuditWitness::encode($collected));
+        self::writeOnce($evidence, self::EVIDENCE[$target], Qa3316AuditWitness::encode($collected));
     }
 
     /** A secret-free evidence file written earlier by this module: private, regular, bounded. @return array<string, mixed>|null */

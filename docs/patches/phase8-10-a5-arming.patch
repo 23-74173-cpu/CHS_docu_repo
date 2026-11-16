@@ -1,5 +1,5 @@
 diff --git a/scripts/qa/qa3316-a5-baseline.php b/scripts/qa/qa3316-a5-baseline.php
-index e8027bc..8588b7c 100644
+index 6acdc01..f4841de 100644
 --- a/scripts/qa/qa3316-a5-baseline.php
 +++ b/scripts/qa/qa3316-a5-baseline.php
 @@ -29,7 +29,7 @@ require_once __DIR__.'/qa3316-a3-provision.php';
@@ -12,7 +12,7 @@ index e8027bc..8588b7c 100644
      public const OPERATION = 'a5-baseline';
  
 diff --git a/scripts/qa/qa3316-a5-launch.sh b/scripts/qa/qa3316-a5-launch.sh
-index 70e927c..12daad7 100644
+index 90faec4..f7fcc52 100644
 --- a/scripts/qa/qa3316-a5-launch.sh
 +++ b/scripts/qa/qa3316-a5-launch.sh
 @@ -5,7 +5,7 @@ set -euo pipefail
@@ -25,14 +25,14 @@ index 70e927c..12daad7 100644
  [[ "$-" == *p* ]] || { builtin printf '%s\n' 'Refusing A-5: invoke /bin/bash -p from a trusted clean OS launcher.' >&2; exit 2; }
  PATH=/usr/bin:/bin
 diff --git a/scripts/qa/security-audit-bootstrap.php b/scripts/qa/security-audit-bootstrap.php
-index 4e0924b..6dd3436 100644
+index 4e0924b..220c82a 100644
 --- a/scripts/qa/security-audit-bootstrap.php
 +++ b/scripts/qa/security-audit-bootstrap.php
 @@ -217,6 +217,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
              SecurityAuditQa::preflight();
          } elseif (count($arguments) === 2 && $arguments[0] === 'helper' && in_array($arguments[1], ['apply-and-test', 'verify-existing'], true)) {
              SecurityAuditQa::run(['run', $arguments[1]]);
-+        } elseif (count($arguments) === 2 && $arguments[0] === 'a5' && in_array($arguments[1], ['baseline', 'witness-pre-run', 'witness-post-run'], true)) {
++        } elseif (count($arguments) === 2 && $arguments[0] === 'a5' && in_array($arguments[1], ['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify'], true)) {
 +            // Phase 8.10 A-5/A-7: reviewed baseline load or witness collection; approves nothing.
 +            require __DIR__.'/qa3316-a5-baseline.php';
 +            SecurityAuditRuntime::verifyIncluded();

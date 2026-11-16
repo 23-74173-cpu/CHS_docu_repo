@@ -24,7 +24,7 @@ test('the launcher refuses before reading any argument, environment, credential 
         `[[ "$A5_LAUNCH_ARMED" == 1 ]] || { builtin printf '%s\\n' 'Refusing A-5: the baseline launcher is unarmed pending independent review and owner approval.' >&2; exit 2; }`]);
     assert.equal((launcher.match(/A5_LAUNCH_ARMED/g) || []).length, 2, 'no second definition or environment override');
     for (const env of [clean, { ...clean, A5_LAUNCH_ARMED: '1', UIM_QA_SECRET_DIR: '/nonexistent', UIM_QA_INSTANCE_LOCK_FD: '9' }]) {
-        for (const mode of ['baseline', 'witness-pre-run', 'witness-post-run']) {
+        for (const mode of ['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify']) {
             const run = spawnSync('/bin/bash', ['-p', `${root}scripts/qa/qa3316-a5-launch.sh`, mode], { env, encoding: 'utf8' });
             assert.equal(run.status, 2);
             assert.match(run.stderr, /unarmed pending independent review/);
@@ -81,8 +81,8 @@ test('the arming patch is the only route: exactly three switches, additions othe
     const removed = patch.split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---'));
     assert.deepEqual(removed, ['-    public const ARMED = false;', '-A5_LAUNCH_ARMED=0']);
     assert.match(patch, /^\+    'a5 baseline'\) ;;$/m);
-    assert.doesNotMatch(patch, /^\+.*'a5 witness-p(?:re|ost)-run'/m, 'no witness mode passes the runner wrapper gate');
-    assert.match(patch, /\['baseline', 'witness-pre-run', 'witness-post-run'\], true\)\) \{$/m);
+    assert.doesNotMatch(patch, /^\+.*'a5 witness-/m, 'no witness mode passes the runner wrapper gate');
+    assert.match(patch, /\['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify'\], true\)\) \{$/m);
     execFileSync('/usr/bin/git', ['-C', root, 'apply', '--check', arming]);
     const directory = mkdtempSync(`${tmpdir()}/uim-a5-arming-`);
     try {
