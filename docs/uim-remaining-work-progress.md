@@ -1,5 +1,19 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — offline completion pass, 16 November 2026
+
+- Two confirmed manual-UAT accessibility defects fixed in source (offline only):
+  `x-actor-password` now sets `aria-invalid` and links its error by id through
+  `aria-describedby` (SR-4/K-7), and the shared portal shell starts with a
+  "Skip to main content" link to a focusable `#main` (K-2, WCAG 2.4.1). Guards:
+  `protected-actions-source.test.mjs`, `v26-source-contracts.test.mjs` (both fail
+  without the change). Human checks SR-4, K-2 and K-7 remain **NOT VERIFIED**.
+- Source-v3 after this change: `b83db69cb41a14ce65d41ae2812cec8ad0cf2febdc41a2d852ffad65f9dc357a`
+  (11,059 paths) — **PENDING OWNER ACCEPTANCE**; supersedes the unaccepted
+  `0cc24f95…3de73`. Accepted `0001be4b…22e02` is unchanged as the baseline record.
+- No database, Docker, credential, runner, migration, lock or Batch D action.
+  Consolidated status: `/home/joed/uim-phase8-10-completion-report.md`.
+
 ### Phase 8.10 — A-3 offline readiness consolidated, 16 November 2026
 
 - Accepted state: Phase 8.9 COMPLETE, Phase 8.10 PENDING, A-1 PASS, A-2 COMPLETE
