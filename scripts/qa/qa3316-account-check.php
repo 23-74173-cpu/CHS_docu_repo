@@ -16,6 +16,9 @@ final class Qa3316AccountCheck
     /** Observed bridge gateway (docker network inspect, 12 Nov 2026); not yet measured as USER(). */
     public const GATEWAY = '172.19.0.1';
 
+    /** Recorded existing-account host; independent of proposed Batch A / Batch D hosts. */
+    public const EXISTING_ACCOUNT_HOST = '%';
+
     /** Existing 3316 accounts and their schemas (scripts/qa/provision.sh:165-170). */
     public const EXISTING = [
         'uim_qa_phpunit' => 'test_uim_qa3316_phpunit',
@@ -31,8 +34,14 @@ final class Qa3316AccountCheck
      */
     public static function measurementSql(): array
     {
-        $accounts = [...array_keys(self::EXISTING), Qa3316AuditProfile::RUNNER, Qa3316AuditProfile::WITNESS, Qa3316BatchD::RUNNER, Qa3316BatchD::WITNESS];
-        $show = array_map(fn ($a) => "SHOW GRANTS FOR '".$a."'@'".Qa3316AuditProfile::ACCOUNT_HOST."'", $accounts);
+        $accounts = [
+            ...array_fill_keys(array_keys(self::EXISTING), self::EXISTING_ACCOUNT_HOST),
+            Qa3316AuditProfile::RUNNER => Qa3316AuditProfile::ACCOUNT_HOST,
+            Qa3316AuditProfile::WITNESS => Qa3316AuditProfile::ACCOUNT_HOST,
+            Qa3316BatchD::RUNNER => Qa3316BatchD::ACCOUNT_HOST,
+            Qa3316BatchD::WITNESS => Qa3316BatchD::ACCOUNT_HOST,
+        ];
+        $show = array_map(fn ($a, $host) => "SHOW GRANTS FOR '".$a."'@'".$host."'", array_keys($accounts), array_values($accounts));
 
         return [
             // An existing unprivileged account over the published port: where MySQL sees the client.
@@ -124,7 +133,7 @@ final class Qa3316AccountCheck
     {
         self::require(array_keys($grantsByAccount) === array_keys(self::EXISTING));
         foreach ($grantsByAccount as $account => $grants) {
-            $subject = ' TO `'.$account.'`@`'.Qa3316AuditProfile::ACCOUNT_HOST.'`';
+            $subject = ' TO `'.$account.'`@`'.self::EXISTING_ACCOUNT_HOST.'`';
             self::require(count($grants) === 2 && $grants[0] === 'GRANT USAGE ON *.*'.$subject);
             self::require(preg_match('/\AGRANT ALL PRIVILEGES ON (`[A-Za-z0-9_%\\\\]+`)\.\* TO `'.preg_quote($account, '/').'`@`%`\z/D', $grants[1], $match) === 1);
             self::require(self::wildcardExposure([$match[1]], [self::EXISTING[$account]])[$match[1]] === [self::EXISTING[$account]]);
