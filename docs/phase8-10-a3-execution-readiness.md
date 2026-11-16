@@ -187,6 +187,53 @@ cleanup, no replay, owner review (`assertFailurePreserved`).
       `cleanup: false`, retention per Q-13. Write each file once (`0600`).
 - [ ] Close the window by exiting the lock holder.
 
+### 7a. Exact operator commands (17 November; the A-3 authorization must name this method)
+
+The A-3 source needs no activation patch. `qa-instance-lock.py` is present and works unpatched
+(its tests run on scratch ports), and `Qa3316A3Provision` is pure. Passing offline tests does
+**not** show that a live lock is held: step 2 below is that check, inside the window.
+
+```bash
+# 1. Window (contention refuses; the lock file is never removed)
+python3 -I scripts/qa/qa-instance-lock.py acquire exclusive 3316 -- /bin/bash --noprofile --norc
+# 2. Inside it, the live lock check: must exit 0
+python3 -I scripts/qa/qa-instance-lock.py verify exclusive 3316
+# 3. Root reads, the A-1 method: one fixed statement per call, root secret read only inside the container
+root() { docker exec uim-mysql-qa-3316-20261111 sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B --raw -e "$1"' sh "$1" </dev/null; }
+# 4. Evaluate captured, secret-free JSON (repeat for post-state / receipt with assertPostState / assertReceipt)
+php -n -r 'require "vendor/autoload.php"; require "scripts/qa/qa3316-a3-provision.php"; Qa3316A3Provision::assertFreshPreflight(json_decode(file_get_contents($argv[1]), true, 16, JSON_THROW_ON_ERROR)); echo "PASS\n";' "$EVIDENCE/preflight.json"
+```
+
+**Stage-1 secret substitution (stdin only).** Generate each secret as 64 lowercase hex characters
+(`openssl rand -hex 32`), so no SQL quoting or escaping is needed. Store each in its A-3 file as
+`UIM_QA_PHPUNIT_USERNAME=…`/`UIM_QA_PHPUNIT_PASSWORD=…` and
+`UIM_QA_WITNESS_USERNAME=…`/`UIM_QA_WITNESS_PASSWORD=…`. Run it from the checkout root. The real SQL exists only in this pipe.
+It never appears in argv, on disk or in the evidence. The `mysql` client stops at the first error,
+which leaves a partial state for owner review.
+
+```bash
+python3 -I - "$RUNNER_SECRET_FILE" "$WITNESS_SECRET_FILE" <<'PY' | docker exec -i uim-mysql-qa-3316-20261111 sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B'
+import re, subprocess, sys
+def secret(path, key):
+    fields = dict(line.split('=', 1) for line in open(path).read().splitlines() if line)
+    value = fields[key]
+    assert re.fullmatch(r'[0-9a-f]{64}', value)
+    return value
+runner = secret(sys.argv[1], 'UIM_QA_PHPUNIT_PASSWORD')
+witness = secret(sys.argv[2], 'UIM_QA_WITNESS_PASSWORD')
+assert runner != witness
+text = subprocess.run(['php', '-n', '-r', 'require "vendor/autoload.php"; require "scripts/qa/qa3316-a3-provision.php"; '
+                       '$s = Qa3316AuditProfile::bootstrapSql(); Qa3316A3Provision::assertStageOneSql($s); echo $s;'],
+                      check=True, capture_output=True, text=True).stdout
+assert text.count('<RUNNER_SECRET_FROM_PRIVATE_HANDOFF>') == 1 and text.count('<WITNESS_SECRET_FROM_PRIVATE_FILE>') == 1
+sys.stdout.write(text.replace('<RUNNER_SECRET_FROM_PRIVATE_HANDOFF>', "'" + runner + "'")
+                     .replace('<WITNESS_SECRET_FROM_PRIVATE_FILE>', "'" + witness + "'") + '\n')
+PY
+```
+
+The receipt's `stage-one-sql` digest is over the **placeholder** text, `sha256(bootstrapSql())`,
+never over the substituted SQL.
+
 **Handoff to A-4 (separate step):** write the 14-field runner `credentials.env` (A-6 format,
 `UIM_QA_SECRET_DIR`) and the witness `witness.env` with exactly `UIM_QA_WITNESS_USERNAME` and
 `UIM_QA_WITNESS_PASSWORD` (`UIM_QA_WITNESS_SECRET_DIR`). Record both digests. Rollback: nothing
