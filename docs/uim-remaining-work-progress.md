@@ -1,5 +1,16 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — Batch A source completion, 17 November 2026 (later)
+
+- Same-agent (not independent) review of A-5 fixed R-1 (the witness could never bind to the
+  baseline run), R-2 (no directory fsync) and R-3 (credential read before the expiry check):
+  `a3ba951`. A-7 `witness-post-run` and `witness-post-verify` were added unarmed (`a3ba951`,
+  `72bcc36`). Q-8: the patch is compatible but unapplied; the A-6 runner checks no instance
+  window until it is applied.
+- One [Batch A execution plan](phase8-10-batch-a-execution-plan.md) covers A-3 … A-8.
+- Source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` (11,063 paths),
+  **PENDING OWNER ACCEPTANCE**. No live action.
+
 ### Phase 8.10 — blocker resolution (source only), 17 November 2026
 
 - Owner planning directions recorded (Q-1 `'%'`, Q-5/Q-7 source-only A-5, Q-8 prepare the lock
