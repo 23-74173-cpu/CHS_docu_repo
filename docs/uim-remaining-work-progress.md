@@ -1,5 +1,19 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — blocker resolution (source only), 17 November 2026
+
+- Owner planning directions recorded (Q-1 `'%'`, Q-5/Q-7 source-only A-5, Q-8 prepare the lock
+  patch, Q-11/Q-13 private durable evidence, ≥ 90 days or until sign-off). No live approval.
+- Fingerprint reproducibility: the inactive Phase 8.9 collector and its tests were inside the
+  source-v3 roots but untracked; now tracked byte-for-byte (`927b852`). Every non-vendor manifest
+  path is tracked; `vendor/` and the two generated `bootstrap/cache` files derive from `composer.lock`.
+- A-5: unarmed baseline runner + pre-run witness integration (`1c35e14`); see the
+  [A-5 review package](phase8-10-a5-review-package.md). It fixed a latent session time-zone refusal.
+  The [A-3 readiness](phase8-10-a3-execution-readiness.md) §7 is the single A-3 live checklist.
+- Source-v3 `a0e5d1cf4515944b463d5d18bbc8b5dabd0676a700ea0d6a5a0bd98b216474b0` (11,063 paths) —
+  **PENDING OWNER ACCEPTANCE**. Accepted `0001be4b…22e02` unchanged as the record.
+- No database, Docker, credential, lock, provisioning, Batch D or push action.
+
 ### Phase 8.10 — offline completion pass, 16 November 2026
 
 - Two confirmed manual-UAT accessibility defects fixed in source (offline only):

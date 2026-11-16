@@ -5,7 +5,7 @@
 | Date | Updated 14 November 2026 (PHT); execution timestamps below are UTC |
 | Prepared by | The coding agent. Recommendations only; **no recommendation is an approval** |
 | Source | Original security bundle `a983615`; A-1 v5 observations from approved commit `9edae4cb2f632648c7da0ea615beb41d5871df2d` |
-| Status | **Every final decision is PENDING.** Nothing here authorizes a database, Docker, patch or host step |
+| Status | Q-1, Q-5, Q-7, Q-8, Q-11 and Q-13 carry **owner planning directions** (17 November); the rest are PENDING. Nothing here authorizes a database, Docker, patch or host step |
 | Review status | The owner relayed that the independent review of bundle v4 accepted the V3-01 and V3-02 source corrections. The author did not mark any checklist item reviewed |
 | Related | [A-1 preflight and authorization request](phase8-10-a1-preflight-authorization.md); [review package](phase8-10-independent-security-review-package.md) §8.1, §11.3, §14, §15 |
 
@@ -19,19 +19,19 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 
 | ID | Recommendation (not a decision) | Read-only measurement needed | Owner can decide now | Final owner decision |
 |---|---|---|---|---|
-| Q-1 | **PROPOSED — awaiting owner approval:** pin the intended PHPUnit-account host to `172.19.0.1`, conditional on the dedicated gateway and intended-client reachability | V-1/V-4 measured in A-1 PASS | Yes, with stated conditions | PENDING |
+| Q-1 | **PROPOSED — awaiting owner approval:** pin the intended PHPUnit-account host to `172.19.0.1`, conditional on the dedicated gateway and intended-client reachability | V-1/V-4 measured in A-1 PASS | Yes, with stated conditions | OWNER DIRECTED 17 Nov (planning): retain `'%'`; guards unchanged |
 | Q-2 | Keep the named denials and the exact-target pin already on the Batch A path; no further shared-guard change | No | Yes | PENDING |
 | Q-3 | **PROPOSED — awaiting owner approval:** retain the existing exact digest-pinned image; A-1 identity matched | Container image measured in A-1 PASS | Yes | PENDING |
 | Q-4 | Run Batch A with `deployment_append_only` recorded NOT VERIFIED | No | Yes | PENDING |
-| Q-5 | Use the existing `Qa3316AuditProfile::baseline()`; no new loader. A launcher that calls it does not exist yet | No | Loader: yes. Launcher: before A-5 | PENDING |
+| Q-5 | Use the existing `Qa3316AuditProfile::baseline()`; no new loader. A launcher that calls it does not exist yet | No | Loader: yes. Launcher: before A-5 | OWNER DIRECTED 17 Nov: source-only launcher implemented, unarmed (`1c35e14`) |
 | Q-6 | One runner account with one escaped per-case grant at a time | Confirmed per case: V-3, V-7 (D-2/D-3) | Yes | PENDING |
-| Q-7 | Use the existing witness collectors and `qa3316-witness-recompute.py` | First use: A-5 | Yes | PENDING |
-| Q-8 | Review the instance-lock patch and apply it before any write window (A-3 onward) | No | Yes | PENDING |
+| Q-7 | Use the existing witness collectors and `qa3316-witness-recompute.py` | First use: A-5 | Yes | OWNER DIRECTED 17 Nov: witness integration source-only, unarmed (`1c35e14`) |
+| Q-8 | Review the instance-lock patch and apply it before any write window (A-3 onward) | No | Yes | OWNER DIRECTED 17 Nov: prepare for controlled integration; patch unapplied |
 | Q-9 | Yes: provisioning takes the instance lock exclusively | No | Yes | PENDING |
 | Q-10 | Create a separate owner OS account and head directory (C-1 … C-8) | No (host action) | Yes | PENDING |
-| Q-11 | A durable private state directory outside the checkout and tmpfs | No | Yes | PENDING |
+| Q-11 | A durable private state directory outside the checkout and tmpfs | No | Yes | OWNER DIRECTED 17 Nov: private, outside repo and disposable DB |
 | Q-12 | Never kill a lingering runner session; stop and wait | No | Yes | PENDING |
-| Q-13 | A durable private Batch A evidence directory with a stated retention period | No | Yes | PENDING |
+| Q-13 | A durable private Batch A evidence directory with a stated retention period | No | Yes | OWNER DIRECTED 17 Nov: ≥ 90 days or until 8.10 sign-off, whichever later |
 | Q-14 | Accept the least-privilege witness grants plus the runner self-probe | First use: D-2/D-3 | Yes, conditional on first use | PENDING |
 | Q-15 | Require an approved event contract wherever completeness is an acceptance criterion; otherwise record NOT VERIFIED | No | Yes | PENDING |
 

@@ -54,6 +54,11 @@ Offline guard: `php vendor/bin/phpunit --no-configuration --do-not-cache-result
 `--do-not-cache-result`: `vendor/bin/.phpunit.result.cache` is inside the source-v3
 manifest, and a cached run rewrites one measured hash. A-3 is not authorized; the
 instance-lock integration patch stays unapplied and Batch D stays unarmed.
+A-5 (unarmed, source only): `scripts/qa/qa3316-a5-baseline.php` (`Qa3316A5Baseline::ARMED = false`)
+and `scripts/qa/qa3316-a5-launch.sh` (refuses first); arming only via
+`docs/patches/phase8-10-a5-arming.patch` after review
+([package](../phase8-10-a5-review-package.md)). Offline guards: `Qa3316A5BaselineTest.php`
+(same PHPUnit flags) and `node --test tests/browser/a5-baseline-source.test.mjs`.
 
 Batch C completion adds pure Unit `ProfilePhotoChangeTest.php`, `BatchCStateTest.php`,
 `AuthorityDeltaTest.php`, `ProtectedCommandLifecycleTest.php`, `ProtectedDenialTest.php`
