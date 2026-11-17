@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 ATTEMPT REFUSED** (`UIM-QA-A6-20261117-01`, exit 2 before baseline); generated-cache correction ready. Retry requires fresh source acceptance and a fresh approval id. A-7 pending. Phase 8.10 PENDING |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. Parser correction ready. Retry requires fresh source acceptance and a fresh approval id. A-7 pending. Phase 8.10 PENDING |
 | Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
-| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 correction `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` — **PENDING OWNER ACCEPTANCE** |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **PENDING OWNER ACCEPTANCE** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -399,3 +399,32 @@ ACCEPTANCE**. The old approval id is consumed; a retry needs a fresh id/window (
 `UIM-QA-A6-20261117-02`) and the corrected source digest. The owner-authorized policy permits
 the agent to invoke an approved runner that consumes its own private handoff; direct
 credential access remains prohibited.
+
+### 8.9 A-6 second attempt: MySQL CHECK rendering correction — 17 November 2026
+
+`UIM-QA-A6-20261117-02` executed once under the fresh approval and exited `2`. Evidence is
+preserved at `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-02`; `baseline.json` exists and
+matches `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`. The stderr
+contains only `Isolated QA bootstrap refused; no retry or cleanup attempted.`; no
+`testing.json`, `result.json`, `tests.out`, `tests.err` or `junit.xml` exists. The runtime is
+`/tmp/opencode/security-audit-qa-zm23qcf_`.
+
+The baseline and the sole ledger migration succeeded: the isolated
+`test_uim_qa3316_audit.security_audit_events` table exists. `ledgerSchema()` then refused at
+`assertChecks()`. MySQL 8.0.45 returns `CHECK_CLAUSE` values with redundant parentheses and
+`_latin1\\'…\\'` escaped literals, and rewrites `NOT (A AND B)` to `A <> … OR B <> …`. The old
+lexical comparator rejected this harmless rendering. A disposable MySQL 8.0.45 reproduction
+confirmed the 24 columns, 9 indexes, 15 `ENFORCED` checks and zero foreign keys matched the
+migration; only the comparator failed. PHPUnit did not run.
+
+`SecurityAuditQa::normalizeCheck()` now parses the limited expression grammar, discards
+redundant parentheses, accepts only `_latin1` escaped literals (one or two backslashes), and
+normalizes De Morgan/comparison negation. Unsupported introducers, unknown
+functions/subqueries, comments, escapes, changed literals/operators and meaningful regrouping
+still fail closed. The new live fixture `tests/browser/security-audit-live-checks.json` covers
+the exact MySQL rendering; `security-audit-qa-source` passes 101/101 (including a tampered
+live-literal rejection), and `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions). The
+correction source-v3 is
+`a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, **PENDING OWNER
+ACCEPTANCE**. The `-02` approval is consumed; no retry, cleanup, A-7 execution or Batch D
+activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
