@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **SOURCE-ONLY, UNARMED, NOT EXECUTED.** Same-agent review done (§7); **independent review still required.** Phase 8.10 PENDING |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 AUTHORIZED, NOT EXECUTED.** A-7 pending. Phase 8.10 PENDING |
 | Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
-| Source-v3 | `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19`, 11,063 paths at `72bcc36` — **PENDING OWNER ACCEPTANCE** |
-| Owner direction | Q-5/Q-7: source-only implementation and review preparation; no live execution |
+| Source-v3 | `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`, 11,063 paths — **ACCEPTED** |
+| Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
 pre-run witness. Nothing else in Batch A was changed, and it supersedes no earlier record.
@@ -343,3 +343,30 @@ objects, the minimum recovery is an explicitly authorized `DROP TABLE migrations
 `test_uim_qa3316_audit`; any other state is not replayed. A fresh approval id, expiry and
 evidence directory are required. No live execution, cleanup or schema change was performed by
 this correction.
+
+### 8.7 A-5 completion and baseline approval — 17 November 2026
+
+The fresh owner window `UIM-QA-A5-20261117-03` completed both A-5 steps in one run:
+
+- `a5-baseline-receipt.json`: `operation=a5-baseline`, `outcome=baseline-loaded`, source
+  `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`, 52 migrations, no
+  ledger, 0 users, 4 council contacts, 4 folders.
+- `a5-witness-pre-run.json`: `phase=pre-run`, `for_mode=apply-and-test`, schema
+  `test_uim_qa3316_audit`, witness `uim_qa3316_audit_ro@%`, and the witness remains
+  labelled `NOT APPROVED`.
+
+The runner-independent recomputation
+
+```text
+python3 -I scripts/qa/qa3316-witness-recompute.py \
+  /home/joed/uim-qa-evidence/UIM-QA-A5-20261117-03/a5-witness-pre-run.json
+```
+
+returned `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`, byte-for-byte
+equal to the witness field and the owner's independent value. The owner approved that value as
+`UIM_QA_APPROVED_BASELINE_SHA256` for the A-6 `apply-and-test` mode.
+
+A-6 is separately authorized as one bounded `apply-and-test` under
+`UIM-QA-A6-20261117-01`; the owner executes it because the A-4 runner handoff is private. A-7
+remains unauthorized until A-6 passes and the owner separately approves the post-run
+fingerprint for `verify-existing`.

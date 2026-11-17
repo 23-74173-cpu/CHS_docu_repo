@@ -1,5 +1,33 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-5 COMPLETE, A-6 authorized, 17 November 2026
+
+- **A-5 COMPLETE** under `UIM-QA-A5-20261117-03`, one baseline + pre-run witness. Evidence:
+  `/home/joed/uim-qa-evidence/UIM-QA-A5-20261117-03` (`a5-baseline-receipt.json`,
+  `a5-witness-pre-run.json`). Receipt: `baseline-loaded`, source
+  `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`, 52 migrations, no
+  ledger, 0 users, 4 council contacts, 4 folders. Witness: `pre-run`,
+  `for_mode=apply-and-test`, schema `test_uim_qa3316_audit`, witness account
+  `uim_qa3316_audit_ro@%`.
+- **Fingerprint verified** — the offline recomputation
+  (`python3 -I scripts/qa/qa3316-witness-recompute.py a5-witness-pre-run.json`) returned
+  `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`, byte-for-byte equal to
+  the witness field and the owner's independent value. The witness itself remains labelled
+  `NOT APPROVED`; approval is the owner's separate act.
+- **Owner approval** — `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4` is
+  approved as `UIM_QA_APPROVED_BASELINE_SHA256` for the A-6 `apply-and-test` mode.
+- **A-6 authorized** — one bounded `apply-and-test` invocation under
+  `UIM-QA-A6-20261117-01` (≤60-minute owner window, existing runtime safeguards). It is
+  owner-executed because it reads the private A-4 runner handoff. Expected: the sole ledger
+  migration plus exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED`.
+  No retry and no schema reset.
+- **A-7 prerequisites** — after A-6 PASS: stage-2 REVOKE of
+  `CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES` from
+  `uim_qa3316_audit@%`; root `SHOW GRANTS`; `witness-post-run`; offline recompute; a separate
+  owner approval of the post-run fingerprint; then `verify-existing` with
+  `UIM_QA_ALLOW_MIGRATIONS=0`, `witness-post-verify`, and the `--previous` prefix proof.
+  A-7 is not authorized by the A-6 approval.
+
 ### Phase 8.10 — A-5 runtime correction, 17 November 2026
 
 - **A-5 first attempt refused inside PHP** — `UIM-QA-A5-20261117-01` was accepted by the
@@ -18,11 +46,12 @@
   `a5-baseline-source` 8/8, `qa-instance-lock` 11/11, `batch-d-preparation-source` 5/5.
 - **Source-v3** — corrected value
   `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths) supersedes
-  `7814ad…bdd8`; owner acceptance is required before a fresh A-5 window.
-- **Recovery** — run the owner-side read-only schema check first. If and only if the audit schema
-  contains exactly one empty `migrations` table and no other objects, an explicitly authorized
-  `DROP TABLE migrations` is the minimum scoped recovery; any other state is not replayed.
-  A fresh approval id, expiry and evidence directory are required. No live operation was run.
+  `7814ad…bdd8`; the owner accepted it and the successful `UIM-QA-A5-20261117-03` run records
+  that exact source.
+- **Recovery** — the fresh A-5 run succeeded with 52 migrations, no ledger, 0 users, 4 council
+  contacts and 4 folders, so no schema recovery remains. The failed `UIM-QA-A5-20261117-01`
+  evidence is retained and that approval id remains consumed. No live operation was run by the
+  agent.
 
 ### Phase 8.10 — A-4 COMPLETE, F-1 corrected, A-5 armed, 17 November 2026
 
