@@ -145,7 +145,7 @@ const rejectedCheckExpressions = [
     ['changed OR/AND precedence', 'sae_denied_state_ck', "((outcome <> 'denied' OR before_state IS NULL) AND after_state IS NULL)"],
     ['unknown function', 'sae_ordinal_ck', '(ABS(event_ordinal) > 0)'],
     ['subquery', 'sae_ordinal_ck', '(event_ordinal > (SELECT 0))'],
-    ['unsupported charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'OBJECT')"],
+    ['literal with charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'object')"],
     ['collation', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = 'OBJECT' COLLATE ascii_bin)"],
     ['comment', 'sae_ordinal_ck', '(event_ordinal /* ignore */ > 0)'],
     ['statement terminator', 'sae_ordinal_ck', '(event_ordinal > 0);'],
@@ -166,11 +166,11 @@ for (const [label, name, expression, mutate] of rejectedCheckExpressions) {
     });
 }
 
-test('CHECK comparator accepts redundant parentheses and MySQL _latin1 escapes', () => {
+test('CHECK comparator accepts redundant parentheses and MySQL charset-introducer escapes', () => {
     const checks = approvedChecks();
     checks.sae_ordinal_ck = '((event_ordinal > 0))';
     assert.equal(checksAccepted(checks), true);
-    for (const literal of ["_latin1\\'OBJECT\\'", "_latin1\\\\'OBJECT\\\\'"]) {
+    for (const literal of ["_latin1\\'OBJECT\\'", "_latin1\\\\'OBJECT\\\\'", "_utf8mb4\\'OBJECT\\'", "_utf8mb4\\\\'OBJECT\\\\'"]) {
         checks.sae_context_object_ck = `(context IS NULL OR JSON_TYPE(context) = ${literal})`;
         assert.equal(checksAccepted(checks), true);
     }
