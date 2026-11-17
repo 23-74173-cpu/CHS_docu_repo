@@ -395,48 +395,241 @@ final class SecurityAuditQa
         return $checks;
     }
 
+    private const CHECK_IDENTIFIERS = ['actor_kind', 'actor_key', 'outcome', 'phase', 'verification',
+        'verification_method', 'event_ordinal', 'schema_version', 'before_state',
+        'after_state', 'resource_key', 'actor_scope', 'context'];
+
+    private const CHECK_WORDS = ['IN', 'AND', 'OR', 'IS', 'NULL', 'NOT', 'CHAR_LENGTH', 'JSON_TYPE',
+        'COALESCE', 'JSON_STORAGE_SIZE'];
+
+    private const CHECK_FUNCTIONS = ['CHAR_LENGTH', 'JSON_TYPE', 'COALESCE', 'JSON_STORAGE_SIZE'];
+
     private static function normalizeCheck(string $value): string
     {
-        // Lexical comparison of the approved expressions, not SQL equivalence parsing.
-        // Unknown syntax (including charset introducers/escapes/comments) fails closed.
+        // Precedence-aware comparison of the approved expressions, not SQL equivalence parsing.
+        // Unknown syntax (including escapes/comments) fails closed. MySQL's redundant
+        // parentheses and _latin1 introducers are harmless; grouping still changes the AST.
         self::require($value !== '' && strlen($value) <= 16384);
-        $identifiers = ['actor_kind', 'actor_key', 'outcome', 'phase', 'verification',
-            'verification_method', 'event_ordinal', 'schema_version', 'before_state',
-            'after_state', 'resource_key', 'actor_scope', 'context'];
-        $words = ['IN', 'AND', 'OR', 'IS', 'NULL', 'NOT', 'CHAR_LENGTH', 'JSON_TYPE',
-            'COALESCE', 'JSON_STORAGE_SIZE'];
         $tokens = [];
         $offset = 0;
         $depth = 0;
         while ($offset < strlen($value)) {
-            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|'[A-Za-z_]+'|`[a-z_]+`|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
+            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|_latin1\\\\{1,2}'[A-Za-z_]+\\\\{1,2}'|'[A-Za-z_]+'|`[a-z_]+`|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
             $token = $match[0];
             $offset += strlen($token);
             if (ctype_space($token)) {
                 continue;
             }
-            if ($token[0] === "'") {
-                $tokens[] = 'literal:'.$token;
+            if (preg_match("/^_latin1\\\\{1,2}'([A-Za-z_]+)\\\\{1,2}'$/", $token, $literal) === 1) {
+                $tokens[] = ['literal', "'".$literal[1]."'"];
+            } elseif ($token[0] === "'") {
+                $tokens[] = ['literal', $token];
             } elseif ($token[0] === '`') {
                 $identifier = substr($token, 1, -1);
-                self::require(in_array($identifier, $identifiers, true));
-                $tokens[] = 'identifier:'.$identifier;
+                self::require(in_array($identifier, self::CHECK_IDENTIFIERS, true));
+                $tokens[] = ['identifier', $identifier];
             } elseif (ctype_alpha($token[0]) || $token[0] === '_') {
-                if (in_array(strtoupper($token), $words, true)) {
-                    $tokens[] = 'word:'.strtoupper($token);
+                if (in_array(strtoupper($token), self::CHECK_WORDS, true)) {
+                    $tokens[] = ['word', strtoupper($token)];
+                } elseif (strtolower($token) === '_latin1') {
+                    $tokens[] = ['introducer', 'latin1'];
                 } else {
-                    self::require(in_array($token, $identifiers, true));
-                    $tokens[] = 'identifier:'.$token;
+                    self::require(in_array($token, self::CHECK_IDENTIFIERS, true));
+                    $tokens[] = ['identifier', $token];
                 }
+            } elseif (ctype_digit($token[0])) {
+                $tokens[] = ['number', $token];
             } else {
-                $tokens[] = $token;
+                $tokens[] = ['symbol', $token];
             }
             $depth += ($token === '(' ? 1 : 0) - ($token === ')' ? 1 : 0);
             self::require($depth >= 0 && $depth <= 32 && count($tokens) <= 512);
         }
         self::require($tokens !== [] && $depth === 0);
+        $index = 0;
+        $ast = self::parseCheckOr($tokens, $index);
+        self::require($index === count($tokens));
 
-        return json_encode($tokens, JSON_THROW_ON_ERROR);
+        return json_encode($ast, JSON_THROW_ON_ERROR);
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckOr(array $tokens, int &$index): array
+    {
+        $left = self::parseCheckAnd($tokens, $index);
+        while (self::checkToken($tokens, $index, 'word', 'OR')) {
+            $index++;
+            $left = ['or', $left, self::parseCheckAnd($tokens, $index)];
+        }
+
+        return $left;
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckAnd(array $tokens, int &$index): array
+    {
+        $left = self::parseCheckNot($tokens, $index);
+        while (self::checkToken($tokens, $index, 'word', 'AND')) {
+            $index++;
+            $left = ['and', $left, self::parseCheckNot($tokens, $index)];
+        }
+
+        return $left;
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckNot(array $tokens, int &$index): array
+    {
+        if (self::checkToken($tokens, $index, 'word', 'NOT')) {
+            $index++;
+
+            return self::negateCheck(self::parseCheckNot($tokens, $index));
+        }
+
+        return self::parseCheckComparison($tokens, $index);
+    }
+
+    /** @param array<int, mixed> $expression */
+    private static function negateCheck(array $expression): array
+    {
+        return match ($expression[0]) {
+            'not' => $expression[1],
+            'and' => ['or', self::negateCheck($expression[1]), self::negateCheck($expression[2])],
+            'or' => ['and', self::negateCheck($expression[1]), self::negateCheck($expression[2])],
+            'cmp' => ['cmp', self::negateOperator($expression[1]), $expression[2], $expression[3]],
+            'isnull' => ['isnull', $expression[1], ! $expression[2]],
+            default => ['not', $expression],
+        };
+    }
+
+    private static function negateOperator(string $operator): string
+    {
+        return match ($operator) {
+            '=' => '<>',
+            '<>' => '=',
+            '<' => '>=',
+            '>' => '<=',
+            '<=' => '>',
+            '>=' => '<',
+            default => self::refuse(),
+        };
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckComparison(array $tokens, int &$index): array
+    {
+        $left = self::parseCheckAdditive($tokens, $index);
+        $token = $tokens[$index] ?? null;
+        if ($token !== null && $token[0] === 'symbol' && in_array($token[1], ['=', '<>', '<', '>', '<=', '>='], true)) {
+            $operator = $token[1];
+            $index++;
+
+            return ['cmp', $operator, $left, self::parseCheckAdditive($tokens, $index)];
+        }
+        if (self::checkToken($tokens, $index, 'word', 'IN')) {
+            $index++;
+            self::require(self::checkToken($tokens, $index, 'symbol', '('));
+            $index++;
+            $items = [self::parseCheckOr($tokens, $index)];
+            while (self::checkToken($tokens, $index, 'symbol', ',')) {
+                $index++;
+                $items[] = self::parseCheckOr($tokens, $index);
+            }
+            self::require(self::checkToken($tokens, $index, 'symbol', ')'));
+            $index++;
+
+            return ['in', $left, $items];
+        }
+        if (self::checkToken($tokens, $index, 'word', 'IS')) {
+            $index++;
+            $not = false;
+            if (self::checkToken($tokens, $index, 'word', 'NOT')) {
+                $not = true;
+                $index++;
+            }
+            self::require(self::checkToken($tokens, $index, 'word', 'NULL'));
+            $index++;
+
+            return ['isnull', $left, $not];
+        }
+
+        return $left;
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckAdditive(array $tokens, int &$index): array
+    {
+        $left = self::parseCheckPrimary($tokens, $index);
+        while (self::checkToken($tokens, $index, 'symbol', '+')) {
+            $index++;
+            $left = ['add', $left, self::parseCheckPrimary($tokens, $index)];
+        }
+
+        return $left;
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function parseCheckPrimary(array $tokens, int &$index): array
+    {
+        $token = $tokens[$index] ?? null;
+        self::require($token !== null);
+        if ($token[0] === 'identifier') {
+            $index++;
+
+            return ['id', $token[1]];
+        }
+        if ($token[0] === 'literal') {
+            $index++;
+
+            return ['literal', $token[1]];
+        }
+        if ($token[0] === 'number') {
+            $index++;
+            $digits = ltrim($token[1], '0');
+
+            return ['number', $digits === '' ? '0' : $digits];
+        }
+        if ($token[0] === 'introducer') {
+            self::require($token[1] === 'latin1');
+            $index++;
+            $literal = $tokens[$index] ?? null;
+            self::require($literal !== null && $literal[0] === 'literal');
+            $index++;
+
+            return ['literal', $literal[1]];
+        }
+        if ($token[0] === 'word' && in_array($token[1], self::CHECK_FUNCTIONS, true)) {
+            $function = $token[1];
+            $index++;
+            self::require(self::checkToken($tokens, $index, 'symbol', '('));
+            $index++;
+            $arguments = [self::parseCheckOr($tokens, $index)];
+            while (self::checkToken($tokens, $index, 'symbol', ',')) {
+                $index++;
+                $arguments[] = self::parseCheckOr($tokens, $index);
+            }
+            self::require(self::checkToken($tokens, $index, 'symbol', ')'));
+            $index++;
+
+            return ['call', $function, $arguments];
+        }
+        if (self::checkToken($tokens, $index, 'symbol', '(')) {
+            $index++;
+            $expression = self::parseCheckOr($tokens, $index);
+            self::require(self::checkToken($tokens, $index, 'symbol', ')'));
+            $index++;
+
+            return $expression;
+        }
+
+        self::refuse();
+    }
+
+    /** @param list<array{0:string,1:string}> $tokens */
+    private static function checkToken(array $tokens, int $index, string $type, ?string $value = null): bool
+    {
+        return isset($tokens[$index]) && $tokens[$index][0] === $type
+            && ($value === null || $tokens[$index][1] === $value);
     }
 
     /** @param array<string, string> $checks Raw, enforced clauses indexed by exact name. */

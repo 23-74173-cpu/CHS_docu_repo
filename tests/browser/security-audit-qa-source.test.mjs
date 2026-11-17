@@ -143,10 +143,9 @@ const rejectedCheckExpressions = [
     ['AND/OR regrouping (original synthetic collision)', 'sae_actor_key_ck', 'a = 1 OR (b = 1 AND c = 1)'],
     ['changed nested grouping', 'sae_protected_success_ck', "(NOT (outcome = 'success') AND phase = 'database_commit' OR (actor_kind = 'user' AND verification = 'passed' AND verification_method = 'local_password' AND resource_key IS NOT NULL))"],
     ['changed OR/AND precedence', 'sae_denied_state_ck', "((outcome <> 'denied' OR before_state IS NULL) AND after_state IS NULL)"],
-    ['extra nested parentheses (unproven rendering)', 'sae_ordinal_ck', '((event_ordinal > 0))'],
     ['unknown function', 'sae_ordinal_ck', '(ABS(event_ordinal) > 0)'],
     ['subquery', 'sae_ordinal_ck', '(event_ordinal > (SELECT 0))'],
-    ['charset introducer (unverified rendering)', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'OBJECT')"],
+    ['unsupported charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'OBJECT')"],
     ['collation', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = 'OBJECT' COLLATE ascii_bin)"],
     ['comment', 'sae_ordinal_ck', '(event_ordinal /* ignore */ > 0)'],
     ['statement terminator', 'sae_ordinal_ck', '(event_ordinal > 0);'],
@@ -166,6 +165,25 @@ for (const [label, name, expression, mutate] of rejectedCheckExpressions) {
         assert.equal(checksAccepted(checks), false);
     });
 }
+
+test('CHECK comparator accepts redundant parentheses and MySQL _latin1 escapes', () => {
+    const checks = approvedChecks();
+    checks.sae_ordinal_ck = '((event_ordinal > 0))';
+    assert.equal(checksAccepted(checks), true);
+    for (const literal of ["_latin1\\'OBJECT\\'", "_latin1\\\\'OBJECT\\\\'"]) {
+        checks.sae_context_object_ck = `(context IS NULL OR JSON_TYPE(context) = ${literal})`;
+        assert.equal(checksAccepted(checks), true);
+    }
+});
+
+test('CHECK comparator accepts the exact MySQL 8.0.45 live clauses', () => {
+    const live = JSON.parse(source('tests/browser/security-audit-live-checks.json'));
+    assert.equal(Object.keys(live).length, 15);
+    assert.equal(checksAccepted(live), true);
+    const tampered = structuredClone(live);
+    tampered.sae_outcome_ck = tampered.sae_outcome_ck.replace('success', 'other');
+    assert.equal(checksAccepted(tampered), false);
+});
 
 test('CHECK comparator rejects missing, additional, renamed and non-string clauses', () => {
     const missing = approvedChecks();

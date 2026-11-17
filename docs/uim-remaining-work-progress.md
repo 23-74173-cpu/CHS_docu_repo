@@ -1,5 +1,41 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-6 second attempt refused at CHECK validation; parser correction, 17 November 2026
+
+- **A-6 `UIM-QA-A6-20261117-02` executed once and refused** (exit 2). Evidence is preserved at
+  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-02`; `baseline.json` exists and its
+  fingerprint matches the approved `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`.
+  `a6-result.json` is empty, `a6-runner.stderr` contains only
+  `Isolated QA bootstrap refused; no retry or cleanup attempted.`, and no `testing.json`,
+  `result.json`, `tests.out`, `tests.err` or `junit.xml` exists. The runtime is
+  `/tmp/opencode/security-audit-qa-zm23qcf_`.
+- **Root cause — post-baseline CHECK validation, not the migration.** The baseline succeeded,
+  the sole ledger migration committed, and `test_uim_qa3316_audit.security_audit_events`
+  exists. `SecurityAuditQa::ledgerSchema()` then refused at `assertChecks()`: MySQL 8.0.45's
+  `information_schema.CHECK_CONSTRAINTS.CHECK_CLAUSE` renders the approved clauses with
+  redundant parentheses and `_latin1\\'…\\'` escaped literals, and rewrites
+  `NOT (A AND B)` as `A <> … OR B <> …`. The old lexical comparator treated that harmless
+  rendering as a token mismatch. A disposable MySQL 8.0.45 reproduction confirmed all 24
+  columns, 9 indexes, 15 `ENFORCED` checks and zero foreign keys matched the migration; only
+  `assertChecks()` failed.
+- **Correction** — `normalizeCheck()` now tokenizes and parses the limited expression grammar,
+  discards redundant parentheses, accepts only `_latin1` escaped literals (one or two
+  backslashes), and normalizes De Morgan/comparison negation. Unsupported introducers,
+  unknown functions/subqueries, comments, escapes, changed literals, changed operators and
+  meaningful regrouping still fail closed.
+- **Coverage** — new live fixture
+  `tests/browser/security-audit-live-checks.json` captures the exact MySQL 8.0.45 clauses;
+  `security-audit-qa-source` passes 101/101, including a tampered-live-literal rejection;
+  `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions); `php -l` and Pint pass. The
+  earlier generated-cache correction remains in place.
+- **Source** — new source-v3
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, **PENDING OWNER
+  ACCEPTANCE**. The A-6 `-02` approval is consumed; no retry, cleanup, A-7 execution or
+  Batch D activation occurred. A fresh approval id/window and source acceptance are required.
+- **Limits** — the ledger exists only because the isolated migration committed; PHPUnit did
+  not run. `deployment_append_only` remains **NOT VERIFIED**. The target was not reset or
+  cleaned up by this correction.
+
 ### Phase 8.10 — A-6 first attempt refused; generated-cache correction, 17 November 2026
 
 - **A-6 `UIM-QA-A6-20261117-01` executed once and refused** (exit 2). Evidence is preserved at
@@ -27,10 +63,11 @@
   dummy DB password, no connection) generated the caches as `0700`, normalized them to
   `0600`, and returned `environment=testing`. No database, Docker, credential or runner
   execution occurred.
-- **Source** — new source-v3
-  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`, **PENDING OWNER
-  ACCEPTANCE**. The old A-6 approval is consumed; retry needs a fresh approval id/window
-  (proposed `UIM-QA-A6-20261117-02`).
+- **Source** — source-v3
+  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` was owner-accepted
+  for A-6 `UIM-QA-A6-20261117-02`; that attempt then refused at CHECK validation. The current
+  correction is `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` (see the
+  top entry). The old A-6 approvals are consumed; no retry is implied.
 - **Credential policy (owner-authorized, narrow)** — invoking an already-approved isolated
   QA runner that opens and consumes its own private handoff internally is permitted; direct
   reading, copying, printing, hashing, grepping, logging or exposing the handoff or its values
@@ -58,8 +95,8 @@
   consumes the private A-4 handoff internally; the agent may invoke it under that approval,
   while direct credential access remains prohibited. Expected: the sole ledger migration plus
   exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED`. The first
-  attempt refused before baseline; see the 17 November correction entry above. No retry and no
-  schema reset.
+  attempt refused before baseline; the `-02` retry passed baseline and migrated the ledger but
+  refused at CHECK validation. See the top entry. No retry and no schema reset.
 - **A-7 prerequisites** — after A-6 PASS: stage-2 REVOKE of
   `CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES` from
   `uim_qa3316_audit@%`; root `SHOW GRANTS`; `witness-post-run`; offline recompute; a separate

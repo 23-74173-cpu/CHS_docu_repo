@@ -1,0 +1,17 @@
+{
+    "sae_actor_key_ck": "(((`actor_kind` = _latin1\\\\'anonymous\\\\') and (`actor_key` is null)) or ((`actor_kind` in (_latin1\\\\'user\\\\',_latin1\\\\'system\\\\')) and (`actor_key` is not null) and (char_length(`actor_key`) > 0)))",
+    "sae_actor_kind_ck": "(`actor_kind` in (_latin1\\\\'user\\\\',_latin1\\\\'system\\\\',_latin1\\\\'anonymous\\\\'))",
+    "sae_after_object_ck": "((`after_state` is null) or (json_type(`after_state`) = _latin1\\\\'OBJECT\\\\'))",
+    "sae_before_object_ck": "((`before_state` is null) or (json_type(`before_state`) = _latin1\\\\'OBJECT\\\\'))",
+    "sae_context_object_ck": "((`context` is null) or (json_type(`context`) = _latin1\\\\'OBJECT\\\\'))",
+    "sae_denied_state_ck": "((`outcome` <> _latin1\\\\'denied\\\\') or ((`before_state` is null) and (`after_state` is null)))",
+    "sae_json_size_ck": "((((coalesce(json_storage_size(`actor_scope`),0) + coalesce(json_storage_size(`before_state`),0)) + coalesce(json_storage_size(`after_state`),0)) + coalesce(json_storage_size(`context`),0)) <= 16384)",
+    "sae_method_ck": "(`verification_method` in (_latin1\\\\'local_password\\\\',_latin1\\\\'none\\\\'))",
+    "sae_ordinal_ck": "(`event_ordinal` > 0)",
+    "sae_outcome_ck": "(`outcome` in (_latin1\\\\'success\\\\',_latin1\\\\'denied\\\\',_latin1\\\\'failure\\\\'))",
+    "sae_phase_ck": "(`phase` in (_latin1\\\\'database_commit\\\\',_latin1\\\\'admission\\\\',_latin1\\\\'external_effect\\\\',_latin1\\\\'observation\\\\',_latin1\\\\'audit_access\\\\'))",
+    "sae_protected_success_ck": "(((`outcome` <> _latin1\\\\'success\\\\') or (`phase` <> _latin1\\\\'database_commit\\\\')) or ((`actor_kind` = _latin1\\\\'user\\\\') and (`verification` = _latin1\\\\'passed\\\\') and (`verification_method` = _latin1\\\\'local_password\\\\') and (`resource_key` is not null)))",
+    "sae_scope_object_ck": "((`actor_scope` is null) or (json_type(`actor_scope`) = _latin1\\\\'OBJECT\\\\'))",
+    "sae_verification_ck": "(`verification` in (_latin1\\\\'passed\\\\',_latin1\\\\'failed\\\\',_latin1\\\\'unavailable\\\\',_latin1\\\\'not_attempted\\\\',_latin1\\\\'not_required\\\\'))",
+    "sae_version_ck": "(`schema_version` > 0)"
+}
