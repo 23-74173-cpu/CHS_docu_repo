@@ -2,6 +2,13 @@
 
 namespace Tests\Unit;
 
+use App\Support\IsolatedQaContactProvider;
+use Illuminate\Config\Repository;
+use Illuminate\Container\Container;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -378,6 +385,28 @@ final class Qa3316A5BaselineTest extends TestCase
         $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::connectionProfile('')));
     }
 
+    public function test_isolated_container_is_bare_wired_and_the_contact_provider_accepts_it(): void
+    {
+        $container = \Qa3316A5Baseline::isolatedContainer(str_repeat('p', 40));
+        $this->assertSame(Container::class, $container::class);
+        $this->assertSame($container, Container::getInstance());
+        $this->assertSame('testing', $container->get('env'));
+        $config = $container->get('config');
+        $this->assertInstanceOf(Repository::class, $config);
+        $this->assertFalse($config->get('committees.allow_demo'));
+        $resolver = $container->get('db');
+        $this->assertInstanceOf(DatabaseManager::class, $resolver);
+        $this->assertSame($container, Facade::getFacadeApplication());
+        $this->assertSame($resolver, DB::getFacadeRoot());
+        $this->assertSame($resolver, Model::getConnectionResolver());
+        $this->assertNull(Model::getEventDispatcher());
+
+        $records = IsolatedQaContactProvider::scope($container, fn () => IsolatedQaContactProvider::current());
+        $this->assertCount(4, $records);
+        $this->assertSame('qa-council@example.invalid', $records[0]['email']);
+        $this->assertSame(['council', 'qa-cfim', 'qa-chear', 'qa-cads'], array_column($records, 'key'));
+    }
+
     public function test_witness_connection_is_opened_only_after_readiness_and_as_the_witness(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-a5-baseline.php');
@@ -388,7 +417,9 @@ final class Qa3316A5BaselineTest extends TestCase
         $this->assertStringContainsString('Qa3316AuditWitness::collect(Qa3316AuditWitness::pdoQuery($pdo), $phase,', $collect);
         $this->assertStringContainsString("\$phase = \$mode === 'witness-pre-run' ? 'pre-run' : 'post-run';", $source);
         // The baseline is the reviewed profile loader; no second loader or migration call exists.
-        $this->assertSame(1, substr_count($source, 'Qa3316AuditProfile::baseline($app'));
+        $this->assertSame(1, substr_count($source, 'Qa3316AuditProfile::baseline($container'));
         $this->assertStringNotContainsString("'migrate'", $source);
+        $this->assertStringNotContainsString('make(Kernel::class)', $source);
+        $this->assertStringNotContainsString('bootstrap/app.php', $source);
     }
 }
