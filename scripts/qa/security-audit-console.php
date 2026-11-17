@@ -404,24 +404,31 @@ final class SecurityAuditQa
 
     private const CHECK_FUNCTIONS = ['CHAR_LENGTH', 'JSON_TYPE', 'COALESCE', 'JSON_STORAGE_SIZE'];
 
+    /** Only the introducers observed in approved MySQL 8.0.45 output. */
+    private const CHECK_INTRODUCERS = ['latin1', 'utf8mb4'];
+
     private static function normalizeCheck(string $value): string
     {
         // Precedence-aware comparison of the approved expressions, not SQL equivalence parsing.
         // Unknown syntax (including escapes/comments) fails closed. MySQL's redundant
-        // parentheses and charset introducers are harmless; grouping still changes the AST.
+        // parentheses and the approved _latin1/_utf8mb4 introducers are harmless; escaped
+        // literals require exactly one backslash and grouping still changes the AST.
         self::require($value !== '' && strlen($value) <= 16384);
         $tokens = [];
         $offset = 0;
         $depth = 0;
         while ($offset < strlen($value)) {
-            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|_[a-z0-9]+\\\\{1,2}'[A-Za-z_]+\\\\{1,2}'|'[A-Za-z_]+'|`[a-z_]+`|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
+            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|\\\\'[A-Za-z_]+\\\\'|'[A-Za-z_]+'|`[a-z_]+`|_[A-Za-z0-9]+|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
             $token = $match[0];
             $offset += strlen($token);
             if (ctype_space($token)) {
                 continue;
             }
-            if (preg_match("/^_[a-z0-9]+\\\\{1,2}'([A-Za-z_]+)\\\\{1,2}'$/", $token, $literal) === 1) {
-                $tokens[] = ['literal', "'".$literal[1]."'"];
+            if ($token[0] === '\\') {
+                self::require(substr($token, 0, 2) === "\\'" && substr($token, -2) === "\\'");
+                $literal = substr($token, 2, -2);
+                self::require(preg_match('/\A[A-Za-z_]+\z/D', $literal) === 1);
+                $tokens[] = ['escaped_literal', "'".$literal."'"];
             } elseif ($token[0] === "'") {
                 $tokens[] = ['literal', $token];
             } elseif ($token[0] === '`') {
@@ -429,10 +436,13 @@ final class SecurityAuditQa
                 self::require(in_array($identifier, self::CHECK_IDENTIFIERS, true));
                 $tokens[] = ['identifier', $identifier];
             } elseif (ctype_alpha($token[0]) || $token[0] === '_') {
-                if (in_array(strtoupper($token), self::CHECK_WORDS, true)) {
-                    $tokens[] = ['word', strtoupper($token)];
-                } elseif (strtolower($token) === '_latin1') {
-                    $tokens[] = ['introducer', 'latin1'];
+                $word = strtoupper($token);
+                if (in_array($word, self::CHECK_WORDS, true)) {
+                    $tokens[] = ['word', $word];
+                } elseif (preg_match('/\A_[A-Za-z0-9]+\z/D', $token) === 1) {
+                    $introducer = strtolower(substr($token, 1));
+                    self::require(in_array($introducer, self::CHECK_INTRODUCERS, true));
+                    $tokens[] = ['introducer', $introducer];
                 } else {
                     self::require(in_array($token, self::CHECK_IDENTIFIERS, true));
                     $tokens[] = ['identifier', $token];
@@ -590,10 +600,10 @@ final class SecurityAuditQa
             return ['number', $digits === '' ? '0' : $digits];
         }
         if ($token[0] === 'introducer') {
-            self::require($token[1] === 'latin1');
+            self::require(in_array($token[1], self::CHECK_INTRODUCERS, true));
             $index++;
             $literal = $tokens[$index] ?? null;
-            self::require($literal !== null && $literal[0] === 'literal');
+            self::require($literal !== null && in_array($literal[0], ['literal', 'escaped_literal'], true));
             $index++;
 
             return ['literal', $literal[1]];
@@ -642,6 +652,53 @@ final class SecurityAuditQa
             self::require(is_string($checks[$name]));
             self::require(self::normalizeCheck($checks[$name]) === self::normalizeCheck($expression));
         }
+    }
+
+    /**
+     * PHPUnit 12 emits a root <testsuites> with either root totals or a combined
+     * child <testsuite>. Count the testcase nodes themselves so a nested or split
+     * report cannot make the post-run invariant read only the first suite.
+     *
+     * @return array{tests:int, assertions:int, failures:int, errors:int, skipped:int, classes:list<string>}
+     */
+    public static function summarizeJunit(string $path): array
+    {
+        self::privatePath($path);
+        $contents = file_get_contents($path);
+        self::require($contents !== false && strlen($contents) <= 4194304);
+        $xml = simplexml_load_string($contents, SimpleXMLElement::class, LIBXML_NONET);
+        self::require($xml !== false && $xml->getName() === 'testsuites');
+        $cases = $xml->xpath('//testcase');
+        self::require(is_array($cases) && $cases !== []);
+        $classes = [];
+        $assertions = 0;
+        $failures = 0;
+        $errors = 0;
+        $skipped = 0;
+        foreach ($cases as $case) {
+            $class = (string) $case['class'];
+            self::require($class !== '');
+            $classes[] = $class;
+            $assertions += (int) $case['assertions'];
+            $failures += count($case->xpath('./failure') ?: []);
+            $errors += count($case->xpath('./error') ?: []);
+            $skipped += count($case->xpath('./skipped') ?: []);
+        }
+        $summary = ['tests' => count($cases), 'assertions' => $assertions, 'failures' => $failures,
+            'errors' => $errors, 'skipped' => $skipped];
+        // When PHPUnit publishes totals, they must agree with the actual testcase nodes.
+        $totals = isset($xml['tests']) ? $xml : (count($xml->testsuite) === 1 ? $xml->testsuite[0] : null);
+        if ($totals !== null) {
+            foreach ($summary as $attribute => $expected) {
+                if (isset($totals[$attribute])) {
+                    self::require((int) $totals[$attribute] === $expected);
+                }
+            }
+        }
+        $classes = array_values(array_unique($classes));
+        sort($classes);
+
+        return $summary + ['classes' => $classes];
     }
 
     /** Public, pure source digest: an independent reviewer supplies the expected value. */
@@ -879,26 +936,12 @@ final class SecurityAuditQa
             self::require(in_array($table, ['users', 'security_audit_events'], true) || $after['counts'][$table] === $count);
         }
         self::require($after['counts']['security_audit_events'] >= $ready['counts']['security_audit_events']);
-        self::privatePath($junit);
-        $xml = simplexml_load_string(file_get_contents($junit), SimpleXMLElement::class, LIBXML_NONET);
-        self::require($xml !== false);
-        $suite = $xml;
-        self::require($suite->getName() === 'testsuites');
-        if (! isset($suite['tests'])) {
-            $suite = $xml->testsuite;
-        }
-        $result = ['tests' => (int) $suite['tests'], 'assertions' => (int) $suite['assertions'], 'failures' => (int) $suite['failures'], 'errors' => (int) $suite['errors'], 'qa_capabilities' => $caps, 'deployment_append_only' => 'NOT VERIFIED'];
-        self::require($result['tests'] === 22 && $result['failures'] === 0 && $result['errors'] === 0);
-        self::require((int) $suite['skipped'] === 0);
-        $classes = [];
-        foreach ($xml->xpath('//testcase') as $case) {
-            $classes[] = (string) $case['class'];
-        }
-        $classes = array_values(array_unique($classes));
-        sort($classes);
+        $summary = self::summarizeJunit($junit);
+        $result = ['tests' => $summary['tests'], 'assertions' => $summary['assertions'], 'failures' => $summary['failures'], 'errors' => $summary['errors'], 'qa_capabilities' => $caps, 'deployment_append_only' => 'NOT VERIFIED'];
+        self::require($result['tests'] === 22 && $result['failures'] === 0 && $result['errors'] === 0 && $summary['skipped'] === 0);
         $expectedClasses = self::TEST_CLASSES;
         sort($expectedClasses);
-        self::require($classes === $expectedClasses);
+        self::require($summary['classes'] === $expectedClasses);
         self::writeState('result', $result);
         echo json_encode($result, JSON_THROW_ON_ERROR)."\n";
     }
