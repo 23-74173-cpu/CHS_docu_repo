@@ -56,9 +56,9 @@ final class Qa3316A5BaselineTest extends TestCase
             'UIM_QA_INSTANCE_LOCK_FD' => '3', 'UIM_QA_APPROVED_SOURCE_SHA256' => self::SOURCE];
     }
 
-    public function test_dispatch_refuses_while_unarmed_before_reading_anything(): void
+    public function test_dispatch_is_armed_and_refuses_an_invalid_runtime_before_reading_anything(): void
     {
-        $this->assertFalse(\Qa3316A5Baseline::ARMED);
+        $this->assertTrue(\Qa3316A5Baseline::ARMED);
         foreach (['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify', 'apply-and-test'] as $mode) {
             putenv('UIM_QA_A5_RUNTIME_DIR=/nonexistent/a5-baseline-qa-probe');
             $this->assertTrue($this->refuses(fn () => \Qa3316A5Baseline::dispatch($mode)), $mode);

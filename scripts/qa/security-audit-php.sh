@@ -9,6 +9,8 @@ while IFS= read -r key; do
 done < <(builtin compgen -e)
 case "$*" in
     'integrity'|'helper apply-and-test'|'helper verify-existing'|'preflight'|'tests') ;;
+    # A-5 runner baseline only; the witness never passes this runner gate.
+    'a5 baseline') ;;
     *) exit 2 ;;
 esac
 ROOT="$(builtin cd -- "${BASH_SOURCE[0]%/*}/../.." && builtin pwd -P)"

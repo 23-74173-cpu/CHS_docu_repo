@@ -42,7 +42,7 @@ test('R3-04: every entry point has exactly one declared lock mode', () => {
         assert.equal(lines.includes('verify exclusive'), false, file);
     }
     const audit = added(section('scripts/qa/test-security-audit.sh')).join('\n');
-    assert.match(audit, /qa-instance-lock\.py'\), 'verify', 'exclusive', fields\['DB_PORT'\]/);
+    assert.match(audit, /qa-instance-lock\.py'\), 'verify', 'exclusive', inherited\['UIM_QA_EXPECTED_PORT'\]/);
     assert.equal(audit.includes("'acquire'"), false, 'the security window must not acquire inside the child');
     const provision = added(section('scripts/qa/provision.sh')).join('\n');
     assert.match(provision, /qa-instance-lock\.py" acquire exclusive "\$UIM_QA_PORT"/);

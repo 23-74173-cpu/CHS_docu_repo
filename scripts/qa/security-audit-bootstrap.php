@@ -217,6 +217,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
             SecurityAuditQa::preflight();
         } elseif (count($arguments) === 2 && $arguments[0] === 'helper' && in_array($arguments[1], ['apply-and-test', 'verify-existing'], true)) {
             SecurityAuditQa::run(['run', $arguments[1]]);
+        } elseif (count($arguments) === 2 && $arguments[0] === 'a5' && in_array($arguments[1], ['baseline', 'witness-pre-run', 'witness-post-run', 'witness-post-verify'], true)) {
+            // Phase 8.10 A-5/A-7: reviewed baseline load or witness collection; approves nothing.
+            require __DIR__.'/qa3316-a5-baseline.php';
+            SecurityAuditRuntime::verifyIncluded();
+            Qa3316A5Baseline::dispatch($arguments[1]);
         } else {
             throw new RuntimeException('Unsupported QA dispatch.');
         }

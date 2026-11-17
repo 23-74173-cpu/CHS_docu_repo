@@ -97,6 +97,15 @@ try:
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, check=True, timeout=60)
 
+    # F2-03: the whole security window holds the instance lock exclusively (qa-instance-lock.py
+    # acquire exclusive). This run only verifies the inherited descriptor; it never acquires,
+    # converts or removes it. Verified before the handoff is selected or read.
+    instance_fd = int(inherited['UIM_QA_INSTANCE_LOCK_FD'])
+    subprocess.run(['/usr/bin/python3', '-I', str(root / 'scripts/qa/qa-instance-lock.py'), 'verify', 'exclusive', inherited['UIM_QA_EXPECTED_PORT']],
+                   env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'UIM_QA_INSTANCE_LOCK_FD': str(instance_fd)},
+                   pass_fds=(instance_fd,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, check=True, timeout=30)
+
     selector = inherited['UIM_QA_SECRET_DIR']
     require(not Path(selector).is_relative_to(root))
     handoff_dir = private_directory(selector)
