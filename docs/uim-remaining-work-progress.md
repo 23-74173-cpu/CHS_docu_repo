@@ -1,6 +1,6 @@
 # UIM remaining-work consolidated progress
 
-### Phase 8.10 — A-4 COMPLETE, F-1 corrected, 17 November 2026
+### Phase 8.10 — A-4 COMPLETE, F-1 corrected, A-5 armed, 17 November 2026
 
 - **A-4 COMPLETE** — the owner prepared the two private handoffs manually: the 14-field runner
   `credentials.env` and the 2-field witness `witness.env`, `0600` in `0700` directories outside
@@ -13,7 +13,8 @@
   `DB_PORT` equality check is preserved. The new scratch-copy regression test fails on the
   original patch and passes on the corrected one. PHPUnit 15/15; node 107/107; both patches
   apply together. R-1…R-3 unchanged. See
-  [review package §8.3](phase8-10-a5-review-package.md).
+  [review package §8.3](phase8-10-a5-review-package.md). Agent review PASS (§8.4); the
+  owner waived the independent gate and activation is recorded in §8.5.
 - **Source-v3 implication** — the correction changes tracked `docs/patches` and `tests/browser`
   files, so the accepted `b3407483…` no longer matches. A fresh source-v3 measurement and the
   owner's one-time acceptance are required before A-5 activation. A-5/A-6/A-7 and Batch D

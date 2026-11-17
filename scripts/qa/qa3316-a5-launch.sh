@@ -5,7 +5,7 @@ set -euo pipefail
 # credential, lock or file is read. No environment value changes it; only the reviewed
 # docs/patches/phase8-10-a5-arming.patch does (together with Qa3316A5Baseline::ARMED and the
 # bootstrap a5 dispatch).
-A5_LAUNCH_ARMED=0
+A5_LAUNCH_ARMED=1
 [[ "$A5_LAUNCH_ARMED" == 1 ]] || { builtin printf '%s\n' 'Refusing A-5: the baseline launcher is unarmed pending independent review and owner approval.' >&2; exit 2; }
 [[ "$-" == *p* ]] || { builtin printf '%s\n' 'Refusing A-5: invoke /bin/bash -p from a trusted clean OS launcher.' >&2; exit 2; }
 PATH=/usr/bin:/bin

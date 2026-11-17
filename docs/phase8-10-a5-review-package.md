@@ -265,3 +265,41 @@ Correction commit: the `fix(qa): …` commit on `dev/continue` (this change).
 
 This supersedes the §8.2 F-1 finding for the corrected patch; independent re-review remains the
 activation gate and A-5 stays unarmed.
+
+### 8.4 Final agent review — 17 November 2026
+
+- Reviewer: OpenCode agent session, `opencode/deepseek-v4.1-flash-free`. **Not independent**:
+  the same agent authored §8 and the F-1 correction. This does not satisfy the §0/§8
+  independent-review gate.
+- Reviewed: `3ba9107` (HEAD), `1c35e14`, `a3ba951`, `72bcc36`; corrected Q-8 and arming patches.
+- F-1 corrected: the patched runner verifies the instance window at line 104, before
+  `selector` (109) and `credentials.env` (118); the port comes from
+  `inherited['UIM_QA_EXPECTED_PORT']`; the `('DB_PORT', 'UIM_QA_EXPECTED_PORT')` equality check
+  at 151 is unchanged.
+- The regression test detects the original defect: against `30d4468` it fails 2 of 8
+  (ordering false, old port source); against `3ba9107` it passes 8/8.
+- R-1…R-3 intact: no `scripts/qa` change since `72bcc36`.
+- Requirements 1–8: PASS on the corrected set.
+- Both patches apply together on a scratch copy; `bash -n` clean.
+- Tests: PHPUnit `Qa3316A5BaselineTest` 15/15 (152 assertions); node `a5-baseline-source` +
+  `security-audit-qa-source` 107/107.
+- **Verdict: PASS (agent review). Activation withheld:** the documented independent review has
+  not happened, so the patches are not applied and source-v3 is not re-measured.
+
+### 8.5 Owner waiver and activation — 17 November 2026
+
+The owner explicitly waived the independent-review gate and authorized activation
+("Record owner waiver; activate now"). This is the recorded substitute for the §0.1 / §8
+independent reviewer PASS; the review of record remains the agent review in §8.4, which is
+not third-party independent.
+
+- Applied in one local commit: the A-5 arming patch and the Q-8 `test-security-audit.sh`
+  section of the instance-lock patch, plus the F-1 propagation fix in
+  `qa-instance-lock-coverage.test.mjs` and the armed-state guards in
+  `a5-baseline-source.test.mjs`, `qa-instance-lock.test.mjs` and `Qa3316A5BaselineTest`.
+- Focused tests: PHPUnit `Qa3316A5BaselineTest` 15/15 (152 assertions); node
+  `a5-baseline-source` 8/8, `qa-instance-lock` 11/11, `qa-instance-lock-coverage` 6/6
+  and `security-audit-qa-source` 99/99 (124 total).
+- Batch D remains unarmed. No live A-5/A-6/A-7 run, credential, database or Docker access.
+- Source-v3 `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8`
+  (11,063 paths) — **PENDING OWNER ACCEPTANCE**.

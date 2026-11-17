@@ -3,7 +3,7 @@
 // unapplied runner patch is exercised only on a scratch copy, where every path stops before
 // any database connection. Never touches MySQL, Docker or a real QA port.
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -140,23 +140,35 @@ test('a symlink in place of the lock file refuses', () => {
     }
 });
 
-// The unapplied runner patch, on a scratch copy only.
+// The runner patch, on a scratch copy only. The activated A-6 runner is restored to its
+// pre-patch bytes first so the same forward application is exercised after activation.
 const patched = () => {
     const directory = mkdtempSync(`${tmpdir()}/uim-qa-instance-lock-patch-`);
     mkdirSync(`${directory}/scripts/qa`, { recursive: true });
     for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh', 'preflight.sh', 'qa-instance-lock.py']) {
         cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
     }
+    if (/UIM_QA_INSTANCE_LOCK_FD/.test(readFileSync(`${directory}/scripts/qa/test-security-audit.sh`, 'utf8'))) {
+        const lockPatch = readFileSync(patch, 'utf8');
+        const auditSection = lockPatch.slice(lockPatch.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'),
+            lockPatch.indexOf('diff -ruN a/scripts/qa/provision.sh'));
+        writeFileSync(`${directory}/audit.patch`, auditSection);
+        execFileSync('/usr/bin/patch', ['-R', '-s', '-p1', '-d', directory, '-i', `${directory}/audit.patch`], { env: cleanEnvironment });
+    }
+    const before = new Map();
+    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh']) {
+        before.set(name, readFileSync(`${directory}/scripts/qa/${name}`, 'utf8'));
+    }
     execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', patch], { env: cleanEnvironment });
-    return directory;
+    return { directory, before };
 };
 
 test('the runner patch only adds lines: every existing runner check is preserved in order', () => {
-    const directory = patched();
+    const { directory, before: originals } = patched();
     try {
         assert.doesNotMatch(readFileSync(patch, 'utf8'), /^-(?!--)/m);
         for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh']) {
-            const before = readFileSync(`${root}scripts/qa/${name}`, 'utf8').split('\n');
+            const before = originals.get(name).split('\n');
             const after = readFileSync(`${directory}/scripts/qa/${name}`, 'utf8').split('\n');
             let index = 0;
             for (const line of after) if (line === before[index]) index++;
@@ -182,9 +194,11 @@ test('the runner patch only adds lines: every existing runner check is preserved
 
         // The Batch A launcher only verifies an inherited exclusive window, before its schema lock.
         const launcher = readFileSync(`${directory}/scripts/qa/test-security-audit.sh`, 'utf8');
-        const verify = launcher.indexOf("'verify', 'exclusive', fields['DB_PORT']");
-        assert.ok(verify > launcher.indexOf("require(fields['UIM_QA_PHPUNIT_DB'] not in ("));
-        assert.ok(verify > launcher.indexOf('# F2-01:'));
+        const verify = launcher.indexOf("'verify', 'exclusive', inherited['UIM_QA_EXPECTED_PORT']");
+        assert.ok(verify > launcher.indexOf("'integrity'"), 'verify after the integrity gate');
+        assert.ok(verify < launcher.indexOf("selector = inherited['UIM_QA_SECRET_DIR']"), 'verify before the handoff selector');
+        assert.ok(verify < launcher.indexOf("require(fields['UIM_QA_PHPUNIT_DB'] not in ("), 'verify before the handoff read');
+        assert.ok(verify < launcher.indexOf('# F2-01:'));
         assert.ok(verify < launcher.indexOf('fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)'));
         assert.ok(verify < launcher.indexOf('os.execve('));
         assert.match(launcher, /pass_fds=\(instance_fd,\)/);
@@ -194,7 +208,7 @@ test('the runner patch only adds lines: every existing runner check is preserved
 });
 
 test('patched runners refuse on contention before preflight, and existing guards still refuse first', async () => {
-    const directory = patched();
+    const { directory } = patched();
     const window = await hold('exclusive', '65532');
     try {
         const browser = { ...cleenv(), UIM_QA_ROLE: 'browser', UIM_QA_ALLOW_BROWSER_RESET: '1', UIM_UNIFIED_QA: '1', BROWSER_DB_HOST: '127.0.0.1', BROWSER_DB_PORT: '65532', BROWSER_DB_DATABASE: 'test_uim_lock_probe', DB_HOST: '127.0.0.1', DB_PORT: '65532', DB_DATABASE: 'test_uim_lock_probe' };
@@ -220,7 +234,7 @@ test('patched runners refuse on contention before preflight, and existing guards
 });
 
 test('without contention a patched runner holds the lock shared and continues to its unchanged preflight guards', () => {
-    const directory = patched();
+    const { directory } = patched();
     try {
         // preflight.sh refuses on its first environment check (no DB_CONNECTION), before any PHP or MySQL.
         const env = { ...cleenv(), UIM_QA_ROLE: 'browser', UIM_QA_ALLOW_BROWSER_RESET: '1', UIM_UNIFIED_QA: '1', BROWSER_DB_HOST: '127.0.0.1', BROWSER_DB_PORT: '65532', BROWSER_DB_DATABASE: 'test_uim_lock_probe', DB_HOST: '127.0.0.1', DB_PORT: '65532', DB_DATABASE: 'test_uim_lock_probe' };
@@ -233,16 +247,27 @@ test('without contention a patched runner holds the lock shared and continues to
     }
 });
 
-test('the lock tool is not wired into any runner until the patch is applied', () => {
-    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'preflight.sh', 'provision.sh']) {
+test('the lock tool is wired only into the activated A-6 runner; other runners stay unwired', () => {
+    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'preflight.sh', 'provision.sh']) {
         assert.doesNotMatch(readFileSync(`${root}scripts/qa/${name}`, 'utf8'), /qa-instance-lock|UIM_QA_INSTANCE_LOCK/, name);
     }
+    assert.match(readFileSync(`${root}scripts/qa/test-security-audit.sh`, 'utf8'), /qa-instance-lock|UIM_QA_INSTANCE_LOCK/);
     const tool_ = readFileSync(tool, 'utf8');
     // Only the short-lived probe descriptor is ever unlocked; the held descriptor never is.
     assert.doesNotMatch(tool_, /os\.(unlink|remove|truncate|ftruncate|rename|replace)\(|flock\(fd, fcntl\.LOCK_UN\)|shutil/);
     assert.equal(tool_.split('fcntl.LOCK_UN').length, 2);
     assert.match(tool_, /fcntl\.flock\(probe, fcntl\.LOCK_UN\)/);
-    assert.equal(execFileSync('/usr/bin/git', ['-C', root, 'apply', '--check', patch], { env: cleanEnvironment, encoding: 'utf8' }), '');
+    // The applied A-6 section is exactly the reviewed patch delta.
+    const lockPatch = readFileSync(patch, 'utf8');
+    const auditSection = lockPatch.slice(lockPatch.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'),
+        lockPatch.indexOf('diff -ruN a/scripts/qa/provision.sh'));
+    const temporary = mkdtempSync(`${tmpdir()}/uim-qa-lock-reverse-`);
+    try {
+        writeFileSync(`${temporary}/audit.patch`, auditSection);
+        assert.equal(execFileSync('/usr/bin/git', ['-C', root, 'apply', '--reverse', '--check', `${temporary}/audit.patch`], { env: cleanEnvironment, encoding: 'utf8' }), '');
+    } finally {
+        rmSync(temporary, { recursive: true, force: true });
+    }
 });
 
 function cleenv() {

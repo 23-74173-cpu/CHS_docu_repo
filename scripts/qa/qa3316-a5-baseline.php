@@ -29,7 +29,7 @@ require_once __DIR__.'/qa3316-a3-provision.php';
  */
 final class Qa3316A5Baseline
 {
-    public const ARMED = false;
+    public const ARMED = true;
 
     public const OPERATION = 'a5-baseline';
 

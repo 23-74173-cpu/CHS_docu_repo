@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3. The F-1 correction changes tracked files, so a fresh source-v3 measurement and acceptance are required before activation |
-| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). A-5 … A-7 unarmed; Batch D unarmed |
+| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3. The F-1 correction and activation change tracked files, so a fresh source-v3 measurement and acceptance are required before A-5 execution |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 ARMED** (17 Nov, owner waiver, package §8.5); A-6/A-7 not run; Batch D unarmed |
 | A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
 | A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
@@ -12,6 +12,8 @@
 ## 0. One-time activation (before A-5; owner step, no database)
 
 1. An **independent** review of `1c35e14 … 72bcc36` **and** the Q-8 patch (package §8) records PASS.
+   *Waived by the owner on 17 November 2026 (package §8.5); the agent review §8.4 is the
+   review of record.*
 2. Apply, in one local commit, `docs/patches/phase8-10-a5-arming.patch` and the
    `test-security-audit.sh` section (at least) of `docs/patches/phase8-10-instance-lock-runners.patch`
    (Q-8). Without the latter, the A-6/A-7 runner checks **no** instance window.
@@ -67,8 +69,8 @@ A-3 is done. Everything below is still owner-gated; none of it is implied by A-3
    No agent action.
 2. **Independent A-5/A-7 review** — the first pass found F-1 (Q-8 checked the window after the
    handoff read); the correction is implemented and tested
-   ([package §8.3](phase8-10-a5-review-package.md)). A fresh PASS on the corrected patch
-   remains the activation gate.
+   ([package §8.3](phase8-10-a5-review-package.md)). Agent review PASS is recorded (§8.4);
+   the owner waived the independent gate and activation is recorded in §8.5.
 3. **Activation commit** — the A-5 arming patch plus the Q-8 runner section (§0), then the
    focused offline tests and one re-measured source-v3 that the owner accepts once.
 4. **A-5 live approval** — one exclusive 3316 window, `launch.sh baseline` then
