@@ -176,5 +176,92 @@ Reviewer must confirm, independently:
 8. Nothing in the set adds a recovery, read, proof or retry endpoint; nothing self-approves a
    digest.
 
-Record PASS / CHANGES REQUIRED here with reviewer name and date. This section is a scope, not a
-result: no independent review has happened yet, and A-5 remains unarmed.
+### 8.1 Review result — 17 November 2026
+
+- Reviewer: OpenCode agent session, model `opencode/deepseek-v4.1-flash-free`, at the owner's
+  request. This is an agent review of the source and offline guards, not the third-party
+  sign-off §0/§4 requires; the reviewer also authored parts of this package.
+- Reviewed: `1c35e14`, `a3ba951`, `72bcc36`; `docs/patches/phase8-10-a5-arming.patch`;
+  `docs/patches/phase8-10-instance-lock-runners.patch` (both unapplied, `git apply --check`
+  clean on the current tree).
+- Tests: PHPUnit `tests/Unit/Qa3316A5BaselineTest.php` 15/15 (152 assertions); `node --test`
+  `tests/browser/a5-baseline-source.test.mjs` (7/7) and `tests/browser/security-audit-qa-source.test.mjs`
+  (106 tests total, 0 failed). No DB, Docker, credential, lock or live operation.
+- Requirements 1–4 and 6–8: PASS. Requirement 5: FAIL (F-1).
+- **Verdict: CHANGES REQUIRED.**
+
+**F-1 (Medium) — Q-8 verifies the instance window after the handoff read.**
+`docs/patches/phase8-10-instance-lock-runners.patch`, hunk `@@ -203,6 +203,15 @@` for
+`scripts/qa/test-security-audit.sh`. In the patched file `credentials.env` is opened at line 109
+and parsed into `fields` at 122, while `instance_fd = int(inherited['UIM_QA_INSTANCE_LOCK_FD'])`
+and the `verify exclusive` call sit at 209–213. Requirement 5 requires the refusal **before** any
+credential access; this is the same class as R-3. Impact: with Q-8 applied, A-6/A-7 reads and
+digest-checks the runner credential before confirming the inherited exclusive 3316 window. The
+window is still verified before PDO/app boot, so no database effect can occur without the lock,
+but the documented control is not met.
+Minimal correction: move the six added lines to immediately after the integrity gate (after the
+`subprocess.run([... 'integrity'] ...)` block, before `selector = inherited['UIM_QA_SECRET_DIR']`)
+and pass `inherited['UIM_QA_EXPECTED_PORT']` — required present at lines 77–85, equality-checked
+with `DB_PORT` at 142 and port-validated by `qa-instance-lock.py` — instead of `fields['DB_PORT']`.
+Add an ordering assertion to `tests/browser/a5-baseline-source.test.mjs` over the scratch copy
+after Q-8: `indexOf("'verify', 'exclusive'") < indexOf("credentials.env")`.
+
+**Observations (non-blocking).**
+O-1: `Qa3316A5Baseline::assertHeldLock` and `qa-instance-lock.py verify` probe contention and then
+re-`flock` the inherited descriptor; the narrow TOCTOU can only make this process take the
+exclusive lock itself, never permit concurrent access.
+O-2: witness JSON carries no `run_uuid`; R-1 is met by the launcher's receipt-derived `run_uuid`
+plus the write-once evidence directory. Recording the run id in the witness document would make
+the binding explicit.
+O-3: `readLaunch()` checks owner, mode and size but not `nlink === 1` (unlike `readEvidence()`);
+low risk inside the 0700 runtime.
+
+A-5 remains unarmed; this result authorizes no activation, patch application or live run.
+
+### 8.2 Final review result — 17 November 2026
+
+- Reviewer: OpenCode agent session, `opencode/deepseek-v4.1-flash-free`; same independence
+  caveat as §8.1.
+- Reviewed: `30d4468` (HEAD), `1c35e14`, `a3ba951`, `72bcc36`; Q-8 patch blob `fd05c63`
+  (sha256 `3f6e2965…`), arming patch sha256 `15f15cdc…`.
+- **F-1 correction: not present.** `git diff HEAD -- scripts tests docs/patches` is empty and the
+  Q-8 patch still carries hunk `@@ -203,6 +203,15 @@` with `fields['DB_PORT']`. On a scratch
+  copy with Q-8 and the arming patch applied together, `credentials.env` opens at line 109 and
+  the instance `verify exclusive` runs at 210 (`ordering_ok: false`).
+- **Regression test: none added.** `tests/browser/a5-baseline-source.test.mjs` line 112 still
+  matches `fields['DB_PORT']`; no test compares the instance verify position to the handoff read.
+  The current suite therefore passes on the defective patch (PHPUnit 15/15, 152 assertions;
+  node 106/106), so it cannot detect F-1.
+- The recommended assertion (lock index before credential index) fails on the current patch and
+  passes on the corrected placement; a scratch edit that moves the block after the integrity gate
+  with `inherited['UIM_QA_EXPECTED_PORT']` compiles (`py_compile` rc 0) and yields
+  `ordering_ok: true`.
+- R-1…R-3 remain intact: no source, test or patch change since `72bcc36`; launcher lines
+  121/135/163 and baseline PHP 207–210 are unchanged.
+- Both patches still apply together cleanly on a scratch copy.
+- Requirements 1–4 and 6–8: PASS. Requirement 5: FAIL (F-1).
+- **Verdict: CHANGES REQUIRED.**
+
+The correction must be committed (patch hunk moved before `selector = inherited['UIM_QA_SECRET_DIR']`,
+port taken from `inherited['UIM_QA_EXPECTED_PORT']`) with the ordering assertion, then re-reviewed.
+
+### 8.3 F-1 correction implemented — 17 November 2026
+
+The Q-8 patch now verifies the inherited exclusive instance window immediately after the
+integrity gate and before `selector = inherited['UIM_QA_SECRET_DIR']` and the `credentials.env`
+open, using `inherited['UIM_QA_EXPECTED_PORT']` (required present by `expected_keys`); the
+`('DB_PORT', 'UIM_QA_EXPECTED_PORT')` equality check is unchanged.
+
+`tests/browser/a5-baseline-source.test.mjs` now asserts the corrected ordering on a scratch copy
+with the patch applied, and includes a negative control that moves the block back to the original
+post-handoff position and requires the same predicate to reject it. Running the new test against
+the original patch (HEAD before the correction) fails at
+"verify before selector and credentials.env"; against the corrected patch it passes.
+
+Verification: PHPUnit `Qa3316A5BaselineTest` 15/15 (152 assertions); node
+`a5-baseline-source` 8/8 and `security-audit-qa-source` 107/107 total; both patches apply
+together on a scratch copy. R-1…R-3 are untouched (no `scripts/qa` change since `72bcc36`).
+Correction commit: the `fix(qa): …` commit on `dev/continue` (this change).
+
+This supersedes the §8.2 F-1 finding for the corrected patch; independent re-review remains the
+activation gate and A-5 stays unarmed.

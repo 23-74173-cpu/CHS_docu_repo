@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3 |
-| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 owner-pending.** A-5 … A-7 unarmed; Batch D unarmed |
+| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3. The F-1 correction changes tracked files, so a fresh source-v3 measurement and acceptance are required before activation |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). A-5 … A-7 unarmed; Batch D unarmed |
 | A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
 | A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
@@ -62,10 +62,13 @@ between the two windows, so A-7 uses two windows (or one window held across the 
 
 A-3 is done. Everything below is still owner-gated; none of it is implied by A-3.
 
-1. **A-4 files** — the owner writes the two private handoffs and records their digests
-   ([procedure](phase8-10-a4-handoff-procedure.md)). No agent action.
-2. **Independent A-5/A-7 review** — PASS on `1c35e14`, `a3ba951`, `72bcc36` **and** the Q-8
-   instance-lock patch, reviewed together (package §8).
+1. **A-4 files** — **COMPLETE** (17 November, owner-executed); the two private handoffs and
+   their digests are held by the owner ([procedure §8](phase8-10-a4-handoff-procedure.md)).
+   No agent action.
+2. **Independent A-5/A-7 review** — the first pass found F-1 (Q-8 checked the window after the
+   handoff read); the correction is implemented and tested
+   ([package §8.3](phase8-10-a5-review-package.md)). A fresh PASS on the corrected patch
+   remains the activation gate.
 3. **Activation commit** — the A-5 arming patch plus the Q-8 runner section (§0), then the
    focused offline tests and one re-measured source-v3 that the owner accepts once.
 4. **A-5 live approval** — one exclusive 3316 window, `launch.sh baseline` then

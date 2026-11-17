@@ -81,22 +81,23 @@ diff -ruN a/scripts/qa/test-phpunit.sh b/scripts/qa/test-phpunit.sh
 diff -ruN a/scripts/qa/test-security-audit.sh b/scripts/qa/test-security-audit.sh
 --- a/scripts/qa/test-security-audit.sh
 +++ b/scripts/qa/test-security-audit.sh
-@@ -203,6 +203,15 @@
-         if key in inherited and key not in expected_keys and key not in ('PATH', 'LANG', 'ROOT'):
-             require(inherited[key] == value)
+@@ -96,7 +96,16 @@
+                         'UIM_QA_APPROVED_SOURCE_SHA256': inherited['UIM_QA_APPROVED_SOURCE_SHA256']},
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, check=True, timeout=60)
  
 +    # F2-03: the whole security window holds the instance lock exclusively (qa-instance-lock.py
 +    # acquire exclusive). This run only verifies the inherited descriptor; it never acquires,
-+    # converts or removes it.
++    # converts or removes it. Verified before the handoff is selected or read.
 +    instance_fd = int(inherited['UIM_QA_INSTANCE_LOCK_FD'])
-+    subprocess.run(['/usr/bin/python3', '-I', str(root / 'scripts/qa/qa-instance-lock.py'), 'verify', 'exclusive', fields['DB_PORT']],
++    subprocess.run(['/usr/bin/python3', '-I', str(root / 'scripts/qa/qa-instance-lock.py'), 'verify', 'exclusive', inherited['UIM_QA_EXPECTED_PORT']],
 +                   env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'UIM_QA_INSTANCE_LOCK_FD': str(instance_fd)},
 +                   pass_fds=(instance_fd,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
 +                   stderr=subprocess.DEVNULL, check=True, timeout=30)
 +
-     # Exactly the same shared namespace/hash as test-phpunit.sh. Never remove the lock.
-     parent = os.open('/tmp', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-     info = os.fstat(parent)
+     selector = inherited['UIM_QA_SECRET_DIR']
+     require(not Path(selector).is_relative_to(root))
+     handoff_dir = private_directory(selector)
 diff -ruN a/scripts/qa/provision.sh b/scripts/qa/provision.sh
 --- a/scripts/qa/provision.sh
 +++ b/scripts/qa/provision.sh
