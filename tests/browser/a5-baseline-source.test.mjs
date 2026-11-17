@@ -109,7 +109,7 @@ test('every protected Batch A entry verifies the same inherited exclusive 3316 w
     const lock = source('docs/patches/phase8-10-instance-lock-runners.patch');
     const runner = lock.slice(lock.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'), lock.indexOf('diff -ruN a/scripts/qa/provision.sh'));
     // A-6/A-7 runner (after Q-8) and the A-5/A-7 launcher: verify exclusive, inherited descriptor only.
-    assert.match(runner, /qa-instance-lock\.py'\), 'verify', 'exclusive', fields\['DB_PORT'\]\]/);
+    assert.match(runner, /qa-instance-lock\.py'\), 'verify', 'exclusive', inherited\['UIM_QA_EXPECTED_PORT'\]\]/);
     assert.match(launcher, /qa-instance-lock\.py'\), 'verify', 'exclusive', '3316'\]/);
     for (const text of [runner, launcher]) {
         const code = text.split('\n').filter((line) => !/^[+ ]?\s*#/.test(line)).join('\n');
@@ -128,6 +128,40 @@ test('every protected Batch A entry verifies the same inherited exclusive 3316 w
     assert.ok(launcher.includes(schemaLock));
     assert.equal((launcher.match(/fcntl\.flock\(/g) || []).length, 2, 'one schema lock plus its contention probe');
     assert.ok(launcher.indexOf(schemaLock) > launcher.indexOf("if mode == 'baseline':\n        # The A-4"), 'witness modes take no schema lock');
+});
+
+test('Q-8 verifies the exclusive instance window before credential selection and access', () => {
+    const directory = mkdtempSync(`${tmpdir()}/uim-a5-q8-order-`);
+    try {
+        mkdirSync(`${directory}/scripts/qa`, { recursive: true });
+        for (const name of ['test-security-audit.sh', 'test-phpunit.sh', 'test-browser.sh',
+            'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'provision.sh']) {
+            cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
+        }
+        execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', `${root}docs/patches/phase8-10-instance-lock-runners.patch`]);
+        const runner = readFileSync(`${directory}/scripts/qa/test-security-audit.sh`, 'utf8');
+        const ordered = (text) => {
+            const gate = text.indexOf("'integrity'");
+            const lock = text.indexOf("'verify', 'exclusive'");
+            const selector = text.indexOf("selector = inherited['UIM_QA_SECRET_DIR']");
+            const handoff = text.indexOf("os.open('credentials.env'");
+            return gate > 0 && lock > gate && lock < selector && lock < handoff;
+        };
+        assert.equal(ordered(runner), true, 'verify before selector and credentials.env');
+        assert.match(runner, /'verify', 'exclusive', inherited\['UIM_QA_EXPECTED_PORT'\]/);
+        assert.doesNotMatch(runner, /'verify', 'exclusive', fields\['DB_PORT'\]/);
+        assert.match(runner, /\('DB_PORT', 'UIM_QA_EXPECTED_PORT'\)/, 'DB_PORT equality check preserved');
+        // Negative control: the original F-1 placement (after the handoff read) fails the same predicate.
+        const block = runner.slice(runner.indexOf('    # F2-03:'), runner.indexOf('    selector = inherited'));
+        assert.ok(block.length > 0, 'the instance-lock block is present');
+        const defective = runner.replace(block, '').replace(
+            '    # Exactly the same shared namespace/hash as test-phpunit.sh.',
+            block + '    # Exactly the same shared namespace/hash as test-phpunit.sh.',
+        );
+        assert.equal(ordered(defective), false, 'original defective ordering is detected');
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
 });
 
 test('witness modes bind to the A-5 run and refuse an expired window before any credential read', () => {

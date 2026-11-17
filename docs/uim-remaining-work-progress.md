@@ -1,5 +1,24 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-4 COMPLETE, F-1 corrected, 17 November 2026
+
+- **A-4 COMPLETE** — the owner prepared the two private handoffs manually: the 14-field runner
+  `credentials.env` and the 2-field witness `witness.env`, `0600` in `0700` directories outside
+  the checkout, from the A-3 runner secret and the unchanged witness secret. Both SHA-256
+  digests are recorded privately by the owner and are not reproduced here; no secret value
+  entered the repo, chat or evidence. See the
+  [A-4 procedure §8](phase8-10-a4-handoff-procedure.md).
+- **F-1 corrected** — the Q-8 instance-lock verification now runs after the integrity gate and
+  before the handoff is selected or read, using `inherited['UIM_QA_EXPECTED_PORT']`; the
+  `DB_PORT` equality check is preserved. The new scratch-copy regression test fails on the
+  original patch and passes on the corrected one. PHPUnit 15/15; node 107/107; both patches
+  apply together. R-1…R-3 unchanged. See
+  [review package §8.3](phase8-10-a5-review-package.md).
+- **Source-v3 implication** — the correction changes tracked `docs/patches` and `tests/browser`
+  files, so the accepted `b3407483…` no longer matches. A fresh source-v3 measurement and the
+  owner's one-time acceptance are required before A-5 activation. A-5/A-6/A-7 and Batch D
+  remain unarmed; no live action, credential read, Docker/MySQL access or push.
+
 ### Phase 8.10 — A-3 COMPLETE (live), 17 November 2026
 
 - **A-3 COMPLETE** under `UIM-QA-A3-20261117-02`, one run, no retry. Window

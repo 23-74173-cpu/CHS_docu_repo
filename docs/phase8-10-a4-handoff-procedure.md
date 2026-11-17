@@ -151,3 +151,11 @@ directory is `UIM_QA_WITNESS_SECRET_DIR` as-is.
 
 Wrong or partial file: stop, keep it, create a **new** directory. Never overwrite an existing
 handoff. Nothing exists to roll back in the database; A-4 has no live effect.
+
+## 8. Completion record
+
+**A-4 COMPLETE — 17 November 2026, owner-executed.** The owner reports both private handoffs
+prepared per §6 (the 14-field runner file and the 2-field witness file, `0600` in `0700`
+directories outside the checkout) and both SHA-256 digests recorded privately. Agents did not
+create, read or hash the real files, and no value or digest is reproduced here. The §7 checklist
+remains the owner's record; this note does not re-verify it.
