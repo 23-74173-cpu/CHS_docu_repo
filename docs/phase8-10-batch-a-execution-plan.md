@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | A-5 accepted source-v3 `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths). A-6 `-02` accepted source-v3 `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction source-v3 `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **PENDING OWNER ACCEPTANCE** |
-| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 COMPLETE** (17 Nov, `UIM-QA-A5-20261117-03`; baseline fingerprint approved). **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. Evidence preserved; parser correction ready. Retry requires fresh source acceptance and a fresh approval id. A-7 not authorized; Batch D unarmed |
+| Source | A-5 accepted source-v3 `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths). A-6 `-02` accepted source-v3 `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction source-v3 `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED by the owner on 17 November 2026** |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 COMPLETE** (17 Nov, `UIM-QA-A5-20261117-03`; baseline fingerprint approved). **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. **A-6 `-03` PREPARATION BLOCKED** — source accepted, but no run: the `-02` ledger is present and `apply-and-test` refuses it; destructive reset/A-8 is not authorized. A-7 not authorized; Batch D unarmed |
 | A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
 | A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
@@ -37,7 +37,7 @@ mismatch means: stop, preserve everything, no cleanup, no replay, owner review.
 | **A-3** provision | Accepted source; evidence directory; two private secret files; empty target (no schema or account collision, no `uim_qa%` session) | None (contracts only) | `test_uim_qa3316_audit` empty; `uim_qa3316_audit@%` with the ten stage-1 privileges; `uim_qa3316_audit_ro@%` with `SELECT, SHOW VIEW`; no sessions | Preflight, stage-one SQL text (placeholders), post-state, receipt (`assertReceipt`) | **CONSUMED: `UIM-QA-A3-20261117-02`** |
 | **A-4** handoffs | A-3 receipt | None | `UIM_QA_SECRET_DIR/credentials.env` (the 14 A-6 fields; runner password = the A-3 runner secret) and `UIM_QA_WITNESS_SECRET_DIR/witness.env` (exactly `UIM_QA_WITNESS_USERNAME` and `UIM_QA_WITNESS_PASSWORD`); each `0600` in `0700`, outside the checkout | SHA-256 digests only (`UIM_QA_APPROVED_HANDOFF_SHA256`, `UIM_QA_APPROVED_WITNESS_HANDOFF_SHA256`) | Owner prepares the files (no agent) |
 | **A-5** baseline + pre-run witness | A-3, A-4; activation §0 | Armed A-5; accepted post-activation source | 52 frozen migrations applied, no ledger, 0 users, 4 council contacts, 4 folders | `a5-baseline-receipt.json` (or `…-failure.json`), `a5-witness-pre-run.json`; reviewer runs `qa3316-witness-recompute.py` | **COMPLETE: `UIM-QA-A5-20261117-03`**; fingerprint `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4` approved as `UIM_QA_APPROVED_BASELINE_SHA256` for A-6 |
-| **A-6** ledger + security tests | Approved pre-run baseline digest; the A-4 handoff | Q-8 runner section applied; generated-cache normalization correction; CHECK-parser correction | Ledger migrated in this schema only; exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED` | Runner `launch/baseline/testing/result.json` and `junit.xml` (private runtime; vault if applied) | **REFUSED: `UIM-QA-A6-20261117-01`** (before baseline) and **`UIM-QA-A6-20261117-02`** (baseline + ledger committed, refused at CHECK validation, no tests). Retry needs a fresh approval id and owner acceptance of source-v3 `a99a6b…dde5` |
+| **A-6** ledger + security tests | Approved pre-run baseline digest; the A-4 handoff | Q-8 runner section applied; generated-cache normalization correction; CHECK-parser correction | Ledger migrated in this schema only; exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED` | Runner `launch/baseline/testing/result.json` and `junit.xml` (private runtime; vault if applied) | **REFUSED: `UIM-QA-A6-20261117-01`** (before baseline) and **`UIM-QA-A6-20261117-02`** (baseline + ledger committed, refused at CHECK validation, no tests). **`UIM-QA-A6-20261117-03` PREPARATION BLOCKED** — source accepted; no run because the `-02` ledger is present and `apply-and-test` refuses it. Recovery requires separately approved A-8 disposal/reset or a reviewed resume mode; neither is authorized |
 | **A-7** grant reduction + verification | A-6 PASS | Same as A-6 | Runner reduced to `SELECT, INSERT, UPDATE, DELETE` (`stageTwoSql()`); `verify-existing` PASS; earlier ledger rows unchanged | Root `SHOW GRANTS` after the REVOKE; `a7-witness-post-run.json` (exactly the pre-run schema plus the ledger); runner result; `a7-witness-post-verify.json` (prefix-unchanged, growth only) | **Live authorization: A-7**; owner approves the post-run digest separately, for `verify-existing` (C-1/F-05) |
 | **A-8** disposal | Evidence reviewed; Phase 8.10 sign-off; Q-13 retention satisfied | `disposalSql()` review text; `assertDisposalAuthorized()` refuses unconditionally | Accounts and schema dropped; private directories handled under retention | Disposal record | **Deferred**: separate owner decision and a source change to permit it |
 
@@ -77,6 +77,13 @@ A-3, A-4 and A-5 are complete. Everything below is owner-gated.
    `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` and a fresh approval
    id/window (proposed: `UIM-QA-A6-20261117-02`). The agent may invoke the approved runner;
    the runner consumes the private A-4 handoff internally.
+2b. **A-6 third approval blocked** — `UIM-QA-A6-20261117-03` was issued after the owner
+   accepted source-v3 `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`.
+   No run was attempted: the `-02` attempt committed the sole ledger migration, and
+   `baseline()` refuses `apply-and-test` whenever `security_audit_events` exists. The runner
+   has no resume mode; recovery is review followed by the separately approved A-7 path, or
+   A-8 disposal/reset. Neither is authorized here. Evidence is in
+   `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-03`.
 3. **A-7 prerequisites** — after A-6 PASS: stage-2 REVOKE, root `SHOW GRANTS`,
    `launch.sh witness-post-run`, offline recompute, separate owner approval of the post-run
    fingerprint, then `verify-existing` with `UIM_QA_ALLOW_MIGRATIONS=0`,
@@ -111,8 +118,9 @@ A-3, A-4 and A-5 are complete. Everything below is owner-gated.
   `application()` boot (synthetic runtime/lock, dummy DB password, no connection) also
   returned `environment=testing` with both caches at `0600`.
 - **Source:** new source-v3
-  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`, **PENDING OWNER
-  ACCEPTANCE**. The old `UIM-QA-A6-20261117-01` approval is consumed; do not reuse it.
+  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`, **accepted by the
+  owner for `UIM-QA-A6-20261117-02`**. The old `UIM-QA-A6-20261117-01` approval is consumed;
+  do not reuse it.
 
 ## 5.1 A-6 second attempt and CHECK comparator correction (17 November 2026)
 
@@ -139,6 +147,27 @@ A-3, A-4 and A-5 are complete. Everything below is owner-gated.
   rejection; `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions); `php -l` and Pint
   pass.
 - **Source:** correction source-v3
-  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, **PENDING OWNER
-  ACCEPTANCE**. The `-02` approval is consumed; no retry, cleanup, A-7 execution or Batch D
-  activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` was **accepted by the
+  owner on 17 November 2026**. The `-02` approval is consumed; no retry, cleanup, A-7
+  execution or Batch D activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
+
+## 5.2 A-6 third approval: no run because the ledger exists (17 November 2026)
+
+- **Approval:** `UIM-QA-A6-20261117-03`; source-v3
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` verified against the
+  checkout at commit `6e96a3f`.
+- **Blocker:** `SecurityAuditQa::baseline()` requires `security_audit_events` to be absent for
+  `apply-and-test` (`security-audit-console.php` `baseline()`), and the `-02` attempt already
+  committed the sole ledger migration. The runner has no resume mode. A fresh
+  `apply-and-test` would refuse at the baseline assertion before any test; re-running the
+  migration is neither needed nor supported.
+- **No destructive action:** the isolated container remains exited; its volume and all prior
+  evidence were preserved. No database reset, ledger drop, migration replay, test execution,
+  A-7 execution, Batch D arming, push or deployment occurred.
+- **Evidence:** `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-03` records the verified
+  source, baseline fingerprint `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`,
+  target identity and the blocker. `UIM-QA-A6-20261117-01`/`-02` checksums still verify.
+- **Recovery:** review, then either the separately approved A-7 `verify-existing` path (after
+  owner approval of a post-run fingerprint) or the separately approved A-8 controlled
+  disposal/reset followed by A-3/A-4/A-5 and a new A-6. No resume or reset is authorized by
+  this record.

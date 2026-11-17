@@ -1,5 +1,27 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-6 third approval blocked by the existing ledger, 17 November 2026
+
+- **Source accepted** — the owner accepted source-v3
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` and issued
+  `UIM-QA-A6-20261117-03`. The fingerprint was independently recomputed from the clean
+  checkout at commit `6e96a3f` and matched. `UIM-QA-A6-20261117-01` and `-02` evidence
+  checksums still verify; the A-5 witness recomputes to
+  `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`.
+- **No A-6 run** — `SecurityAuditQa::baseline()` requires `security_audit_events` to be
+  **absent** for `apply-and-test`. The `-02` attempt committed the sole ledger migration, so a
+  fresh `apply-and-test` would refuse at the baseline assertion before any test. The runner
+  has no resume mode and re-running the migration is not supported.
+- **No destructive recovery** — the isolated container remains exited
+  (`812961ac…5981`), its volume `uim-mysql-qa-3316-20261111-data` is preserved, and no
+  database reset, ledger drop, migration replay, test execution, A-7 execution, Batch D
+  arming, push or deployment occurred. `deployment_append_only` remains **NOT VERIFIED**.
+- **Evidence** — `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-03`
+  (`a6-preparation-blocker.json`, `SHA256SUMS`). Recovery requires either the separately
+  approved A-7 `verify-existing` path after a separately approved post-run fingerprint, or
+  the separately approved A-8 controlled disposal/reset and re-provisioning. Neither is
+  authorized by this record.
+
 ### Phase 8.10 — A-6 second attempt refused at CHECK validation; parser correction, 17 November 2026
 
 - **A-6 `UIM-QA-A6-20261117-02` executed once and refused** (exit 2). Evidence is preserved at
@@ -29,9 +51,10 @@
   `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions); `php -l` and Pint pass. The
   earlier generated-cache correction remains in place.
 - **Source** — new source-v3
-  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, **PENDING OWNER
-  ACCEPTANCE**. The A-6 `-02` approval is consumed; no retry, cleanup, A-7 execution or
-  Batch D activation occurred. A fresh approval id/window and source acceptance are required.
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` was **accepted by the
+  owner on 17 November 2026** (see the top entry). The A-6 `-02` approval is consumed; no
+  retry, cleanup, A-7 execution or Batch D activation occurred. A fresh approval id/window is
+  required; the `-03` preparation is blocked by the existing ledger.
 - **Limits** — the ledger exists only because the isolated migration committed; PHPUnit did
   not run. `deployment_append_only` remains **NOT VERIFIED**. The target was not reset or
   cleaned up by this correction.
@@ -96,7 +119,8 @@
   while direct credential access remains prohibited. Expected: the sole ledger migration plus
   exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED`. The first
   attempt refused before baseline; the `-02` retry passed baseline and migrated the ledger but
-  refused at CHECK validation. See the top entry. No retry and no schema reset.
+  refused at CHECK validation. The `-03` preparation is blocked by that ledger; see the top
+  entry. No retry and no schema reset.
 - **A-7 prerequisites** — after A-6 PASS: stage-2 REVOKE of
   `CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES` from
   `uim_qa3316_audit@%`; root `SHOW GRANTS`; `witness-post-run`; offline recompute; a separate

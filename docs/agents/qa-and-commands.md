@@ -124,9 +124,11 @@ PHP tests:
   approval; A-6 `-01` refused before baseline; A-6 `-02` passed baseline and the sole ledger
   migration but refused at CHECK validation (no tests). The generated-cache and CHECK-parser
   corrections are in source-v3
-  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, pending owner
-  acceptance. MySQL 8.0.45's `_latin1`/redundant-parenthesis rendering is covered by the live
-  fixture and the `normalizeCheck()` parser; unsupported syntax still fails closed.
+  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, accepted by the owner
+  on 17 November 2026. A fresh A-6 `-03` approval was issued, but no run was attempted: the
+  `-02` ledger remains and `apply-and-test` refuses an existing ledger. Destructive reset/A-8
+  is not authorized. MySQL 8.0.45's `_latin1`/redundant-parenthesis rendering is covered by the
+  live fixture and the `normalizeCheck()` parser; unsupported syntax still fails closed.
   **Credential boundary:** the agent may invoke an already-approved isolated runner
   that opens and consumes its own private handoff internally; do not read, copy, print,
   hash, grep, log or reproduce that handoff. Protected handoff, independent baseline/
@@ -143,8 +145,8 @@ PHP tests:
   escaped/literal grant interpretation. Handoff, fresh independent runtime/target/
   baseline/grants and exact invocation approval remain required. Neither mode is
   read-only; A-5 launched under its own approval, A-6 `-01` refused before baseline, A-6
-  `-02` migrated the ledger but refused at CHECK validation (no tests), and no new run is
-  implied by this guide.
+  `-02` migrated the ledger but refused at CHECK validation (no tests), and A-6 `-03` was
+  not run because the ledger is already present. No new run is implied by this guide.
 
   Source-v3 hashes all regular files in the approved roots, including the required
   extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks
