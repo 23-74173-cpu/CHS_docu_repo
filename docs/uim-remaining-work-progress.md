@@ -25,14 +25,21 @@
   `junit.xml` exists; 0 tests ran. Evidence:
   `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-04` (`a6-failure.json`,
   `a6-ledger-schema.txt`, `a6-post-run-invariants.txt`, `SHA256SUMS`).
-- **Offline source-v4 candidate** — `normalizeCheck()` now accepts any `_[a-z0-9]+`
-  introducer; the live fixture records `_utf8mb4`; literal/grouping/operator checks remain
-  strict. `security-audit-qa-source` passes 101/101; `php -l` and Pint pass. Candidate
-  digest `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` at commit
-  `9defa54d00cbd214e0ff96d0ce342c27faf1d5fa` — **PENDING OWNER ACCEPTANCE; NOT EXECUTED**.
+- **Corrected source-v4 candidate** — `normalizeCheck()` now accepts only the explicitly
+  observed `_latin1` and `_utf8mb4` introducers. Escaped literals require exactly one
+  backslash; doubled/bare/mixed/unbalanced quoting and unsupported introducers fail closed;
+  literal/grouping/operator checks remain strict. All 15 captured `CHECK_CLAUSE` rows were
+  replayed from `a6-ledger-schema.txt` through `assertChecks()`: 15/15 pass under `_utf8mb4`
+  and the `_latin1` representation. The post-`assertChecks()` path was reviewed through
+  PHPUnit dispatch, JUnit/evidence summarization and post-run invariants; JUnit summarization
+  now counts `testcase` nodes and verifies published totals. `security-audit-qa-source`
+  passes 111/111; `php -l` and Pint pass. Candidate digest
+  `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce`
+  — **PENDING OWNER ACCEPTANCE; NOT EXECUTED**. It supersedes the unaccepted
+  `257819df…`/`9defa54` candidate.
 - **No A-7/Batch D** — A-7 is not authorized because A-6 has not passed. The `-04` ledger
   remains; a future A-6 requires a fresh A-8, fresh A-3/A-4/A-5, a new approval id/window
-  and accepted source-v4. No Batch D arming, push or deployment occurred.
+  and accepted corrected source-v4. No Batch D arming, push or deployment occurred.
   `deployment_append_only` remains **NOT VERIFIED**.
 
 ### Phase 8.10 — A-6 third approval blocked by the existing ledger, 17 November 2026
@@ -75,15 +82,15 @@
   rendering as a token mismatch. A disposable MySQL 8.0.45 reproduction confirmed all 24
   columns, 9 indexes, 15 `ENFORCED` checks and zero foreign keys matched the migration; only
   `assertChecks()` failed.
-- **Correction** — `normalizeCheck()` now tokenizes and parses the limited expression grammar,
-  discards redundant parentheses, accepts only `_latin1` escaped literals (one or two
-  backslashes), and normalizes De Morgan/comparison negation. Unsupported introducers,
-  unknown functions/subqueries, comments, escapes, changed literals, changed operators and
-  meaningful regrouping still fail closed.
-- **Coverage** — new live fixture
-  `tests/browser/security-audit-live-checks.json` captures the exact MySQL 8.0.45 clauses;
-  `security-audit-qa-source` passes 101/101, including a tampered-live-literal rejection;
-  `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions); `php -l` and Pint pass. The
+- **Correction (source-v3, historical)** — at that time `normalizeCheck()` tokenized and
+  parsed the limited expression grammar, discarded redundant parentheses, accepted only
+  `_latin1` escaped literals (one or two backslashes), and normalized De Morgan/comparison
+  negation. Unsupported introducers, unknown functions/subqueries, comments, escapes,
+  changed literals, changed operators and meaningful regrouping still failed closed. This
+  was superseded by the corrected source-v4 above.
+- **Coverage (historical)** — the live fixture and `security-audit-qa-source` passed 101/101
+  at that time, including a tampered-live-literal rejection;
+  `SecurityAuditGeneratedDataTest` passed 1/1 (6 assertions); `php -l` and Pint passed. The
   earlier generated-cache correction remains in place.
 - **Source** — new source-v3
   `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` was **accepted by the
