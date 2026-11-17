@@ -3,14 +3,15 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — **PENDING OWNER ACCEPTANCE** |
-| Status | Source complete for A-3 … A-7; **nothing armed, authorized or executed** |
-| A-3 detail | [A-3 readiness §7](phase8-10-a3-execution-readiness.md) is the A-3 checklist (not duplicated here) |
+| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3 |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 owner-pending.** A-5 … A-7 unarmed; Batch D unarmed |
+| A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
+| A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
 
 ## 0. One-time activation (before A-5; owner step, no database)
 
-1. An **independent** review of `1c35e14 … 72bcc36` (package §7) records PASS.
+1. An **independent** review of `1c35e14 … 72bcc36` **and** the Q-8 patch (package §8) records PASS.
 2. Apply, in one local commit, `docs/patches/phase8-10-a5-arming.patch` and the
    `test-security-audit.sh` section (at least) of `docs/patches/phase8-10-instance-lock-runners.patch`
    (Q-8). Without the latter, the A-6/A-7 runner checks **no** instance window.
@@ -31,7 +32,7 @@ mismatch means: stop, preserve everything, no cleanup, no replay, owner review.
 
 | Step | Prerequisites | Source / activation | Postconditions | Evidence | Owner decision / authorization |
 |---|---|---|---|---|---|
-| **A-3** provision | Accepted source; evidence directory; two private secret files; empty target (no schema or account collision, no `uim_qa%` session) | None (contracts only) | `test_uim_qa3316_audit` empty; `uim_qa3316_audit@%` with the ten stage-1 privileges; `uim_qa3316_audit_ro@%` with `SELECT, SHOW VIEW`; no sessions | Preflight, stage-one SQL text (placeholders), post-state, receipt (`assertReceipt`) | **Live authorization: A-3** |
+| **A-3** provision | Accepted source; evidence directory; two private secret files; empty target (no schema or account collision, no `uim_qa%` session) | None (contracts only) | `test_uim_qa3316_audit` empty; `uim_qa3316_audit@%` with the ten stage-1 privileges; `uim_qa3316_audit_ro@%` with `SELECT, SHOW VIEW`; no sessions | Preflight, stage-one SQL text (placeholders), post-state, receipt (`assertReceipt`) | **CONSUMED: `UIM-QA-A3-20261117-02`** |
 | **A-4** handoffs | A-3 receipt | None | `UIM_QA_SECRET_DIR/credentials.env` (the 14 A-6 fields; runner password = the A-3 runner secret) and `UIM_QA_WITNESS_SECRET_DIR/witness.env` (exactly `UIM_QA_WITNESS_USERNAME` and `UIM_QA_WITNESS_PASSWORD`); each `0600` in `0700`, outside the checkout | SHA-256 digests only (`UIM_QA_APPROVED_HANDOFF_SHA256`, `UIM_QA_APPROVED_WITNESS_HANDOFF_SHA256`) | Owner prepares the files (no agent) |
 | **A-5** baseline + pre-run witness | A-3, A-4; activation §0 | Armed A-5; accepted post-activation source | 52 frozen migrations applied, no ledger, 0 users, 4 council contacts, 4 folders | `a5-baseline-receipt.json` (or `…-failure.json`), `a5-witness-pre-run.json`; reviewer runs `qa3316-witness-recompute.py` | **Live authorization: A-5**; then the owner approves `UIM_QA_APPROVED_BASELINE_SHA256` (apply-and-test) **only** from the recomputed value |
 | **A-6** ledger + security tests | Approved pre-run baseline digest; the A-4 handoff | Q-8 runner section applied | Ledger migrated in this schema only; exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED` | Runner `launch/baseline/testing/result.json` and `junit.xml` (private runtime; vault if applied) | **Live authorization: one `apply-and-test`** (env per review package §3.7 step 6) |
@@ -56,3 +57,20 @@ acquire exclusive 3316 → test-security-audit.sh verify-existing → launch.sh 
 
 The post-run digest must be approved before `verify-existing`. That approval is an owner step
 between the two windows, so A-7 uses two windows (or one window held across the approval).
+
+## 4. Minimum remaining actions before A-5 (17 November 2026)
+
+A-3 is done. Everything below is still owner-gated; none of it is implied by A-3.
+
+1. **A-4 files** — the owner writes the two private handoffs and records their digests
+   ([procedure](phase8-10-a4-handoff-procedure.md)). No agent action.
+2. **Independent A-5/A-7 review** — PASS on `1c35e14`, `a3ba951`, `72bcc36` **and** the Q-8
+   instance-lock patch, reviewed together (package §8).
+3. **Activation commit** — the A-5 arming patch plus the Q-8 runner section (§0), then the
+   focused offline tests and one re-measured source-v3 that the owner accepts once.
+4. **A-5 live approval** — one exclusive 3316 window, `launch.sh baseline` then
+   `launch.sh witness-pre-run`, offline recompute, then the owner's separate
+   `UIM_QA_APPROVED_BASELINE_SHA256` approval for A-6.
+
+A-6 additionally needs its own `apply-and-test` approval; A-7 needs two approvals (grant
+reduction + `verify-existing`); A-8 stays deferred until retention and Phase 8.10 sign-off.

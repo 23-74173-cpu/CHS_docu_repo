@@ -1,5 +1,25 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-3 COMPLETE (live), 17 November 2026
+
+- **A-3 COMPLETE** under `UIM-QA-A3-20261117-02`, one run, no retry. Window
+  `2026-11-17T01:53:03Z`–`02:53:03Z`; statements ran `01:53:40Z`–`01:53:45Z`. The earlier
+  `-01` attempt refused before any write and its evidence is preserved.
+- Target: `uim-mysql-qa-3316-20261111` (`812961ac…5981`), `mysql:8.0.45@sha256:4af1f881…c2ff`,
+  sole `127.0.0.1:3316`; server uuid `ce0ac410…897c`, `8.0.45`, `partial_revokes = 0`.
+- Created `test_uim_qa3316_audit` (empty) and both `@%` accounts with the reviewed grants:
+  runner `USAGE` + the ten stage-1 privileges, witness `USAGE` + `SELECT, SHOW VIEW`.
+- Route (Q-1) verified for both: `USER()` `…@172.19.0.1`, `CURRENT_USER()` `…@%`.
+- Evidence `/home/joed/uim-qa-evidence/UIM-QA-A3-20261117-02`: receipt bytes
+  `c44f3a76…da6d`, `SHA256SUMS` `51c5f775…4ff7` (24 payloads). Offline re-check
+  (`verify-a3-evidence.sh`, `/home/joed/uim-qa-tooling/UIM-QA-A3-20261117-02/`) passes
+  `SHA256SUMS`, `assertFreshPreflight`/`assertPostState`/`assertReceipt` and the secret scan.
+- A-4 is the owner's file step only ([procedure](phase8-10-a4-handoff-procedure.md)); agents do
+  not create or read the real handoffs. Synthetic shape rehearsal PASS.
+- Independent A-5/A-7 review scope now includes the Q-8 instance-lock patch
+  ([package §8](phase8-10-a5-review-package.md)). A-5/A-6/A-7 and Batch D remain unarmed; no
+  activation patch, credential, commit beyond docs or push was involved.
+
 ### Phase 8.10 — Batch A source completion, 17 November 2026 (later)
 
 - Same-agent (not independent) review of A-5 fixed R-1 (the witness could never bind to the
