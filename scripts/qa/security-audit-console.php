@@ -408,19 +408,19 @@ final class SecurityAuditQa
     {
         // Precedence-aware comparison of the approved expressions, not SQL equivalence parsing.
         // Unknown syntax (including escapes/comments) fails closed. MySQL's redundant
-        // parentheses and _latin1 introducers are harmless; grouping still changes the AST.
+        // parentheses and charset introducers are harmless; grouping still changes the AST.
         self::require($value !== '' && strlen($value) <= 16384);
         $tokens = [];
         $offset = 0;
         $depth = 0;
         while ($offset < strlen($value)) {
-            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|_latin1\\\\{1,2}'[A-Za-z_]+\\\\{1,2}'|'[A-Za-z_]+'|`[a-z_]+`|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
+            self::require(preg_match("/\\G(?:[ \\t\\r\\n]+|_[a-z0-9]+\\\\{1,2}'[A-Za-z_]+\\\\{1,2}'|'[A-Za-z_]+'|`[a-z_]+`|[A-Za-z_]+|[0-9]+|<>|<=|>=|[=<>+(),])/", $value, $match, 0, $offset) === 1);
             $token = $match[0];
             $offset += strlen($token);
             if (ctype_space($token)) {
                 continue;
             }
-            if (preg_match("/^_latin1\\\\{1,2}'([A-Za-z_]+)\\\\{1,2}'$/", $token, $literal) === 1) {
+            if (preg_match("/^_[a-z0-9]+\\\\{1,2}'([A-Za-z_]+)\\\\{1,2}'$/", $token, $literal) === 1) {
                 $tokens[] = ['literal', "'".$literal[1]."'"];
             } elseif ($token[0] === "'") {
                 $tokens[] = ['literal', $token];
