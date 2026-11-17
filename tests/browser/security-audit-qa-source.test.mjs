@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -16,6 +17,17 @@ const pure = (body) => JSON.parse(execFileSync('/usr/bin/php', [...phpArguments,
 const phpData = (value) => `json_decode(base64_decode('${Buffer.from(JSON.stringify(value)).toString('base64')}'), true, 64, JSON_THROW_ON_ERROR)`;
 let approved;
 const approvedChecks = () => structuredClone(approved ??= pure('echo json_encode(SecurityAuditQa::expectedChecks());'));
+const capturedA6Checks = () => {
+    const checks = {};
+    for (const line of source('tests/browser/security-audit-a6-ledger-checks.txt').trimEnd().split('\n')) {
+        const [name, clause, enforced] = line.split('\t');
+        assert.equal(enforced, 'YES');
+        assert.equal(checks[name], undefined);
+        checks[name] = clause;
+    }
+    assert.equal(Object.keys(checks).length, 15);
+    return checks;
+};
 const checksAccepted = (checks) => {
     const data = Buffer.from(JSON.stringify(checks)).toString('base64');
     return pure(`
@@ -145,7 +157,15 @@ const rejectedCheckExpressions = [
     ['changed OR/AND precedence', 'sae_denied_state_ck', "((outcome <> 'denied' OR before_state IS NULL) AND after_state IS NULL)"],
     ['unknown function', 'sae_ordinal_ck', '(ABS(event_ordinal) > 0)'],
     ['subquery', 'sae_ordinal_ck', '(event_ordinal > (SELECT 0))'],
-    ['literal with charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'object')"],
+    ['literal case with charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4'object')"],
+    ['unsupported charset introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb3\\'OBJECT\\')"],
+    ['unsupported binary introducer', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _binary\\'OBJECT\\')"],
+    ['malformed doubled introducer escape', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4\\\\'OBJECT\\\\')"],
+    ['bare escaped literal', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = \\'OBJECT\\')"],
+    ['mixed escaped introducer literal', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4\\'OBJECT')"],
+    ['unbalanced introducer escape', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = _utf8mb4\\'OBJECT)"],
+    ['introducer without literal', 'sae_context_object_ck', '(context IS NULL OR JSON_TYPE(context) = _utf8mb4)'],
+    ['introducer followed by identifier', 'sae_context_object_ck', '(context IS NULL OR JSON_TYPE(context) = _utf8mb4 OBJECT)'],
     ['collation', 'sae_context_object_ck', "(context IS NULL OR JSON_TYPE(context) = 'OBJECT' COLLATE ascii_bin)"],
     ['comment', 'sae_ordinal_ck', '(event_ordinal /* ignore */ > 0)'],
     ['statement terminator', 'sae_ordinal_ck', '(event_ordinal > 0);'],
@@ -166,21 +186,28 @@ for (const [label, name, expression, mutate] of rejectedCheckExpressions) {
     });
 }
 
-test('CHECK comparator accepts redundant parentheses and MySQL charset-introducer escapes', () => {
+test('CHECK comparator accepts redundant parentheses and only approved charset introducers', () => {
     const checks = approvedChecks();
     checks.sae_ordinal_ck = '((event_ordinal > 0))';
     assert.equal(checksAccepted(checks), true);
-    for (const literal of ["_latin1\\'OBJECT\\'", "_latin1\\\\'OBJECT\\\\'", "_utf8mb4\\'OBJECT\\'", "_utf8mb4\\\\'OBJECT\\\\'"]) {
+    for (const literal of ["_latin1\\'OBJECT\\'", "_utf8mb4\\'OBJECT\\'", "_latin1'OBJECT'", "_utf8mb4'OBJECT'"]) {
         checks.sae_context_object_ck = `(context IS NULL OR JSON_TYPE(context) = ${literal})`;
         assert.equal(checksAccepted(checks), true);
     }
 });
 
-test('CHECK comparator accepts the exact MySQL 8.0.45 live clauses', () => {
-    const live = JSON.parse(source('tests/browser/security-audit-live-checks.json'));
-    assert.equal(Object.keys(live).length, 15);
-    assert.equal(checksAccepted(live), true);
-    const tampered = structuredClone(live);
+test('captured A-6 fixture is the verbatim utf8mb4 evidence and matches the normalized fixture', () => {
+    const raw = source('tests/browser/security-audit-a6-ledger-checks.txt');
+    assert.equal(createHash('sha256').update(raw).digest('hex'), '3fffc35aa4bbf694779af7c144d7d46754171bd70dfa24283ac4389a8986cd6f');
+    assert.deepEqual(JSON.parse(source('tests/browser/security-audit-live-checks.json')), capturedA6Checks());
+});
+
+test('CHECK comparator accepts all 15 actual captured A-6 clauses and their latin1 representation', () => {
+    const captured = capturedA6Checks();
+    assert.equal(checksAccepted(captured), true);
+    const latin1 = Object.fromEntries(Object.entries(captured).map(([name, clause]) => [name, clause.replaceAll('_utf8mb4', '_latin1')]));
+    assert.equal(checksAccepted(latin1), true);
+    const tampered = structuredClone(captured);
     tampered.sae_outcome_ck = tampered.sae_outcome_ck.replace('success', 'other');
     assert.equal(checksAccepted(tampered), false);
 });
@@ -192,6 +219,27 @@ test('CHECK comparator rejects missing, additional, renamed and non-string claus
     assert.equal(checksAccepted({ ...approvedChecks(), unexpected_ck: '(event_ordinal > 0)' }), false);
     assert.equal(checksAccepted({ ...missing, renamed_ck: '(event_ordinal > 0)' }), false);
     assert.equal(checksAccepted({ ...approvedChecks(), sae_ordinal_ck: null }), false);
+});
+
+test('post-run JUnit summary counts testcase nodes and rejects inconsistent totals', () => {
+    const summary = (xml) => pure(`
+        $path = tempnam(sys_get_temp_dir(), 'junit');
+        file_put_contents($path, base64_decode('${Buffer.from(xml).toString('base64')}'));
+        chmod($path, 0600);
+        try { echo json_encode(['ok' => true] + SecurityAuditQa::summarizeJunit($path)); }
+        catch (RuntimeException) { echo json_encode(['ok' => false]); }
+        finally { unlink($path); }
+    `);
+    const caseNode = (name, className, extra = '', assertions = 1) => `<testcase name="${name}" class="${className}" assertions="${assertions}">${extra}</testcase>`;
+    const nested = `<?xml version="1.0"?><testsuites><testsuite name="CLI Arguments" tests="3" assertions="3" failures="0" errors="0" skipped="0"><testsuite name="A" tests="1" assertions="1" failures="0" errors="0" skipped="0">${caseNode('test_a', 'Tests\\Feature\\A')}</testsuite><testsuite name="B" tests="2" assertions="2" failures="0" errors="0" skipped="0">${caseNode('test_b', 'Tests\\Feature\\B')}${caseNode('test_c', 'Tests\\Feature\\B')}</testsuite></testsuite></testsuites>`;
+    assert.deepEqual(summary(nested), { ok: true, tests: 3, assertions: 3, failures: 0, errors: 0, skipped: 0, classes: ['Tests\\Feature\\A', 'Tests\\Feature\\B'] });
+    const mixed = `<?xml version="1.0"?><testsuites tests="4" assertions="4" failures="1" errors="1" skipped="1">${caseNode('test_a', 'Tests\\Feature\\A')}${caseNode('test_b', 'Tests\\Feature\\A', '<failure/>')}${caseNode('test_c', 'Tests\\Feature\\B', '<error/>')}${caseNode('test_d', 'Tests\\Feature\\B', '<skipped/>')}</testsuites>`;
+    assert.deepEqual(summary(mixed), { ok: true, tests: 4, assertions: 4, failures: 1, errors: 1, skipped: 1, classes: ['Tests\\Feature\\A', 'Tests\\Feature\\B'] });
+    const split = `<?xml version="1.0"?><testsuites><testsuite name="A" tests="1">${caseNode('test_a', 'Tests\\Feature\\A')}</testsuite><testsuite name="B" tests="1">${caseNode('test_b', 'Tests\\Feature\\B')}</testsuite></testsuites>`;
+    assert.deepEqual(summary(split), { ok: true, tests: 2, assertions: 2, failures: 0, errors: 0, skipped: 0, classes: ['Tests\\Feature\\A', 'Tests\\Feature\\B'] });
+    assert.deepEqual(summary(`<?xml version="1.0"?><testsuites><testsuite name="A" tests="99">${caseNode('test_a', 'Tests\\Feature\\A')}</testsuite></testsuites>`), { ok: false });
+    assert.deepEqual(summary(`<?xml version="1.0"?><testsuites>${caseNode('test_a', '')}</testsuites>`), { ok: false });
+    assert.deepEqual(summary('not xml'), { ok: false });
 });
 
 test('live schema gate uses the same strict CHECK comparator after ENFORCED validation', () => {
