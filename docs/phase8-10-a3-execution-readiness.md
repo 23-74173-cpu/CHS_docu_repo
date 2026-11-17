@@ -2,12 +2,11 @@
 
 | | |
 |---|---|
-| Date | 16 November 2026 |
-| Status | **READY FOR EXECUTION (pending authorization). A-3 NOT AUTHORIZED, NOT EXECUTED.** Phase 8.10 PENDING. §6–§7 updated 17 November |
-| Accepted source | source-v3 `0001be4b5f0bf099c2184f0575be28958d9aa9613cfda8e43787b1ac89722e02`, 11,057 paths |
-| Prepared source | source-v3 `a0e5d1cf4515944b463d5d18bbc8b5dabd0676a700ea0d6a5a0bd98b216474b0`, 11,063 paths at `1c35e14` — **PENDING OWNER ACCEPTANCE** (supersedes the unaccepted `0cc24f95…` and `b83db69c…`) |
-| Local commit | `7c5b516` (the accepted host-coupling correction only) |
-| Live state | No Docker/MySQL command, credential, schema, account, grant, migration, runner or lock was touched |
+| Date | 17 November 2026 |
+| Status | **A-3 COMPLETE** under `UIM-QA-A3-20261117-02` (one run, 17 November 2026). A-4 is the owner's file step. Phase 8.10 PENDING |
+| Accepted source | source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19`, 11,063 paths — owner-accepted for A-3 |
+| Local commit | `21d7d54` (A-3 operator method) |
+| Live state | A-3 executed once inside the exclusive 3316 window; schema and two accounts exist with the reviewed grants; the container was left running. A-5/A-6/A-7 unarmed; Batch D unarmed |
 
 This is the single A-3 execution-readiness checklist. It replaces no historical approval record:
 A-1 PASS and A-2 COMPLETE stay as recorded, Batch D stays **unarmed**, and every live step below
@@ -66,8 +65,8 @@ Transport is determined from source, not assumed:
 | Identity | Expected transport | Expected client source | Current literal | Coordination required | Live verification |
 |---|---|---|---|---|---|
 | `uim_qa_phpunit` (existing) | host TCP 127.0.0.1:3316 | `172.19.0.1` | `'%'` | none | **VERIFIED** (A-1: `USER()=uim_qa_phpunit@172.19.0.1`, `CURRENT_USER()=uim_qa_phpunit@%`, `skip_name_resolve=1`) |
-| `uim_qa3316_audit` (A-3 runner) | host TCP 127.0.0.1:3316 | `172.19.0.1` (same path) | `'%'` | Q-1 decision; if pinned, profile + F2-01 pins + witness identity + tests change together | **NOT VERIFIED** (account does not exist) |
-| `uim_qa3316_audit_ro` (A-3 witness) | host TCP 127.0.0.1:3316 | `172.19.0.1` (same path) | `'%'` | as above, plus `security-audit-console.php:187/493`, `test-security-audit.sh:174`, `qa3316-witness-recompute.py:89` | **NOT VERIFIED** |
+| `uim_qa3316_audit` (A-3 runner) | host TCP 127.0.0.1:3316 | `172.19.0.1` (same path) | `'%'` | Q-1 decision; if pinned, profile + F2-01 pins + witness identity + tests change together | **VERIFIED** (A-3: `USER()=uim_qa3316_audit@172.19.0.1`, `CURRENT_USER()=uim_qa3316_audit@%`) |
+| `uim_qa3316_audit_ro` (A-3 witness) | host TCP 127.0.0.1:3316 | `172.19.0.1` (same path) | `'%'` | as above, plus `security-audit-console.php:187/493`, `test-security-audit.sh:174`, `qa3316-witness-recompute.py:89` | **VERIFIED** (A-3: `USER()=uim_qa3316_audit_ro@172.19.0.1`, `CURRENT_USER()=uim_qa3316_audit_ro@%`) |
 | `uim_qa3316_batchd` / `_ro` | host TCP 127.0.0.1:3316 | `172.19.0.1` (same path) | `'%'` | Batch D is unarmed; host change is a separate review | **NOT VERIFIED** |
 
 **Q-1:** the author recommendation stands — pin the measured gateway only if the owner accepts
@@ -141,7 +140,7 @@ creation the operator stops; disposal is A-8 only (`disposalSql()`), with its ow
 | Q-8 instance lock | **Directed: prepare for controlled integration.** `phase8-10-instance-lock-runners.patch` still applies at HEAD and is reviewed-unapplied; A-3 runs inside a manually held `qa-instance-lock.py acquire exclusive 3316` window |
 | Q-11/Q-13 evidence | **Directed:** private evidence storage outside the repository and the disposable database; retention at least 90 days or until Phase 8.10 sign-off, whichever is later, subject to institutional requirements. The owner still creates the directory |
 | Q-10 owner custody | PENDING (Batch D head custody only; not an A-3 prerequisite) |
-| A-3 authorization | **None.** Nothing in this document is executed |
+| A-3 authorization | **CONSUMED:** `UIM-QA-A3-20261117-02`, one run, 17 November 2026 (§8). `-01` refused and is preserved |
 
 ## 7. A-3 live-execution checklist (for a future exact authorization)
 
@@ -238,3 +237,35 @@ never over the substituted SQL.
 `UIM_QA_SECRET_DIR`) and the witness `witness.env` with exactly `UIM_QA_WITNESS_USERNAME` and
 `UIM_QA_WITNESS_PASSWORD` (`UIM_QA_WITNESS_SECRET_DIR`). Record both digests. Rollback: nothing
 exists before stage-1; after a partial creation stop. Disposal is A-8 only.
+
+## 8. A-3 execution record — `UIM-QA-A3-20261117-02` (17 November 2026)
+
+One run, one window, no retry. `UIM-QA-A3-20261117-01` refused before any write and its
+refusal evidence is preserved at `/home/joed/uim-qa-evidence/UIM-QA-A3-20261117-01`.
+
+| | |
+|---|---|
+| Window | `2026-11-17T01:53:03Z` → `2026-11-17T02:53:03Z` (3600 s); statements ran `01:53:40Z`–`01:53:45Z` |
+| Target | container `uim-mysql-qa-3316-20261111`, `812961ac3191b18beda66f991d1f1089275daf7cb32d800927d97c6514595981`, `mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`, sole binding `127.0.0.1:3316` |
+| Server | uuid `ce0ac410-ddaf-11f1-b0a3-d6b545af897c`, `8.0.45`, `partial_revokes = 0`, `skip_name_resolve = 1` |
+| Lock | exclusive `3316`, inherited fd 3, device 54 inode 36410, held, not contended; lock file kept |
+| Preflight | no schema, account or `uim_qa%` session collision |
+| Created | schema `test_uim_qa3316_audit` (`utf8mb4`/`utf8mb4_unicode_ci`, 0 tables/routines/triggers/events); accounts `uim_qa3316_audit@%` and `uim_qa3316_audit_ro@%`, unlocked, not expired, `caching_sha2_password` |
+| Grants | runner `USAGE` + the ten stage-1 privileges on `` `test\_uim\_qa3316\_audit`.* ``; witness `USAGE` + `SELECT, SHOW VIEW` |
+| Route (Q-1) | `USER()` = `…@172.19.0.1`, `CURRENT_USER()` = `…@%` for both accounts |
+| Post-state | `assertPostState` PASS; no session of either account left open |
+| Evidence | `/home/joed/uim-qa-evidence/UIM-QA-A3-20261117-02` (`0700`) |
+| Receipt | `receipt.json` bytes `c44f3a763c774945615e2373f58c70052d2b038f433cb817029a5138839eda6d`; `SHA256SUMS` `51c5f775ea964d90d6e989ff36087261a1cdef6ac45a50d0aecf8bf1e2f14ff7` (24 payloads) |
+| Artifact digests | preflight `63785a12…3498`, stage-one SQL `1d6dfce4…93fd`, post-state `257ea0a4…b953` |
+| Re-verification | 17 November, offline: `SHA256SUMS` OK for all 24, `assertFreshPreflight` / `assertPostState` / `assertReceipt` PASS, no secret marker |
+
+The receipt's `preflight` and `post-state` digests are `Qa3316A3Provision::digest()` over the
+canonical observations, not the SHA-256 of the JSON files; the `stage-one-sql` digest is over the
+placeholder text. Comparing either file's byte digest to the receipt is therefore wrong. The
+secret-free re-check is `verify-a3-evidence.sh` in
+`/home/joed/uim-qa-tooling/UIM-QA-A3-20261117-02/`.
+
+No credential appears in the evidence: `stage-one.sql` keeps both placeholders, `handoffs.json`
+records digests and modes only. Nothing was rolled back or cleaned up; the container was left
+running. A-4 is the owner's file step (`phase8-10-a4-handoff-procedure.md`); A-5/A-6/A-7 stay
+unarmed.

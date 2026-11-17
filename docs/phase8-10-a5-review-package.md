@@ -132,3 +132,49 @@ schema and migrations as post-run, every earlier ledger row digest unchanged, an
 
 Not covered by any offline test: real PDO types, live grants and the effect of fsync on the real
 filesystem. Those are first observed at A-5 and A-7.
+
+## 8. Independent review scope, prepared 17 November 2026
+
+The independent reviewer must cover the three commits **and** the Q-8 instance-lock patch
+together, so that the remaining activation changes are judged as one set.
+
+| Object | Exact reference | Why it is in scope |
+|---|---|---|
+| A-5 runner + witness | `1c35e14` | Baseline/pre-run integration, launcher, disarmed dispatch |
+| R-1…R-3 fixes + A-7 post-run | `a3ba951` | Witness binding, directory fsync, credential read order, `witness-post-run` |
+| A-7 post-verify | `72bcc36` | `witness-post-verify` prefix-unchanged/growth-only check |
+| A-5 arming patch | `docs/patches/phase8-10-a5-arming.patch` | The only route from unarmed to runnable; must be reviewed unapplied |
+| Q-8 runner section | `docs/patches/phase8-10-instance-lock-runners.patch` | Gives `test-security-audit.sh` the instance-window check A-6/A-7 need |
+
+Review commands (read-only; no live target):
+
+```bash
+git show --stat 1c35e14 a3ba951 72bcc36
+git diff 5cdf991..72bcc36 -- scripts/qa tests docs/patches
+git apply --check docs/patches/phase8-10-a5-arming.patch
+git apply --check docs/patches/phase8-10-instance-lock-runners.patch
+php vendor/bin/phpunit --no-configuration --do-not-cache-result \
+  --bootstrap vendor/autoload.php tests/Unit/Qa3316A5BaselineTest.php
+node --test tests/browser/a5-baseline-source.test.mjs tests/browser/security-audit-qa-source.test.mjs
+```
+
+Reviewer must confirm, independently:
+
+1. The unarmed state is real in all three routes (`ARMED = false`, launcher first-statement
+   refusal, no `a5` dispatch in wrapper/bootstrap) and the arming patch only flips that switch.
+2. The runner and witness environments are disjoint; the witness file cannot carry a runner
+   secret and the runner file cannot carry a witness secret.
+3. The instance lock is verify-only in A-5/A-7 and the schema lock is acquired in the reviewed
+   namespace; neither is ever removed.
+4. Evidence is write-once, fsynced, outside the checkout, and a failure record cannot be read as
+   a success or advise a replay.
+5. The Q-8 runner section checks the same inherited exclusive window the A-5 launcher verifies,
+   and refuses a missing/contended/wrong-port lock **before** any credential or PDO access.
+6. The witness binds to the baseline receipt's run id (R-1), not a freshly minted one.
+7. `witness-post-run` and `witness-post-verify` refuse on any schema drift, earlier-row change or
+   reordering, and run once.
+8. Nothing in the set adds a recovery, read, proof or retry endpoint; nothing self-approves a
+   digest.
+
+Record PASS / CHANGES REQUIRED here with reviewer name and date. This section is a scope, not a
+result: no independent review has happened yet, and A-5 remains unarmed.
