@@ -125,10 +125,17 @@ PHP tests:
   migration but refused at CHECK validation (no tests). The generated-cache and CHECK-parser
   corrections are in source-v3
   `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, accepted by the owner
-  on 17 November 2026. A fresh A-6 `-03` approval was issued, but no run was attempted: the
-  `-02` ledger remains and `apply-and-test` refuses an existing ledger. Destructive reset/A-8
-  is not authorized. MySQL 8.0.45's `_latin1`/redundant-parenthesis rendering is covered by the
-  live fixture and the `normalizeCheck()` parser; unsupported syntax still fails closed.
+  on 17 November 2026. The owner-authorized A-8 recovery
+  (`UIM-QA-A8-20261117-01`) logically dropped only the audit schema/accounts, then A-3
+  `-05`, A-4 `-01` and fresh A-5 `-04` completed. A-6 `-04` then passed the fresh baseline
+  and ledger migration but refused at `assertChecks()`: MySQL 8.0.45 renders the approved
+  literals as `_utf8mb4\'…\'`, while accepted source-v3 accepted only `_latin1\'…\'`.
+  No tests ran. Offline source-v4 candidate
+  `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (commit `9defa54`)
+  accepts any charset introducer and passes 101/101 source tests, but it is **PENDING OWNER
+  ACCEPTANCE and was not executed**. The `-04` ledger remains; a future A-6 needs a fresh
+  A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted source-v4. A-7 is not
+  authorized. Unsupported syntax still fails closed.
   **Credential boundary:** the agent may invoke an already-approved isolated runner
   that opens and consumes its own private handoff internally; do not read, copy, print,
   hash, grep, log or reproduce that handoff. Protected handoff, independent baseline/
@@ -145,8 +152,10 @@ PHP tests:
   escaped/literal grant interpretation. Handoff, fresh independent runtime/target/
   baseline/grants and exact invocation approval remain required. Neither mode is
   read-only; A-5 launched under its own approval, A-6 `-01` refused before baseline, A-6
-  `-02` migrated the ledger but refused at CHECK validation (no tests), and A-6 `-03` was
-  not run because the ledger is already present. No new run is implied by this guide.
+  `-02` migrated the ledger but refused at CHECK validation (no tests), A-6 `-03` was not
+  run because the ledger was already present, and A-6 `-04` (after A-8/A-3/A-4/A-5) applied
+  a fresh ledger but refused at `_utf8mb4` CHECK validation with no tests. The `-04` ledger
+  remains; no new run is implied by this guide.
 
   Source-v3 hashes all regular files in the approved roots, including the required
   extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks

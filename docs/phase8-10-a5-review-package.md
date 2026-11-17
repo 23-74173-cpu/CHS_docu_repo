@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. **A-6 `-03` PREPARATION BLOCKED** — source accepted, but no run: the `-02` ledger is present and `apply-and-test` refuses it; destructive reset/A-8 is not authorized. A-7 pending. Phase 8.10 PENDING |
-| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
-| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED by the owner on 17 November 2026** |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04` after A-8); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; **A-6 `-03` PREPARATION BLOCKED**; **A-8 recovery COMPLETE** (`UIM-QA-A8-20261117-01`, logical audit-schema disposal only); **A-6 `-04` REFUSED** after the fresh ledger migration at CHECK validation because MySQL renders `_utf8mb4` introducers; no tests. Offline source-v4 candidate pending owner acceptance. A-7 pending. Phase 8.10 PENDING |
+| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (source-v4 candidate, not accepted), local `dev/continue` |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` — **PENDING OWNER ACCEPTANCE; NOT EXECUTED** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -21,9 +21,11 @@ pre-run witness. Nothing else in Batch A was changed, and it supersedes no earli
 | `tests/Unit/Qa3316A5BaselineTest.php` | 11 tests / 120 assertions, pure (vendor autoload, `--no-configuration`) |
 | `tests/browser/a5-baseline-source.test.mjs` | 5 source/offline tests; applies the arming patch on a scratch copy only |
 
-**Unchanged** (asserted by the Node guard): `test-security-audit.sh`, `security-audit-php.sh`,
-`security-audit-bootstrap.php`, `security-audit-console.php`, `qa3316-audit-profile.php`,
-`qa3316-audit-witness.php`, the migrations and the A-3 contract module.
+**Unchanged by the A-5 change** (asserted by the Node guard): `test-security-audit.sh`,
+`security-audit-php.sh`, `security-audit-bootstrap.php`, `security-audit-console.php`,
+`qa3316-audit-profile.php`, `qa3316-audit-witness.php`, the migrations and the A-3 contract
+module. The later source-v4 candidate (§8.13) changes only the CHECK tokenizer and its
+fixtures; it is not part of this A-5 change.
 
 ## 2. Execution path once armed (both steps in one exclusive window)
 
@@ -448,4 +450,59 @@ Evidence: `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-03` (`a6-preparation-bl
 execution, Batch D arming, push or deployment occurred. Recovery requires either the
 separately approved A-7 `verify-existing` path (with a separately approved post-run
 fingerprint) or the separately approved A-8 controlled disposal/reset and re-provisioning.
-Neither is authorized by this record.
+Neither is authorized by this record; the owner-authorized recovery is recorded in §8.11.
+
+### 8.11 A-8 recovery and fresh A-5 baseline — 17 November 2026
+
+The owner authorized the bounded A-8 → A-3 → A-4 → A-5 → A-6 recovery. The A-8 record is
+`/home/joed/uim-qa-evidence/UIM-QA-A8-20261117-01`. It verified the exact container
+`812961ac3191b18beda66f991d1f1089275daf7cb32d800927d97c6514595981`, volume
+`uim-mysql-qa-3316-20261111-data`, network `uim-mysql-qa-3316-20261111-net`, image
+`mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`
+and server UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c`, then logically dropped only
+`test_uim_qa3316_audit` and its two audit accounts. The container, volume, network, image
+and browser/phpunit schemas/accounts were preserved; no broad prune was used.
+
+A-3 `-03` refused at `lock-verify-refused` (the Python subprocess closed the inherited lock
+descriptor) and `-04` refused after stage one (the post-state query returned `N` instead of
+`0` for `account_locked`/`password_expired`); both partial states were disposed and recorded.
+`UIM-QA-A3-20261117-05` then completed with a 1,354-byte receipt and all A-3 contracts PASS.
+A-4 was revalidated as `UIM-QA-A4-20261117-01`: runner handoff
+`4de6d2751b0cf3ec52dfbef5c46e02b99cda15ff09aa44b22db16d3b809b4213`, witness handoff
+`03ead99953a06ebf1e2354fc1637c95008605c5e0cf47c52b700ce29acbfc588`; passwords match the
+A-3 secrets and the witness digest matches the A-3 record.
+
+`UIM-QA-A5-20261117-04` completed a fresh baseline + pre-run witness: 52 migrations, ledger
+absent, run UUID `cb76cd62-0b31-4687-9d19-303325326738`. The fresh recomputation
+`85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4` was approved as the
+fresh `UIM_QA_APPROVED_BASELINE_SHA256`; it was not copied from `-03`.
+
+### 8.12 A-6 fourth attempt refused at CHECK introducer — 17 November 2026
+
+`UIM-QA-A6-20261117-04` used accepted source-v3
+`a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` and one
+`apply-and-test` run. It passed the fresh baseline and applied the sole ledger migration:
+53 migrations, 37 tables, `security_audit_events` present with 0 rows. It then exited `2`
+without `testing.json`, `result.json` or `junit.xml`; 0 tests ran.
+
+The root cause is the live CHECK rendering: MySQL 8.0.45
+`information_schema.CHECK_CLAUSE` returns `_utf8mb4\'…\'` introducers (for example
+`_utf8mb4\'anonymous\'`), while the accepted `normalizeCheck()` tokenizer accepted only
+`_latin1\'…\'`; the source-v3 live fixture also used `_latin1`. The runner refused at
+`assertChecks()` before PHPUnit dispatch. No cleanup, destructive retry, A-7 execution,
+Batch D arming, push or deployment occurred. Evidence:
+`/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-04` (`a6-failure.json`,
+`a6-ledger-schema.txt`, `a6-post-run-invariants.txt`, `SHA256SUMS`).
+
+### 8.13 Offline source-v4 candidate — 17 November 2026
+
+`normalizeCheck()` now accepts any `_[a-z0-9]+` charset introducer with one or two escaped
+quotes and still compares literal values, grouping and operators strictly. The live fixture
+records `_utf8mb4`; the rejection case uses a changed literal under an introducer.
+`security-audit-qa-source` passes 101/101; `php -l` and Pint pass. The source-v4 candidate
+digest is
+`257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` at commit
+`9defa54d00cbd214e0ff96d0ce342c27faf1d5fa`. It is **PENDING OWNER ACCEPTANCE and was not
+executed**. The `-04` ledger remains; a future A-6 requires a fresh A-8, fresh A-3/A-4/A-5,
+a new approval id/window and accepted source-v4. `deployment_append_only` remains
+**NOT VERIFIED**.
