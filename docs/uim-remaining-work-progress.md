@@ -1,5 +1,42 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-6 first attempt refused; generated-cache correction, 17 November 2026
+
+- **A-6 `UIM-QA-A6-20261117-01` executed once and refused** (exit 2). Evidence is preserved at
+  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-01`; `a6-result.json` is empty,
+  `a6-runner.stderr` contains the two refusal lines, and the runtime is
+  `/tmp/opencode/security-audit-qa-6nglea5y`.
+- **Root cause** — Laravel generated the runtime `packages.php` and `services.php` with mode
+  `0700` under the runner's `0077` umask. `SecurityAuditRuntime::assertGeneratedData()`
+  requires owner-only `0600`. `SecurityAuditQa::application()` reached
+  `verifyIncluded()` after `Kernel::bootstrap()` and refused; the shutdown guard repeated
+  the check and printed the second line.
+- **Database state** — no `baseline.json`, `testing.json`, `result.json` or `junit.xml` was
+  written. The ledger migration and PHPUnit dispatch occur only after the baseline write, so
+  the ledger migration was not applied and no test executed. The A-5 baseline was not written
+  by this attempt; direct live DB confirmation was not performed because it would require
+  credential access. The A-5 pre-run witness remains the authoritative evidence.
+- **Correction** — `SecurityAuditQa::normalizeGeneratedData()` chmods only the two known
+  generated caches to `0600` and revalidates their literal-array content. `application()`
+  calls it after bootstrap and before `verifyIncluded()`, with a best-effort call on bootstrap
+  failure so the shutdown check does not mask the original error.
+- **Coverage** — `SecurityAuditGeneratedDataTest` 1/1 (6 assertions) reproduces Laravel's
+  `Filesystem::replace()` mode under `umask(0077)`, proves the unnormalized guard refuses,
+  then proves normalization yields `0600`; `security-audit-qa-source` 100/100 includes the
+  order guard. A one-off offline `application()` boot (synthetic runtime and schema lock,
+  dummy DB password, no connection) generated the caches as `0700`, normalized them to
+  `0600`, and returned `environment=testing`. No database, Docker, credential or live lock
+  access.
+- **Source** — new source-v3
+  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`, **PENDING OWNER
+  ACCEPTANCE**. The old A-6 approval is consumed; retry needs a fresh approval id/window
+  (proposed `UIM-QA-A6-20261117-02`).
+- **Credential policy (owner-authorized, narrow)** — invoking an already-approved isolated
+  QA runner that opens and consumes its own private handoff internally is permitted; direct
+  reading, copying, printing, hashing, grepping, logging or exposing the handoff or its values
+  remains prohibited. Database identity checks, instance locks, source integrity and
+  destructive-operation gates are unchanged.
+
 ### Phase 8.10 — A-5 COMPLETE, A-6 authorized, 17 November 2026
 
 - **A-5 COMPLETE** under `UIM-QA-A5-20261117-03`, one baseline + pre-run witness. Evidence:
@@ -17,10 +54,12 @@
 - **Owner approval** — `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4` is
   approved as `UIM_QA_APPROVED_BASELINE_SHA256` for the A-6 `apply-and-test` mode.
 - **A-6 authorized** — one bounded `apply-and-test` invocation under
-  `UIM-QA-A6-20261117-01` (≤60-minute owner window, existing runtime safeguards). It is
-  owner-executed because it reads the private A-4 runner handoff. Expected: the sole ledger
-  migration plus exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED`.
-  No retry and no schema reset.
+  `UIM-QA-A6-20261117-01` (≤60-minute owner window, existing runtime safeguards). The runner
+  consumes the private A-4 handoff internally; the agent may invoke it under that approval,
+  while direct credential access remains prohibited. Expected: the sole ledger migration plus
+  exactly 22 tests, 0 failures/errors/skips; `deployment_append_only: NOT VERIFIED`. The first
+  attempt refused before baseline; see the 17 November correction entry above. No retry and no
+  schema reset.
 - **A-7 prerequisites** — after A-6 PASS: stage-2 REVOKE of
   `CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES` from
   `uim_qa3316_audit@%`; root `SHOW GRANTS`; `witness-post-run`; offline recompute; a separate

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 AUTHORIZED, NOT EXECUTED.** A-7 pending. Phase 8.10 PENDING |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 ATTEMPT REFUSED** (`UIM-QA-A6-20261117-01`, exit 2 before baseline); generated-cache correction ready. Retry requires fresh source acceptance and a fresh approval id. A-7 pending. Phase 8.10 PENDING |
 | Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
-| Source-v3 | `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`, 11,063 paths — **ACCEPTED** |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 correction `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` — **PENDING OWNER ACCEPTANCE** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -367,6 +367,35 @@ equal to the witness field and the owner's independent value. The owner approved
 `UIM_QA_APPROVED_BASELINE_SHA256` for the A-6 `apply-and-test` mode.
 
 A-6 is separately authorized as one bounded `apply-and-test` under
-`UIM-QA-A6-20261117-01`; the owner executes it because the A-4 runner handoff is private. A-7
-remains unauthorized until A-6 passes and the owner separately approves the post-run
-fingerprint for `verify-existing`.
+`UIM-QA-A6-20261117-01`; the runner consumes the private A-4 handoff internally, so the
+agent may invoke it under that approval while direct credential access remains prohibited.
+The first attempt refused before baseline; see §8.8. A-7 remains unauthorized until A-6
+passes and the owner separately approves the post-run fingerprint for `verify-existing`.
+
+### 8.8 A-6 first attempt: generated-cache mode correction — 17 November 2026
+
+The owner's single `UIM-QA-A6-20261117-01` run exited `2`. Evidence is preserved at
+`/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-01`; `a6-result.json` is empty and the stderr
+contains only the bootstrap/dependency refusal. The runtime is
+`/tmp/opencode/security-audit-qa-6nglea5y`.
+
+The failure was in `SecurityAuditQa::application()` after `Kernel::bootstrap()`:
+Laravel's generated `packages.php` and `services.php` were mode `0700` because the runner
+uses `umask(0077)`; `SecurityAuditRuntime::assertGeneratedData()` requires `0600`. The
+shutdown guard repeated the included-file check and printed the second line. No
+`baseline.json`, `testing.json`, `result.json` or `junit.xml` exists, so the ledger migration
+and PHPUnit dispatch (both after the baseline write) did not run. The A-5 baseline was not
+written by this attempt; no live DB read was performed.
+
+The correction adds `SecurityAuditQa::normalizeGeneratedData()`, which chmods only those two
+known caches to `0600` and revalidates their literal-array content. `application()` calls it
+after bootstrap and before `verifyIncluded()`, with a best-effort call on bootstrap failure.
+Coverage: `tests/Unit/SecurityAuditGeneratedDataTest.php` (1 test / 6 assertions) and the
+`security-audit-qa-source` order guard (100/100). A one-off offline `application()` boot
+(synthetic runtime/lock, dummy DB password, no connection) also returned
+`environment=testing` with both caches at `0600`. New source-v3
+`4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` is **PENDING OWNER
+ACCEPTANCE**. The old approval id is consumed; a retry needs a fresh id/window (proposed
+`UIM-QA-A6-20261117-02`) and the corrected source digest. The owner-authorized policy permits
+the agent to invoke an approved runner that consumes its own private handoff; direct
+credential access remains prohibited.
