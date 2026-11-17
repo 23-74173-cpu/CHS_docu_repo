@@ -120,19 +120,28 @@ PHP tests:
   Default suites use `scripts/qa/test-phpunit.sh` (reset). Do not invoke older raw
   PHPUnit/existing-schema commands below as authority. The narrowly approved Batch A
   non-reset source path is `scripts/qa/test-security-audit.sh`; only the fixed ledger
-  migration and two foundation files, no folder setup/cleanup. It has never been
-  launched. Protected handoff, independent baseline/source/migration digests and
-  separate short-lived exact execution approval remain required. Details and future
-  commands: [B4 report](../phase8-b4-implementation-results.md). Pure guards use
-  `node --test tests/browser/security-audit-qa-source.test.mjs`; no app/DB boot.
+  migration and two foundation files, no folder setup/cleanup. A-5 has launched under
+  its own approval; A-6's first attempt refused before baseline, migration or tests.
+  The generated-cache correction source-v3
+  `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` is pending owner
+  acceptance.
+  **Credential boundary:** the agent may invoke an already-approved isolated runner
+  that opens and consumes its own private handoff internally; do not read, copy, print,
+  hash, grep, log or reproduce that handoff. Protected handoff, independent baseline/
+  source/migration digests, current approval id/window and instance lock remain
+  required. Details and future commands: [B4 report](../phase8-b4-implementation-results.md).
+  Pure guards use `node --test tests/browser/security-audit-qa-source.test.mjs`; no app/DB boot.
 
 - Batch A remediation supersedes bare bash/direct PHP examples: only
   `/bin/bash -p scripts/qa/test-security-audit.sh <separately-approved-mode>` from a
-  trusted clean OS launcher is supported. Isolated Python and the fixed no-ini PHP
-  wrapper/bootstrap verify startup and the source-v3 inventory before autoload;
-  actual partial_revokes semantics control escaped/literal grant interpretation.
-  Handoff, fresh independent runtime/target/baseline/grants and exact invocation
-  approval remain required. Neither mode is read-only; no runner was launched.
+  trusted clean OS launcher is supported. The agent may invoke that runner under a
+  current exact approval; the runner, not the agent, reads the private handoff.
+  Isolated Python and the fixed no-ini PHP wrapper/bootstrap verify startup and the
+  source-v3 inventory before autoload; actual partial_revokes semantics control
+  escaped/literal grant interpretation. Handoff, fresh independent runtime/target/
+  baseline/grants and exact invocation approval remain required. Neither mode is
+  read-only; A-5 launched under its own approval, A-6's first attempt refused before
+  baseline/migration/tests, and no new run is implied by this guide.
 
   Source-v3 hashes all regular files in the approved roots, including the required
   extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks

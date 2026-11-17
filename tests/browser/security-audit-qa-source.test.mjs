@@ -198,6 +198,16 @@ test('container identity, resources and loopback binding are exact', () => {
     assert.equal(result.denied, 5);
 });
 
+test('generated runtime caches are normalized before included-file verification', () => {
+    const helper = source('scripts/qa/security-audit-console.php');
+    const application = helper.slice(helper.indexOf('public static function application(): Application'), helper.indexOf('public static function grantCapabilities'));
+    const boot = application.indexOf('$app->make(Kernel::class)->bootstrap()');
+    const normalize = application.indexOf('self::normalizeGeneratedData(self::runtime())', boot);
+    const verify = application.indexOf('SecurityAuditRuntime::verifyIncluded()', boot);
+    assert.ok(boot >= 0 && normalize > boot && normalize < verify);
+    assert.match(helper, /public static function normalizeGeneratedData\(string \$runtime\): void[\s\S]*chmod\(\$path, 0600\)[\s\S]*assertGeneratedData\(\$path\)/);
+});
+
 test('handoff and baseline guards precede sole migration and fixed test dispatch', () => {
     const helper = source('scripts/qa/security-audit-console.php');
     const run = helper.slice(helper.indexOf('public static function run('));

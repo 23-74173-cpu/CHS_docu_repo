@@ -169,7 +169,7 @@ final class SecurityAuditQa
      * port keeps its existing rules, except that no 3316-family schema or account is accepted
      * there. Mirrors the launcher block and Qa3316AuditProfile (cross-checked offline).
      *
-     * @param array<string, string> $target
+     * @param  array<string, string>  $target
      */
     public static function assertInstanceTarget(array $target): void
     {
@@ -206,6 +206,29 @@ final class SecurityAuditQa
         self::require((self::readState('testing')['run_uuid'] ?? null) === self::env('UIM_QA_RUN_UUID'));
     }
 
+    /**
+     * Laravel writes its generated package/service caches with 0777 minus the process umask.
+     * The QA runner deliberately uses umask 0077, so those owner-only files arrive as 0700,
+     * while the generated-data guard requires 0600. Normalize only these two known caches.
+     */
+    public static function normalizeGeneratedData(string $runtime): void
+    {
+        self::require(preg_match('~\A/tmp/opencode/security-audit-qa-[a-zA-Z0-9_]+\z~D', $runtime) === 1);
+        self::require(realpath($runtime) === $runtime);
+        self::privatePath($runtime, true);
+        foreach (['packages.php', 'services.php'] as $name) {
+            $path = $runtime.'/'.$name;
+            if (! file_exists($path)) {
+                continue;
+            }
+            $stat = lstat($path);
+            self::require($stat !== false && ! is_link($path) && is_file($path));
+            self::require($stat['uid'] === posix_getuid() && $stat['nlink'] === 1);
+            self::require(chmod($path, 0600));
+            SecurityAuditRuntime::assertGeneratedData($path);
+        }
+    }
+
     /** Standard test boot with only environment/storage isolation, never cached state or fixtures. */
     public static function application(): Application
     {
@@ -218,7 +241,18 @@ final class SecurityAuditQa
                 SecurityAuditRuntime::assertGeneratedData(self::runtime().'/'.$name);
             }
         }
-        $app->make(Kernel::class)->bootstrap();
+        try {
+            $app->make(Kernel::class)->bootstrap();
+        } catch (Throwable $exception) {
+            // Keep the shutdown dependency check truthful without replacing the boot failure.
+            try {
+                self::normalizeGeneratedData(self::runtime());
+            } catch (Throwable) {
+                // Preserve the original bootstrap exception; shutdown still fails closed.
+            }
+            throw $exception;
+        }
+        self::normalizeGeneratedData(self::runtime());
         SecurityAuditRuntime::verifyIncluded();
         self::require(! $app->configurationIsCached() && $app->environment('testing'));
         $config = $app['config'];
