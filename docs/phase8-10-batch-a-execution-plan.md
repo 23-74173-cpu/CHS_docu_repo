@@ -229,8 +229,8 @@ A-3, A-4 and A-5 are complete. Everything below is owner-gated.
   writing `testing.json` or dispatching PHPUnit.
 - **Offline correction:** `normalizeCheck()` now accepts any `_[a-z0-9]+` charset
   introducer with one or two escaped quotes and still compares the literal value, grouping
-  and operators strictly. The live fixture now records `_utf8mb4`; the rejection case uses
-  a changed literal under an introducer. `security-audit-qa-source` passes 101/101;
+  and operators strictly. The live fixture now records `_utf8mb4`; the rejection case keeps
+  an unescaped introducer as a fail-closed check. `security-audit-qa-source` passes 101/101;
   `php -l` and Pint pass.
 - **Source-v4 candidate:** `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9`,
   commit `9defa54d00cbd214e0ff96d0ce342c27faf1d5fa` — **PENDING OWNER ACCEPTANCE; NOT

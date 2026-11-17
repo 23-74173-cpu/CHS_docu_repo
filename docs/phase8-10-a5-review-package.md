@@ -498,7 +498,7 @@ Batch D arming, push or deployment occurred. Evidence:
 
 `normalizeCheck()` now accepts any `_[a-z0-9]+` charset introducer with one or two escaped
 quotes and still compares literal values, grouping and operators strictly. The live fixture
-records `_utf8mb4`; the rejection case uses a changed literal under an introducer.
+records `_utf8mb4`; the rejection case keeps an unescaped introducer as a fail-closed check.
 `security-audit-qa-source` passes 101/101; `php -l` and Pint pass. The source-v4 candidate
 digest is
 `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` at commit
