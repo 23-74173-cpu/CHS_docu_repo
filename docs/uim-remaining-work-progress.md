@@ -1,5 +1,29 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-5 runtime correction, 17 November 2026
+
+- **A-5 first attempt refused inside PHP** — `UIM-QA-A5-20261117-01` was accepted by the
+  launcher (both `launch.json` files exist), so the owner handoff digest was not the failure.
+  The baseline booted a full Application and passed it to `IsolatedQaContactProvider`, which
+  requires the exact bare `Illuminate\Container\Container`; the booted testing config also kept
+  `committees.allow_demo=true` (the provider requires false, and the folders migration would
+  create 11 roots instead of 4). Evidence is retained; the approval id and evidence directory
+  are consumed.
+- **Correction** — `Qa3316A5Baseline::isolatedContainer()` now follows the existing
+  `LocalQaDatabase` bare-container pattern: explicit `env=testing`, the exact 3316 connection
+  profile, an array cache, facade application, Eloquent resolver, and `committees.allow_demo`
+  forced false. No Application or console boot. A-7 witness paths are PDO-only and unchanged.
+- **Regression evidence** — PHPUnit `Qa3316A5BaselineTest` 16/16 (167 assertions) including a
+  real container/provider scope test, `FreshQaBaselineSourceTest` 33/33 (356); node
+  `a5-baseline-source` 8/8, `qa-instance-lock` 11/11, `batch-d-preparation-source` 5/5.
+- **Source-v3** — corrected value
+  `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths) supersedes
+  `7814ad…bdd8`; owner acceptance is required before a fresh A-5 window.
+- **Recovery** — run the owner-side read-only schema check first. If and only if the audit schema
+  contains exactly one empty `migrations` table and no other objects, an explicitly authorized
+  `DROP TABLE migrations` is the minimum scoped recovery; any other state is not replayed.
+  A fresh approval id, expiry and evidence directory are required. No live operation was run.
+
 ### Phase 8.10 — A-4 COMPLETE, F-1 corrected, A-5 armed, 17 November 2026
 
 - **A-4 COMPLETE** — the owner prepared the two private handoffs manually: the 14-field runner

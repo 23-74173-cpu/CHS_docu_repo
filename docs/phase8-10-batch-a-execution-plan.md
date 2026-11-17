@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | Activated source-v3 `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8` (11,063 paths) — owner-accepted 17 November 2026 for A-5…A-7 |
-| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 ARMED**, source accepted (17 Nov, package §8.5); A-5 window awaiting the owner-run runner handoff digest; A-6/A-7 not run; Batch D unarmed |
+| Source | Corrected source-v3 `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths) — supersedes `7814ad…bdd8` after the A-5 runtime correction (package §8.6); owner acceptance pending |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 ARMED**; first attempt `UIM-QA-A5-20261117-01` refused inside PHP (provider/Application mismatch) and is consumed; source correction applied; fresh owner window required. A-6/A-7 not run; Batch D unarmed |
 | A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
 | A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
@@ -73,7 +73,12 @@ A-3 is done. Everything below is still owner-gated; none of it is implied by A-3
    the owner waived the independent gate and activation is recorded in §8.5.
 3. **Activation commit** — the A-5 arming patch plus the Q-8 runner section (§0), then the
    focused offline tests and one re-measured source-v3 that the owner accepts once.
-4. **A-5 live approval** — one exclusive 3316 window, `launch.sh baseline` then
+4. **A-5 runtime correction** — the first attempt (`UIM-QA-A5-20261117-01`) passed the hidden
+   handoff check but refused because the baseline passed an Application to the bare-container
+   provider and kept `allow_demo=true`. The corrected source is `e614510…800b3`; the owner
+   must accept it and confirm whether the audit schema contains only the incomplete
+   `migrations` artifact before a fresh window (package §8.6).
+5. **A-5 live approval** — one exclusive 3316 window, `launch.sh baseline` then
    `launch.sh witness-pre-run`, offline recompute, then the owner's separate
    `UIM_QA_APPROVED_BASELINE_SHA256` approval for A-6.
 

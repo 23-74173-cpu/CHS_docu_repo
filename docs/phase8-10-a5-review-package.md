@@ -303,3 +303,43 @@ not third-party independent.
 - Batch D remains unarmed. No live A-5/A-6/A-7 run, credential, database or Docker access.
 - Source-v3 `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8`
   (11,063 paths) — **ACCEPTED by the owner on 17 November 2026** for A-5…A-7.
+
+### 8.6 Runtime integration correction — 17 November 2026
+
+The first armed A-5 attempt (`UIM-QA-A5-20261117-01`) passed the launcher's hidden handoff
+check (both `launch.json` files exist) but refused inside PHP. Source inspection found two
+coupled defects in the A-5 caller:
+
+1. `Qa3316A5Baseline::application()` booted the full console kernel and passed the
+   `Illuminate\Foundation\Application` to `Qa3316AuditProfile::baseline()`. The provider
+   requires the exact bare `Illuminate\Container\Container`, so an Application can never
+   satisfy `Container::getInstance() === $container`.
+2. The booted testing configuration kept `committees.allow_demo = true`. The provider requires
+   `false`, and the folders migration would create demo roots (11 folders instead of the
+   expected 4).
+
+The correction uses the existing `LocalQaDatabase` isolated-container pattern. A-5 now builds
+a bare Container with `env=testing`, the exact 3316 connection profile, an array cache, the
+facade application, and the Eloquent connection resolver. Its config is built from
+`config/committees.php` with `allow_demo` forced to `false`; there is no Application or console
+boot. `Qa3316AuditProfile::baseline()` is unchanged. A-7's post-run/post-verify paths use PDO
+only and never instantiate the provider, so they need no correction.
+
+Focused offline evidence:
+
+- PHPUnit `Qa3316A5BaselineTest` 16/16 (167 assertions), including a real container build and
+  `IsolatedQaContactProvider::scope()`/`current()` integration test with no DB connection;
+  `FreshQaBaselineSourceTest` 33/33 (356 assertions).
+- Node `a5-baseline-source` 8/8, `qa-instance-lock` 11/11 and
+  `batch-d-preparation-source` 5/5.
+- The new source-v3 is
+  `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3` (11,063 paths). It
+  supersedes `7814ad…bdd8` for A-5…A-7 and must be the owner's
+  `UIM_QA_APPROVED_SOURCE_SHA256`.
+
+The failed attempt's evidence is retained and `UIM-QA-A5-20261117-01` is consumed. If the
+owner's read-only schema check shows exactly one empty `migrations` table and no other
+objects, the minimum recovery is an explicitly authorized `DROP TABLE migrations` in
+`test_uim_qa3316_audit`; any other state is not replayed. A fresh approval id, expiry and
+evidence directory are required. No live execution, cleanup or schema change was performed by
+this correction.

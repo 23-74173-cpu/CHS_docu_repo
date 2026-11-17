@@ -1,7 +1,13 @@
 <?php
 
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Foundation\Application;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository as CacheRepository;
+use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Container\Container;
+use Illuminate\Database\Connectors\ConnectionFactory;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Facade;
 
 require_once __DIR__.'/security-audit-bootstrap.php';
 require_once __DIR__.'/qa3316-audit-profile.php';
@@ -384,7 +390,7 @@ final class Qa3316A5Baseline
         if ($mode === 'baseline') {
             self::assertRunnerEnvironment($env);
             self::assertHeldLock(self::descriptor('UIM_QA_LOCK_FD'), self::lockPath(Qa3316AuditProfile::SCHEMA));
-            self::runBaseline($launch, $runtime, $evidence);
+            self::runBaseline($launch, $evidence);
 
             return;
         }
@@ -393,13 +399,15 @@ final class Qa3316A5Baseline
     }
 
     /** @param array<string, string> $launch */
-    private static function runBaseline(array $launch, string $runtime, string $evidence): void
+    private static function runBaseline(array $launch, string $evidence): void
     {
         self::require(! file_exists($evidence.'/'.self::EVIDENCE['receipt']) && ! file_exists($evidence.'/'.self::EVIDENCE['failure']));
         try {
-            $app = self::application($runtime);
             SecurityAuditRuntime::verifySources();
-            Qa3316AuditProfile::baseline($app, $app['db']);
+            $container = self::isolatedContainer(self::env('DB_PASSWORD'));
+            $resolver = $container->get('db');
+            self::require($resolver instanceof DatabaseManager);
+            Qa3316AuditProfile::baseline($container, $resolver);
             SecurityAuditRuntime::verifySources();
         } catch (Throwable) {
             // Keep the partial schema and say so once; never clean up or suggest a replay.
@@ -456,29 +464,40 @@ final class Qa3316A5Baseline
         return $document;
     }
 
-    /** Standard test boot with environment/storage isolated to the private runtime. */
-    private static function application(string $runtime): Application
+    /**
+     * The existing supported isolated-container pattern (LocalQaDatabase): a bare Container,
+     * never an Illuminate Foundation Application. The application boot is deliberately absent:
+     * it would load console commands and make the provider's container guard impossible to meet.
+     */
+    public static function isolatedContainer(#[SensitiveParameter] string $password): Container
     {
-        foreach (['APP_CONFIG_CACHE' => 'config.php', 'APP_SERVICES_CACHE' => 'services.php', 'APP_PACKAGES_CACHE' => 'packages.php', 'APP_ROUTES_CACHE' => 'routes.php'] as $key => $name) {
-            self::require(self::env($key) === $runtime.'/'.$name);
-        }
-        self::require(! file_exists($runtime.'/config.php') && ! file_exists($runtime.'/routes.php'));
-        $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
-        $app->useEnvironmentPath($runtime)->loadEnvironmentFrom('.env');
-        $app->useStoragePath($runtime.'/storage');
-        $app->make(Kernel::class)->bootstrap();
-        SecurityAuditRuntime::verifyIncluded();
-        self::require(! $app->configurationIsCached() && $app->environment('testing'));
-        $config = $app['config'];
-        self::require($config->get('app.timezone') === 'UTC');
-        $config->set('database', self::connectionProfile(self::env('DB_PASSWORD')));
-        $app['db']->purge('mysql');
-        self::require($config->get('database') === self::connectionProfile(self::env('DB_PASSWORD')));
-        foreach (['cache.default' => 'array', 'session.driver' => 'array', 'mail.default' => 'array', 'queue.default' => 'sync'] as $key => $value) {
-            self::require($config->get($key) === $value);
-        }
+        $committees = require dirname(__DIR__, 2).'/config/committees.php';
+        self::require(is_array($committees));
+        $committees['allow_demo'] = false;
+        $config = new ConfigRepository([
+            'app' => ['env' => 'testing', 'timezone' => 'UTC', 'debug' => false],
+            'database' => self::connectionProfile($password),
+            'cache' => ['default' => 'array'],
+            'committees' => $committees,
+        ]);
+        self::require($config->get('app.env') === 'testing');
+        self::require($config->get('cache.default') === 'array');
+        self::require($config->get('committees.allow_demo') === false);
 
-        return $app;
+        $container = new Container;
+        Container::setInstance($container);
+        $container->instance('env', 'testing');
+        $container->instance('config', $config);
+        $resolver = new DatabaseManager($container, new ConnectionFactory($container));
+        $container->instance('db', $resolver);
+        $container->bind('db.schema', fn () => $resolver->connection('mysql')->getSchemaBuilder());
+        $container->instance('cache', new CacheRepository(new ArrayStore));
+        Facade::clearResolvedInstances();
+        Facade::setFacadeApplication($container);
+        Model::setConnectionResolver($resolver);
+        Model::unsetEventDispatcher();
+
+        return $container;
     }
 
     /** @return array<string, string> */
