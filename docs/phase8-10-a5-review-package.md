@@ -302,4 +302,4 @@ not third-party independent.
   and `security-audit-qa-source` 99/99 (124 total).
 - Batch D remains unarmed. No live A-5/A-6/A-7 run, credential, database or Docker access.
 - Source-v3 `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8`
-  (11,063 paths) — **PENDING OWNER ACCEPTANCE**.
+  (11,063 paths) — **ACCEPTED by the owner on 17 November 2026** for A-5…A-7.

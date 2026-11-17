@@ -11,14 +11,18 @@
 - **F-1 corrected** — the Q-8 instance-lock verification now runs after the integrity gate and
   before the handoff is selected or read, using `inherited['UIM_QA_EXPECTED_PORT']`; the
   `DB_PORT` equality check is preserved. The new scratch-copy regression test fails on the
-  original patch and passes on the corrected one. PHPUnit 15/15; node 107/107; both patches
-  apply together. R-1…R-3 unchanged. See
+  original patch and passes on the corrected one. PHPUnit 15/15; node 124/124; both patches
+  apply together. The activation also fixed the stale `fields['DB_PORT']` guard in
+  `qa-instance-lock-coverage` and updated the armed-state guards. R-1…R-3 unchanged. See
   [review package §8.3](phase8-10-a5-review-package.md). Agent review PASS (§8.4); the
   owner waived the independent gate and activation is recorded in §8.5.
-- **Source-v3 implication** — the correction changes tracked `docs/patches` and `tests/browser`
-  files, so the accepted `b3407483…` no longer matches. A fresh source-v3 measurement and the
-  owner's one-time acceptance are required before A-5 activation. A-5/A-6/A-7 and Batch D
-  remain unarmed; no live action, credential read, Docker/MySQL access or push.
+- **Source-v3 accepted** — activation commit `a2ec2d7`; source-v3
+  `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8` (11,063 paths) was
+  accepted by the owner on 17 November 2026 for A-5…A-7. The QA target is up
+  (`uim-mysql-qa-3316-20261111`, `127.0.0.1:3316`). A-5 is blocked at the owner-only
+  `UIM_QA_APPROVED_HANDOFF_SHA256` (A-4 runner handoff digest), which is not in the agent
+  environment and must not be read from the handoff; the owner runs the prepared single
+  window. No baseline/witness evidence exists yet; A-6/A-7 and Batch D remain unarmed.
 
 ### Phase 8.10 — A-3 COMPLETE (live), 17 November 2026
 

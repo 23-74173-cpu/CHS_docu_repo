@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Source | `72bcc36`, source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` — owner-accepted for A-3. The F-1 correction and activation change tracked files, so a fresh source-v3 measurement and acceptance are required before A-5 execution |
-| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 ARMED** (17 Nov, owner waiver, package §8.5); A-6/A-7 not run; Batch D unarmed |
+| Source | Activated source-v3 `7814ad0130bb9a63d0dc0c4d0663218233013b8a142eb69be60f604ba3cebdd8` (11,063 paths) — owner-accepted 17 November 2026 for A-5…A-7 |
+| Status | **A-3 COMPLETE** (17 Nov, `UIM-QA-A3-20261117-02`, one run). **A-4 COMPLETE** (17 Nov, owner handoff). **F-1 corrected** (Q-8 ordering). **A-5 ARMED**, source accepted (17 Nov, package §8.5); A-5 window awaiting the owner-run runner handoff digest; A-6/A-7 not run; Batch D unarmed |
 | A-3 detail | [A-3 readiness §7–§8](phase8-10-a3-execution-readiness.md) is the checklist and the execution record |
 | A-4 detail | [A-4 handoff procedure](phase8-10-a4-handoff-procedure.md) |
 | A-5/A-7 source | [A-5 review package](phase8-10-a5-review-package.md) |
