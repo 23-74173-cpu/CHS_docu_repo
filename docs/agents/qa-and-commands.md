@@ -130,12 +130,16 @@ PHP tests:
   `-05`, A-4 `-01` and fresh A-5 `-04` completed. A-6 `-04` then passed the fresh baseline
   and ledger migration but refused at `assertChecks()`: MySQL 8.0.45 renders the approved
   literals as `_utf8mb4\'…\'`, while accepted source-v3 accepted only `_latin1\'…\'`.
-  No tests ran. Offline source-v4 candidate
-  `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (commit `9defa54`)
-  accepts any charset introducer and passes 101/101 source tests, but it is **PENDING OWNER
+  No tests ran. The corrected source-v4 candidate
+  `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` (commit `4adbdce`)
+  accepts only `_latin1`/`_utf8mb4` introducers with exact escaping; all 15 captured
+  `CHECK_CLAUSE` rows pass 15/15 under both representations, negative introducer/quoting/
+  literal/operator/grouping regressions fail closed, and `security-audit-qa-source` passes
+  111/111. The post-`assertChecks()` path was reviewed; JUnit summarization now counts
+  `testcase` nodes and verifies published totals. The candidate is **PENDING OWNER
   ACCEPTANCE and was not executed**. The `-04` ledger remains; a future A-6 needs a fresh
-  A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted source-v4. A-7 is not
-  authorized. Unsupported syntax still fails closed.
+  A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted corrected source-v4. A-7 is
+  not authorized. Unsupported syntax still fails closed.
   **Credential boundary:** the agent may invoke an already-approved isolated runner
   that opens and consumes its own private handoff internally; do not read, copy, print,
   hash, grep, log or reproduce that handoff. Protected handoff, independent baseline/

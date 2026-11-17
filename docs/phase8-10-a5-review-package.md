@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04` after A-8); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; **A-6 `-03` PREPARATION BLOCKED**; **A-8 recovery COMPLETE** (`UIM-QA-A8-20261117-01`, logical audit-schema disposal only); **A-6 `-04` REFUSED** after the fresh ledger migration at CHECK validation because MySQL renders `_utf8mb4` introducers; no tests. Offline source-v4 candidate pending owner acceptance. A-7 pending. Phase 8.10 PENDING |
-| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (source-v4 candidate, not accepted), local `dev/continue` |
-| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` — **PENDING OWNER ACCEPTANCE; NOT EXECUTED** |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04` after A-8); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; **A-6 `-03` PREPARATION BLOCKED**; **A-8 recovery COMPLETE** (`UIM-QA-A8-20261117-01`, logical audit-schema disposal only); **A-6 `-04` REFUSED** after the fresh ledger migration at CHECK validation because MySQL renders `_utf8mb4` introducers; no tests. Corrected source-v4 candidate pending owner acceptance; 15/15 captured CHECK clauses and 111/111 offline source tests pass. A-7 pending. Phase 8.10 PENDING |
+| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (superseded source-v4 candidate, not accepted), `4adbdce` (corrected source-v4 candidate, not accepted), local `dev/continue` |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (superseded); corrected source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce` — **PENDING OWNER ACCEPTANCE; NOT EXECUTED** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -24,7 +24,7 @@ pre-run witness. Nothing else in Batch A was changed, and it supersedes no earli
 **Unchanged by the A-5 change** (asserted by the Node guard): `test-security-audit.sh`,
 `security-audit-php.sh`, `security-audit-bootstrap.php`, `security-audit-console.php`,
 `qa3316-audit-profile.php`, `qa3316-audit-witness.php`, the migrations and the A-3 contract
-module. The later source-v4 candidate (§8.13) changes only the CHECK tokenizer and its
+module. The later corrected source-v4 candidate (§8.14) changes only the CHECK tokenizer and its
 fixtures; it is not part of this A-5 change.
 
 ## 2. Execution path once armed (both steps in one exclusive window)
@@ -424,9 +424,9 @@ redundant parentheses, accepts only `_latin1` escaped literals (one or two backs
 normalizes De Morgan/comparison negation. Unsupported introducers, unknown
 functions/subqueries, comments, escapes, changed literals/operators and meaningful regrouping
 still fail closed. The new live fixture `tests/browser/security-audit-live-checks.json` covers
-the exact MySQL rendering; `security-audit-qa-source` passes 101/101 (including a tampered
-live-literal rejection), and `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions). The
-correction source-v3 is
+the exact MySQL rendering; `security-audit-qa-source` passed 101/101 at that time (including
+a tampered live-literal rejection), and `SecurityAuditGeneratedDataTest` passed 1/1 (6
+assertions). The correction source-v3 is
 `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`; the owner **accepted**
 it on 17 November 2026. The `-02` approval is consumed; no retry, cleanup, A-7 execution or
 Batch D activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
@@ -494,15 +494,34 @@ Batch D arming, push or deployment occurred. Evidence:
 `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-04` (`a6-failure.json`,
 `a6-ledger-schema.txt`, `a6-post-run-invariants.txt`, `SHA256SUMS`).
 
-### 8.13 Offline source-v4 candidate — 17 November 2026
+### 8.13 Superseded source-v4 candidate — 17 November 2026
 
-`normalizeCheck()` now accepts any `_[a-z0-9]+` charset introducer with one or two escaped
-quotes and still compares literal values, grouping and operators strictly. The live fixture
-records `_utf8mb4`; the rejection case keeps an unescaped introducer as a fail-closed check.
-`security-audit-qa-source` passes 101/101; `php -l` and Pint pass. The source-v4 candidate
-digest is
+This candidate accepted any `_[a-z0-9]+` charset introducer with one or two escaped quotes.
+It was **not accepted and is superseded by §8.14**; the broader introducer/quoting acceptance
+was removed. Its digest was
 `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` at commit
-`9defa54d00cbd214e0ff96d0ce342c27faf1d5fa`. It is **PENDING OWNER ACCEPTANCE and was not
-executed**. The `-04` ledger remains; a future A-6 requires a fresh A-8, fresh A-3/A-4/A-5,
-a new approval id/window and accepted source-v4. `deployment_append_only` remains
-**NOT VERIFIED**.
+`9defa54d00cbd214e0ff96d0ce342c27faf1d5fa`; it was not executed. The `-04` ledger remains.
+
+### 8.14 Corrected source-v4 candidate — 17 November 2026
+
+`normalizeCheck()` now accepts only the explicitly observed `_latin1` and `_utf8mb4`
+introducers. Escaped literals require exactly one backslash; doubled escapes, bare escaped
+literals, mixed quoting and unsupported introducers fail closed. Literal values, operators
+and meaningful grouping remain strict. All 15 `CHECK_CLAUSE` rows were extracted verbatim
+from `a6-ledger-schema.txt` into `tests/browser/security-audit-a6-ledger-checks.txt`; the
+same `assertChecks()` comparator accepts 15/15 under `_utf8mb4` and the `_latin1`
+representation. The extracted fixture checksum is
+`3fffc35aa4bbf694779af7c144d7d46754171bd70dfa24283ac4389a8986cd6f`; the source evidence
+checksum is `27bcf09a781086cc8b892d4ba1e96425835a65d6a5471f4dc74669ab4f84719f`.
+Negative regressions cover changed literals/operators/grouping, unsupported introducers,
+doubled/bare/mixed/unbalanced quoting, and missing/additional constraints.
+
+The post-`assertChecks()` path was reviewed through PHPUnit dispatch, JUnit/evidence
+summarization and post-run invariants. JUnit summarization was hardened to count `testcase`
+nodes and verify published totals, so a nested or split report cannot be read as only the
+first suite. No other deterministic blocker was found offline. `security-audit-qa-source`
+passes 111/111; `php -l` and Pint pass. The corrected candidate digest is
+`714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce`.
+It is **PENDING OWNER ACCEPTANCE and was not executed**. The `-04` ledger remains; a future
+A-6 requires a fresh A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted corrected
+source-v4. `deployment_append_only` remains **NOT VERIFIED**.
