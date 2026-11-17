@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. Parser correction ready. Retry requires fresh source acceptance and a fresh approval id. A-7 pending. Phase 8.10 PENDING |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; no tests. **A-6 `-03` PREPARATION BLOCKED** — source accepted, but no run: the `-02` ledger is present and `apply-and-test` refuses it; destructive reset/A-8 is not authorized. A-7 pending. Phase 8.10 PENDING |
 | Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), local `dev/continue` |
-| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **PENDING OWNER ACCEPTANCE** |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED by the owner on 17 November 2026** |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -394,11 +394,11 @@ Coverage: `tests/Unit/SecurityAuditGeneratedDataTest.php` (1 test / 6 assertions
 `security-audit-qa-source` order guard (100/100). A one-off offline `application()` boot
 (synthetic runtime/lock, dummy DB password, no connection) also returned
 `environment=testing` with both caches at `0600`. New source-v3
-`4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` is **PENDING OWNER
-ACCEPTANCE**. The old approval id is consumed; a retry needs a fresh id/window (proposed
-`UIM-QA-A6-20261117-02`) and the corrected source digest. The owner-authorized policy permits
-the agent to invoke an approved runner that consumes its own private handoff; direct
-credential access remains prohibited.
+`4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15` was **accepted by the
+owner for `UIM-QA-A6-20261117-02`**. The old approval id is consumed; a retry needs a fresh
+id/window and the corrected source digest. The owner-authorized policy permits the agent to
+invoke an approved runner that consumes its own private handoff; direct credential access
+remains prohibited.
 
 ### 8.9 A-6 second attempt: MySQL CHECK rendering correction — 17 November 2026
 
@@ -425,6 +425,27 @@ still fail closed. The new live fixture `tests/browser/security-audit-live-check
 the exact MySQL rendering; `security-audit-qa-source` passes 101/101 (including a tampered
 live-literal rejection), and `SecurityAuditGeneratedDataTest` passes 1/1 (6 assertions). The
 correction source-v3 is
-`a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, **PENDING OWNER
-ACCEPTANCE**. The `-02` approval is consumed; no retry, cleanup, A-7 execution or Batch D
-activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
+`a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`; the owner **accepted**
+it on 17 November 2026. The `-02` approval is consumed; no retry, cleanup, A-7 execution or
+Batch D activation occurred. `deployment_append_only` remains **NOT VERIFIED**.
+
+### 8.10 A-6 third approval: blocked by the existing ledger — 17 November 2026
+
+The owner accepted source-v3
+`a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` and issued
+`UIM-QA-A6-20261117-03`. The fingerprint was independently recomputed from the clean checkout
+at commit `6e96a3f` and matched. Prior evidence checksums still verify, and the A-5 witness
+recomputes to `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`.
+
+No A-6 run was attempted. `SecurityAuditQa::baseline()` requires
+`security_audit_events` to be **absent** for `apply-and-test`; the `-02` attempt already
+committed that sole migration. The runner has no resume mode, and re-running the migration is
+not supported. A fresh `apply-and-test` would refuse at the baseline assertion before any
+test. The isolated container remains exited and its volume is preserved.
+
+Evidence: `/home/joed/uim-qa-evidence/UIM-QA-A6-20261117-03` (`a6-preparation-blocker.json`,
+`SHA256SUMS`). No database reset, ledger drop, migration replay, test execution, A-7
+execution, Batch D arming, push or deployment occurred. Recovery requires either the
+separately approved A-7 `verify-existing` path (with a separately approved post-run
+fingerprint) or the separately approved A-8 controlled disposal/reset and re-provisioning.
+Neither is authorized by this record.
