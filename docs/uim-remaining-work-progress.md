@@ -25,8 +25,8 @@
   then proves normalization yields `0600`; `security-audit-qa-source` 100/100 includes the
   order guard. A one-off offline `application()` boot (synthetic runtime and schema lock,
   dummy DB password, no connection) generated the caches as `0700`, normalized them to
-  `0600`, and returned `environment=testing`. No database, Docker, credential or live lock
-  access.
+  `0600`, and returned `environment=testing`. No database, Docker, credential or runner
+  execution occurred.
 - **Source** — new source-v3
   `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`, **PENDING OWNER
   ACCEPTANCE**. The old A-6 approval is consumed; retry needs a fresh approval id/window
