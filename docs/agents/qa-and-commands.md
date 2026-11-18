@@ -41,6 +41,16 @@ an approval. Pure/static/offline checks do not establish HTTP/CSRF/DB/storage/ac
 portal acceptance; authenticated browser GETs may write sessions/personal roots and
 need isolated-QA approval too.
 
+Post-A-7 consolidation (18 November 2026): the A-7 `max_id=8` acceptance guard was
+ephemeral (`/tmp/opencode/a7-live.sh`), not repository code. Repository witness and
+recompute code already distinguish `max_id` (last id) from `count` (row count). The
+offline regression is `Qa3316AuditWitnessTest::test_non_contiguous_ledger_ids_use_the_last_id_as_max_not_the_row_count`
+(ids `1,3,5,7,8,9,10,14`; count 8, max 14; forged `max_id=count` refused). Batch D does
+not need the Batch A `test_uim_qa3316_audit` schema or ledger before A-8; it creates its
+own `test_uim_qa3316_batchd_cNN` schemas/accounts on the same isolated 3316 container.
+A-8 and Batch D are independent; A-8 may be folded into the Batch D cleanup/disposal
+window. See [post-A-7 consolidation](../phase8-10-post-a7-consolidation.md).
+
 Phase 8.10 A-3 preparation: [A-3 execution readiness](../phase8-10-a3-execution-readiness.md)
 is the single provisioning checklist (target, host/routing, lock, evidence, handoffs,
 rollback, next live step). `scripts/qa/qa3316-a3-provision.php`

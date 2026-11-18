@@ -1,5 +1,31 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — post-A-7 consolidation, 18 November 2026
+
+- **A-7 preserved** — `UIM-QA-A7-20261118-01` PASS remains the accepted state; no stage was
+  rerun. Evidence and the accepted source-v5 `8ae88a…cbb4` are unchanged.
+- **`max_id` finding** — the incorrect `max_id=8` guard was in the ephemeral
+  `/tmp/opencode/a7-live.sh`, not in executable repository code. The repository witness and
+  recomputation code already use `max_id == last id` and `count == row count`. An offline
+  regression test now covers the A-7 non-contiguous shape (`[1,3,5,7,8,9,10,14]`; count 8,
+  max 14) and refuses a forged `max_id = count`; `Qa3316AuditWitnessTest` passes 9/9 with 124
+  assertions.
+- **Dependency answer** — Batch D does **not** need the Batch A `test_uim_qa3316_audit`
+  schema or ledger before A-8. It reuses only the isolated 3316 container and creates its own
+  `test_uim_qa3316_batchd_cNN` schemas and accounts. A-8 and Batch D are independent; A-8 can
+  be folded into the Batch D cleanup/disposal window instead of taking a separate live
+  approval.
+- **Offline preparation** — Batch D unit suite 84 tests / 1,308 assertions PASS; Batch D
+  source guards 16 tests PASS. Candidate next-batch source fingerprint
+  `90d99da0a303bc0d9366d50eabd4e7e5ee3e48eb398ba34b64397bb6f36f3ab4` (test-only change;
+  not a retroactive replacement for the A-6/A-7 source-v5).
+- **Next batch** — **E0**: independent review, pending owner decisions, owner custody
+  account/directory, and source acceptance; no live database. The consolidated batches and
+  live-authorization needs are in
+  [`phase8-10-post-a7-consolidation.md`](phase8-10-post-a7-consolidation.md).
+- **Boundary** — no A-7 rerun, A-8 disposal, reset, Batch D arming, push or deployment.
+  `deployment_append_only` remains **NOT VERIFIED**.
+
 ### Phase 8.10 — A-6 and A-7 PASS, 18 November 2026
 
 - **A-6 `-02` PASS** — `UIM-QA-A6-20261118-02` on source-v5
