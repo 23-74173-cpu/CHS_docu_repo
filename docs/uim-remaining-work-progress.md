@@ -15,16 +15,25 @@
   `test_uim_qa3316_batchd_cNN` schemas and accounts. A-8 and Batch D are independent; A-8 can
   be folded into the Batch D cleanup/disposal window instead of taking a separate live
   approval.
-- **Offline preparation** — Batch D unit suite 84 tests / 1,308 assertions PASS; Batch D
-  source guards 16 tests PASS. Candidate next-batch source fingerprint
-  `90d99da0a303bc0d9366d50eabd4e7e5ee3e48eb398ba34b64397bb6f36f3ab4` (test-only change;
-  not a retroactive replacement for the A-6/A-7 source-v5).
-- **Next batch** — **E0**: independent review, pending owner decisions, owner custody
-  account/directory, and source acceptance; no live database. The consolidated batches and
-  live-authorization needs are in
-  [`phase8-10-post-a7-consolidation.md`](phase8-10-post-a7-consolidation.md).
-- **Boundary** — no A-7 rerun, A-8 disposal, reset, Batch D arming, push or deployment.
-  `deployment_append_only` remains **NOT VERIFIED**.
+- **E0 offline preparation complete** — the 51-case manifest, per-case isolation, grant
+  lifecycle, retry rules, runner/witness split and arming patch were reviewed offline. The
+  arming patch applies cleanly but remains unapplied; `ARMED = false`. The manifest is
+  [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv). A dry-run-first
+  custody preparation script and its 4-test source guard were added. Candidate pre-arming
+  source fingerprint is
+  `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; it supersedes the
+  earlier `90d99d…` candidate and is not a retroactive replacement for A-6/A-7 source-v5.
+- **E0 owner gates** — Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15 remain pending. The separate
+  owner UID/custody directory is not created: this host has no non-interactive root and only
+  the runner UID. The exact root action is
+  `sudo /bin/bash -p scripts/qa/prepare-batch-d-custody.sh --apply` after Q-10. Witness
+  collection remains disabled; clean cases cannot close until it is separately enabled.
+  The consolidated decision package and E1–E3 plan are in
+  [`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md).
+- **Next batch** — after E0 sign-off, request **E1 + E2 + E3** as one consolidated live
+  authorization with bounded case blocks; keep **E4** as a separate destructive disposal
+  approval. A-8 is deferred to E4. No live database, Docker, arming, A-8, push or deployment
+  occurred. `deployment_append_only` remains **NOT VERIFIED**.
 
 ### Phase 8.10 — A-6 and A-7 PASS, 18 November 2026
 

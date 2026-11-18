@@ -127,11 +127,18 @@ intermediate operation. Destructive steps remain separately gated.
 - Accept the exact next-batch source revision and fingerprint.
 - **Live authorization: none.** This is the immediate next batch.
 
-### E1 — Batch D provisioning, with optional A-8 cleanup (live, one approval)
+**E0 offline result (18 November 2026):** the author review, 51-case manifest, arming-patch
+check, custody prep script, source guard and E1–E3 plan are complete. Candidate pre-arming
+fingerprint `c0218d8f…4638`. The owner decisions and the root custody account/directory
+remain pending; no armed run can pass custody. See
+[`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md) for the consolidated decision
+package and exact authorization scope.
+
+### E1 — Batch D provisioning (live, one approval)
 
 - Verify the exact 3316 container/volume/network/image/UUID and loopback-only publication.
-- Optionally perform A-8: drop only `test_uim_qa3316_audit` and its two audit accounts.
-  A-8 is independent; include it here only if the owner wants the cleanup in the same window.
+- Do **not** perform A-8 here. A-8 is independent and deferred to E4; no Batch D prerequisite
+  requires earlier disposal.
 - Create the Batch D runner and witness accounts with USAGE only; verify server variables,
   strict mode, `CURRENT_ROLE=NONE`, empty per-case state and the shared lock.
 - Write the private handoff in a new `0700` directory outside the checkout and `/tmp`.
@@ -160,7 +167,8 @@ intermediate operation. Destructive steps remain separately gated.
 
 - After evidence review, drop all Batch D `cNN`/`rN` schemas, the two Batch D accounts and the
   per-case runtimes.
-- If A-8 was not folded into E1, drop the Batch A audit schema and its two accounts here.
+- Drop the Batch A audit schema `test_uim_qa3316_audit` and its two accounts here (A-8),
+  unless the owner separately authorized A-8 earlier.
 - Preserve evidence for the Q-13 retention period (≥ 90 days or until 8.10 sign-off,
   whichever is later). Never use migration `down()` or a broad Docker prune as disposal.
 
@@ -171,15 +179,15 @@ intermediate operation. Destructive steps remain separately gated.
 
 ## 6. Recommended next execution batch
 
-**E0 now.** It is the only remaining batch that needs no live database/Docker authorization:
-independent review, owner decisions, owner custody account/directory, and acceptance of the
-exact next-batch source revision/fingerprint. Batch D cannot be armed or provisioned before
-E0 completes.
+**E0 offline preparation is complete.** The author review, 51-case manifest, arming-patch
+check, custody helper and E1–E3 plan are recorded in
+[`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md). E0 still needs the independent
+review, the six owner decisions, the root custody account/directory and source-fingerprint
+acceptance. Batch D cannot be armed or provisioned before those owner gates pass.
 
-After E0 passes, request **E1 + E2 + E3 as one consolidated live authorization** with a
-bounded case range/window and the exact target, then keep **E4** as a separate destructive
-disposal approval. If the owner wants an earlier live step, E1 (provisioning plus optional
-A-8 cleanup) is the smallest live batch, but it should follow E0's review and custody work.
+After E0 sign-off, request **E1 + E2 + E3 as one consolidated live authorization** with
+bounded case blocks and the exact target, then keep **E4** as a separate destructive disposal
+approval. A-8 is deferred to E4; no concrete Batch D prerequisite requires earlier disposal.
 
 ## 7. Explicit non-actions in this preparation
 

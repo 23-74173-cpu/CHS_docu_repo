@@ -51,7 +51,13 @@ at `tests/Feature/BatchDProtectedActionsTest.php` is prepared, unarmed and unexe
 bypass it with flags/default suites or extend the fixed Batch A runner implicitly.
 `batch-d-preparation-source.test.mjs` guards preparation by reading text only; the
 operator gates/target/commands/recovery are in
-`docs/phase8-b4-batch-d-operator-handoff.md`, which is not an approval. The
+`docs/phase8-b4-batch-d-operator-handoff.md`, which is not an approval. E0 offline
+preparation is consolidated in `docs/phase8-10-e0-readiness.md`: the 51-case manifest,
+grant/retry/witness contracts and unapplied arming patch were reviewed; candidate pre-arming
+fingerprint `c0218d8f…4638`; Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 and the root-owned custody
+account/directory remain pending. The dry-run-first root helper is
+`scripts/qa/prepare-batch-d-custody.sh`; it was not applied. Witness collection remains
+disabled. The
 narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry has source-check
 mode only: `apply-baseline` unconditionally refuses because no external approval
 verifier/issuer exists. Valid-looking claims, env flags, self-computed digests and the
