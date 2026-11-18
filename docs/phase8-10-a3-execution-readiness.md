@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Date | 17 November 2026 |
-| Status | **A-3 COMPLETE** under `UIM-QA-A3-20261117-02` (one run, 17 November 2026). A-4 is the owner's file step. Phase 8.10 PENDING |
-| Accepted source | source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19`, 11,063 paths — owner-accepted for A-3 |
-| Local commit | `21d7d54` (A-3 operator method) |
-| Live state | A-3 executed once inside the exclusive 3316 window; schema and two accounts exist with the reviewed grants; the container was left running. A-5/A-6/A-7 unarmed; Batch D unarmed |
+| Date | 18 November 2026 |
+| Status | **A-3 COMPLETE** under `UIM-QA-A3-20261117-02`, with fresh **`UIM-QA-A3-20261118-01`** after the 18 November A-8. A-4 revalidated as `UIM-QA-A4-20261118-01`; A-5 fresh as `UIM-QA-A5-20261118-01`; **A-6 `-02` PASS** as `UIM-QA-A6-20261118-02`. A-7 pending and unauthorized. Phase 8.10 PENDING |
+| Accepted source | source-v3 `b34074831f32e13bcab4483c0adcc90f70fd8ba20aed91c6d859ff0a73b11d19` (historical); source-v5 `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at `75e3926` for fresh A-3/A-6 |
+| Local commit | `21d7d54` (A-3 operator method); `75e3926` (source-v5 qualified-update guard) |
+| Live state | Schema and two accounts exist with the reviewed grants; the ledger is present after A-6; the container remains running. A-7 unarmed; Batch D unarmed; `deployment_append_only` **NOT VERIFIED** |
 
 This is the single A-3 execution-readiness checklist. It replaces no historical approval record:
 A-1 PASS and A-2 COMPLETE stay as recorded, Batch D stays **unarmed**, and every live step below

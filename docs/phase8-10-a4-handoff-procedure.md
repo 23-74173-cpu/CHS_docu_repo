@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Date | 17 November 2026 |
-| Status | **PROCEDURE READY. A-4 NOT EXECUTED.** Owner-only step; no agent may create, read or hash the real files |
-| Prerequisite | A-3 COMPLETE — `UIM-QA-A3-20261117-02` (receipt `c44f3a76…da6d`) |
+| Date | 18 November 2026 |
+| Status | **A-4 COMPLETE.** Owner-prepared handoffs revalidated as `UIM-QA-A4-20261118-01`. The real files remain in owner custody; agents record digests only, never contents |
+| Prerequisite | A-3 COMPLETE — fresh `UIM-QA-A3-20261118-01` (earlier `UIM-QA-A3-20261117-02`) |
 | Scope | Two private handoffs and their digests only. No database, Docker, runner, migration or Batch D action |
 
 A-4 prepares the credential files that A-5/A-6 read. It creates no live effect. The A-3 runner
