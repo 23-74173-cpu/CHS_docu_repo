@@ -28,6 +28,13 @@ Status: **PREPARED — NOT EXECUTED — NOT VERIFIED.** Companion to
 [`phase8-10-batch-a-d-authorization-request.md`](phase8-10-batch-a-d-authorization-request.md)
 (option D1).
 
+**Dependency (18 November 2026):** Batch D does not need the Batch A
+`test_uim_qa3316_audit` schema or ledger before A-8. It reuses only the isolated 3316
+container/UUID/image and creates its own `test_uim_qa3316_batchd_cNN` schemas and
+`uim_qa3316_batchd`/`_ro` accounts; the runner has no grant on the audit schema and
+`assertVisibleSchemas()` still requires only the current `cNN`. A-8 and Batch D are
+independent. See [`phase8-10-post-a7-consolidation.md`](phase8-10-post-a7-consolidation.md).
+
 ## 0. Responsibilities and per-case sequence (revision 3, authoritative)
 
 **Nothing in this section is authorized.** An implementation existing in the repository does

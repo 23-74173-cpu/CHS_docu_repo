@@ -150,6 +150,12 @@ A-3, A-4 and A-5 are complete. Everything below is owner-gated.
    `witness-post-verify`, and the `--previous` prefix proof. Completed as
    `UIM-QA-A7-20261118-01`; see §3b.
 4. **A-8** remains a separate owner decision for any future disposal. Batch D remains unarmed.
+   A-8 is **independent of Batch D**: Batch D uses the same isolated 3316 container but its own
+   `test_uim_qa3316_batchd_cNN` schemas and accounts, and never reads the Batch A
+   `test_uim_qa3316_audit` schema or ledger. No pending verification still needs the Batch A
+   database after the captured A-7 evidence. A-8 can therefore be deferred and folded into the
+   Batch D cleanup/disposal window instead of taking a separate live approval. See
+   [`phase8-10-post-a7-consolidation.md`](phase8-10-post-a7-consolidation.md).
 
 ## 5. A-6 refusal and correction (17 November 2026)
 

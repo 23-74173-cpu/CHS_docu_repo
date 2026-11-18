@@ -116,8 +116,14 @@ final class Qa3316AuditWitnessTest extends TestCase
 
     private function withLedger(int $rows, string $salt = 'a'): void
     {
-        $this->db['tables']['security_audit_events'] = ["CREATE TABLE `security_audit_events` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT\n) ENGINE=InnoDB AUTO_INCREMENT=".($rows + 1), $rows];
-        $this->db['ledger'] = array_map(fn ($i) => [$i, hash('sha256', $salt.$i)], range(1, $rows) ?: []);
+        $this->withLedgerIds($rows === 0 ? [] : range(1, $rows), $salt);
+    }
+
+    /** A-7 regression: ledger ids need not be contiguous, so max_id is the last id, not the row count. @param list<int> $ids */
+    private function withLedgerIds(array $ids, string $salt = 'a'): void
+    {
+        $this->db['tables']['security_audit_events'] = ["CREATE TABLE `security_audit_events` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT\n) ENGINE=InnoDB AUTO_INCREMENT=".($ids === [] ? 1 : max($ids) + 1), count($ids)];
+        $this->db['ledger'] = array_map(fn (int $id) => [$id, hash('sha256', $salt.$id)], $ids);
         $this->db['tables']['migrations'][1] = 3;
         $this->db['migrations'][] = ['id' => 3, 'migration' => '2026_11_05_230000_create_security_audit_events_table', 'batch' => 2];
     }
@@ -189,6 +195,30 @@ final class Qa3316AuditWitnessTest extends TestCase
         $this->assertSame(0, $status);
         $this->assertSame($post['baseline_fingerprint'], json_decode($output, true)['recomputed_baseline_fingerprint']);
         $this->assertSame($post['ledger']['digest'], json_decode($output, true)['ledger']['digest']);
+    }
+
+    public function test_non_contiguous_ledger_ids_use_the_last_id_as_max_not_the_row_count(): void
+    {
+        // The A-7 post-run witness had 8 rows with ids 1,3,5,7,8,9,10,14. A guard that
+        // compared max_id with the row count (8) wrongly refused that valid evidence.
+        $this->withLedgerIds([1, 3, 5, 7, 8, 9, 10, 14]);
+        $post = $this->collect('post-run');
+        $this->assertSame(8, $post['ledger']['count']);
+        $this->assertSame([1, 14], [$post['ledger']['min_id'], $post['ledger']['max_id']]);
+        $this->assertNotSame($post['ledger']['count'], $post['ledger']['max_id']);
+        [$status, $output] = $this->recompute($this->save($post, 'sparse'));
+        $this->assertSame(0, $status);
+        $ledger = json_decode($output, true)['ledger'];
+        $this->assertSame(8, $ledger['count']);
+        $this->assertSame(1, $ledger['min_id']);
+        $this->assertSame(14, $ledger['max_id']);
+
+        // A forged max_id equal to the row count must still be refused.
+        $forged = json_decode(\Qa3316AuditWitness::encode($post), true);
+        $forged['ledger']['max_id'] = $forged['ledger']['count'];
+        $path = $this->directory.'/max-id-equals-count.json';
+        file_put_contents($path, json_encode($forged, JSON_UNESCAPED_SLASHES)."\n");
+        $this->assertSame(2, $this->recompute($path)[0]);
     }
 
     public function test_later_evidence_proves_earlier_ledger_rows_unchanged_and_refuses_any_change(): void
