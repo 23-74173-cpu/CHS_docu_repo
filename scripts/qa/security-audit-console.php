@@ -339,8 +339,12 @@ final class SecurityAuditQa
 
             return;
         }
-        if (preg_match('/\Aupdate users set ((?:[a-z_]+ = \?, )*[a-z_]+ = \?) where (?:users\.)?id = \?\z/D', $sql, $match) === 1) {
-            $fields = array_map(fn (string $part): string => substr($part, 0, -4), explode(', ', $match[1]));
+        if (preg_match('/\Aupdate users set ((?:(?:users\.)?[a-z_]+ = \?, )*(?:users\.)?[a-z_]+ = \?) where (?:users\.)?id = \?\z/D', $sql, $match) === 1) {
+            $fields = array_map(function (string $part): string {
+                $field = substr($part, 0, -4);
+
+                return str_starts_with($field, 'users.') ? substr($field, 6) : $field;
+            }, explode(', ', $match[1]));
             self::require(array_diff($fields, ['name', 'email', 'admin_role', 'admin_position', 'updated_at']) === []);
             self::require(count($bindings) === count($fields) + 1);
             self::require(in_array((string) end($bindings), $fixtureIds, true));
