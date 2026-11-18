@@ -106,6 +106,40 @@ test('query boundary refuses old-user writes and any ledger update/delete/DDL', 
     assert.equal(result.denied, 5);
 });
 
+test('query boundary accepts only users-qualified allowed update fields', () => {
+    const result = pure(`
+        $cases = [
+            ['update users set name = ?, updated_at = ? where id = ?', ['fixture', '2026-11-05', 23], true],
+            ['update users set users.updated_at = ?, name = ? where id = ?', ['2026-11-05', 'fixture', 23], true],
+            ['update users set users.admin_role = ?, users.updated_at = ? where users.id = ?', [null, '2026-11-05', 23], true],
+            ['update users set security_audit_events.updated_at = ?, name = ? where id = ?', ['2026-11-05', 'fixture', 23], false],
+            ['update users set other.updated_at = ?, name = ? where id = ?', ['2026-11-05', 'fixture', 23], false],
+            ['update users set users.password = ?, users.updated_at = ? where id = ?', ['fixture', '2026-11-05', 23], false],
+            ['update users set users.id = ?, users.updated_at = ? where id = ?', [23, '2026-11-05', 23], false],
+            ['update other set users.updated_at = ?, name = ? where id = ?', ['2026-11-05', 'fixture', 23], false],
+            ['update security_audit_events set users.updated_at = ?, name = ? where id = ?', ['2026-11-05', 'fixture', 23], false],
+            ['update users set users.updated_at = ?, name = ? where users.id = ? limit 1', ['2026-11-05', 'fixture', 23], false],
+        ];
+        $correct = 0;
+        $incorrect = 0;
+        foreach ($cases as [$sql, $bindings, $expected]) {
+            $accepted = true;
+            try {
+                SecurityAuditQa::assertTestQuery($sql, $bindings, ['23'], 'fixture-run');
+            } catch (RuntimeException) {
+                $accepted = false;
+            }
+            if ($accepted === $expected) {
+                $correct++;
+            } else {
+                $incorrect++;
+            }
+        }
+        echo json_encode(['correct' => $correct, 'incorrect' => $incorrect]);
+    `);
+    assert.deepEqual(result, { correct: 10, incorrect: 0 });
+});
+
 test('approved migration check expressions are parsed without executing migration PHP', () => {
     const result = pure(`echo json_encode(['checks' => count(SecurityAuditQa::expectedChecks())]);`);
     assert.equal(result.checks, 15);
