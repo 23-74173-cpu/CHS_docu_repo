@@ -51,6 +51,18 @@ own `test_uim_qa3316_batchd_cNN` schemas/accounts on the same isolated 3316 cont
 A-8 and Batch D are independent; A-8 may be folded into the Batch D cleanup/disposal
 window. See [post-A-7 consolidation](../phase8-10-post-a7-consolidation.md).
 
+E0 Batch D offline preparation (18 November 2026): the 51-case manifest, per-case isolation,
+grant lifecycle, retry rules, runner/witness split and unapplied arming patch were reviewed.
+Candidate pre-arming source fingerprint is
+`c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; it is not a replacement
+for accepted A-6/A-7 source-v5. `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first
+root action for the separate owner UID/directory; it was not applied because this host has no
+non-interactive root and only the runner UID. Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 remain pending;
+witness `connect()` remains disabled; durable witness-document preservation is procedural.
+The consolidated decision package, E1–E3 windows and exact authorization scope are in
+[E0 readiness](../phase8-10-e0-readiness.md). Batch D remains unarmed and no live operation
+is authorized.
+
 Phase 8.10 A-3 preparation: [A-3 execution readiness](../phase8-10-a3-execution-readiness.md)
 is the single provisioning checklist (target, host/routing, lock, evidence, handoffs,
 rollback, next live step). `scripts/qa/qa3316-a3-provision.php`

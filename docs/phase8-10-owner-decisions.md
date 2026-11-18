@@ -7,7 +7,7 @@
 | Source | Original security bundle `a983615`; A-1 v5 observations from approved commit `9edae4cb2f632648c7da0ea615beb41d5871df2d` |
 | Status | Q-1, Q-5, Q-7, Q-8, Q-11 and Q-13 carry **owner planning directions** (17 November); the rest are PENDING. Nothing here authorizes a database, Docker, patch or host step |
 | Review status | The owner relayed that the independent review of bundle v4 accepted the V3-01 and V3-02 source corrections. The author did not mark any checklist item reviewed |
-| Related | [A-1 preflight and authorization request](phase8-10-a1-preflight-authorization.md); [review package](phase8-10-independent-security-review-package.md) §8.1, §11.3, §14, §15 |
+| Related | [A-1 preflight and authorization request](phase8-10-a1-preflight-authorization.md); [review package](phase8-10-independent-security-review-package.md) §8.1, §11.3, §14, §15; [E0 readiness and consolidated Batch D decision package](phase8-10-e0-readiness.md) §3 |
 
 Phase 8.10 is **PENDING**. Batch A and Batch D are **disabled**. Phase 9 has not begun.
 

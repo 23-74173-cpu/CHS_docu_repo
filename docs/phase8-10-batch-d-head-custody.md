@@ -4,7 +4,9 @@ Status: **implemented and offline-tested**, wired into the unarmed arming path o
 **Revision 2 (12 November, independent review of bundle v2):** the validator and the wrapper
 now enforce the separate-owner model C-1 requires. The earlier same-UID rule, where the runner
 had to own the journal, contradicted C-1 and is withdrawn. Creating the owner account and the
-custody directory is still an owner action, **not performed**.
+custody directory is still an owner action, **not performed**. The dry-run-first root helper
+is `scripts/qa/prepare-batch-d-custody.sh`; it creates no journal line and refuses `--apply`
+without root. See [E0 readiness](phase8-10-e0-readiness.md) §4.
 Batch D remains **BLOCKED**; no case, database, Docker resource or account was touched.
 Nothing here is independently reviewed, and no step below is authorized.
 
@@ -149,6 +151,9 @@ temporary file already exists there.
   and a foreign-owned journal refused through `authorize()`.
 - `tests/browser/batch-d-runner-source.test.mjs`: the wrapper requires the configured
   separate owner and a runner-unwritable journal before it starts the runner.
+- `tests/browser/batch-d-custody-prep-source.test.mjs`: 4/4, text-only guard for the
+  dry-run-first root helper, separate-owner creation, non-volatile paths, documented modes
+  and the absence of any journal write path.
 
 These are offline, synthetic-metadata results. No host account, ownership or permission was
 created or changed. They do not establish live custody, and they do not authorize a Batch D

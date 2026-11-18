@@ -114,7 +114,7 @@ becomes `failed` and can only end `failed-revoked` (unchanged).
 | Piece | Status |
 |---|---|
 | Profile, ledger, arming path, runner, baseline contract, lifecycle contracts | Prepared; offline-tested; runner unreachable while `ARMED = false` |
-| Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directory do not exist** (owner action, Q-10) |
+| Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directory do not exist** (owner action, Q-10). `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first root action; see [E0 readiness](phase8-10-e0-readiness.md) §4 |
 | Witness evidence, runner probe and revocation observation | Prepared; offline-tested; `connect()` refuses; observer grants are an owner decision (Q-14); per-case event contracts are an owner decision (Q-15) and none exists yet |
 | Durable preservation of witness documents | **Not implemented**; the procedure requires write-once `0600` files in the owner's durable evidence location |
 | Any live measurement or execution | **None performed** |
