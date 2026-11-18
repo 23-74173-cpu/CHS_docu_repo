@@ -120,26 +120,19 @@ PHP tests:
   Default suites use `scripts/qa/test-phpunit.sh` (reset). Do not invoke older raw
   PHPUnit/existing-schema commands below as authority. The narrowly approved Batch A
   non-reset source path is `scripts/qa/test-security-audit.sh`; only the fixed ledger
-  migration and two foundation files, no folder setup/cleanup. A-5 launched under its own
-  approval; A-6 `-01` refused before baseline; A-6 `-02` passed baseline and the sole ledger
-  migration but refused at CHECK validation (no tests). The generated-cache and CHECK-parser
-  corrections are in source-v3
-  `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5`, accepted by the owner
-  on 17 November 2026. The owner-authorized A-8 recovery
-  (`UIM-QA-A8-20261117-01`) logically dropped only the audit schema/accounts, then A-3
-  `-05`, A-4 `-01` and fresh A-5 `-04` completed. A-6 `-04` then passed the fresh baseline
-  and ledger migration but refused at `assertChecks()`: MySQL 8.0.45 renders the approved
-  literals as `_utf8mb4\'…\'`, while accepted source-v3 accepted only `_latin1\'…\'`.
-  No tests ran. The corrected source-v4 candidate
-  `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` (commit `4adbdce`)
-  accepts only `_latin1`/`_utf8mb4` introducers with exact escaping; all 15 captured
-  `CHECK_CLAUSE` rows pass 15/15 under both representations, negative introducer/quoting/
-  literal/operator/grouping regressions fail closed, and `security-audit-qa-source` passes
-  111/111. The post-`assertChecks()` path was reviewed; JUnit summarization now counts
-  `testcase` nodes and verifies published totals. The candidate is **PENDING OWNER
-  ACCEPTANCE and was not executed**. The `-04` ledger remains; a future A-6 needs a fresh
-  A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted corrected source-v4. A-7 is
-  not authorized. Unsupported syntax still fails closed.
+  migration and two foundation files, no folder setup/cleanup. Current verified Batch A
+  status (18 November 2026): fresh A-8 `UIM-QA-A8-20261118-01`, A-3
+  `UIM-QA-A3-20261118-01`, A-4 `UIM-QA-A4-20261118-01`, A-5
+  `UIM-QA-A5-20261118-01`, and A-6 `UIM-QA-A6-20261118-02` PASS on source-v5
+  `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at commit `75e3926`
+  with fresh baseline `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`.
+  A-6 applied 53 migrations, 15 CHECK constraints, 8 ledger rows and 20 fixture users;
+  22 tests / 115 assertions passed with 0 failures/errors/skips. Evidence:
+  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`. Historical A-6 `-01` (feature-test
+  qualified-update failure), `-02` (CHECK validation), `-03` (ledger already present),
+  and `-04` (`_utf8mb4` CHECK validation) refusals remain preserved. A-7 is not
+  authorized; Batch D remains unarmed; `deployment_append_only` remains **NOT VERIFIED**.
+  Unsupported syntax still fails closed.
   **Credential boundary:** the agent may invoke an already-approved isolated runner
   that opens and consumes its own private handoff internally; do not read, copy, print,
   hash, grep, log or reproduce that handoff. Protected handoff, independent baseline/
@@ -152,21 +145,19 @@ PHP tests:
   trusted clean OS launcher is supported. The agent may invoke that runner under a
   current exact approval; the runner, not the agent, reads the private handoff.
   Isolated Python and the fixed no-ini PHP wrapper/bootstrap verify startup and the
-  source-v3 inventory before autoload; actual partial_revokes semantics control
+  source inventory before autoload; actual partial_revokes semantics control
   escaped/literal grant interpretation. Handoff, fresh independent runtime/target/
   baseline/grants and exact invocation approval remain required. Neither mode is
-  read-only; A-5 launched under its own approval, A-6 `-01` refused before baseline, A-6
-  `-02` migrated the ledger but refused at CHECK validation (no tests), A-6 `-03` was not
-  run because the ledger was already present, and A-6 `-04` (after A-8/A-3/A-4/A-5) applied
-  a fresh ledger but refused at `_utf8mb4` CHECK validation with no tests. The `-04` ledger
-  remains; no new run is implied by this guide.
+  read-only; A-5 and A-6 were launched under their own approvals. The current A-6 `-02`
+  run passed with the counts above; no new run is implied by this guide. A-7 is not
+  authorized.
 
-  Source-v3 hashes all regular files in the approved roots, including the required
+  The source fingerprint hashes all regular files in the approved roots, including the required
   extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks
   startup/source before handoff access, without Composer/app/PDO. The shared lock
   still precedes live checks; full-map revalidation precedes migration and PHPUnit
   include. This dispatch is not an evidence collector or execution authorization.
-  Earlier source approvals are obsolete; independent source review remains pending.
+  Source-v5 is accepted for the completed A-6 run; A-7 would need its own approval and digest.
 
 - `phpunit.xml` declares `tests/Unit` and `tests/Feature` suites.
 - Feature tests use MySQL `chs_uim_test` unless a browser helper creates its

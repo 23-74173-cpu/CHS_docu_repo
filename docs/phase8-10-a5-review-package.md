@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| Date | 17 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04` after A-8); baseline fingerprint approved for A-6. **A-6 `-01` REFUSED** before baseline; **A-6 `-02` REFUSED** after baseline and ledger migration at CHECK validation; **A-6 `-03` PREPARATION BLOCKED**; **A-8 recovery COMPLETE** (`UIM-QA-A8-20261117-01`, logical audit-schema disposal only); **A-6 `-04` REFUSED** after the fresh ledger migration at CHECK validation because MySQL renders `_utf8mb4` introducers; no tests. Corrected source-v4 candidate pending owner acceptance; 15/15 captured CHECK clauses and 111/111 offline source tests pass. A-7 pending. Phase 8.10 PENDING |
-| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (superseded source-v4 candidate, not accepted), `4adbdce` (corrected source-v4 candidate, not accepted), local `dev/continue` |
-| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (superseded); corrected source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce` — **PENDING OWNER ACCEPTANCE; NOT EXECUTED** |
+| Date | 18 November 2026 |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04`, and fresh `UIM-QA-A5-20261118-01` after the 18 November A-8); baseline fingerprint approved for A-6. **A-6 `-02` PASS** on 18 November 2026 (`UIM-QA-A6-20261118-02`): 53 migrations, 15 CHECK constraints, 8 ledger rows, 20 fixture users, 22 tests / 115 assertions, 0 failures/errors/skips. Historical A-6 `-01`, `-02`, `-03` and `-04` refusals remain preserved. A-7 pending and unauthorized. Phase 8.10 PENDING |
+| Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (superseded source-v4 candidate, not accepted), `4adbdce` (corrected source-v4 candidate, used for A-6 `-01`), `75e3926` (source-v5 qualified-update guard, used for A-6 `-02` PASS), local `dev/continue` |
+| Source-v5 | **ACCEPTED and used for A-6 `-02` PASS**: `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at commit `75e3926` (Laravel 13 table-qualified update guard; offline 112/112). Supersedes source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2`. |
+| Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (superseded); corrected source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce` — used for A-6 `-01`; superseded by source-v5 |
 | Owner direction | Q-5/Q-7: source-only implementation and review preparation; live execution only under the recorded approvals |
 
 This package covers one change: the missing A-5 caller for the reviewed baseline loader and the
@@ -522,6 +523,39 @@ nodes and verify published totals, so a nested or split report cannot be read as
 first suite. No other deterministic blocker was found offline. `security-audit-qa-source`
 passes 111/111; `php -l` and Pint pass. The corrected candidate digest is
 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce`.
-It is **PENDING OWNER ACCEPTANCE and was not executed**. The `-04` ledger remains; a future
-A-6 requires a fresh A-8, fresh A-3/A-4/A-5, a new approval id/window and accepted corrected
-source-v4. `deployment_append_only` remains **NOT VERIFIED**.
+It was used for A-6 `-01`, which passed the fresh baseline and ledger, then ran 22 tests
+with 5 errors and 1 failure because Laravel 13 emitted table-qualified `users.updated_at` in
+an allowed update. That run is preserved and was not retried. Source-v5 (§8.15) corrects
+only that query guard. `deployment_append_only` remains **NOT VERIFIED**.
+
+### 8.15 A-6 PASS after source-v5 guard correction — 18 November 2026
+
+The owner-authorized fresh A-8 → A-3 → A-4 → A-5 → A-6 sequence completed. No A-7,
+Batch D, production database, push or deployment was touched.
+
+- **A-8:** `UIM-QA-A8-20261118-01` logically dropped only the audit schema and its two
+  accounts; the container, volume, network, image and browser/phpunit resources were
+  preserved.
+- **A-3/A-4:** `UIM-QA-A3-20261118-01` recreated the stage-1 schema/accounts with receipt
+  `c7f2938f68c46f4125efc3a21c436d35dd1b30cdc1beccb5e1c0a8d4b8539f12`; the receipt-order
+  correction was recorded without SQL replay. `UIM-QA-A4-20261118-01` revalidated the
+  existing handoffs (`4de6d275…b4213` runner, `03ead999…c588` witness); no secret values
+  were recorded.
+- **A-5:** `UIM-QA-A5-20261118-01` loaded 52 migrations with no ledger and collected a
+  fresh pre-run witness. Independent recomputation produced
+  `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`, matching the witness
+  and approved for A-6.
+- **A-6:** `UIM-QA-A6-20261118-02` used source-v5
+  `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at `75e3926` and
+  migration `bb7c42169630902479db23453c02ae06c0bfe7f240e361d379afff71d1768c2e`. One
+  `apply-and-test` run exited `0`.
+- **Verified:** 53 migrations; `security_audit_events` present with 15 CHECK constraints and
+  8 rows; 20 fixture users; 37 tables; no triggers, events, routines, foreign keys or
+  lingering QA sessions. JUnit and `result.json` agree on 22 tests / 115 assertions /
+  0 failures / 0 errors / 0 skips.
+- **Evidence:** `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`; `SHA256SUMS` verified;
+  `deployment_append_only` remains **NOT VERIFIED**.
+
+A-7 remains unauthorized. It needs its own approval, a separately approved post-run digest,
+and the stage-2 REVOKE/verify path. Batch D remains unarmed; a future disposal is a separate
+A-8 decision.
