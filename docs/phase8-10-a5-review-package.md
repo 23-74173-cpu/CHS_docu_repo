@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 18 November 2026 |
-| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04`, and fresh `UIM-QA-A5-20261118-01` after the 18 November A-8); baseline fingerprint approved for A-6. **A-6 `-02` PASS** on 18 November 2026 (`UIM-QA-A6-20261118-02`): 53 migrations, 15 CHECK constraints, 8 ledger rows, 20 fixture users, 22 tests / 115 assertions, 0 failures/errors/skips. Historical A-6 `-01`, `-02`, `-03` and `-04` refusals remain preserved. A-7 pending and unauthorized. Phase 8.10 PENDING |
+| Status | **A-5 COMPLETE** (`UIM-QA-A5-20261117-03`, fresh `UIM-QA-A5-20261117-04`, and fresh `UIM-QA-A5-20261118-01` after the 18 November A-8); baseline fingerprint approved for A-6. **A-6 `-02` PASS** on 18 November 2026 (`UIM-QA-A6-20261118-02`): 53 migrations, 15 CHECK constraints, 8 ledger rows, 20 fixture users, 22 tests / 115 assertions, 0 failures/errors/skips. Historical A-6 `-01`, `-02`, `-03` and `-04` refusals remain preserved. **A-7 PASS** on 18 November 2026 (`UIM-QA-A7-20261118-01`): stage-2 grants reduced to `SELECT, INSERT, UPDATE, DELETE`; post-run digest `7ac151393699153bd53fa2fa7a51bee6cd83d9c868e94952368d4d4fa8370e3e` approved after independent recomputation; `verify-existing` 22 tests / 115 assertions, 0 failures/errors/skips; post-verify ledger prefix unchanged, growth only; evidence `/home/joed/uim-qa-evidence/UIM-QA-A7-20261118-01`; `deployment_append_only` **NOT VERIFIED**. Phase 8.10 A-7 complete; Batch D unarmed |
 | Commits | `1c35e14` (A-5), `a3ba951` (review fixes, A-7 post-run witness), `72bcc36` (A-7 post-verify re-check), `5ba5167` (blocker docs), `9defa54` (superseded source-v4 candidate, not accepted), `4adbdce` (corrected source-v4 candidate, used for A-6 `-01`), `75e3926` (source-v5 qualified-update guard, used for A-6 `-02` PASS), local `dev/continue` |
 | Source-v5 | **ACCEPTED and used for A-6 `-02` PASS**: `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at commit `75e3926` (Laravel 13 table-qualified update guard; offline 112/112). Supersedes source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2`. |
 | Source-v3 | A-5 accepted `e614510c48765a4bfa7ec7d900b64ccd616ae1688126505951c3e2972b1800b3`; A-6 `-02` accepted `4492606ef9e7d17746be958757c56c1a1cc50100647c4b21bd4c47cc83881c15`; CHECK-parser correction `a99a6b315081c4708297a70f2025706bcb8c356392542a155f97cee4c193dde5` — **ACCEPTED and used for A-6 `-04`, which refused at CHECK validation**. Source-v4 candidate `257819df1200b356c47328a1776f6874d0a47f737b3f317749427ebb375007c9` (superseded); corrected source-v4 `714acf4c17c4a18ce8934ffcf4a47c32fbb3185379b8175aba8784ecb798a6a2` at commit `4adbdce` — used for A-6 `-01`; superseded by source-v5 |
@@ -372,8 +372,9 @@ equal to the witness field and the owner's independent value. The owner approved
 A-6 is separately authorized as one bounded `apply-and-test` under
 `UIM-QA-A6-20261117-01`; the runner consumes the private A-4 handoff internally, so the
 agent may invoke it under that approval while direct credential access remains prohibited.
-The first attempt refused before baseline; see §8.8. A-7 remains unauthorized until A-6
-passes and the owner separately approves the post-run fingerprint for `verify-existing`.
+The first attempt refused before baseline; see §8.8. A-6 later passed and A-7 completed as
+`UIM-QA-A7-20261118-01`; the post-run fingerprint was separately approved for
+`verify-existing` (execution plan §3b).
 
 ### 8.8 A-6 first attempt: generated-cache mode correction — 17 November 2026
 
@@ -531,7 +532,8 @@ only that query guard. `deployment_append_only` remains **NOT VERIFIED**.
 ### 8.15 A-6 PASS after source-v5 guard correction — 18 November 2026
 
 The owner-authorized fresh A-8 → A-3 → A-4 → A-5 → A-6 sequence completed. No A-7,
-Batch D, production database, push or deployment was touched.
+Batch D, production database, push or deployment was touched in that sequence; A-7 was
+subsequently completed as `UIM-QA-A7-20261118-01` (execution plan §3b).
 
 - **A-8:** `UIM-QA-A8-20261118-01` logically dropped only the audit schema and its two
   accounts; the container, volume, network, image and browser/phpunit resources were
@@ -556,6 +558,6 @@ Batch D, production database, push or deployment was touched.
 - **Evidence:** `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`; `SHA256SUMS` verified;
   `deployment_append_only` remains **NOT VERIFIED**.
 
-A-7 remains unauthorized. It needs its own approval, a separately approved post-run digest,
-and the stage-2 REVOKE/verify path. Batch D remains unarmed; a future disposal is a separate
-A-8 decision.
+A-7 was subsequently authorized and completed as `UIM-QA-A7-20261118-01`: stage-2 REVOKE,
+separately approved post-run digest, `verify-existing`, and the post-verify prefix proof
+(execution plan §3b). Batch D remains unarmed; a future disposal is a separate A-8 decision.

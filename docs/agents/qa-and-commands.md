@@ -59,7 +59,7 @@ and `scripts/qa/qa3316-a5-launch.sh` (refuses first); arming only via
 `docs/patches/phase8-10-a5-arming.patch` after review
 ([package](../phase8-10-a5-review-package.md)). Offline guards: `Qa3316A5BaselineTest.php`
 (same PHPUnit flags) and `node --test tests/browser/a5-baseline-source.test.mjs`.
-A-7 witness modes `witness-post-run`/`witness-post-verify` live in the same module and are unarmed.
+A-7 witness modes `witness-post-run`/`witness-post-verify` live in the same module; they were used by `UIM-QA-A7-20261118-01` and remain owner-gated for any future run.
 The order for A-3 … A-8 is in [the Batch A execution plan](../phase8-10-batch-a-execution-plan.md).
 
 Batch C completion adds pure Unit `ProfilePhotoChangeTest.php`, `BatchCStateTest.php`,
@@ -128,10 +128,15 @@ PHP tests:
   with fresh baseline `85e571ea4210ec5784f535a2c05170ed1e0a215601fea3092948e0d8e61090d4`.
   A-6 applied 53 migrations, 15 CHECK constraints, 8 ledger rows and 20 fixture users;
   22 tests / 115 assertions passed with 0 failures/errors/skips. Evidence:
-  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`. Historical A-6 `-01` (feature-test
+  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`. A-7 `UIM-QA-A7-20261118-01` PASS on
+  the same source-v5: stage-2 runner grants `SELECT, INSERT, UPDATE, DELETE`; post-run
+  digest `7ac151393699153bd53fa2fa7a51bee6cd83d9c868e94952368d4d4fa8370e3e`; `verify-existing`
+  22 tests / 115 assertions, 0 failures/errors/skips; post-verify 16 ledger rows with the
+  earlier 8 unchanged (prefix), growth only; evidence
+  `/home/joed/uim-qa-evidence/UIM-QA-A7-20261118-01`. Historical A-6 `-01` (feature-test
   qualified-update failure), `-02` (CHECK validation), `-03` (ledger already present),
-  and `-04` (`_utf8mb4` CHECK validation) refusals remain preserved. A-7 is not
-  authorized; Batch D remains unarmed; `deployment_append_only` remains **NOT VERIFIED**.
+  and `-04` (`_utf8mb4` CHECK validation) refusals remain preserved. Batch D remains
+  unarmed; `deployment_append_only` remains **NOT VERIFIED**.
   Unsupported syntax still fails closed.
   **Credential boundary:** the agent may invoke an already-approved isolated runner
   that opens and consumes its own private handoff internally; do not read, copy, print,
@@ -149,15 +154,15 @@ PHP tests:
   escaped/literal grant interpretation. Handoff, fresh independent runtime/target/
   baseline/grants and exact invocation approval remain required. Neither mode is
   read-only; A-5 and A-6 were launched under their own approvals. The current A-6 `-02`
-  run passed with the counts above; no new run is implied by this guide. A-7 is not
-  authorized.
+  run passed with the counts above; no new run is implied by this guide. A-7 completed
+  as `UIM-QA-A7-20261118-01`; no further run is implied.
 
   The source fingerprint hashes all regular files in the approved roots, including the required
   extensionless `vendor/phpunit/phpunit/phpunit`. Its integrity-only dispatch checks
   startup/source before handoff access, without Composer/app/PDO. The shared lock
   still precedes live checks; full-map revalidation precedes migration and PHPUnit
   include. This dispatch is not an evidence collector or execution authorization.
-  Source-v5 is accepted for the completed A-6 run; A-7 would need its own approval and digest.
+  Source-v5 was accepted for A-6 and A-7; A-7's post-run digest was separately approved.
 
 - `phpunit.xml` declares `tests/Unit` and `tests/Feature` suites.
 - Feature tests use MySQL `chs_uim_test` unless a browser helper creates its
