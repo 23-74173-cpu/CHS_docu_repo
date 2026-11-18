@@ -1,5 +1,34 @@
 # UIM remaining-work consolidated progress
 
+### Phase 8.10 — A-6 and A-7 PASS, 18 November 2026
+
+- **A-6 `-02` PASS** — `UIM-QA-A6-20261118-02` on source-v5
+  `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` at `75e3926`:
+  53 migrations, 15 CHECK constraints, 8 ledger rows, 20 fixture users; 22 tests / 115
+  assertions, 0 failures/errors/skips. Evidence:
+  `/home/joed/uim-qa-evidence/UIM-QA-A6-20261118-02`.
+- **A-7 `-01` PASS** — `UIM-QA-A7-20261118-01` under the owner authorization, bound to the
+  same source-v5, pre-run baseline `85e571ea…1090d4`, migration `bb7c42…68c2e`, and the A-4
+  handoffs. Stage-2 reduced the runner to `USAGE` plus `SELECT, INSERT, UPDATE, DELETE`;
+  the witness remains `USAGE` plus `SELECT, SHOW VIEW`. The post-run digest
+  `7ac151393699153bd53fa2fa7a51bee6cd83d9c868e94952368d4d4fa8370e3e` was independently
+  recomputed and approved; `verify-existing` passed 22 tests / 115 assertions with 0
+  failures/errors/skips and `CREATE/ALTER/DROP` false. `witness-post-verify` shows 16 ledger
+  rows (max 28) with the earlier 8 rows (max 14) unchanged and growth only. Evidence:
+  `/home/joed/uim-qa-evidence/UIM-QA-A7-20261118-01`; `SHA256SUMS` verified.
+- **First attempt interruption** — the first A-7 attempt applied stage-2, read root
+  `SHOW GRANTS`, and collected the post-run witness; its offline recompute exited 0 and
+  produced the approved digest. The script's acceptance guard then incorrectly required
+  `ledger.max_id=8`; the witness has 8 rows with IDs 1,3,5,7,8,9,10,14, so the guard exited
+  1. The failure record is preserved as `a7-failure.txt`. The continuation independently
+  recomputed and approved the digest, then ran `verify-existing` and `witness-post-verify`
+  under the same window; stage-2 and the post-run witness were not retried
+  (`a7-continuation.txt`).
+- **Boundary** — documentation commit `c2950e8` is excluded from the measured source
+  manifest; the fingerprint remained `8ae88a…cbb4`. No reset, disposal, A-6 rerun, Batch D
+  arming, production database change, push or deployment occurred. `deployment_append_only`
+  remains **NOT VERIFIED**.
+
 ### Phase 8.10 — A-8 recovery complete; A-6 fourth attempt refused at utf8mb4 CHECK introducer, 17 November 2026
 
 - **A-8 recovery** — under the owner's bounded recovery authorization,
