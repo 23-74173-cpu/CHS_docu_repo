@@ -103,6 +103,11 @@ test('the helper revokes before the probe and witnesses before the witness revok
     assert.match(helper, /validate-witness-observer/);
 });
 
+test('a failed case stops the pilot before the next case', () => {
+    assert.match(helper, /if status != 0:\s*\n\s*raise HelperError\(f"case \{case\} failed; stop and preserve the run"\)/);
+    assert.match(helper, /return head, sequence, previous, from_head, status/);
+});
+
 test('preservation copies, never deletes or rewrites the source', () => {
     assert.match(preservation, /set -C/);
     assert.match(preservation, /--apply/);

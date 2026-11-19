@@ -33,7 +33,7 @@ preflight and stops on the first unexpected result.
 The committed helper changes produce:
 
 ```
-bdff9d244b449637976fff675fe7760b7b221b1212042b7a41e99b48ff4bb09c
+eee4e321235577685c532eedfe667fb52a9a031e12d8ffbafa16d126c259c947
 ```
 
 This supersedes the post-arming value
@@ -80,7 +80,7 @@ cd /home/joed/docu_repo_main
 
 # 2. Accept the new measured source. This writes one owner-only record.
 /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh accept-source \
-  --sha=bdff9d244b449637976fff675fe7760b7b221b1212042b7a41e99b48ff4bb09c \
+  --sha=eee4e321235577685c532eedfe667fb52a9a031e12d8ffbafa16d126c259c947 \
   --authorization=E2-PILOT-01-03 --apply
 
 # 3. Initialize the ledger and owner state head under a just-in-time STATE_INIT token.
@@ -101,6 +101,9 @@ Do not run `preflight --apply` before `state-init`; it requires the ledger. The 
 Stop immediately and preserve the runtime, ledger, head journal and inbox on the first:
 
 - unexpected exit status, failed guard or source/fingerprint mismatch;
+- a nonzero PHPUnit case result: it is recorded as a failed case, its terminal
+  `failed-revoked` state and evidence are completed, then the pilot stops before the next
+  case;
 - witness or custody discrepancy;
 - lingering runner session or lock;
 - any request to retry, reuse a schema or replay a committed/pending effect.
