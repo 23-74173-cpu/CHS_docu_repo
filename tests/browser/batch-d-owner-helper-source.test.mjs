@@ -36,6 +36,9 @@ test('the helper is dry-run capable and never shells out through a string', () =
     assert.doesNotMatch(helper, /subprocess\.run\(\[.*mysql/i);
     assert.match(helper, /\[DOCKER, "exec", "-i", self\.config\.container/);
     assert.match(helper, /MYSQL_PWD="\$\(cat \/run\/secrets\/mysql_root_password\)"/);
+    assert.match(helper, /if isinstance\(input, bytes\):\s*\n\s*input = input\.decode\("utf-8"\)/);
+    assert.match(helper, /safe_exception_detail/);
+    assert.match(helper, /unexpected error \(\{safe_exception_detail\(error\)\}\)/);
 });
 
 test('owner, runner and witness commands are dispatched to distinct identities', () => {
@@ -63,6 +66,8 @@ test('approval tokens are owner-only, single-use and bounded to one hour', () =>
 test('the state transition CLI runs as the runner and refuses root or owner', () => {
     assert.match(stateCli, /posix_geteuid\(\) !== 0 && posix_geteuid\(\) !== \$ownerUid/);
     assert.match(stateCli, /Qa3316BatchDOwnerToken::read/);
+    assert.match(stateCli, /\(\?:\[3-9\]\|\[1-9\]\[0-9\]\{1,5\}\)/);
+    assert.doesNotMatch(stateCli, /\[3-9\]\[0-9\]\{0,3\}/);
     assert.match(stateCli, /\['kind' => 'TRANSITION', 'transition' => 'created'\]/);
     assert.match(stateCli, /'revoked', 'failed-revoked'/);
     assert.doesNotMatch(stateCli, /DROP DATABASE|TRUNCATE|DELETE FROM/i);

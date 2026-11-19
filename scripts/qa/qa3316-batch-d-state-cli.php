@@ -70,7 +70,7 @@ final class Qa3316BatchDStateCli
             self::require(isset($values[$key]) && $values[$key] !== '');
         }
         self::require(in_array($values['action'], ['initialize', 'begin', 'advance'], true));
-        self::require(preg_match('/\A[3-9][0-9]{0,3}\z/D', $values['token-fd']) === 1);
+        self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
         self::require(str_starts_with($values['state-dir'], '/') && ! str_contains($values['state-dir'], "\0"));
         if ($values['action'] !== 'initialize') {
             self::require(isset($values['expected-head']) && $values['expected-head'] !== '');
