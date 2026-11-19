@@ -53,15 +53,21 @@ window. See [post-A-7 consolidation](../phase8-10-post-a7-consolidation.md).
 
 E0 Batch D offline preparation (18 November 2026): the 51-case manifest, per-case isolation,
 grant lifecycle, retry rules, runner/witness split and unapplied arming patch were reviewed.
-Candidate pre-arming source fingerprint is
-`c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; it is not a replacement
-for accepted A-6/A-7 source-v5. `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first
-root action for the separate owner UID/directory; it was not applied because this host has no
-non-interactive root and only the runner UID. Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 remain pending;
-witness `connect()` remains disabled; durable witness-document preservation is procedural.
+Final pre-arming source fingerprint is
+`6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`, measured after the
+applied Q-9 instance-lock patch and the E0 witness/contract/preservation source changes; it
+is not a replacement for accepted A-6/A-7 source-v5. Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner
+accepted (18 November); the Q-9 patch is applied and the 17 targeted lock tests pass.
+`scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first root action for the separate
+owner UID/directories; it was not applied because this host has no non-interactive root and
+only the runner UID. Witness collection is prepared through `pdoQuery(PDO)` and the private
+window procedure, but `connect()` still refuses. Durable witness-document preservation is
+prepared in `scripts/qa/preserve-batch-d-witness.sh`; it is not applied. Event contracts are
+prepared for the 21 positive-event cases; the other 30 are **NOT VERIFIED** for completeness.
 The consolidated decision package, E1–E3 windows and exact authorization scope are in
-[E0 readiness](../phase8-10-e0-readiness.md). Batch D remains unarmed and no live operation
-is authorized.
+[E0 readiness](../phase8-10-e0-readiness.md); the witness window is in
+[witness window](../phase8-10-batch-d-witness-window.md). Batch D remains unarmed and no live
+operation is authorized.
 
 Phase 8.10 A-3 preparation: [A-3 execution readiness](../phase8-10-a3-execution-readiness.md)
 is the single provisioning checklist (target, host/routing, lock, evidence, handoffs,
@@ -75,7 +81,7 @@ Offline guard: `php vendor/bin/phpunit --no-configuration --do-not-cache-result
 --bootstrap vendor/autoload.php tests/Unit/Qa3316A3ProvisionTest.php`. Always pass
 `--do-not-cache-result`: `vendor/bin/.phpunit.result.cache` is inside the source-v3
 manifest, and a cached run rewrites one measured hash. A-3 is not authorized; the
-instance-lock integration patch stays unapplied and Batch D stays unarmed.
+instance-lock integration patch is applied, but A-3 itself remains unauthorized and Batch D stays unarmed.
 A-5 (unarmed, source only): `scripts/qa/qa3316-a5-baseline.php` (`Qa3316A5Baseline::ARMED = false`)
 and `scripts/qa/qa3316-a5-launch.sh` (refuses first); arming only via
 `docs/patches/phase8-10-a5-arming.patch` after review

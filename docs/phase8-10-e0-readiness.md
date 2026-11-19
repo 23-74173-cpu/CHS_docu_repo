@@ -3,25 +3,48 @@
 | | |
 |---|---|
 | Date | 18 November 2026 (PHT) |
-| Status | **E0 OFFLINE PREPARATION COMPLETE — INDEPENDENT REVIEW AND OWNER DECISIONS PENDING** |
+| Status | **E0 OFFLINE PREPARATION COMPLETE — OWNER DECISIONS RECORDED; INDEPENDENT REVIEW, HOST CUSTODY AND FINGERPRINT ACCEPTANCE PENDING** |
 | Batch D | **BLOCKED**, `ARMED = false`; no case, schema, account or container touched |
 | Live authorization | **None**; no database, Docker, A-8 disposal, production, push or deployment |
-| Candidate source fingerprint | `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` (unarmed; see §8) |
+| Pre-arming source fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` (Q-9-patched, unarmed; see §8) |
 | Accepted A-6/A-7 source | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged, not reopened |
 | `deployment_append_only` | **NOT VERIFIED** |
 
 This report consolidates E0. It is the author's review and preparation record, not an
-independent review, not an owner decision and not an approval. The owner decisions in §3
-remain pending; the owner custody account/directory in §4 is still a root host action.
+independent review and not a live approval. The six owner decisions are recorded in §3 and
+in [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1. The owner custody
+account/directory in §4 is still a root host action; the final pre-arming fingerprint still
+needs independent review and owner acceptance.
 
 ## 1. What E0 established
 
 - The retargeted Batch D profile, 51-case manifest, per-case isolation, grant lifecycle,
   retry rules and runner/witness separation were re-read and checked offline.
-- The unapplied arming patch applies cleanly and changes only the arming constant plus the
-  tests that assert the armed gate. Option B and the Feature pre-boot refusal are unchanged.
+- The Q-9 instance-lock patch is **applied** to `prepare-browser-persistent.sh`,
+  `prepare-browser-write.sh`, `test-browser.sh`, `test-phpunit.sh` and `provision.sh`; the
+  `test-security-audit.sh` hunk was already present. Targeted lock tests and shell syntax
+  checks pass.
+- The unapplied arming patch still applies cleanly and changes only the arming constant plus
+  the tests that assert the armed gate. Option B and the Feature pre-boot refusal are
+  unchanged.
 - The 51-case manifest is exact and is recorded in
   [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv).
+- R-E0-1 is addressed offline by the 52-path
+  [`baseline manifest`](phase8-10-batch-d-baseline-manifest.tsv) and the owner checklist in
+  [`baseline acceptance`](phase8-10-batch-d-baseline-acceptance.md); the owner must still
+  verify the live 53-migration receipt.
+- R-E0-2 is prepared: `Qa3316BatchDWitness::pdoQuery(PDO)` accepts a caller-supplied
+  read-only connection, and [`the witness window`](phase8-10-batch-d-witness-window.md)
+  records the owner context, private handoff, exact private command template and stop
+  conditions. `connect()` still refuses and no live window is authorized.
+- R-E0-4 is prepared: [`preserve-batch-d-witness.sh`](../scripts/qa/preserve-batch-d-witness.sh)
+  copies the known witness documents into owner-only custody, writes `SHA256SUMS` and
+  `manifest.json`, refuses overwrite and never deletes the source. The custody helper now
+  also creates the owner-only witness-evidence and private-handoff directories.
+- Q-15 is prepared: [`qa3316-batch-d-event-contracts.json`](../scripts/qa/qa3316-batch-d-event-contracts.json)
+  and [`qa3316-batch-d-contract.php`](../scripts/qa/qa3316-batch-d-contract.php) cover the 21
+  cases whose tests require positive audit events. The other 30 cases are explicitly
+  **NOT VERIFIED** for event completeness.
 - A safe, dry-run-first owner custody preparation script and a text-only guard were added.
 - The runner state and evidence staging directories were created under
   `$HOME/.local/share/uim-qa/`; both are `0700` and on durable btrfs, not tmpfs.
@@ -78,7 +101,8 @@ names `c07r1` and `c51r9`, `ARMED = false`, and a disabled witness `connect()`.
 Current repository state remains `ARMED = false`; the Feature gate throws before application
 boot. Applying the patch changes the source fingerprint, so E2 must measure and have the owner
 accept the **post-arming** fingerprint before the first case. E0 deliberately does not apply
-the patch or pre-compute that fingerprint.
+the patch or pre-compute that fingerprint. The Q-9 lock patch is a separate, already-applied
+source change; its effect is included in the pre-arming fingerprint in §8.
 
 ### 2.3 Head custody and runner/witness separation
 
@@ -112,38 +136,50 @@ The runtime contract is write-once `0600` files in the private per-case runtime:
 - `witness-handoff.json` binds the result digest and `head_after` and cannot claim evidence;
 - witness evidence is preserved whatever its status; `incomplete`/`mismatch` is a stop
   condition, not a retry instruction;
-- durable preservation of witness documents is **not implemented** in source. The owner must
-  copy the preserved documents to an owner-controlled durable evidence location as write-once
-  `0600` files and record their digests. The runner-owned
-  `$HOME/.local/share/uim-qa/batch-d-evidence` directory is only a staging location.
+- durable preservation is prepared in `scripts/qa/preserve-batch-d-witness.sh`. The owner
+  copies the known documents to `/var/lib/uim-qa/batch-d-witness-evidence` as write-once
+  `0600` files with `SHA256SUMS` and `manifest.json`. The helper is dry-run first and
+  `--apply` requires root; it has not been applied. The runner-owned
+  `$HOME/.local/share/uim-qa/batch-d-evidence` directory remains only a staging location.
 
 ### 2.5 Review observations
 
 | ID | Observation | Consequence |
 |---|---|---|
-| R-E0-1 | The baseline receipt contract checks `migrations > 0`, not exactly 53. | The owner's D-3 checklist must independently require the 52 frozen paths plus the ledger migration (53), the reviewed manifest SHA and the required tables. Do not treat `> 0` as sufficient. |
-| R-E0-2 | Witness `connect()` is disabled. | Clean cases cannot close until a separately reviewed witness enablement, credential and window exist; Q-14/Q-15 must be recorded first. |
-| R-E0-3 | The owner custody account/directory does not exist. | No armed run can pass `assertApprovedHead()` or the wrapper. This is the remaining root host action in §4. |
-| R-E0-4 | Durable witness-document preservation is procedural only. | E3 must not claim evidence acceptance until the owner's durable copies and digests exist. |
+| R-E0-1 | The baseline receipt contract checks `migrations > 0`, not exactly 53. | Addressed offline: the owner checklist in [`baseline acceptance`](phase8-10-batch-d-baseline-acceptance.md) requires the 52 frozen paths plus the ledger migration (53), the reviewed manifest SHA, the five required tables and zero audit rows. Live D-3 sign-off remains pending. |
+| R-E0-2 | Witness `connect()` is disabled. | Prepared: `pdoQuery(PDO)` adapter and the private window procedure in [`witness window`](phase8-10-batch-d-witness-window.md). `connect()` still refuses; the owner must approve a separate credential/window before any collection. |
+| R-E0-3 | The owner custody account/directory does not exist. | Still open. No armed run can pass `assertApprovedHead()` or the wrapper. This is the remaining root host action in §4. |
+| R-E0-4 | Durable witness-document preservation is procedural only. | Prepared: owner-only preservation helper and custody directories. It is dry-run first, `--apply` requires root and it has not been applied; E3 must not claim evidence acceptance until the owner's durable copies and digests exist. |
+| R-E0-5 | Event completeness has no contract for most cases. | Prepared for the 21 cases whose tests require positive audit events; cases 7, 8, 14, 16–37, 46 and 48–51 remain **NOT VERIFIED**. Contracts are owner-approved before witness collection and are never inferred from a test name alone. |
 
 These are preparation findings. None is fixed by weakening a guard, and none authorizes a run.
 
-## 3. Pending owner decisions — consolidated package
+## 3. Owner decisions — recorded 18 November 2026
 
-The six pending decisions are reproduced with practical implications and the recommended
-option. Q-7, Q-8, Q-11 and Q-13 already carry owner planning directions and are not repeated
-here. The owner can record the six by returning the exact decision text in §3.7. A decision
-is not a live approval; each live step still needs the E1–E3 authorization in §6.
+The six decisions were accepted by the owner on 18 November 2026 and are recorded in
+[`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1. The rationale below is
+retained for review; the recommendation text is no longer pending. A decision is not a live
+approval; each live step still needs the E1–E3 authorization in §6.
+
+| ID | Recorded decision |
+|---|---|
+| Q-6 | One runner account with escaped, isolated per-case grants. |
+| Q-9 | Apply the reviewed instance-lock patch; **applied 18 November**. |
+| Q-10 | Separate `uimqahead` UID and `/var/lib/uim-qa/batch-d-heads` custody. |
+| Q-12 | Never automatically terminate a lingering runner session; stop and preserve. |
+| Q-14 | Documented restricted witness grants, excluding `mysql.user`. |
+| Q-15 | Event contracts where completeness is an acceptance criterion; otherwise **NOT VERIFIED**. |
 
 ### 3.1 Q-6 — Batch D account model
 
 **Decision:** one reused runner account with one escaped per-case grant, or one account per
 case.
 
-**Recommended:** one runner account, `uim_qa3316_batchd@%`, holding `USAGE` plus exactly one
-escaped `cNN` grant at a time, revoked after each case.
+**Owner decision:** ACCEPTED 18 November 2026 — one runner account,
+`uim_qa3316_batchd@%`, holding `USAGE` plus exactly one escaped `cNN` grant at a time,
+revoked after each case.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - one private runner credential and one private witness credential to protect;
 - every case starts by proving `USAGE` only, then granting only the current `cNN`;
@@ -159,20 +195,19 @@ That is materially more work and more credential handling, not better isolation.
 
 **Decision:** should provisioning take the instance lock exclusively?
 
-**Recommended:** yes. Apply the reviewed
-`docs/patches/phase8-10-instance-lock-runners.patch` before E1, or perform E1 under an
-equivalent reviewed exclusive lock.
+**Owner decision:** ACCEPTED 18 November 2026. The reviewed
+`docs/patches/phase8-10-instance-lock-runners.patch` is **applied** to the ordinary runners
+and `provision.sh`; the `test-security-audit.sh` hunk was already present.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - provisioning cannot overlap a Batch A/Batch D window or an ordinary reset/browser runner;
 - the lock file is persistent and never removed;
 - E1 records the lock identity and the exclusive-mode verification;
 - the Batch D case wrapper already takes the exclusive instance lock natively, so the patch
   closes the remaining provisioning/ordinary-runner gap;
-- applying the patch changes the source fingerprint; measure and accept the patched
-  fingerprint before E1 provisioning, or use a reviewed equivalent exclusive lock without
-  changing source.
+- the applied patch changes the source fingerprint; the final pre-arming value in §8
+  includes it, and E1 must verify and the owner must accept that value before provisioning.
 
 **If rejected:** E1 account/schema-adjacent provisioning could overlap another QA process;
 the owner would have to rely on manual process inspection. That is weaker than the prepared
@@ -182,11 +217,12 @@ lock and is not recommended.
 
 **Decision:** where the owner keeps the approved Batch D ledger heads.
 
-**Recommended:** a separate non-root owner account (`uimqahead`) and
-`/var/lib/uim-qa/batch-d-heads`, with `heads.jsonl`; the owner also keeps
-`/var/lib/uim-qa/batch-d-accepted-digests` for the independent `line_digest` copy.
+**Owner decision:** ACCEPTED 18 November 2026 — a separate non-root owner account
+(`uimqahead`) and `/var/lib/uim-qa/batch-d-heads`, with `heads.jsonl`; the owner also keeps
+`/var/lib/uim-qa/batch-d-accepted-digests` for the independent `line_digest` copy. The same
+helper creates owner-only witness-evidence and private-handoff directories.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - the runner (`joed`, UID 1000) can read but never write the head directory or journal;
 - `/home/joed` is runner-owned and therefore **cannot** be an ancestor of the custody path;
@@ -203,9 +239,10 @@ removable medium is not designed or supported.
 
 **Decision:** may an admin `KILL` a runner session that is still open before a revoke?
 
-**Recommended:** never automatically. Stop, preserve evidence and return to the owner.
+**Owner decision:** ACCEPTED 18 November 2026 — never automatically. Stop, preserve
+evidence and return to the owner.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - the witness evidence must show zero runner sessions and the admin re-checks;
 - if a session remains, the case is not revoked and no next case starts;
@@ -219,11 +256,12 @@ the revoke does not reach an open session and the evidence is no longer a clean 
 
 **Decision:** are the Batch D witness grants acceptable?
 
-**Recommended:** accept the least-privilege set: `PROCESS` on `*.*`, `SELECT` on the seven
-`mysql` privilege tables (`db`, `tables_priv`, `columns_priv`, `procs_priv`,
-`global_grants`, `role_edges`, `default_roles`), plus the per-case `SELECT, SHOW VIEW` grant.
+**Owner decision:** ACCEPTED 18 November 2026 — the least-privilege set: `PROCESS` on
+`*.*`, `SELECT` on the seven `mysql` privilege tables (`db`, `tables_priv`,
+`columns_priv`, `procs_priv`, `global_grants`, `role_edges`, `default_roles`), plus the
+per-case `SELECT, SHOW VIEW` grant. `mysql.user` is excluded.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - the witness can corroborate global, schema, table/column, routine and role privilege rows;
 - the runner self-probe remains authoritative for the matched runner account;
@@ -239,11 +277,12 @@ case may not be independently verifiable, and widening `mysql` access is not rec
 
 **Decision:** are per-case event contracts required, and who writes and approves them?
 
-**Recommended:** require an owner-approved contract wherever audit-event completeness is an
-acceptance criterion; otherwise record completeness **NOT VERIFIED**. No contract exists for
-any of the 51 cases today.
+**Owner decision:** ACCEPTED 18 November 2026 — require an owner-approved contract
+wherever audit-event completeness is an acceptance criterion; otherwise record completeness
+**NOT VERIFIED**. Contracts are prepared for the 21 cases whose tests require positive audit
+events; the other 30 cases remain **NOT VERIFIED**.
 
-**Practical implications if accepted:**
+**Practical implications:**
 
 - the owner writes/approves the exact event set for those cases before witness collection;
 - `event_completeness` can be claimed only against that contract;
@@ -254,13 +293,14 @@ any of the 51 cases today.
 **If rejected:** no case may claim event completeness. The witness still records consistency,
 baseline integrity and the ledger rows it can see, but completeness remains **NOT VERIFIED**.
 
-### 3.7 Proposed decision record
+### 3.7 Recorded decision block
 
-The owner can record the package by returning this block with any changes:
+The owner returned this block on 18 November 2026; it is recorded in
+[`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1:
 
 ```text
 Q-6  ACCEPT one runner account with one escaped per-case grant; revoke after each case.
-Q-9  ACCEPT exclusive provisioning lock; apply the reviewed instance-lock patch before E1.
+Q-9  ACCEPT exclusive provisioning lock; reviewed instance-lock patch applied 18 November.
 Q-10 ACCEPT owner UID uimqahead and /var/lib/uim-qa/batch-d-heads (+ accepted-digests).
 Q-12 ACCEPT never kill a lingering runner session; stop, preserve and return to the owner.
 Q-14 ACCEPT PROCESS + SELECT on the seven mysql privilege tables; runner probe authoritative.
@@ -291,6 +331,9 @@ Q-15 ACCEPT contracts only where completeness is an acceptance criterion; otherw
 - creates group/user `uimqahead` as a system account with no login shell and no home;
 - creates `/var/lib/uim-qa` root-owned `0755`;
 - creates `batch-d-heads` owner-owned `0755` and `batch-d-accepted-digests` owner-only `0700`;
+- creates `batch-d-witness-evidence` owner-only `0700`; the runner cannot read or write it;
+- creates `private` owner-only `0700` for the witness handoff; the runner cannot read or
+  write it;
 - creates an empty `heads.jsonl` owner-owned `0644`;
 - verifies the runner can read but cannot write the directory and journal using `access(2)`;
 - never writes a journal line, never connects to a database/Docker, and never creates a
@@ -304,12 +347,16 @@ Batch D custody preparation (dry-run)
   owner=uimqahead (uid=<new> group=uimqahead)
   head=/var/lib/uim-qa/batch-d-heads
   digests=/var/lib/uim-qa/batch-d-accepted-digests
+  witness=/var/lib/uim-qa/batch-d-witness-evidence
+  private=/var/lib/uim-qa/private
   journal=/var/lib/uim-qa/batch-d-heads/heads.jsonl
   groupadd --system uimqahead
   useradd --system --gid uimqahead --home-dir /var/lib/uim-qa --no-create-home --shell /usr/sbin/nologin uimqahead
   install -d -o root -g root -m 0755 /var/lib/uim-qa
   install -d -o uimqahead -g uimqahead -m 0755 /var/lib/uim-qa/batch-d-heads
   install -d -o uimqahead -g uimqahead -m 0700 /var/lib/uim-qa/batch-d-accepted-digests
+  install -d -o uimqahead -g uimqahead -m 0700 /var/lib/uim-qa/batch-d-witness-evidence
+  install -d -o uimqahead -g uimqahead -m 0700 /var/lib/uim-qa/private
   install -o uimqahead -g uimqahead -m 0644 /dev/null /var/lib/uim-qa/batch-d-heads/heads.jsonl
 Dry run only. Re-run with --apply as root after the owner approves Q-10.
 ```
@@ -322,10 +369,10 @@ sudo /bin/bash -p scripts/qa/prepare-batch-d-custody.sh --apply
 ```
 
 The apply step must be run by the owner/root from a trusted clean shell. It prints
-`UIM_QA_BATCHD_HEAD_OWNER_UID`, the head directory and the accepted-digest directory. The
-journal remains empty until the owner appends the first approved head line. This is the one
-E0 action that could not be completed here because root is unavailable; it is **not** a
-completed custody setup.
+`UIM_QA_BATCHD_HEAD_OWNER_UID`, the head directory, the accepted-digest directory, the
+witness-evidence directory and the private-handoff directory. The journal remains empty
+until the owner appends the first approved head line. This is the one E0 action that could
+not be completed here because root is unavailable; it is **not** a completed custody setup.
 
 ## 5. Manifest, isolation, grants, retries and evidence validation
 
@@ -335,11 +382,13 @@ completed custody setup.
 | Isolation | fresh physical schema per case; one case grant; no reset/truncate/reuse | PASS by source contract |
 | Target | 3316 only; Option B 3315 and protected schemas refused | PASS |
 | Runner grants | `USAGE` plus one escaped `cNN` grant with the ten listed privileges | PASS by source contract |
-| Witness grants | per-case `SELECT, SHOW VIEW`; observer set pending Q-14 | PASS by source contract |
+| Witness grants | per-case `SELECT, SHOW VIEW`; Q-14 observer set recorded | PASS by source contract |
 | Revocation | post-revoke `USAGE` only; probe and observation required | PASS by source contract |
 | Retry | new `cNNrK` schema only; earlier attempt `failed-revoked`; separately approved | PASS |
-| Witness | clean case needs complete evidence; failed case needs probe + observation | PASS; collector disabled |
-| Evidence | write-once `0600` runtime files; owner durable copy pending | Partial; see R-E0-4 |
+| Witness | clean case needs complete evidence; failed case needs probe + observation | PASS; adapter prepared, `connect()` disabled |
+| Baseline | 52 frozen paths plus ledger migration; manifest SHA | PASS offline; live D-3 sign-off pending |
+| Events | closed contract for 21 positive-event cases; other 30 **NOT VERIFIED** | Prepared; owner approval per contract |
+| Evidence | write-once `0600` runtime files; owner preservation helper | Prepared; not applied |
 
 The 51-case manifest is exact. Case isolation is physical and one-way: a schema is created,
 baselined, used by exactly one case and retained read-only. A retry is a new `cNNrK` schema,
@@ -348,16 +397,20 @@ The owner must still independently record the 53-migration baseline (R-E0-1).
 
 ## 6. Consolidated E1–E3 execution plan
 
+The owner-facing package is
+[`phase8-10-e1-e3-authorization-package.md`](phase8-10-e1-e3-authorization-package.md);
+this section is the supporting detail.
+
 ### 6.1 Authorization shape
 
 Request **one consolidated live authorization** for E1 + E2 + E3, with E4 separate. The
 authorization should name:
 
-- the E0 candidate pre-arming fingerprint
-  `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`;
-- the Q-9 source gate: if Q-9 is implemented by applying the reviewed instance-lock patch,
-  E1 must measure the patched fingerprint and the owner must accept it before provisioning;
-  if Q-9 is implemented by a reviewed equivalent lock, E1 uses `c0218d8f…4638`;
+- the final pre-arming fingerprint
+  `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`, measured after the
+  applied Q-9 lock patch and the E0 preparation source changes;
+- the Q-9 source gate: the reviewed instance-lock patch is already applied; E1 must verify
+  the measured fingerprint and the owner must accept it before provisioning;
 - the reviewed arming patch, with a mandatory post-arming fingerprint acceptance gate before
   the first E2 case;
 - the exact 3316 target, accounts, private handoff location and custody owner UID/path;
@@ -376,16 +429,16 @@ authorization should name:
 | Acceptance | Target identity and image/UUID match; only `127.0.0.1:3316`; accounts exist with `USAGE` only; no `test_uim_qa3316_batchd_c*` schema; handoff digest recorded; lock identity recorded; no credential in argv/env/report/git |
 | Stop | Any target/UUID/image/version mismatch; any unexpected schema/account/grant; any extra publication; any credential exposure; any lock contention or identity mismatch |
 
-Q-9 must be accepted before E1. If it is implemented by applying the reviewed instance-lock
-patch, the patched source fingerprint must be measured and accepted before provisioning; if
-it is implemented by a reviewed equivalent exclusive lock, E1 uses the E0 candidate
-fingerprint. A-8 is **not** part of E1; it is deferred to E4.
+Q-9 is recorded and the reviewed instance-lock patch is applied. E1 must verify the measured
+Q-9-patched fingerprint and the owner must accept it before provisioning. A-8 is **not** part
+of E1; it is deferred to E4.
 
 ### 6.3 E2 — per-case execution
 
 Preconditions: E1 accepted; arming patch applied after independent review; post-arming
-fingerprint measured and accepted; Q-14/Q-15 recorded; witness enablement approved; owner
-custody journal ready; state ledger initialized; per-case approvals available.
+fingerprint measured and accepted; Q-14/Q-15 recorded; witness adapter and private window
+approved; event contracts generated for the cases that require them; owner custody journal
+ready; preservation helper applied; state ledger initialized; per-case approvals available.
 
 | Block | Cases | Window |
 |---|---|---|
@@ -422,7 +475,8 @@ Per case, in order:
    runner's `cNN` grant and record the D-4 receipt.
 8. Owner opens a new runner connection and runs only `probeRunner()`; server must report
    `USAGE` only, no role, no proxy and no visible schema. Witness `observe()` independently
-   confirms no runner session and no runner privilege row.
+   confirms no runner session and no runner privilege row. Preserve the documents with the
+owner helper before recording the terminal state.
 9. Owner records `witnessed → revoked` (clean) or `failed → failed-revoked` (failed) with the
    receipt, probe and observation; appends the terminal head; admin revokes the witness
    `cNN` grant. Only then does the next case start.
@@ -479,22 +533,22 @@ review. If A-8 was not performed earlier, it belongs in E4.
 Recommended owner text:
 
 ```text
-Authorize E1 + E2 + E3 for the isolated 3316 Batch D target. E0 candidate source is
-c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638. If Q-9 is implemented by
-applying the reviewed instance-lock patch, E1 uses the measured Q-9-patched fingerprint after
-owner acceptance; otherwise E1 uses the E0 candidate with a reviewed equivalent exclusive
-lock. E2 uses the reviewed arming patch's measured post-arming fingerprint after owner
-acceptance.
+Authorize E1 + E2 + E3 for the isolated 3316 Batch D target. The final pre-arming source is
+6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d, measured after the applied
+Q-9 instance-lock patch and the E0 preparation source changes. E1 must verify this value and
+the owner must accept it before provisioning. E2 uses the reviewed arming patch's measured
+post-arming fingerprint after owner acceptance.
 
 E1: one 90-minute provisioning/verification window; no case schema or baseline.
 E2: pilot cases 01-03, then blocks 04-09, 10-15, 16-21, 22-27, 28-33, 34-39, 40-45, 46-51;
     each block at most 3 hours; each case a single-use approval expiring within 1 hour.
 E3: one 120-minute rendered-portal and evidence-review window.
 
-Conditions: Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15 recorded; owner custody account/directory
-created; witness enablement separately approved; Q-14 grants recorded; evidence location
-named; stop on the first unexpected result; no automatic retry; never kill a lingering
-runner; never reuse a schema; never replay a committed/pending effect.
+Conditions: Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15 recorded; owner custody account/directories
+created; witness adapter and private window separately approved; event contracts generated
+for cases 1-6, 9-13, 15, 38-45 and 47; other event-completeness claims NOT VERIFIED; owner
+preservation helper applied; stop on the first unexpected result; no automatic retry; never
+kill a lingering runner; never reuse a schema; never replay a committed/pending effect.
 
 Excluded: A-8 disposal, E4 disposal, production/staging, push, deployment, any reset of the
 3316 instance, and any change to A-6/A-7 evidence.
@@ -506,11 +560,11 @@ This is a recommendation, not an approval. The owner may narrow the case range o
 
 | Item | Value |
 |---|---|
-| Candidate pre-arming fingerprint | `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` |
+| Final pre-arming fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` |
 | Basis | `SecurityAuditRuntime::fingerprint()` over the source-v3 roots (`app`, `bootstrap`, `config`, `database`, `resources`, `routes`, `scripts/qa`, `tests`, `vendor`) |
-| Prior fingerprint | `90d99da0a303bc0d9366d50eabd4e7e5ee3e48eb398ba34b64397bb6f36f3ab4`; superseded by the new custody script/guard |
+| Prior fingerprint | `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; superseded by the applied Q-9 patch and the E0 witness/contract/preservation source changes |
 | A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4`; unchanged, not a retroactive replacement |
-| Q-9 patched fingerprint | **Not computed**; if Q-9 is implemented by patch, E1 must measure and have the owner accept it before provisioning |
+| Q-9 patched fingerprint | Included in the final pre-arming value above; E1 must verify it and the owner must accept it before provisioning |
 | Post-arming fingerprint | **Not computed**; applying the arming patch is prohibited in E0. E2 must measure and have the owner accept it before the first case. |
 
 Recompute with:
@@ -526,11 +580,14 @@ Checks run for this preparation:
 |---|---|
 | `git apply --check docs/patches/phase8-10-batch-d-arming.patch` | PASS (patch not applied) |
 | Offline 51-case manifest/grant/retry/unarmed check | PASS |
-| `node --test tests/browser/batch-d-custody-prep-source.test.mjs` | 4/4 PASS |
-| `bash -n scripts/qa/prepare-batch-d-custody.sh` | PASS |
-| Custody dry-run | PASS; no host change |
-| Prior Batch D unit suite (84 tests / 1,308 assertions) | Reused; no Batch D source change |
-| Prior Batch D Node source guards (16 tests) | Reused; no Batch D source change |
+| Q-9 lock tests (`qa-instance-lock*.test.mjs`) | PASS; 17 lock tests |
+| `node --test tests/browser/batch-d-custody-prep-source.test.mjs tests/browser/batch-d-witness-preservation-source.test.mjs tests/browser/batch-d-event-contracts-source.test.mjs tests/browser/batch-d-witness-window-source.test.mjs` | PASS; 20 tests |
+| `tests/Unit/Qa3316BatchDWitnessTest.php` | 11 tests / 318 assertions PASS |
+| `batch-d-runner-source.test.mjs` | 11 tests PASS; arming still unapplied |
+| `bash -n` custody/preservation; `php -l` witness/contract | PASS |
+| Custody and preservation dry-runs | PASS; no host change |
+| Prior Batch D unit suite (84 tests / 1,308 assertions) | Reused; no Batch D case source change |
+| Prior Batch D Node source guards (16 tests) | Reused; no Batch D case source change |
 
 No full suite, build, browser run, database, Docker, A-8, arming, push or deployment was
 performed. `deployment_append_only` remains **NOT VERIFIED**.
@@ -540,12 +597,15 @@ performed. `deployment_append_only` remains **NOT VERIFIED**.
 E0's offline preparation is complete. The remaining E0 gates are owner actions, not coding
 tasks:
 
-1. independent review of this report, the profile, arming patch, custody path and
-   runner/witness split;
-2. record Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15;
-3. run the custody preparation script as root and record the owner UID/path;
-4. accept the E0 candidate fingerprint, the Q-9 source gate (patched or equivalent-lock) and
-   the E2 post-arming fingerprint gate.
+1. independent review of this report, the profile, arming patch, custody path, witness
+   window, event contracts and runner/witness split;
+2. run the custody preparation script as root and record the owner UID/directories;
+3. accept the final pre-arming fingerprint
+   `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` and the E2
+   post-arming fingerprint gate;
+4. approve the separate witness window, the private handoff and the event contracts for the
+   cases that require them;
+5. issue the E1–E3 authorization in §6/§7.
 
 Until those are recorded, Batch D remains **BLOCKED**, unarmed and unauthorized. A-8 is
 deferred to E4. No live operation is authorized by this report.

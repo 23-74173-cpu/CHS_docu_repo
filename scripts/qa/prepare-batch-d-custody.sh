@@ -23,6 +23,8 @@ OWNER_GROUP="${UIM_QA_BATCHD_HEAD_OWNER_GROUP:-uimqahead}"
 BASE_DIR="${UIM_QA_BATCHD_CUSTODY_BASE:-/var/lib/uim-qa}"
 HEAD_DIR="$BASE_DIR/batch-d-heads"
 DIGEST_DIR="$BASE_DIR/batch-d-accepted-digests"
+WITNESS_DIR="$BASE_DIR/batch-d-witness-evidence"
+PRIVATE_DIR="$BASE_DIR/private"
 JOURNAL="$HEAD_DIR/heads.jsonl"
 
 while [[ $# -gt 0 ]]; do
@@ -40,6 +42,8 @@ done
 
 HEAD_DIR="$BASE_DIR/batch-d-heads"
 DIGEST_DIR="$BASE_DIR/batch-d-accepted-digests"
+WITNESS_DIR="$BASE_DIR/batch-d-witness-evidence"
+PRIVATE_DIR="$BASE_DIR/private"
 JOURNAL="$HEAD_DIR/heads.jsonl"
 
 require() { [[ "$1" == 1 ]] || { builtin printf 'Refusing: %s\n' "$2" >&2; exit 2; }; }
@@ -59,7 +63,7 @@ if [[ -n "$OWNER_UID" ]]; then
 fi
 
 # The base, head and digest paths must not be symlinks and must not sit in volatile storage.
-for path in "$BASE_DIR" "$HEAD_DIR" "$DIGEST_DIR"; do
+for path in "$BASE_DIR" "$HEAD_DIR" "$DIGEST_DIR" "$WITNESS_DIR" "$PRIVATE_DIR"; do
     require "$([[ "$path" == /* && "$path" != / ]] && echo 1 || echo 0)" "absolute path required: $path"
     case "$path/" in
         /tmp/*|/var/tmp/*|/dev/shm/*|/run/*|/proc/*|/sys/*) require 0 "volatile path refused: $path" ;;
@@ -91,6 +95,14 @@ if [[ -e "$DIGEST_DIR" || -L "$DIGEST_DIR" ]]; then
     require "$([[ ! -L "$DIGEST_DIR" && -d "$DIGEST_DIR" ]] && echo 1 || echo 0)" "digest directory must be a real directory"
     require "$([[ "$(owner_of "$DIGEST_DIR")" == "${OWNER_UID:-0}" && "$(mode_of "$DIGEST_DIR")" == 700 ]] && echo 1 || echo 0)" "digest directory must be owner-only 0700"
 fi
+if [[ -e "$WITNESS_DIR" || -L "$WITNESS_DIR" ]]; then
+    require "$([[ ! -L "$WITNESS_DIR" && -d "$WITNESS_DIR" ]] && echo 1 || echo 0)" "witness evidence directory must be a real directory"
+    require "$([[ "$(owner_of "$WITNESS_DIR")" == "${OWNER_UID:-0}" && "$(mode_of "$WITNESS_DIR")" == 700 ]] && echo 1 || echo 0)" "witness evidence directory must be owner-only 0700"
+fi
+if [[ -e "$PRIVATE_DIR" || -L "$PRIVATE_DIR" ]]; then
+    require "$([[ ! -L "$PRIVATE_DIR" && -d "$PRIVATE_DIR" ]] && echo 1 || echo 0)" "private handoff directory must be a real directory"
+    require "$([[ "$(owner_of "$PRIVATE_DIR")" == "${OWNER_UID:-0}" && "$(mode_of "$PRIVATE_DIR")" == 700 ]] && echo 1 || echo 0)" "private handoff directory must be owner-only 0700"
+fi
 if [[ -e "$JOURNAL" || -L "$JOURNAL" ]]; then
     require "$([[ ! -L "$JOURNAL" && -f "$JOURNAL" && "$(stat -c '%h' "$JOURNAL")" == 1 ]] && echo 1 || echo 0)" "journal must be a single-link regular file"
     require "$([[ "$(owner_of "$JOURNAL")" == "${OWNER_UID:-0}" ]] && echo 1 || echo 0)" "journal must be owned by the configured owner"
@@ -108,7 +120,7 @@ run() {
 builtin printf 'Batch D custody preparation (%s)\n' "$([[ $APPLY == 1 ]] && echo apply || echo dry-run)"
 builtin printf '  runner=%s (uid=%s)\n' "$RUNNER_USER" "$RUNNER_UID"
 builtin printf '  owner=%s (uid=%s group=%s)\n' "$OWNER_USER" "${OWNER_UID:-<new>}" "$OWNER_GROUP"
-builtin printf '  head=%s\n  digests=%s\n  journal=%s\n' "$HEAD_DIR" "$DIGEST_DIR" "$JOURNAL"
+builtin printf '  head=%s\n  digests=%s\n  witness=%s\n  private=%s\n  journal=%s\n' "$HEAD_DIR" "$DIGEST_DIR" "$WITNESS_DIR" "$PRIVATE_DIR" "$JOURNAL"
 
 if (( APPLY )); then
     require "$([[ "$(id -u)" == 0 ]] && echo 1 || echo 0)" "--apply requires root; run this script as the owner/root"
@@ -130,6 +142,8 @@ fi
 [[ -d "$BASE_DIR" ]] || run install -d -o root -g root -m 0755 "$BASE_DIR"
 [[ -d "$HEAD_DIR" ]] || run install -d -o "$OWNER_USER" -g "$OWNER_GROUP" -m 0755 "$HEAD_DIR"
 [[ -d "$DIGEST_DIR" ]] || run install -d -o "$OWNER_USER" -g "$OWNER_GROUP" -m 0700 "$DIGEST_DIR"
+[[ -d "$WITNESS_DIR" ]] || run install -d -o "$OWNER_USER" -g "$OWNER_GROUP" -m 0700 "$WITNESS_DIR"
+[[ -d "$PRIVATE_DIR" ]] || run install -d -o "$OWNER_USER" -g "$OWNER_GROUP" -m 0700 "$PRIVATE_DIR"
 [[ -e "$JOURNAL" ]] || run install -o "$OWNER_USER" -g "$OWNER_GROUP" -m 0644 /dev/null "$JOURNAL"
 
 if (( APPLY )); then
@@ -138,10 +152,16 @@ if (( APPLY )); then
     runuser -u "$RUNNER_USER" -- test -r "$JOURNAL"
     runuser -u "$RUNNER_USER" -- test ! -w "$HEAD_DIR"
     runuser -u "$RUNNER_USER" -- test ! -w "$JOURNAL"
+    runuser -u "$RUNNER_USER" -- test ! -r "$WITNESS_DIR"
+    runuser -u "$RUNNER_USER" -- test ! -w "$WITNESS_DIR"
+    runuser -u "$RUNNER_USER" -- test ! -r "$PRIVATE_DIR"
+    runuser -u "$RUNNER_USER" -- test ! -w "$PRIVATE_DIR"
     builtin printf 'Verified: runner can read and cannot write the custody directory or journal.\n'
     builtin printf 'UIM_QA_BATCHD_HEAD_OWNER_UID=%s\n' "$OWNER_UID"
     builtin printf 'UIM_QA_BATCHD_HEAD_DIR=%s\n' "$HEAD_DIR"
     builtin printf 'UIM_QA_BATCHD_ACCEPTED_DIGEST_DIR=%s\n' "$DIGEST_DIR"
+    builtin printf 'UIM_QA_BATCHD_WITNESS_EVIDENCE_DIR=%s\n' "$WITNESS_DIR"
+    builtin printf 'UIM_QA_BATCHD_PRIVATE_DIR=%s\n' "$PRIVATE_DIR"
     builtin printf 'The journal is intentionally empty; the owner appends the first approved head line.\n'
 else
     builtin printf 'Dry run only. Re-run with --apply as root after the owner approves Q-10.\n'

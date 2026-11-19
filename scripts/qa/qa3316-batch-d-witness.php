@@ -496,6 +496,29 @@ final class Qa3316BatchDWitness
         throw new RuntimeException('Batch D witness collection is disabled: it needs independent review, the witness credential and a separate owner-authorized window. No environment flag enables it.');
     }
 
+    /**
+     * Review-only adapter for the owner-authorized window, mirroring the Batch A witness.
+     * The caller supplies an already-open PDO connection; this class never opens one and
+     * every statement still passes assertReadOnly(). A private one-off command may use this
+     * adapter only after the owner has approved the exact window and credential handoff.
+     *
+     * @return Closure(string): list<array<string, mixed>>
+     */
+    public static function pdoQuery(PDO $pdo): Closure
+    {
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        return function (string $sql) use ($pdo): array {
+            self::assertReadOnly($sql);
+            $statement = $pdo->query($sql);
+            self::require($statement !== false);
+            $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+            self::require(is_array($rows) && array_is_list($rows));
+
+            return $rows;
+        };
+    }
+
     /** @return list<string> */
     public static function expectedGrants(string $schema): array
     {

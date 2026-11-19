@@ -6,7 +6,10 @@ now enforce the separate-owner model C-1 requires. The earlier same-UID rule, wh
 had to own the journal, contradicted C-1 and is withdrawn. Creating the owner account and the
 custody directory is still an owner action, **not performed**. The dry-run-first root helper
 is `scripts/qa/prepare-batch-d-custody.sh`; it creates no journal line and refuses `--apply`
-without root. See [E0 readiness](phase8-10-e0-readiness.md) §4.
+without root. It also creates the owner-only witness-evidence and private-handoff directories.
+Witness-document preservation is prepared in `scripts/qa/preserve-batch-d-witness.sh`; it is
+not applied. See [E0 readiness](phase8-10-e0-readiness.md) §4 and
+[witness window](phase8-10-batch-d-witness-window.md).
 Batch D remains **BLOCKED**; no case, database, Docker resource or account was touched.
 Nothing here is independently reviewed, and no step below is authorized.
 
@@ -130,7 +133,7 @@ Meeting them is an owner action outside this repository.
 | C-4 | Only the owner appends to `heads.jsonl`, once per transition, with `renderLine()` bytes and a fresh single-use `approval_id` | Journal validation (chain, sequence, approval reuse) |
 | C-5 | The runner writes exactly one transition, `running` → `ran` or `failed`. Every other transition, including `created`, `granted`, `running`, `witnessed`, `revoked` and `failed-revoked`, is an owner act | `batch-d-runner-source.test.mjs` (SR-02 test) |
 | C-6 | After a case, the owner reads `head_after` from `result.json`, checks it against the ledger, and only then appends it. A head taken from the runner's message alone is never accepted | Owner procedure step 1; `assertResult()` binds `head_before` and `head_after` |
-| C-7 | A case is closed only after a verified D-4 receipt, the post-revoke runner probe **and** an independent post-revoke observation: `Qa3316BatchDLifecycle::terminalState()` re-verifies the result, the witness handoff, USAGE-only grants and the observation. A failed case may end `failed-revoked`. A clean run needs complete, verified witness evidence (`ran` → `witnessed`) before `revoked`. Witness collection is prepared but disabled | `Qa3316BatchDLifecycleTest`, `Qa3316BatchDWitnessTest` |
+| C-7 | A case is closed only after a verified D-4 receipt, the post-revoke runner probe **and** an independent post-revoke observation: `Qa3316BatchDLifecycle::terminalState()` re-verifies the result, the witness handoff, USAGE-only grants and the observation. A failed case may end `failed-revoked`. A clean run needs complete, verified witness evidence (`ran` → `witnessed`) before `revoked`. Witness collection is prepared through `pdoQuery(PDO)` but `connect()` remains disabled | `Qa3316BatchDLifecycleTest`, `Qa3316BatchDWitnessTest`, `batch-d-witness-window-source.test.mjs` |
 | C-8 | On any mismatch (rendered `previous`, duplicate sequence, unexpected head, missing independent copy), no run starts and nothing is repaired or reconstructed | Owner; journal validation |
 
 Runtime handoff files (`result.json`, `witness-handoff.json`) are written once, `0600`, in the
@@ -152,18 +155,44 @@ temporary file already exists there.
 - `tests/browser/batch-d-runner-source.test.mjs`: the wrapper requires the configured
   separate owner and a runner-unwritable journal before it starts the runner.
 - `tests/browser/batch-d-custody-prep-source.test.mjs`: 4/4, text-only guard for the
-  dry-run-first root helper, separate-owner creation, non-volatile paths, documented modes
-  and the absence of any journal write path.
+  dry-run-first root helper, separate-owner creation, non-volatile paths, documented modes,
+  the witness/private directories and the absence of any journal write path.
+- `tests/browser/batch-d-witness-preservation-source.test.mjs`: 5/5, text plus a synthetic
+  dry run for the owner-only witness-document preservation helper; no real document is
+  copied and `--apply` is refused without root.
+- `tests/browser/batch-d-witness-window-source.test.mjs`: 4/4, checks the disabled witness
+  entry, the caller-supplied PDO adapter and the private window template; it lints the
+  template but does not execute it.
 
 These are offline, synthetic-metadata results. No host account, ownership or permission was
 created or changed. They do not establish live custody, and they do not authorize a Batch D
 run.
 
+## Witness document custody (R-E0-4)
+
+The runner keeps `result.json`, `witness-handoff.json`, `baseline.json`, the optional event
+contract, `evidence.json`, `probe.json` and `observation.json` in its staging directory. That
+directory is not durable custody. After the owner window, the owner runs:
+
+```bash
+sudo /bin/bash -p scripts/qa/preserve-batch-d-witness.sh \
+  --source-dir /home/joed/.local/share/uim-qa/batch-d-evidence/<case>-<attempt> --dry-run
+sudo /bin/bash -p scripts/qa/preserve-batch-d-witness.sh \
+  --source-dir /home/joed/.local/share/uim-qa/batch-d-evidence/<case>-<attempt> --apply
+```
+
+The helper copies only the known names, refuses symlinks, non-regular files, files over
+16 MiB and an existing destination, writes `SHA256SUMS` and `manifest.json`, prints the
+manifest digest, and never deletes the source. The destination is
+`/var/lib/uim-qa/batch-d-witness-evidence/case-<NN>-attempt-<cNN[rK]>-<run_uuid>`, owner-only
+`0700`; the runner cannot read or write it. Accepted evidence is never overwritten.
+
 ## Residual risk (Q-10, revision 2)
 
 The validators now refuse anything but a separate owner. What remains is operational:
 
-- the owner account and its custody directory do not exist yet;
+- the owner account, custody directory, witness-evidence directory and private-handoff
+  directory do not exist yet;
 - root can still alter the journal; detection then depends on the owner's independent copy
   of the last accepted `line_digest` (C-3);
 - a read-only group path must be set up so the runner can read but not write;

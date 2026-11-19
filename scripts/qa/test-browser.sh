@@ -15,6 +15,13 @@ fail() { printf 'Refusing UIM browser operation: %s\n' "$1" >&2; exit 2; }
 [[ "${DB_USERNAME:-}" == "${BROWSER_DB_USERNAME:-}" ]] || fail 'DB username mismatch'
 [[ "${DB_PASSWORD:-}" == "${BROWSER_DB_PASSWORD:-}" ]] || fail 'DB password mismatch'
 export UIM_TEST_DISPOSABLE_DB="$BROWSER_DB_DATABASE"
+# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
+# run, so an exclusive security window refuses this run and this run refuses it. The
+# existing checks above run again after the re-exec; the lock file is never removed.
+if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
+    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/test-browser.sh" "$@"
+fi
+/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
 "$ROOT/scripts/qa/preflight.sh"
 
 if [[ $# -eq 0 ]]; then

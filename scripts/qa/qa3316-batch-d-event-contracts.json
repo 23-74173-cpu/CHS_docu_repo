@@ -1,0 +1,189 @@
+{
+  "format": "uim-qa3316-batchd-event-contract-manifest-v1",
+  "cases": {
+    "1": {
+      "method": "test_assignment_removal_rejects_invalid_actor_proof_without_mutation",
+      "closed": true,
+      "basis": "One rejected membership delta; the test requires the latest membership.changed denial and zero success events.",
+      "events": [
+        {"action": "membership.changed", "outcome": "denied", "count": 1}
+      ]
+    },
+    "2": {
+      "method": "test_assignment_removal_rejects_invalid_actor_proof_without_mutation",
+      "closed": true,
+      "basis": "One rejected membership delta; the test requires the latest membership.changed denial and zero success events.",
+      "events": [
+        {"action": "membership.changed", "outcome": "denied", "count": 1}
+      ]
+    },
+    "3": {
+      "method": "test_assignment_removal_rejects_invalid_actor_proof_without_mutation",
+      "closed": true,
+      "basis": "One rejected membership delta; the test requires the latest membership.changed denial and zero success events.",
+      "events": [
+        {"action": "membership.changed", "outcome": "denied", "count": 1}
+      ]
+    },
+    "4": {
+      "method": "test_remove_all_commits_a_single_attributed_membership_audit_and_repeat_reverifies",
+      "closed": true,
+      "basis": "One committed membership removal, one persisted no-op, then one rejected delta; the test requires exactly one success event.",
+      "events": [
+        {"action": "membership.changed", "outcome": "success", "count": 1},
+        {"action": "membership.changed", "outcome": "denied", "count": 1}
+      ]
+    },
+    "5": {
+      "method": "test_google_only_actor_can_save_name_only_but_cannot_change_sign_in_email",
+      "closed": true,
+      "basis": "The name-only save is not a protected identity delta; the email change is rejected and the test requires zero success events.",
+      "events": [
+        {"action": "identity.email_changed", "outcome": "denied", "count": 1}
+      ]
+    },
+    "6": {
+      "method": "test_policy_denial_is_null_target_and_correct_password_cannot_override_it",
+      "closed": true,
+      "basis": "One policy denial on account deletion with a null target and no verification attempt.",
+      "events": [
+        {"action": "account.deleted", "outcome": "denied", "count": 1}
+      ]
+    },
+    "9": {
+      "method": "test_successful_photo_replacement_commits_pointer_before_cleanup_and_records_causation",
+      "closed": true,
+      "basis": "One committed media change and its completed post-commit effect.",
+      "events": [
+        {"action": "profile_media.changed", "outcome": "success", "count": 1},
+        {"action": "effect.completed", "outcome": "success", "count": 1}
+      ]
+    },
+    "10": {
+      "method": "test_password_change_uses_current_actor_credential_and_never_flashes_it",
+      "closed": true,
+      "basis": "One committed local credential change.",
+      "events": [
+        {"action": "credential.password_changed", "outcome": "success", "count": 1}
+      ]
+    },
+    "11": {
+      "method": "test_old_photo_cleanup_failure_keeps_committed_replacement_and_records_failed_effect",
+      "closed": true,
+      "basis": "One committed media change and its failed post-commit cleanup effect.",
+      "events": [
+        {"action": "profile_media.changed", "outcome": "success", "count": 1},
+        {"action": "effect.failed", "outcome": "failure", "count": 1}
+      ]
+    },
+    "12": {
+      "method": "test_account_deletion_retains_stable_attribution_without_live_user_foreign_key",
+      "closed": true,
+      "basis": "One committed account deletion with stable attribution.",
+      "events": [
+        {"action": "account.deleted", "outcome": "success", "count": 1}
+      ]
+    },
+    "13": {
+      "method": "test_existing_roster_deactivation_requires_proof_but_name_edit_does_not",
+      "closed": true,
+      "basis": "The name edit is not a protected event; deactivation is rejected once and committed once.",
+      "events": [
+        {"action": "roster.deactivated", "outcome": "denied", "count": 1},
+        {"action": "roster.deactivated", "outcome": "success", "count": 1}
+      ]
+    },
+    "15": {
+      "method": "test_personal_folder_deletion_is_policy_checked_password_checked_and_audited",
+      "closed": true,
+      "basis": "One committed folder deletion.",
+      "events": [
+        {"action": "folder.deleted", "outcome": "success", "count": 1}
+      ]
+    },
+    "38": {
+      "method": "test_council_shared_grant_create_modify_no_op_and_revoke_obey_persisted_deltas",
+      "closed": true,
+      "basis": "Create and modify are each rejected once and committed once; the no-op writes nothing; revoke is committed once.",
+      "events": [
+        {"action": "folder_grant.changed", "outcome": "denied", "count": 2},
+        {"action": "folder_grant.changed", "outcome": "success", "count": 2},
+        {"action": "folder_grant.revoked", "outcome": "success", "count": 1}
+      ]
+    },
+    "39": {
+      "method": "test_document_archive_retains_private_bytes_versions_and_history",
+      "closed": true,
+      "basis": "Member archive: rejected once without proof, then committed once.",
+      "events": [
+        {"action": "document.archived", "outcome": "denied", "count": 1},
+        {"action": "document.archived", "outcome": "success", "count": 1}
+      ]
+    },
+    "40": {
+      "method": "test_document_archive_retains_private_bytes_versions_and_history",
+      "closed": true,
+      "basis": "Admin archive: rejected once without proof, then committed once.",
+      "events": [
+        {"action": "document.archived", "outcome": "denied", "count": 1},
+        {"action": "document.archived", "outcome": "success", "count": 1}
+      ]
+    },
+    "41": {
+      "method": "test_existing_document_share_expiry_and_revocation_require_proof_without_changing_binary",
+      "closed": true,
+      "basis": "Expiry change is rejected once and committed once; the repeated no-op writes nothing; revocation is committed once.",
+      "events": [
+        {"action": "document_grant.changed", "outcome": "denied", "count": 1},
+        {"action": "document_grant.changed", "outcome": "success", "count": 1},
+        {"action": "document_grant.revoked", "outcome": "success", "count": 1}
+      ]
+    },
+    "42": {
+      "method": "test_administrator_scope_enforces_last_adviser_and_position_uniqueness_before_proof",
+      "closed": true,
+      "basis": "Pre-proof validation refusals write nothing; a real delta is rejected once without proof and committed once; the no-op writes nothing; a later delta is rejected once.",
+      "events": [
+        {"action": "administrator.scope_changed", "outcome": "denied", "count": 2},
+        {"action": "administrator.scope_changed", "outcome": "success", "count": 1}
+      ]
+    },
+    "43": {
+      "method": "test_workflow_authority_eligibility_and_persisted_delta_require_fresh_proof",
+      "closed": true,
+      "basis": "The first update records two authority changes; the no-op writes nothing; the replacement is rejected once and committed once.",
+      "events": [
+        {"action": "workflow_authority.changed", "outcome": "denied", "count": 1},
+        {"action": "workflow_authority.changed", "outcome": "success", "count": 3}
+      ]
+    },
+    "44": {
+      "method": "test_existing_direct_share_revocation_is_bound_to_the_document_and_requires_proof",
+      "closed": true,
+      "basis": "Direct-share revocation is rejected once without proof and committed once.",
+      "events": [
+        {"action": "document_grant.revoked", "outcome": "denied", "count": 1},
+        {"action": "document_grant.revoked", "outcome": "success", "count": 1}
+      ]
+    },
+    "45": {
+      "method": "test_request_grant_management_is_bound_to_its_request_and_requires_proof",
+      "closed": true,
+      "basis": "Each of the two eligible actors is rejected once without proof and commits one change; the revoke is committed once.",
+      "events": [
+        {"action": "document_grant.changed", "outcome": "denied", "count": 2},
+        {"action": "document_grant.changed", "outcome": "success", "count": 2},
+        {"action": "document_grant.revoked", "outcome": "success", "count": 1}
+      ]
+    },
+    "47": {
+      "method": "test_guest_delivery_grant_revocation_is_bound_to_its_request_and_requires_eligible_authority",
+      "closed": true,
+      "basis": "The wrong-parent request is a 404 before a protected action; the first revocation is rejected once and committed once; the duplicate is a no-op; the second grant is rejected once.",
+      "events": [
+        {"action": "guest_delivery.revoked", "outcome": "denied", "count": 2},
+        {"action": "guest_delivery.revoked", "outcome": "success", "count": 1}
+      ]
+    }
+  }
+}

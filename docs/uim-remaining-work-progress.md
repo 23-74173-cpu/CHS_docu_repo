@@ -18,17 +18,24 @@
 - **E0 offline preparation complete** — the 51-case manifest, per-case isolation, grant
   lifecycle, retry rules, runner/witness split and arming patch were reviewed offline. The
   arming patch applies cleanly but remains unapplied; `ARMED = false`. The manifest is
-  [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv). A dry-run-first
-  custody preparation script and its 4-test source guard were added. Candidate pre-arming
-  source fingerprint is
-  `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; it supersedes the
-  earlier `90d99d…` candidate and is not a retroactive replacement for A-6/A-7 source-v5.
-- **E0 owner gates** — Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15 remain pending. The separate
-  owner UID/custody directory is not created: this host has no non-interactive root and only
-  the runner UID. The exact root action is
-  `sudo /bin/bash -p scripts/qa/prepare-batch-d-custody.sh --apply` after Q-10. Witness
-  collection remains disabled; clean cases cannot close until it is separately enabled.
-  The consolidated decision package and E1–E3 plan are in
+  [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv). The Q-9
+  instance-lock patch is applied and its 17 targeted lock tests pass. Final pre-arming source
+  fingerprint is
+  `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`; it supersedes
+  `c0218d8f…4638` and is not a retroactive replacement for A-6/A-7 source-v5.
+- **E0 preparation artifacts** — R-E0-1: 52-path baseline manifest and owner acceptance
+  checklist. R-E0-2: `pdoQuery(PDO)` witness adapter plus private
+  [witness-window](phase8-10-batch-d-witness-window.md) procedure; `connect()` still refuses.
+  R-E0-4: owner-only `preserve-batch-d-witness.sh` with `SHA256SUMS`/`manifest.json`, not
+  applied. Q-15: event contracts for the 21 positive-event cases; the other 30 are
+  **NOT VERIFIED** for completeness.
+- **E0 owner gates** — Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner accepted (18 November). The
+  separate owner UID/custody directories are not created: this host has no non-interactive
+  root and only the runner UID. The exact root action is
+  `sudo /bin/bash -p scripts/qa/prepare-batch-d-custody.sh --apply`; preservation is
+  `sudo /bin/bash -p scripts/qa/preserve-batch-d-witness.sh --source-dir <runtime> --apply`.
+  Witness collection remains disabled; clean cases cannot close until a separate credential
+  and window are approved. The consolidated package and E1–E3 plan are in
   [`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md).
 - **Next batch** — after E0 sign-off, request **E1 + E2 + E3** as one consolidated live
   authorization with bounded case blocks; keep **E4** as a separate destructive disposal

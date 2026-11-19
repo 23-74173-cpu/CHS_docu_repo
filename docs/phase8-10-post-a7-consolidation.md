@@ -119,17 +119,19 @@ intermediate operation. Destructive steps remain separately gated.
 
 - Independent review of the retargeted 3316 Batch D profile, arming patch, head-custody
   validator/wrapper, runner/witness split and the exact Feature selection.
-- Owner decisions still pending for Batch D: Q-6 (one per-case grant), Q-9 (provisioning
-  lock), Q-10 (separate owner UID and head directory), Q-12 (never kill a lingering runner),
-  Q-14 (witness observation grants), Q-15 (event contract or `NOT VERIFIED`).
+- Batch D owner decisions Q-6 (one per-case grant), Q-9 (provisioning lock), Q-10
+  (separate owner UID and head directory), Q-12 (never kill a lingering runner), Q-14
+  (witness observation grants) and Q-15 (event contract or `NOT VERIFIED`) are recorded as
+  accepted on 18 November; Q-9 is applied.
 - Create the separate owner OS account and custody directory/journal (owner host action; no
   database).
 - Accept the exact next-batch source revision and fingerprint.
 - **Live authorization: none.** This is the immediate next batch.
 
 **E0 offline result (18 November 2026):** the author review, 51-case manifest, arming-patch
-check, custody prep script, source guard and E1–E3 plan are complete. Candidate pre-arming
-fingerprint `c0218d8f…4638`. The owner decisions and the root custody account/directory
+check, Q-9 lock patch, baseline manifest/checklist, witness adapter/window, preservation
+helper, event contracts and E1–E3 plan are complete. Final pre-arming fingerprint
+`6e8e702a…069d`. The root custody account/directories and independent fingerprint review
 remain pending; no armed run can pass custody. See
 [`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md) for the consolidated decision
 package and exact authorization scope.
@@ -180,10 +182,11 @@ package and exact authorization scope.
 ## 6. Recommended next execution batch
 
 **E0 offline preparation is complete.** The author review, 51-case manifest, arming-patch
-check, custody helper and E1–E3 plan are recorded in
-[`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md). E0 still needs the independent
-review, the six owner decisions, the root custody account/directory and source-fingerprint
-acceptance. Batch D cannot be armed or provisioned before those owner gates pass.
+check, Q-9 lock patch, baseline manifest/checklist, witness adapter/window, preservation
+helper, event contracts and E1–E3 plan are recorded in
+[`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md). E0 still needs independent review,
+the root custody account/directories and source-fingerprint acceptance. Batch D cannot be
+armed or provisioned before those owner gates pass.
 
 After E0 sign-off, request **E1 + E2 + E3 as one consolidated live authorization** with
 bounded case blocks and the exact target, then keep **E4** as a separate destructive disposal

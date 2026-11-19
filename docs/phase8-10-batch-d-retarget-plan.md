@@ -46,7 +46,7 @@ after independent review, and Batch D stays **BLOCKED** and unarmed (`ARMED = fa
 | Role | Does | Never does |
 |---|---|---|
 | **Owner** | Approves each step; keeps the head journal as a separate OS account (custody C-1 … C-8); appends one owner-approved head after every ledger transition; verifies receipts, evidence and observations; records each state transition | Delegates an approval to the runner; accepts a head, receipt or status label without checking it |
-| **Bootstrap admin** (owner-controlled MySQL admin session) | Creates the accounts once; per case: confirms the runner holds `USAGE` only, creates the empty case schema, grants the runner and witness their case grants; after runner shutdown, revokes the runner's case grant | Runs a test case; kills a runner session (Q-12 is unresolved, so the admin waits and escalates) |
+| **Bootstrap admin** (owner-controlled MySQL admin session) | Creates the accounts once; per case: confirms the runner holds `USAGE` only, creates the empty case schema, grants the runner and witness their case grants; after runner shutdown, revokes the runner's case grant | Runs a test case; kills a runner session (Q-12: never; the admin waits and escalates) |
 | **Owner-approved bootstrap (D-3)** | Prepares and verifies the isolated baseline in the new case schema (migrations, required tables, zero audit rows) and produces the baseline receipt (`Qa3316BatchDBaseline::renderReceipt()`) | Reuses a schema or seeds audit rows |
 | **Runner** (`test-batch-d.sh` → `qa3316-batch-d-run.php`, account `uim_qa3316_batchd`) | Executes **exactly one** authorized case with one anchored PHPUnit selection, advances `running` → `ran`/`failed` once, writes `result.json` and a `pending-disabled` witness handoff, exits | Provisions schemas, accounts or grants; revokes; retries; reuses a schema; writes or approves heads; collects or claims witness evidence |
 | **Witness** (`Qa3316BatchDWitness`, separate account `uim_qa3316_batchd_ro`, separate connection) | Collects post-run evidence read-only; observes the revocation independently after the admin's revoke | Writes, grants, revokes, kills sessions or runs in the runner's context (it refuses there) |
@@ -114,9 +114,9 @@ becomes `failed` and can only end `failed-revoked` (unchanged).
 | Piece | Status |
 |---|---|
 | Profile, ledger, arming path, runner, baseline contract, lifecycle contracts | Prepared; offline-tested; runner unreachable while `ARMED = false` |
-| Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directory do not exist** (owner action, Q-10). `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first root action; see [E0 readiness](phase8-10-e0-readiness.md) §4 |
-| Witness evidence, runner probe and revocation observation | Prepared; offline-tested; `connect()` refuses; observer grants are an owner decision (Q-14); per-case event contracts are an owner decision (Q-15) and none exists yet |
-| Durable preservation of witness documents | **Not implemented**; the procedure requires write-once `0600` files in the owner's durable evidence location |
+| Head custody (separate owner UID) | Validator and wrapper enforce it; **the owner account and directories do not exist** (owner host action, Q-10 accepted). `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first root action; see [E0 readiness](phase8-10-e0-readiness.md) §4 |
+| Witness evidence, runner probe and revocation observation | Prepared; offline-tested; `pdoQuery(PDO)` adapter and private [window](phase8-10-batch-d-witness-window.md) exist, but `connect()` refuses. Q-14 grants are accepted; Q-15 contracts exist for the 21 positive-event cases and the other 30 are **NOT VERIFIED** |
+| Durable preservation of witness documents | Prepared in `scripts/qa/preserve-batch-d-witness.sh`; owner-only write-once `0600` copies with `SHA256SUMS`/`manifest.json`. Not applied; the runner staging directory is not custody |
 | Any live measurement or execution | **None performed** |
 
 ## 1. Current binding (read-only inspection)

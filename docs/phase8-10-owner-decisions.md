@@ -5,7 +5,7 @@
 | Date | Updated 14 November 2026 (PHT); execution timestamps below are UTC |
 | Prepared by | The coding agent. Recommendations only; **no recommendation is an approval** |
 | Source | Original security bundle `a983615`; A-1 v5 observations from approved commit `9edae4cb2f632648c7da0ea615beb41d5871df2d` |
-| Status | Q-1, Q-5, Q-7, Q-8, Q-11 and Q-13 carry **owner planning directions** (17 November); the rest are PENDING. Nothing here authorizes a database, Docker, patch or host step |
+| Status | Q-1, Q-5, Q-7, Q-8, Q-11 and Q-13 carry **owner planning directions** (17 November); Q-6, Q-9, Q-10, Q-12, Q-14 and Q-15 are **owner accepted** (18 November); Q-2, Q-3 and Q-4 remain PENDING. Nothing here authorizes a database, Docker, patch or host step except the specifically approved Q-9 source patch |
 | Review status | The owner relayed that the independent review of bundle v4 accepted the V3-01 and V3-02 source corrections. The author did not mark any checklist item reviewed |
 | Related | [A-1 preflight and authorization request](phase8-10-a1-preflight-authorization.md); [review package](phase8-10-independent-security-review-package.md) §8.1, §11.3, §14, §15; [E0 readiness and consolidated Batch D decision package](phase8-10-e0-readiness.md) §3 |
 
@@ -24,22 +24,40 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 | Q-3 | **PROPOSED — awaiting owner approval:** retain the existing exact digest-pinned image; A-1 identity matched | Container image measured in A-1 PASS | Yes | PENDING |
 | Q-4 | Run Batch A with `deployment_append_only` recorded NOT VERIFIED | No | Yes | PENDING |
 | Q-5 | Use the existing `Qa3316AuditProfile::baseline()`; no new loader. A launcher that calls it does not exist yet | No | Loader: yes. Launcher: before A-5 | OWNER DIRECTED 17 Nov: source-only launcher implemented, unarmed (`1c35e14`) |
-| Q-6 | One runner account with one escaped per-case grant at a time | Confirmed per case: V-3, V-7 (D-2/D-3) | Yes | PENDING |
+| Q-6 | One runner account with one escaped per-case grant at a time | Confirmed per case: V-3, V-7 (D-2/D-3) | Yes | **OWNER ACCEPTED 18 Nov:** one runner account with escaped, isolated per-case grants |
 | Q-7 | Use the existing witness collectors and `qa3316-witness-recompute.py` | First use: A-5 | Yes | OWNER DIRECTED 17 Nov: witness integration source-only, unarmed (`1c35e14`) |
-| Q-8 | Review the instance-lock patch and apply it before any write window (A-3 onward) | No | Yes | OWNER DIRECTED 17 Nov: prepare for controlled integration; patch unapplied |
-| Q-9 | Yes: provisioning takes the instance lock exclusively | No | Yes | PENDING |
-| Q-10 | Create a separate owner OS account and head directory (C-1 … C-8) | No (host action) | Yes | PENDING |
+| Q-8 | Review the instance-lock patch and apply it before any write window (A-3 onward) | No | Yes | OWNER DIRECTED 17 Nov: prepare for controlled integration; applied 18 Nov under Q-9 |
+| Q-9 | Yes: provisioning takes the instance lock exclusively | No | Yes | **OWNER ACCEPTED 18 Nov:** apply the reviewed instance-lock patch |
+| Q-10 | Create a separate owner OS account and head directory (C-1 … C-8) | No (host action) | Yes | **OWNER ACCEPTED 18 Nov:** `uimqahead` UID and `/var/lib/uim-qa/batch-d-heads` |
 | Q-11 | A durable private state directory outside the checkout and tmpfs | No | Yes | OWNER DIRECTED 17 Nov: private, outside repo and disposable DB |
-| Q-12 | Never kill a lingering runner session; stop and wait | No | Yes | PENDING |
+| Q-12 | Never kill a lingering runner session; stop and wait | No | Yes | **OWNER ACCEPTED 18 Nov:** never automatically terminate; stop and preserve evidence |
 | Q-13 | A durable private Batch A evidence directory with a stated retention period | No | Yes | OWNER DIRECTED 17 Nov: ≥ 90 days or until 8.10 sign-off, whichever later |
-| Q-14 | Accept the least-privilege witness grants plus the runner self-probe | First use: D-2/D-3 | Yes, conditional on first use | PENDING |
-| Q-15 | Require an approved event contract wherever completeness is an acceptance criterion; otherwise record NOT VERIFIED | No | Yes | PENDING |
+| Q-14 | Accept the least-privilege witness grants plus the runner self-probe | First use: D-2/D-3 | Yes, conditional on first use | **OWNER ACCEPTED 18 Nov:** documented restricted grants, excluding `mysql.user` |
+| Q-15 | Require an approved event contract wherever completeness is an acceptance criterion; otherwise record NOT VERIFIED | No | Yes | **OWNER ACCEPTED 18 Nov:** contracts where completeness is an acceptance criterion; otherwise NOT VERIFIED |
 
 - **Other existing decisions ready now (12):** Q-2, Q-4, Q-5 (loader), Q-6, Q-7, Q-8, Q-9, Q-10, Q-11, Q-12,
   Q-13, Q-15.
 - **A-1 observations now available (2):** Q-1 (V-1/V-4 and dedicated gateway) and
   Q-3 (exact container image). Both remain proposals, not owner-approved decisions.
 - **Decidable now, confirmed at first live use (3):** Q-6, Q-7, Q-14.
+
+### 1.1 Owner decision record — 18 November 2026
+
+The owner accepted the following six decisions. They are recorded here as the durable owner
+record; the [E0 readiness report](phase8-10-e0-readiness.md) and the
+[E1–E3 authorization package](phase8-10-e1-e3-authorization-package.md) reference this section.
+They do not by themselves authorize E1–E4 or any live database, Docker, disposal, push or
+deployment step.
+
+```text
+Q-6  ACCEPT one runner account with escaped, isolated per-case grants.
+Q-9  ACCEPT application of the reviewed instance-lock patch.
+Q-10 ACCEPT the separate uimqahead owner UID and /var/lib/uim-qa/batch-d-heads custody directory.
+Q-12 ACCEPT never automatically terminate lingering runner sessions; stop and preserve evidence.
+Q-14 ACCEPT the documented restricted witness grants, excluding mysql.user access.
+Q-15 ACCEPT event contracts wherever event completeness is an acceptance criterion; otherwise
+     explicitly record NOT VERIFIED.
+```
 
 ## 2. Decisions
 
@@ -129,7 +147,9 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** it depends on each revoke being effective. The runner probe
   (V-7) and the witness observation check that per case; a failed check stops the batch.
 - **Measurement:** V-3 at D-2 and V-7 per case. Not needed to decide.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — one runner account with escaped,
+  isolated per-case grants. Each case still proves USAGE-only before the next grant and after
+  the revoke; a failed revoke stops the batch.
 
 ### Q-7 — Witness and recomputation tools
 
@@ -151,7 +171,7 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** without it, an ordinary runner could reset a schema during a
   security window (R-6). The lock is cooperative and same-user only.
 - **Measurement:** none.
-- **Final owner decision:** PENDING
+- **Final owner decision:** OWNER DIRECTED 17 November 2026 — prepare the instance-lock patch for controlled integration. The same patch was applied on 18 November under Q-9; the ordinary runners and provisioning now take the exclusive instance lock. This does not authorize a live window.
 
 ### Q-9 — Provisioning lock
 
@@ -161,7 +181,13 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** provisioning creates databases, schemas and accounts; it must not
   overlap a security window.
 - **Measurement:** none.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — apply the reviewed
+  `docs/patches/phase8-10-instance-lock-runners.patch`. **Applied 18 November 2026** to
+  `prepare-browser-persistent.sh`, `prepare-browser-write.sh`, `test-browser.sh`,
+  `test-phpunit.sh` and `provision.sh`; the `test-security-audit.sh` hunk was already present.
+  Targeted lock tests and shell syntax checks pass. The applied source fingerprint must be
+  measured and accepted before E1 provisioning; the arming patch remains separate and
+  unapplied.
 
 ### Q-10 — Ledger-head custody
 
@@ -173,7 +199,12 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** until the account exists, no armed run can pass custody. Creating
   it is a host change only the owner can make.
 - **Measurement:** none.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — separate `uimqahead` owner UID and
+  `/var/lib/uim-qa/batch-d-heads` custody directory, with
+  `/var/lib/uim-qa/batch-d-accepted-digests` for the independent digest copy. The same
+  dry-run-first helper creates the owner-only `batch-d-witness-evidence` and `private`
+  directories used by R-E0-2/R-E0-4. The owner must run the custody helper with `sudo` before
+  E2.
 
 ### Q-11 — Batch D state directory
 
@@ -195,7 +226,8 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** a schema revoke does not reach an open session (R-7). Killing a
   session mid-transaction would also alter the evidence.
 - **Measurement:** none.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — never automatically terminate a
+  lingering runner session. Stop, preserve the evidence and return to the owner.
 
 ### Q-13 — Batch A evidence storage
 
@@ -219,7 +251,10 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Security implications:** `PROCESS` shows other sessions' statements on this isolated QA
   server. `mysql.user` stays unreadable, so no password hash is exposed.
 - **Measurement:** whether the grants return the expected rows is first seen at D-2/D-3.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — the documented restricted witness
+  grants (`PROCESS` plus `SELECT` on the seven listed `mysql` privilege tables, and the per-case
+  `SELECT, SHOW VIEW` grant), explicitly excluding `mysql.user`. The runner self-probe remains
+  authoritative; the witness tables are corroboration only.
 
 ### Q-15 — Event contracts
 
@@ -230,9 +265,13 @@ consumed approval `UIM-QA-A1-20261114-03`; this does not authorize another run o
 - **Recommendation:** require an owner-approved contract wherever audit-event completeness is
   an acceptance criterion. For other cases record completeness **NOT VERIFIED**.
 - **Security implications:** without a contract, a missing event is not detected by the
-  witness. No contract exists for any of the 51 cases today.
+  witness. The prepared contract manifest and generator identify the cases with positive
+  audit-event acceptance assertions; the remaining cases explicitly record completeness
+  **NOT VERIFIED**.
 - **Measurement:** none.
-- **Final owner decision:** PENDING
+- **Final owner decision:** **ACCEPTED 18 November 2026** — require an event contract wherever
+  event completeness is an acceptance criterion; otherwise record **NOT VERIFIED**. The owner
+  approves each generated contract before witness collection.
 
 ## 3. Recording a decision
 
