@@ -21,9 +21,11 @@
   [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv). The Q-9
   instance-lock patch is applied and its 17 targeted lock tests pass. Final pre-arming source
   fingerprint is
-  `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`; it supersedes
-  `6e8e702a…069d` after the 19 November independent-review correction of the case 12/42
-  event contracts, and is not a retroactive replacement for A-6/A-7 source-v5.
+  `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6`; it supersedes
+  `084d81aa…254c` after the 19 November custody/preservation apply-mode dispatcher
+  correction, which itself superseded `6e8e702a…069d` after the independent-review
+  correction of the case 12/42 event contracts. It is not a retroactive replacement for
+  A-6/A-7 source-v5.
 - **E0 preparation artifacts** — R-E0-1: 52-path baseline manifest and owner acceptance
   checklist. R-E0-2: `pdoQuery(PDO)` witness adapter plus private
   [witness-window](phase8-10-batch-d-witness-window.md) procedure; `connect()` still refuses.
