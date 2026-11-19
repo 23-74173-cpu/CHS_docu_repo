@@ -718,7 +718,7 @@ class Helper:
 
     def case_flow(self, case: int, authorization: str, runner_handoff: dict[str, Any], witness_handoff: dict[str, Any],
                   source: str, head: str, sequence: int, previous: str, from_head: str,
-                  case_run_id: str) -> tuple[str, int, str, str]:
+                  case_run_id: str) -> tuple[str, int, str, str, int]:
         attempt = 0
         schema = self.schema(case, attempt)
         require(not self.schema_exists(schema), "case schema already exists")
@@ -885,7 +885,7 @@ class Helper:
                          inbox, preserved, head, sequence)
         self.out(f"case={case} status={'pass' if status == 0 else 'failed'} witness={evidence_status} "
                  f"event_completeness={event_completeness} terminal={terminal_transition} preserved={preserved}")
-        return head, sequence, previous, from_head
+        return head, sequence, previous, from_head, status
 
     def preserve(self, inbox: str) -> str:
         completed = self.runner.run([BASH, "-p", PRESERVER, f"--source-dir={inbox}", "--apply",
@@ -933,8 +933,11 @@ class Helper:
         require(tail is None or tail["ledger_id"] == head.split(":", 1)[0], "journal ledger")
         case_run_id = utc_compact(self.clock()) + "-" + secrets.token_hex(4)
         for case in range(first, last + 1):
-            head, sequence, previous, from_head = self.case_flow(case, authorization, runner_handoff, witness_handoff,
-                                                                 source, head, sequence, previous, from_head, case_run_id)
+            head, sequence, previous, from_head, status = self.case_flow(
+                case, authorization, runner_handoff, witness_handoff, source, head, sequence, previous, from_head,
+                case_run_id)
+            if status != 0:
+                raise HelperError(f"case {case} failed; stop and preserve the run")
 
 
 def parse_cases(value: str) -> tuple[int, int]:
