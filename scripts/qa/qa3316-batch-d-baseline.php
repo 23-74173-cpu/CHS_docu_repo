@@ -18,6 +18,12 @@ final class Qa3316BatchDBaseline
 
     public const REQUIRED_TABLES = ['users', 'migrations', 'security_audit_events', 'documents', 'folders'];
 
+    public const LEDGER = '2026_11_05_230000_create_security_audit_events_table.php';
+
+    public const LEDGER_SHA256 = 'bb7c42169630902479db23453c02ae06c0bfe7f240e361d379afff71d1768c2e';
+
+    public const EXPECTED_MIGRATIONS = 53;
+
     /**
      * @return array{case: int, attempt: int, schema: string, approval_id: string}
      */
@@ -92,6 +98,12 @@ final class Qa3316BatchDBaseline
         foreach (self::REQUIRED_TABLES as $table) {
             self::require(in_array($table, $tables, true));
         }
+    }
+
+    /** The owner's D-3 acceptance is exact: 52 frozen migrations plus the ledger migration. */
+    public static function assertAcceptedCount(int $migrations): void
+    {
+        self::require($migrations === self::EXPECTED_MIGRATIONS);
     }
 
     /** The case grant is exactly USAGE plus one escaped schema grant, and nothing else. */

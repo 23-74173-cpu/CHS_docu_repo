@@ -72,11 +72,19 @@ BINDING="$(/usr/bin/php -n -r '
 $p = $argv[1];
 $r = json_decode(file_get_contents($p), true, 64, JSON_THROW_ON_ERROR);
 if (!is_array($r) || !is_int($r["case"] ?? null) || $r["case"] < 1 || $r["case"] > 51) { fwrite(STDERR, "invalid case\n"); exit(2); }
-if (!is_string($r["attempt"] ?? null) || preg_match("/\\Ac(?:0[1-9]|[1-4][0-9]|5[01])(?:r[1-9])?\\z/D", $r["attempt"]) !== 1) { fwrite(STDERR, "invalid attempt\n"); exit(2); }
-if ((int) substr($r["attempt"], 1, 2) !== $r["case"]) { fwrite(STDERR, "attempt/case mismatch\n"); exit(2); }
+$raw = $r["attempt"] ?? null;
+if (is_int($raw)) {
+    if ($raw < 0 || $raw > 9) { fwrite(STDERR, "invalid attempt\n"); exit(2); }
+    $label = "c".str_pad((string) $r["case"], 2, "0", STR_PAD_LEFT).($raw === 0 ? "" : "r".$raw);
+} elseif (is_string($raw) && preg_match("/\\Ac(?:0[1-9]|[1-4][0-9]|5[01])(?:r[1-9])?\\z/D", $raw) === 1) {
+    $label = $raw;
+    if ((int) substr($label, 1, 2) !== $r["case"]) { fwrite(STDERR, "attempt/case mismatch\n"); exit(2); }
+} else { fwrite(STDERR, "invalid attempt\n"); exit(2); }
 if (!is_string($r["run_uuid"] ?? null) || preg_match("/\\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z/D", $r["run_uuid"]) !== 1) { fwrite(STDERR, "invalid run_uuid\n"); exit(2); }
-if (!is_string($r["schema"] ?? null) || $r["schema"] !== "test_uim_qa3316_batchd_c".str_pad((string) $r["case"], 2, "0", STR_PAD_LEFT)) { fwrite(STDERR, "invalid schema\n"); exit(2); }
-fwrite(STDOUT, $r["case"]."\t".$r["attempt"]."\t".$r["run_uuid"]."\t".$r["schema"]."\n");
+$suffix = str_contains($label, "r") ? "r".substr($label, strpos($label, "r") + 1) : "";
+$expectedSchema = "test_uim_qa3316_batchd_c".str_pad((string) $r["case"], 2, "0", STR_PAD_LEFT).$suffix;
+if (!is_string($r["schema"] ?? null) || $r["schema"] !== $expectedSchema) { fwrite(STDERR, "invalid schema\n"); exit(2); }
+fwrite(STDOUT, $r["case"]."\t".$label."\t".$r["run_uuid"]."\t".$r["schema"]."\n");
 ' "$RESULT")"
 IFS=$'\t' read -r CASE ATTEMPT RUN_UUID SCHEMA <<< "$BINDING"
 require "$([[ -n "$CASE" && -n "$ATTEMPT" && -n "$RUN_UUID" && -n "$SCHEMA" ]] && echo 1 || echo 0)" "result.json binding fields could not be read"

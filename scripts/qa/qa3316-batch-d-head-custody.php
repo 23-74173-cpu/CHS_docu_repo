@@ -64,6 +64,31 @@ final class Qa3316BatchDHeadCustody
     }
 
     /**
+     * Read-only tail for the owner append path. An absent or empty journal is the only case
+     * that returns null; a malformed journal still refuses.
+     *
+     * @return array{format: string, ledger_id: string, sequence: int, previous: string, head: string, from: string, run_uuid: string, approval_id: string, approved_at: string, line_digest: string}|null
+     */
+    public static function tail(Qa3316BatchDHeadCustodyPolicy $custody, string $directory): ?array
+    {
+        self::assertCustodyDirectory($custody, $directory);
+        $path = $directory.'/'.self::FILE;
+        $stat = $custody->lstat($path);
+        if ($stat === false) {
+            return null;
+        }
+        self::require(($stat['mode'] & 0170000) === 0100000 && $stat['nlink'] === 1);
+        self::require($stat['uid'] === $custody->ownerUid && ($stat['mode'] & 07133) === 0);
+        self::require($stat['size'] <= self::MAX_BYTES && ! $custody->writable($path));
+        if ($stat['size'] === 0) {
+            return null;
+        }
+        $journal = self::read($custody, $directory);
+
+        return $journal['lines'][count($journal['lines']) - 1];
+    }
+
+    /**
      * Read-only inspection for the owner and reviewers. Never accepts, appends or repairs.
      *
      * @return array{ledger_id: ?string, heads: list<array{sequence: int, head: string, run_uuid: string, approval_id: string, approved_at: string}>, valid: bool}
@@ -312,6 +337,39 @@ final class Qa3316BatchDHeadCustodyPolicy
     public static function synthetic(int $ownerUid, int $runnerUid, Closure $lstat, Closure $writable): self
     {
         return new self($ownerUid, $runnerUid, $lstat, $writable);
+    }
+
+    /**
+     * Owner-process policy: real metadata, explicit runner UID. The owner process cannot use
+     * is_writable() as the runner, so the writable closure is a conservative mode-bit check.
+     * The helper additionally runs Qa3316BatchDHeadCustody::tail() as the runner immediately
+     * before an append; that path uses live() and access(2), so ACLs are still enforced.
+     */
+    public static function liveOwner(string $configuredOwnerUid, string $configuredRunnerUid): self
+    {
+        if (preg_match('/\A[1-9][0-9]{0,9}\z/D', $configuredOwnerUid) !== 1
+            || preg_match('/\A[1-9][0-9]{0,9}\z/D', $configuredRunnerUid) !== 1) {
+            throw new RuntimeException('Batch D head custody refused: the owner and runner UIDs are not configured.');
+        }
+        $runnerUid = (int) $configuredRunnerUid;
+
+        return new self((int) $configuredOwnerUid, $runnerUid, static function (string $path): array|false {
+            clearstatcache(true, $path);
+
+            return file_exists($path) || is_link($path) ? lstat($path) : false;
+        }, static function (string $path) use ($runnerUid): bool {
+            $stat = @lstat($path);
+            if ($stat === false) {
+                return false;
+            }
+            $mode = $stat['mode'] & 0777;
+            if ($stat['uid'] === $runnerUid) {
+                return ($mode & 0200) !== 0;
+            }
+            // Conservative: group/world write bits are refused even if the runner is not in
+            // that group. ACL grants are checked by the runner-context tail preflight.
+            return ($mode & 0022) !== 0;
+        });
     }
 
     /** @return array<string, int>|false */

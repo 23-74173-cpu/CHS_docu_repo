@@ -260,6 +260,12 @@ final class Qa3316BatchD
         return 'REVOKE ALL PRIVILEGES ON `'.str_replace('_', '\\_', self::schemaFor($case, $attempt))."`.* FROM '".self::RUNNER."'@'".self::ACCOUNT_HOST."';";
     }
 
+    /** The witness's per-case grant is revoked only after the terminal state (D-4 step 8). */
+    public static function witnessRevokeSql(int $case, int $attempt = 0): string
+    {
+        return 'REVOKE ALL PRIVILEGES ON `'.str_replace('_', '\\_', self::schemaFor($case, $attempt))."`.* FROM '".self::WITNESS."'@'".self::ACCOUNT_HOST."';";
+    }
+
     /**
      * Data-only per-case profile. Builds the 3316 connection itself and never derives it from
      * the Option B 3315 profile.

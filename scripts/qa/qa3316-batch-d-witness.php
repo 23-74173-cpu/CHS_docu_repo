@@ -271,7 +271,9 @@ final class Qa3316BatchDWitness
             return;
         }
         self::require(array_keys($contract) === self::CONTRACT_KEYS && $contract['format'] === self::CONTRACT_FORMAT);
-        self::require($contract['case'] === $result['case'] && $contract['attempt'] === $result['attempt'] && $contract['schema'] === $result['schema']);
+        self::require($contract['case'] === $result['case'] && self::attemptNumber($contract['attempt'], $contract['case']) === $result['attempt']
+            && $contract['schema'] === $result['schema']);
+        self::require(is_int($result['attempt']) && $result['attempt'] >= 0 && $result['attempt'] <= 9);
         self::require(is_string($contract['source_sha256']) && hash_equals($contract['source_sha256'], $result['source_sha256']));
         self::require(is_string($contract['approval_id']) && preg_match('/\A[a-zA-Z0-9_-]{8,80}\z/D', $contract['approval_id']) === 1);
         self::require(is_bool($contract['closed']) && is_array($contract['events']) && array_is_list($contract['events']) && $contract['events'] !== []);
@@ -283,6 +285,24 @@ final class Qa3316BatchDWitness
             self::require(! isset($seen[$event['action'].' '.$event['outcome']]));
             $seen[$event['action'].' '.$event['outcome']] = true;
         }
+    }
+
+    /**
+     * The reviewed contract generator labels attempts cNN/cNNrK; the runner and baseline
+     * receipt use the integer attempt. Accept both forms, but only when the label's case
+     * number and retry suffix agree with the contract's case.
+     */
+    public static function attemptNumber(mixed $value, int $case): int
+    {
+        if (is_int($value)) {
+            self::require($value >= 0 && $value <= 9);
+
+            return $value;
+        }
+        self::require(is_string($value) && preg_match('/\Ac(0[1-9]|[1-4][0-9]|5[01])(?:r([1-9]))?\z/D', $value, $match) === 1);
+        self::require((int) $match[1] === $case);
+
+        return isset($match[2]) ? (int) $match[2] : 0;
     }
 
     /**
@@ -520,17 +540,51 @@ final class Qa3316BatchDWitness
     }
 
     /** @return list<string> */
-    public static function expectedGrants(string $schema): array
+    public static function observerGrants(): array
     {
         $account = '`'.Qa3316BatchD::WITNESS.'`@`'.Qa3316BatchD::ACCOUNT_HOST.'`';
-        $grants = ['GRANT PROCESS ON *.* TO '.$account,
-            'GRANT '.implode(', ', Qa3316BatchD::WITNESS_PRIVILEGES).' ON `'.str_replace('_', '\\_', $schema).'`.* TO '.$account];
+        $grants = ['GRANT PROCESS ON *.* TO '.$account];
         foreach (array_keys(self::PRIVILEGE_TABLES) as $table) {
             $grants[] = 'GRANT SELECT ON `mysql`.`'.$table.'` TO '.$account;
         }
         sort($grants, SORT_STRING);
 
         return $grants;
+    }
+
+    /** @return list<string> */
+    public static function expectedGrants(string $schema): array
+    {
+        $account = '`'.Qa3316BatchD::WITNESS.'`@`'.Qa3316BatchD::ACCOUNT_HOST.'`';
+        $grants = self::observerGrants();
+        $grants[] = 'GRANT '.implode(', ', Qa3316BatchD::WITNESS_PRIVILEGES).' ON `'.str_replace('_', '\\_', $schema).'`.* TO '.$account;
+        sort($grants, SORT_STRING);
+
+        return $grants;
+    }
+
+    /** @param list<string> $grants */
+    public static function assertObserverGrants(array $grants): void
+    {
+        self::require(array_is_list($grants) && $grants !== []);
+        $actual = array_map(static fn (mixed $grant): string => (string) $grant, $grants);
+        sort($actual, SORT_STRING);
+        self::require($actual === self::observerGrants());
+    }
+
+    /** Before the Q-14 observer set is applied, the witness must hold USAGE only. @param list<string> $grants */
+    public static function assertUsageOnly(array $grants): void
+    {
+        self::require($grants === ['GRANT USAGE ON *.* TO `'.Qa3316BatchD::WITNESS.'`@`'.Qa3316BatchD::ACCOUNT_HOST.'`']);
+    }
+
+    /** @param list<string> $grants */
+    public static function assertGrants(array $grants, string $schema): void
+    {
+        self::require(array_is_list($grants) && $grants !== []);
+        $actual = array_map(static fn (mixed $grant): string => (string) $grant, $grants);
+        sort($actual, SORT_STRING);
+        self::require($actual === self::expectedGrants($schema));
     }
 
     private static function assertNotRunnerContext(): void

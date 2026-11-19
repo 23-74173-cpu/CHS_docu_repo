@@ -62,9 +62,11 @@ try {
     if ($attemptCase !== $case) {
         throw new InvalidArgumentException('The attempt does not belong to the selected case.');
     }
-    $schema = 'test_uim_qa3316_batchd_c'.str_pad((string) $case, 2, '0', STR_PAD_LEFT);
+    $attemptNumber = Qa3316BatchDWitness::attemptNumber($values['attempt'], $case);
+    $retry = str_contains($values['attempt'], 'r') ? 'r'.substr($values['attempt'], strpos($values['attempt'], 'r') + 1) : '';
+    $schema = 'test_uim_qa3316_batchd_c'.str_pad((string) $case, 2, '0', STR_PAD_LEFT).$retry;
     if ($values['schema'] !== $schema) {
-        throw new InvalidArgumentException('The schema does not belong to the selected case; expected '.$schema.'.');
+        throw new InvalidArgumentException('The schema does not belong to the selected case and attempt; expected '.$schema.'.');
     }
     if (preg_match('/\A[a-f0-9]{64}\z/D', $values['source-sha256']) !== 1) {
         throw new InvalidArgumentException('The source digest must be 64 lowercase hexadecimal characters.');
@@ -102,7 +104,7 @@ try {
     // four binding fields assertContract() reads; no database or application boot occurs.
     Qa3316BatchDWitness::assertContract($contract, [
         'case' => $case,
-        'attempt' => $values['attempt'],
+        'attempt' => $attemptNumber,
         'schema' => $schema,
         'source_sha256' => $values['source-sha256'],
     ]);
