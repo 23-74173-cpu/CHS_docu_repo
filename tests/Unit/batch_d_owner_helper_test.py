@@ -260,6 +260,41 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         self.assertNotIn("validate-runner-granted", joined)
         self.assertNotIn("qa3316-batch-d-bootstrap.php", joined)
 
+    def test_subprocess_runner_accepts_bytes_input_in_text_mode(self):
+        runner = self.helper.SubprocessRunner(str(ROOT))
+        completed = runner.run(["/bin/cat"], input=b"SELECT 1;\n")
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "SELECT 1;\n")
+
+    def test_state_init_writes_the_owner_head_after_the_runner_initialize(self):
+        head = "a" * 32 + ":0:" + "b" * 64
+        calls = []
+
+        def responder(call):
+            calls.append(call)
+            if "qa3316-batch-d-state-cli.php" in call.joined():
+                return call.completed(stdout=json.dumps({"head": head, "generation": 0}))
+            return call.completed(stdout="{}")
+
+        helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
+                                    out=self.outputs.append, err=self.outputs.append)
+        helper.preflight = lambda *, require_ledger: ({}, {}, "a" * 64, False)
+        helper.init_state("E2-TEST", True)
+        record = json.loads(Path(self.config.state_head).read_text())
+        self.assertEqual(record["ledger_head"], head)
+        self.assertEqual(record["generation"], 0)
+        self.assertEqual(record["authorization"], "E2-TEST")
+        self.assertEqual(len(calls), 1)
+        self.assertIn("--action=initialize", calls[0].joined())
+        self.assertIn("--token-fd=", calls[0].joined())
+        self.assertEqual(calls[0].user.name, "runner")
+
+    def test_unexpected_error_detail_is_single_line_and_bounded(self):
+        detail = self.helper.safe_exception_detail(AttributeError("'bytes' object has no attribute 'encode'\nnext"))
+        self.assertIn("AttributeError", detail)
+        self.assertNotIn("\n", detail)
+        self.assertLessEqual(len(detail), 240)
+
     def test_private_witness_handoff_is_owner_only_and_never_printed(self):
         helper = self.helper.Helper(self.config, runner=FakeRunner(),
                                     out=self.outputs.append, err=self.outputs.append)

@@ -72,6 +72,11 @@ def require(condition: bool, message: str = "guard") -> None:
         raise HelperError(message)
 
 
+def safe_exception_detail(error: Exception) -> str:
+    detail = " ".join(f"{type(error).__name__}: {error}".split())
+    return detail[:240]
+
+
 def utc(now: float | None = None) -> str:
     return dt.datetime.fromtimestamp(time.time() if now is None else now, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -254,7 +259,7 @@ class SubprocessRunner:
         self.cwd = cwd
 
     def run(self, argv: Sequence[str], *, user: Identity | None = None, env: Mapping[str, str] | None = None,
-            input: bytes | None = None, pass_fds: Sequence[int] = (), timeout: int = 120) -> Completed:
+            input: bytes | str | None = None, pass_fds: Sequence[int] = (), timeout: int = 120) -> Completed:
         command = list(argv)
         if user is not None:
             command = [SETPRIV, f"--reuid={user.uid}", f"--regid={user.gid}", "--clear-groups",
@@ -262,6 +267,9 @@ class SubprocessRunner:
         clean = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
         if env:
             clean.update({key: str(value) for key, value in env.items()})
+        # subprocess text mode requires str input; callers pass UTF-8 SQL/JSON bytes.
+        if isinstance(input, bytes):
+            input = input.decode("utf-8")
         completed = subprocess.run(command, cwd=self.cwd, env=clean, input=input, pass_fds=tuple(pass_fds),
                                    capture_output=True, text=True, timeout=timeout)
         return Completed(tuple(command), completed.returncode, completed.stdout, completed.stderr)
@@ -996,8 +1004,9 @@ def main(argv: Sequence[str]) -> int:
     except HelperError as error:
         print(f"Refusing Batch D owner helper: {error}. Stop and preserve the run.", file=sys.stderr)
         return 2
-    except Exception:
-        print("Refusing Batch D owner helper: an unexpected error occurred. Stop and preserve the run.", file=sys.stderr)
+    except Exception as error:
+        print(f"Refusing Batch D owner helper: unexpected error ({safe_exception_detail(error)}). "
+              "Stop and preserve the run.", file=sys.stderr)
         return 2
 
 
