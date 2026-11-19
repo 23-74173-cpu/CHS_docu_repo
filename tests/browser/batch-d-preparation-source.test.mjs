@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const source = path => readFileSync(path, 'utf8');
 
-test('prepared Batch D class refuses before application boot without an environment bypass', () => {
+test('armed Batch D class boots only through the reviewed 3316 arming path, without an environment bypass', () => {
   const text = source('tests/Feature/BatchDProtectedActionsTest.php');
   const gate = text.match(/public function createApplication\(\): Application\s*\{([^}]+)\}/)?.[1];
   assert.ok(gate);
-  assert.match(gate, /throw new RuntimeException/);
-  assert.doesNotMatch(gate, /parent::|getenv|env\(|return /);
+  assert.match(gate, /return \\Qa3316BatchDArming::application\(\);/);
+  assert.doesNotMatch(gate, /parent::|getenv|env\(|LocalQa|local-qa/);
+  assert.match(source('scripts/qa/qa3316-batch-d-arming.php'), /public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/);
   assert.doesNotMatch(text, /use (RefreshDatabase|DatabaseTransactions|DatabaseMigrations);/);
   assert.match(text, /protected function runningUnitTests\(\): bool\s*\{\s*return false;/);
 });

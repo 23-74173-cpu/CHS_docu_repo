@@ -26,7 +26,7 @@ require_once __DIR__.'/qa3316-batch-d-head-custody.php';
  */
 final class Qa3316BatchDArming
 {
-    public const ARMED = false;
+    public const ARMED = true;
 
     public const LAUNCH_KEYS = ['case', 'attempt', 'schema', 'retry_schema', 'approval_id', 'expires_at', 'source_sha256', 'ledger_head', 'run_uuid'];
 

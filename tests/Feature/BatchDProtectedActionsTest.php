@@ -52,7 +52,11 @@ final class BatchDProtectedActionsTest extends TestCase
 
     public function createApplication(): Application
     {
-        throw new RuntimeException('Batch D Feature execution is unarmed: separate isolated target, exact test selection, application/harness review and owner authorization are required before application boot.');
+        // D-1: the reviewed 3316 arming path. It still refuses unless the reviewed runner supplied exactly
+        // one approved, running case with its private runtime, verified ledger head and inherited locks.
+        require_once dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php';
+
+        return \Qa3316BatchDArming::application();
     }
 
     protected function setUp(): void

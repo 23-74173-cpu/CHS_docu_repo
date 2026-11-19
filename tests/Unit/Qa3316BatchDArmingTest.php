@@ -154,9 +154,10 @@ final class Qa3316BatchDArmingTest extends TestCase
         return $path;
     }
 
-    public function test_the_arming_path_is_unarmed_and_every_existing_refusal_stays_unconditional(): void
+    public function test_the_armed_path_still_refuses_without_launch_state_and_other_refusals_stay_unconditional(): void
     {
-        $this->assertFalse(\Qa3316BatchDArming::ARMED);
+        // D-1 applied: armed, but application() still refuses without the reviewed runner's private launch state.
+        $this->assertTrue(\Qa3316BatchDArming::ARMED);
         foreach (['UIM_QA_BATCHD_RUNTIME_DIR' => $this->runtime, 'UIM_QA_BATCHD_STATE_DIR' => $this->stateDirectory, 'UIM_QA_BATCHD_HEAD_DIR' => $this->headDirectory, 'UIM_QA_INSTANCE_LOCK_FD' => '3', 'UIM_QA_LOCK_FD' => '4'] as $key => $value) {
             putenv($key.'='.$value);
         }
@@ -164,8 +165,7 @@ final class Qa3316BatchDArmingTest extends TestCase
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchD::application()));
         $this->assertTrue($this->refuses(fn () => \LocalQaBatchD::application()));
         $test = file_get_contents(dirname(__DIR__, 2).'/tests/Feature/BatchDProtectedActionsTest.php');
-        $this->assertMatchesRegularExpression('/public function createApplication\(\): Application\s*\{\s*throw new RuntimeException\(/', $test);
-        $this->assertStringNotContainsString('Qa3316BatchDArming', $test);
+        $this->assertMatchesRegularExpression('/public function createApplication\(\): Application\s*\{[^}]*return \\\\Qa3316BatchDArming::application\(\);\s*\}/', $test);
         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php');
         $this->assertMatchesRegularExpression('/public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/', $source);
         exec(escapeshellarg(PHP_BINARY).' -n '.escapeshellarg(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php').' 2>&1', $output, $status);
