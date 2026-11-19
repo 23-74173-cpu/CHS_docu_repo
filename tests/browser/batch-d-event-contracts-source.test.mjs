@@ -80,6 +80,38 @@ test('case 45 emits the two-actor change and revoke contract', () => {
     ]);
 });
 
+test('case 12 and case 42 include their committed effects and every denied attempt', () => {
+    const case12 = JSON.parse(generate([
+        '--case=12', '--attempt=c12', '--schema=test_uim_qa3316_batchd_c12',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]));
+    assert.deepEqual(case12.events, [
+        { action: 'account.deleted', outcome: 'success', count: 1 },
+        { action: 'effect.completed', outcome: 'success', count: 1 },
+    ]);
+
+    const case42 = JSON.parse(generate([
+        '--case=42', '--attempt=c42', '--schema=test_uim_qa3316_batchd_c42',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]));
+    assert.deepEqual(case42.events, [
+        { action: 'administrator.scope_changed', outcome: 'denied', count: 5 },
+        { action: 'administrator.scope_changed', outcome: 'success', count: 1 },
+        { action: 'effect.completed', outcome: 'success', count: 1 },
+    ]);
+});
+
+test('case 43 keeps its pre-proof FormRequest denial and three committed changes', () => {
+    const case43 = JSON.parse(generate([
+        '--case=43', '--attempt=c43', '--schema=test_uim_qa3316_batchd_c43',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]));
+    assert.deepEqual(case43.events, [
+        { action: 'workflow_authority.changed', outcome: 'denied', count: 1 },
+        { action: 'workflow_authority.changed', outcome: 'success', count: 3 },
+    ]);
+});
+
 test('a case without a prepared contract refuses and names NOT VERIFIED', () => {
     assert.throws(() => generate([
         '--case=7', '--attempt=c07', '--schema=test_uim_qa3316_batchd_c07',

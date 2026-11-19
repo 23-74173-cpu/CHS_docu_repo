@@ -10,9 +10,10 @@
 | Batch D | **BLOCKED**, `ARMED = false` |
 
 This document prepares the separate witness window that R-E0-2 requires. It does not create a
-credential, open a database connection, collect evidence or authorize E2. The owner must
-approve the exact window, source digest, case, attempt, credential handoff and contract before
-any command below is run.
+credential, open a database connection, collect evidence or authorize E2. The final E0
+independent review passed this preparation on 19 November; the window itself remains
+unauthorized. The owner must approve the exact window, source digest, case, attempt,
+credential handoff and contract before any command below is run.
 
 ## 1. What changed in source
 

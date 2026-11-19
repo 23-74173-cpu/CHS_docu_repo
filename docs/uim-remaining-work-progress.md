@@ -21,14 +21,20 @@
   [`phase8-10-batch-d-case-manifest.tsv`](phase8-10-batch-d-case-manifest.tsv). The Q-9
   instance-lock patch is applied and its 17 targeted lock tests pass. Final pre-arming source
   fingerprint is
-  `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`; it supersedes
-  `c0218d8f…4638` and is not a retroactive replacement for A-6/A-7 source-v5.
+  `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`; it supersedes
+  `6e8e702a…069d` after the 19 November independent-review correction of the case 12/42
+  event contracts, and is not a retroactive replacement for A-6/A-7 source-v5.
 - **E0 preparation artifacts** — R-E0-1: 52-path baseline manifest and owner acceptance
   checklist. R-E0-2: `pdoQuery(PDO)` witness adapter plus private
   [witness-window](phase8-10-batch-d-witness-window.md) procedure; `connect()` still refuses.
   R-E0-4: owner-only `preserve-batch-d-witness.sh` with `SHA256SUMS`/`manifest.json`, not
   applied. Q-15: event contracts for the 21 positive-event cases; the other 30 are
   **NOT VERIFIED** for completeness.
+- **E0 final independent review** — PASS on 19 November after correcting the prepared case 12
+  and case 42 event contracts (missing committed `effect.completed`; case 42 also undercounted
+  three pre-proof controller validation denials). Case 43 was verified unchanged because its
+  first invalid request is rejected before `protect`. The 55 targeted Batch D/lock Node tests
+  pass, including exact case 12/42/43 contract assertions.
 - **E0 owner gates** — Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner accepted (18 November). The
   separate owner UID/custody directories are not created: this host has no non-interactive
   root and only the runner UID. The exact root action is
