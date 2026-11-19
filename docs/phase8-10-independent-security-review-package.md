@@ -15,6 +15,15 @@
 > corrections are **not** independent review. Offline tests show only what they test; they do
 > not establish runtime safety.
 
+> **Post-revision-4 status (18 November 2026):** this document remains the revision-4 review
+> snapshot. The Q-9 instance-lock patch has since been applied to the ordinary runners and
+> `provision.sh`; Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner accepted; the final pre-arming source
+> fingerprint is `6e8e702a…069d`; witness collection has a prepared `pdoQuery(PDO)` adapter
+> but `connect()` still refuses; and witness preservation/event contracts are prepared. See
+> [`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md) and
+> [`phase8-10-e1-e3-authorization-package.md`](phase8-10-e1-e3-authorization-package.md).
+> The R3-04 "unapplied" label below is historical, not the current source state.
+
 Labels:
 - **[EXISTING]**: repository source as read at the commit above.
 - **[APPLIED]**: changed in this round, committed locally, offline-tested, and **not**

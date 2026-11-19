@@ -38,6 +38,14 @@ if [[ "${UIM_QA_ALLOW_BROWSER_WRITE_SEED:-}" == 1 ]]; then
     fi
 fi
 
+# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
+# run, so an exclusive security window refuses this run and this run refuses it. The
+# existing checks above run again after the re-exec; the lock file is never removed.
+if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
+    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/prepare-browser-write.sh" "$@"
+fi
+/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
+
 "$ROOT/scripts/qa/preflight.sh"
 
 export APP_CONFIG_CACHE="${APP_CONFIG_CACHE:-$ROOT/storage/qa/nonexistent-browser-write.php}"

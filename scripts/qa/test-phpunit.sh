@@ -22,6 +22,13 @@ export APP_CONFIG_CACHE="${APP_CONFIG_CACHE:-$ROOT/storage/qa/phpunit-config.php
 [[ -z "${DATABASE_URL:-}" && -z "${DB_URL:-}" && -z "${DB_SOCKET:-}" ]] || fail 'URL/socket overrides are prohibited'
 command -v flock >/dev/null || fail 'flock is required'
 command -v python3 >/dev/null || fail 'python3 is required for safe lock storage'
+# Instance-wide coordination (F2-03): hold this MySQL instance's lock shared for the whole
+# run, so an exclusive security window refuses this run and this run refuses it. The
+# existing checks above run again after the re-exec; the lock file is never removed.
+if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
+    exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/test-phpunit.sh" "$@"
+fi
+/usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
 
 # The inherited descriptor keeps the lock alive even if a writing child survives
 # its shell. Never close it explicitly or unlink the persistent lock file.

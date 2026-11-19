@@ -295,8 +295,11 @@ final class Qa3316BatchDWitnessTest extends TestCase
             $this->assertTrue($this->refuses(fn () => \Qa3316BatchDWitness::assertReadOnly($sql)), $sql);
         }
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchDWitness::connect()));
+        // The owner-authorized window uses a caller-supplied connection; the class never opens one.
+        $this->assertTrue(method_exists(\Qa3316BatchDWitness::class, 'pdoQuery'));
 
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-witness.php');
+        $this->assertStringContainsString('public static function pdoQuery(PDO $pdo): Closure', $source);
         foreach (['new PDO', 'mysqli', 'proc_open', 'shell_exec', 'file_put_contents', 'fopen(', "'KILL ", '"KILL ', 'REVOKE ', 'DROP ', 'CREATE '] as $needle) {
             $this->assertStringNotContainsString($needle, $source, $needle);
         }

@@ -26,6 +26,15 @@ done
 command -v docker >/dev/null || fail 'docker is required'
 command -v openssl >/dev/null || fail 'openssl is required'
 
+# Instance-wide coordination (F2-03/R3-04): provisioning creates the database, schemas and
+# accounts, so it holds the target instance's lock exclusively for the whole window. A
+# conflicting runner or another provisioning step refuses; the lock file is never removed
+# and no shared holder may exist while this runs.
+if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
+    exec /usr/bin/python3 -I "$repo/scripts/qa/qa-instance-lock.py" acquire exclusive "$UIM_QA_PORT" -- /bin/bash "$repo/scripts/qa/provision.sh" "$@"
+fi
+/usr/bin/python3 -I "$repo/scripts/qa/qa-instance-lock.py" verify exclusive "$UIM_QA_PORT" || fail 'instance-wide QA lock is not held in exclusive mode'
+
 secret_file="$UIM_QA_SECRET_DIR/mysql-root-password"
 handoff_file="$UIM_QA_SECRET_DIR/credentials.env"
 pending_file="$UIM_QA_SECRET_DIR/credentials.env.pending"

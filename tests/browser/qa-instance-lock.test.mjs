@@ -140,21 +140,16 @@ test('a symlink in place of the lock file refuses', () => {
     }
 });
 
-// The runner patch, on a scratch copy only. The activated A-6 runner is restored to its
-// pre-patch bytes first so the same forward application is exercised after activation.
+// The reviewed lock patch, on a scratch copy only. The source now has the patch applied, so
+// reverse it first, snapshot the unpatched bytes, then apply it forward. This exercises the
+// same forward delta without touching the checkout.
 const patched = () => {
     const directory = mkdtempSync(`${tmpdir()}/uim-qa-instance-lock-patch-`);
     mkdirSync(`${directory}/scripts/qa`, { recursive: true });
     for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh', 'preflight.sh', 'qa-instance-lock.py']) {
         cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
     }
-    if (/UIM_QA_INSTANCE_LOCK_FD/.test(readFileSync(`${directory}/scripts/qa/test-security-audit.sh`, 'utf8'))) {
-        const lockPatch = readFileSync(patch, 'utf8');
-        const auditSection = lockPatch.slice(lockPatch.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'),
-            lockPatch.indexOf('diff -ruN a/scripts/qa/provision.sh'));
-        writeFileSync(`${directory}/audit.patch`, auditSection);
-        execFileSync('/usr/bin/patch', ['-R', '-s', '-p1', '-d', directory, '-i', `${directory}/audit.patch`], { env: cleanEnvironment });
-    }
+    execFileSync('/usr/bin/patch', ['-R', '-s', '-p1', '-d', directory, '-i', patch], { env: cleanEnvironment });
     const before = new Map();
     for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'test-security-audit.sh', 'provision.sh']) {
         before.set(name, readFileSync(`${directory}/scripts/qa/${name}`, 'utf8'));
@@ -247,26 +242,44 @@ test('without contention a patched runner holds the lock shared and continues to
     }
 });
 
-test('the lock tool is wired only into the activated A-6 runner; other runners stay unwired', () => {
-    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'preflight.sh', 'provision.sh']) {
-        assert.doesNotMatch(readFileSync(`${root}scripts/qa/${name}`, 'utf8'), /qa-instance-lock|UIM_QA_INSTANCE_LOCK/, name);
+test('the reviewed Q-9 lock patch is applied to every intended runner and nowhere else', () => {
+    for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh']) {
+        const text = readFileSync(`${root}scripts/qa/${name}`, 'utf8');
+        assert.match(text, /qa-instance-lock\.py" acquire shared "\$DB_PORT"/, name);
+        assert.match(text, /qa-instance-lock\.py" verify shared "\$DB_PORT"/, name);
+        assert.doesNotMatch(text, /acquire exclusive/, name);
     }
-    assert.match(readFileSync(`${root}scripts/qa/test-security-audit.sh`, 'utf8'), /qa-instance-lock|UIM_QA_INSTANCE_LOCK/);
+    const audit = readFileSync(`${root}scripts/qa/test-security-audit.sh`, 'utf8');
+    assert.match(audit, /'verify', 'exclusive', inherited\['UIM_QA_EXPECTED_PORT'\]/);
+    assert.doesNotMatch(audit, /qa-instance-lock\.py" acquire exclusive/);
+    const provision = readFileSync(`${root}scripts/qa/provision.sh`, 'utf8');
+    assert.match(provision, /qa-instance-lock\.py" acquire exclusive "\$UIM_QA_PORT"/);
+    assert.match(provision, /qa-instance-lock\.py" verify exclusive "\$UIM_QA_PORT"/);
+    // preflight is a library, not a runner; it must not take a lock of its own.
+    assert.doesNotMatch(readFileSync(`${root}scripts/qa/preflight.sh`, 'utf8'), /qa-instance-lock|UIM_QA_INSTANCE_LOCK/);
     const tool_ = readFileSync(tool, 'utf8');
     // Only the short-lived probe descriptor is ever unlocked; the held descriptor never is.
     assert.doesNotMatch(tool_, /os\.(unlink|remove|truncate|ftruncate|rename|replace)\(|flock\(fd, fcntl\.LOCK_UN\)|shutil/);
     assert.equal(tool_.split('fcntl.LOCK_UN').length, 2);
     assert.match(tool_, /fcntl\.flock\(probe, fcntl\.LOCK_UN\)/);
-    // The applied A-6 section is exactly the reviewed patch delta.
+    // Every applied section is exactly the reviewed patch delta and can be reversed cleanly.
     const lockPatch = readFileSync(patch, 'utf8');
-    const auditSection = lockPatch.slice(lockPatch.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'),
-        lockPatch.indexOf('diff -ruN a/scripts/qa/provision.sh'));
-    const temporary = mkdtempSync(`${tmpdir()}/uim-qa-lock-reverse-`);
-    try {
-        writeFileSync(`${temporary}/audit.patch`, auditSection);
-        assert.equal(execFileSync('/usr/bin/git', ['-C', root, 'apply', '--reverse', '--check', `${temporary}/audit.patch`], { env: cleanEnvironment, encoding: 'utf8' }), '');
-    } finally {
-        rmSync(temporary, { recursive: true, force: true });
+    for (const [start, end] of [
+        ['diff -ruN a/scripts/qa/prepare-browser-persistent.sh', 'diff -ruN a/scripts/qa/prepare-browser-write.sh'],
+        ['diff -ruN a/scripts/qa/prepare-browser-write.sh', 'diff -ruN a/scripts/qa/test-browser.sh'],
+        ['diff -ruN a/scripts/qa/test-browser.sh', 'diff -ruN a/scripts/qa/test-phpunit.sh'],
+        ['diff -ruN a/scripts/qa/test-phpunit.sh', 'diff -ruN a/scripts/qa/test-security-audit.sh'],
+        ['diff -ruN a/scripts/qa/test-security-audit.sh', 'diff -ruN a/scripts/qa/provision.sh'],
+        ['diff -ruN a/scripts/qa/provision.sh', null],
+    ]) {
+        const section = lockPatch.slice(lockPatch.indexOf(start), end === null ? undefined : lockPatch.indexOf(end));
+        const temporary = mkdtempSync(`${tmpdir()}/uim-qa-lock-reverse-`);
+        try {
+            writeFileSync(`${temporary}/section.patch`, section);
+            assert.equal(execFileSync('/usr/bin/git', ['-C', root, 'apply', '--reverse', '--check', `${temporary}/section.patch`], { env: cleanEnvironment, encoding: 'utf8' }), '', start);
+        } finally {
+            rmSync(temporary, { recursive: true, force: true });
+        }
     }
 });
 

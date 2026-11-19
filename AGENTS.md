@@ -53,11 +53,15 @@ bypass it with flags/default suites or extend the fixed Batch A runner implicitl
 operator gates/target/commands/recovery are in
 `docs/phase8-b4-batch-d-operator-handoff.md`, which is not an approval. E0 offline
 preparation is consolidated in `docs/phase8-10-e0-readiness.md`: the 51-case manifest,
-grant/retry/witness contracts and unapplied arming patch were reviewed; candidate pre-arming
-fingerprint `c0218d8f…4638`; Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 and the root-owned custody
-account/directory remain pending. The dry-run-first root helper is
-`scripts/qa/prepare-batch-d-custody.sh`; it was not applied. Witness collection remains
-disabled. The
+grant/retry/witness contracts and unapplied arming patch were reviewed; Q-6/Q-9/Q-10/Q-12/
+Q-14/Q-15 are owner accepted (18 November) and the reviewed Q-9 instance-lock patch is
+applied. Final pre-arming fingerprint `6e8e702a…069d` is measured but still needs independent
+review/owner acceptance. The dry-run-first root helper is
+`scripts/qa/prepare-batch-d-custody.sh`; it was not applied. Witness collection is prepared
+through `pdoQuery(PDO)` and `docs/phase8-10-batch-d-witness-window.md`, but `connect()`
+remains disabled. Durable preservation is prepared in
+`scripts/qa/preserve-batch-d-witness.sh`; event contracts cover only the 21 positive-event
+cases and the other 30 are **NOT VERIFIED** for completeness. The
 narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry has source-check
 mode only: `apply-baseline` unconditionally refuses because no external approval
 verifier/issuer exists. Valid-looking claims, env flags, self-computed digests and the
