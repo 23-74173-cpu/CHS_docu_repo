@@ -11,7 +11,8 @@ Witness-document preservation is prepared in `scripts/qa/preserve-batch-d-witnes
 not applied. See [E0 readiness](phase8-10-e0-readiness.md) §4 and
 [witness window](phase8-10-batch-d-witness-window.md).
 Batch D remains **BLOCKED**; no case, database, Docker resource or account was touched.
-Nothing here is independently reviewed, and no step below is authorized.
+The final E0 independent review passed on 19 November after the event-contract correction;
+live custody is still an owner action, and no step below is authorized.
 
 ## Why a second journal
 

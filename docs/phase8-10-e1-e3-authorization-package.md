@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Date | 18 November 2026 (PHT) |
+| Date | 18–19 November 2026 (PHT); final independent review 19 November |
 | Status | **PREPARED — NOT AUTHORIZED** |
 | Batch D | **BLOCKED**, `ARMED = false`, no case/schema/account/container touched |
-| Final pre-arming fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` |
+| Final pre-arming fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` |
 | Accepted A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged |
 | Owner decisions | Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 accepted 18 November; see [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1 |
 | `deployment_append_only` | **NOT VERIFIED** |
@@ -17,8 +17,11 @@ narrow or reject.
 
 ## 1. Preconditions
 
-- [ ] Independent review of E0, the retargeted profile, the arming patch, the Q-9 lock patch,
-  the custody path, the witness window, the event contracts and the runner/witness split.
+- [x] Independent review of E0, the retargeted profile, the arming patch, the Q-9 lock patch,
+  the custody path, the witness window, the event contracts and the runner/witness split —
+  **PASS 19 November 2026 after R-E0-6 correction**. Case 12 and case 42 contracts were
+  completed; case 43 was verified unchanged because its first invalid request is rejected by
+  `CommitteeWorkflowAuthorityRequest` before `protect`.
 - [ ] Owner custody host action applied and recorded:
   ```bash
   sudo /bin/bash -p scripts/qa/prepare-batch-d-custody.sh --dry-run
@@ -28,7 +31,7 @@ narrow or reject.
   `/var/lib/uim-qa/batch-d-accepted-digests`, `/var/lib/uim-qa/batch-d-witness-evidence` and
   `/var/lib/uim-qa/private`. The helper writes no journal line.
 - [ ] Owner accepts the final pre-arming fingerprint
-  `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` and the E2 post-arming
+  `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` and the E2 post-arming
   fingerprint gate.
 - [ ] Owner approves the separate witness credential and private window; `connect()` stays
   disabled until then.
@@ -153,10 +156,10 @@ committed/pending effect:
 
 ```text
 Authorize E1 + E2 + E3 for the isolated 3316 Batch D target. The final pre-arming source is
-6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d, measured after the applied
-Q-9 instance-lock patch and the E0 preparation source changes. E1 must verify this value and
-the owner must accept it before provisioning. E2 uses the reviewed arming patch's measured
-post-arming fingerprint after owner acceptance.
+084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c, measured after the applied
+Q-9 instance-lock patch, the E0 preparation source changes and the R-E0-6 event-contract
+correction. E1 must verify this value and the owner must accept it before provisioning. E2
+uses the reviewed arming patch's measured post-arming fingerprint after owner acceptance.
 
 E1: one 90-minute provisioning/verification window; no case schema or baseline.
 E2: pilot cases 01-03, then blocks 04-09, 10-15, 16-21, 22-27, 28-33, 34-39, 40-45, 46-51;

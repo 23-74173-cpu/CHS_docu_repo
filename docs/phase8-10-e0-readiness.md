@@ -2,19 +2,19 @@
 
 | | |
 |---|---|
-| Date | 18 November 2026 (PHT) |
-| Status | **E0 OFFLINE PREPARATION COMPLETE — OWNER DECISIONS RECORDED; INDEPENDENT REVIEW, HOST CUSTODY AND FINGERPRINT ACCEPTANCE PENDING** |
+| Date | 18–19 November 2026 (PHT); final independent review 19 November |
+| Status | **E0 OFFLINE PREPARATION COMPLETE — INDEPENDENT REVIEW PASS AFTER EVENT-CONTRACT CORRECTION; OWNER HOST CUSTODY AND FINGERPRINT ACCEPTANCE PENDING** |
 | Batch D | **BLOCKED**, `ARMED = false`; no case, schema, account or container touched |
 | Live authorization | **None**; no database, Docker, A-8 disposal, production, push or deployment |
-| Pre-arming source fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` (Q-9-patched, unarmed; see §8) |
+| Pre-arming source fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` (Q-9-patched, unarmed; see §8) |
 | Accepted A-6/A-7 source | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged, not reopened |
 | `deployment_append_only` | **NOT VERIFIED** |
 
-This report consolidates E0. It is the author's review and preparation record, not an
-independent review and not a live approval. The six owner decisions are recorded in §3 and
-in [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1. The owner custody
-account/directory in §4 is still a root host action; the final pre-arming fingerprint still
-needs independent review and owner acceptance.
+This report consolidates E0. It is the author's preparation record and now includes the final
+independent review result in §2.6; it is not a live approval. The six owner decisions are
+recorded in §3 and in [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1.
+The owner custody account/directory in §4 is still a root host action, and the final
+pre-arming fingerprint still needs owner acceptance.
 
 ## 1. What E0 established
 
@@ -99,10 +99,12 @@ names `c07r1` and `c51r9`, `ARMED = false`, and a disabled witness `connect()`.
 - It updates only the arming/source assertions that would otherwise assert `ARMED = false`.
 
 Current repository state remains `ARMED = false`; the Feature gate throws before application
-boot. Applying the patch changes the source fingerprint, so E2 must measure and have the owner
-accept the **post-arming** fingerprint before the first case. E0 deliberately does not apply
-the patch or pre-compute that fingerprint. The Q-9 lock patch is a separate, already-applied
-source change; its effect is included in the pre-arming fingerprint in §8.
+boot. The final independent review passed the patch as written (finding R-E0-6 corrected the
+event contracts, not the patch). Applying the patch changes the source fingerprint, so E2 must
+measure and have the owner accept the **post-arming** fingerprint before the first case. E0
+deliberately does not apply the patch or pre-compute that fingerprint. The Q-9 lock patch is a
+separate, already-applied source change; its effect is included in the pre-arming fingerprint
+in §8.
 
 ### 2.3 Head custody and runner/witness separation
 
@@ -151,8 +153,18 @@ The runtime contract is write-once `0600` files in the private per-case runtime:
 | R-E0-3 | The owner custody account/directory does not exist. | Still open. No armed run can pass `assertApprovedHead()` or the wrapper. This is the remaining root host action in §4. |
 | R-E0-4 | Durable witness-document preservation is procedural only. | Prepared: owner-only preservation helper and custody directories. It is dry-run first, `--apply` requires root and it has not been applied; E3 must not claim evidence acceptance until the owner's durable copies and digests exist. |
 | R-E0-5 | Event completeness has no contract for most cases. | Prepared for the 21 cases whose tests require positive audit events; cases 7, 8, 14, 16–37, 46 and 48–51 remain **NOT VERIFIED**. Contracts are owner-approved before witness collection and are never inferred from a test name alone. |
+| R-E0-6 | The final independent review found two incomplete prepared contracts: case 12 omitted its committed `effect.completed`, and case 42 omitted three pre-proof controller validation denials and its committed `effect.completed`. Case 43 was also examined but its first invalid request is rejected by `CommitteeWorkflowAuthorityRequest` before `protect`, so its existing `denied=1` contract is correct. | Corrected offline in the manifest and guarded by exact case 12/42/43 assertions in `batch-d-event-contracts-source.test.mjs`. The 9 event-contract tests pass; the source fingerprint was re-measured after correction. This was a blocking preparation defect, now closed; it does not approve any contract or authorize a run. |
 
 These are preparation findings. None is fixed by weakening a guard, and none authorizes a run.
+
+### 2.6 Final independent review
+
+The final independent review covered the remaining E0 acceptance gates: the unapplied arming
+patch, owner custody helper, witness preservation, runner/witness separation, restricted
+witness credential/window, all 21 prepared event contracts and the 30 explicit **NOT VERIFIED**
+cases, baseline acceptance, the E1–E3 authorization package and instance-lock enforcement.
+Result: **PASS after R-E0-6 correction**. No other blocking offline defect was found. The
+review did not arm Batch D, open a database, use Docker, dispose of A-8, push or deploy.
 
 ## 3. Owner decisions — recorded 18 November 2026
 
@@ -387,7 +399,7 @@ not be completed here because root is unavailable; it is **not** a completed cus
 | Retry | new `cNNrK` schema only; earlier attempt `failed-revoked`; separately approved | PASS |
 | Witness | clean case needs complete evidence; failed case needs probe + observation | PASS; adapter prepared, `connect()` disabled |
 | Baseline | 52 frozen paths plus ledger migration; manifest SHA | PASS offline; live D-3 sign-off pending |
-| Events | closed contract for 21 positive-event cases; other 30 **NOT VERIFIED** | Prepared; owner approval per contract |
+| Events | closed contract for 21 positive-event cases; other 30 **NOT VERIFIED** | Corrected and offline-tested; owner approval per contract |
 | Evidence | write-once `0600` runtime files; owner preservation helper | Prepared; not applied |
 
 The 51-case manifest is exact. Case isolation is physical and one-way: a schema is created,
@@ -407,8 +419,9 @@ Request **one consolidated live authorization** for E1 + E2 + E3, with E4 separa
 authorization should name:
 
 - the final pre-arming fingerprint
-  `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`, measured after the
-  applied Q-9 lock patch and the E0 preparation source changes;
+  `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`, measured after the
+  applied Q-9 lock patch, the E0 preparation source changes and the R-E0-6 event-contract
+  correction;
 - the Q-9 source gate: the reviewed instance-lock patch is already applied; E1 must verify
   the measured fingerprint and the owner must accept it before provisioning;
 - the reviewed arming patch, with a mandatory post-arming fingerprint acceptance gate before
@@ -534,10 +547,10 @@ Recommended owner text:
 
 ```text
 Authorize E1 + E2 + E3 for the isolated 3316 Batch D target. The final pre-arming source is
-6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d, measured after the applied
-Q-9 instance-lock patch and the E0 preparation source changes. E1 must verify this value and
-the owner must accept it before provisioning. E2 uses the reviewed arming patch's measured
-post-arming fingerprint after owner acceptance.
+084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c, measured after the applied
+Q-9 instance-lock patch, the E0 preparation source changes and the R-E0-6 event-contract
+correction. E1 must verify this value and the owner must accept it before provisioning. E2
+uses the reviewed arming patch's measured post-arming fingerprint after owner acceptance.
 
 E1: one 90-minute provisioning/verification window; no case schema or baseline.
 E2: pilot cases 01-03, then blocks 04-09, 10-15, 16-21, 22-27, 28-33, 34-39, 40-45, 46-51;
@@ -560,9 +573,9 @@ This is a recommendation, not an approval. The owner may narrow the case range o
 
 | Item | Value |
 |---|---|
-| Final pre-arming fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` |
+| Final pre-arming fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` |
 | Basis | `SecurityAuditRuntime::fingerprint()` over the source-v3 roots (`app`, `bootstrap`, `config`, `database`, `resources`, `routes`, `scripts/qa`, `tests`, `vendor`) |
-| Prior fingerprint | `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638`; superseded by the applied Q-9 patch and the E0 witness/contract/preservation source changes |
+| Prior fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`; superseded by the R-E0-6 event-contract manifest and guard correction. Earlier `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` remains historical |
 | A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4`; unchanged, not a retroactive replacement |
 | Q-9 patched fingerprint | Included in the final pre-arming value above; E1 must verify it and the owner must accept it before provisioning |
 | Post-arming fingerprint | **Not computed**; applying the arming patch is prohibited in E0. E2 must measure and have the owner accept it before the first case. |
@@ -581,31 +594,28 @@ Checks run for this preparation:
 | `git apply --check docs/patches/phase8-10-batch-d-arming.patch` | PASS (patch not applied) |
 | Offline 51-case manifest/grant/retry/unarmed check | PASS |
 | Q-9 lock tests (`qa-instance-lock*.test.mjs`) | PASS; 17 lock tests |
-| `node --test tests/browser/batch-d-custody-prep-source.test.mjs tests/browser/batch-d-witness-preservation-source.test.mjs tests/browser/batch-d-event-contracts-source.test.mjs tests/browser/batch-d-witness-window-source.test.mjs` | PASS; 20 tests |
-| `tests/Unit/Qa3316BatchDWitnessTest.php` | 11 tests / 318 assertions PASS |
-| `batch-d-runner-source.test.mjs` | 11 tests PASS; arming still unapplied |
+| `node --test tests/browser/batch-d-*.test.mjs tests/browser/qa-instance-lock*.test.mjs` | PASS; 55 tests, including 9 event-contract tests and the R-E0-6 case 12/42/43 assertions |
+| `tests/Unit/Qa3316BatchDWitnessTest.php` | 11 tests / 318 assertions PASS (reused; manifest change only) |
+| `batch-d-runner-source.test.mjs` | PASS within the 55-test run; arming still unapplied |
 | `bash -n` custody/preservation; `php -l` witness/contract | PASS |
 | Custody and preservation dry-runs | PASS; no host change |
 | Prior Batch D unit suite (84 tests / 1,308 assertions) | Reused; no Batch D case source change |
-| Prior Batch D Node source guards (16 tests) | Reused; no Batch D case source change |
 
 No full suite, build, browser run, database, Docker, A-8, arming, push or deployment was
 performed. `deployment_append_only` remains **NOT VERIFIED**.
 
 ## 9. E0 completion statement
 
-E0's offline preparation is complete. The remaining E0 gates are owner actions, not coding
-tasks:
+E0's offline preparation is complete. The final independent review is **PASS after R-E0-6
+correction**; the remaining E0 gates are owner actions, not coding tasks:
 
-1. independent review of this report, the profile, arming patch, custody path, witness
-   window, event contracts and runner/witness split;
-2. run the custody preparation script as root and record the owner UID/directories;
-3. accept the final pre-arming fingerprint
-   `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` and the E2
+1. run the custody preparation script as root and record the owner UID/directories;
+2. accept the final pre-arming fingerprint
+   `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` and the E2
    post-arming fingerprint gate;
-4. approve the separate witness window, the private handoff and the event contracts for the
+3. approve the separate witness window, the private handoff and the event contracts for the
    cases that require them;
-5. issue the E1–E3 authorization in §6/§7.
+4. issue the E1–E3 authorization in §6/§7.
 
 Until those are recorded, Batch D remains **BLOCKED**, unarmed and unauthorized. A-8 is
 deferred to E4. No live operation is authorized by this report.

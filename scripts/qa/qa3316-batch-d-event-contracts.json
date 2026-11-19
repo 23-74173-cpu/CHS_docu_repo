@@ -79,9 +79,10 @@
     "12": {
       "method": "test_account_deletion_retains_stable_attribution_without_live_user_foreign_key",
       "closed": true,
-      "basis": "One committed account deletion with stable attribution.",
+      "basis": "One committed account deletion with stable attribution and its completed post-commit session-revocation effect; the target has no photo.",
       "events": [
-        {"action": "account.deleted", "outcome": "success", "count": 1}
+        {"action": "account.deleted", "outcome": "success", "count": 1},
+        {"action": "effect.completed", "outcome": "success", "count": 1}
       ]
     },
     "13": {
@@ -142,10 +143,11 @@
     "42": {
       "method": "test_administrator_scope_enforces_last_adviser_and_position_uniqueness_before_proof",
       "closed": true,
-      "basis": "Pre-proof validation refusals write nothing; a real delta is rejected once without proof and committed once; the no-op writes nothing; a later delta is rejected once.",
+      "basis": "Three controller validation refusals are recorded as denied attempts; a real delta is rejected once without proof and committed once with its completed session-revocation effect; the no-op writes nothing; a later delta is rejected once.",
       "events": [
-        {"action": "administrator.scope_changed", "outcome": "denied", "count": 2},
-        {"action": "administrator.scope_changed", "outcome": "success", "count": 1}
+        {"action": "administrator.scope_changed", "outcome": "denied", "count": 5},
+        {"action": "administrator.scope_changed", "outcome": "success", "count": 1},
+        {"action": "effect.completed", "outcome": "success", "count": 1}
       ]
     },
     "43": {

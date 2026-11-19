@@ -54,10 +54,12 @@ window. See [post-A-7 consolidation](../phase8-10-post-a7-consolidation.md).
 E0 Batch D offline preparation (18 November 2026): the 51-case manifest, per-case isolation,
 grant lifecycle, retry rules, runner/witness split and unapplied arming patch were reviewed.
 Final pre-arming source fingerprint is
-`6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`, measured after the
-applied Q-9 instance-lock patch and the E0 witness/contract/preservation source changes; it
-is not a replacement for accepted A-6/A-7 source-v5. Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner
-accepted (18 November); the Q-9 patch is applied and the 17 targeted lock tests pass.
+`084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`, measured after the
+applied Q-9 instance-lock patch, the E0 witness/contract/preservation source changes and the
+R-E0-6 event-contract correction; it is not a replacement for accepted A-6/A-7 source-v5.
+Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 are owner accepted (18 November); the Q-9 patch is applied and
+the 17 targeted lock tests pass. The final independent E0 review passed on 19 November after
+correcting case 12/42 event contracts; case 43 was verified unchanged.
 `scripts/qa/prepare-batch-d-custody.sh` is the dry-run-first root action for the separate
 owner UID/directories; it was not applied because this host has no non-interactive root and
 only the runner UID. Witness collection is prepared through `pdoQuery(PDO)` and the private

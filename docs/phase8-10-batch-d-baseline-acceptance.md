@@ -16,7 +16,8 @@
 This checklist compensates for review finding **R-E0-1**: the receipt contract
 `Qa3316BatchDBaseline::assertMigrated()` checks `migrations > 0`, not exactly 53. The owner
 must independently verify the count, every frozen path, the ledger migration and the reviewed
-manifest SHA before accepting a D-3 receipt. Do not treat `> 0` as sufficient.
+manifest SHA before accepting a D-3 receipt. Do not treat `> 0` as sufficient. The final E0
+independent review passed this offline checklist on 19 November; live D-3 remains unexecuted.
 
 ## 1. Offline source verification (read-only)
 
