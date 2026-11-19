@@ -6,6 +6,7 @@
 | Status | **PREPARED — NOT AUTHORIZED** |
 | Batch D | **BLOCKED**, `ARMED = false`, no case/schema/account/container touched |
 | Final pre-arming fingerprint | `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` (19 November custody-dispatcher correction) |
+| Post-arming fingerprint | `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce` (measured 19 November; **pending owner acceptance**) |
 | Accepted A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged |
 | Owner decisions | Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 accepted 18 November; see [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1 |
 | `deployment_append_only` | **NOT VERIFIED** |

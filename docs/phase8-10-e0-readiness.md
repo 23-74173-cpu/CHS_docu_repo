@@ -579,7 +579,7 @@ This is a recommendation, not an approval. The owner may narrow the case range o
 | Prior fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`; superseded by the 19 November custody/preservation apply-mode dispatcher correction. It had superseded `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` after the R-E0-6 event-contract manifest and guard correction. Earlier `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` remains historical |
 | A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4`; unchanged, not a retroactive replacement |
 | Q-9 patched fingerprint | Included in the final pre-arming value above; E1 must verify it and the owner must accept it before provisioning |
-| Post-arming fingerprint | **Not computed**; applying the arming patch is prohibited in E0. E2 must measure and have the owner accept it before the first case. |
+| Post-arming fingerprint | `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce`; measured after applying the reviewed arming patch on 19 November 2026. **Pending owner acceptance**; E2 case 01 may not start until it is accepted. |
 | Custody dispatcher correction (19 November) | `run()` in `prepare-batch-d-custody.sh` and `preserve-batch-d-witness.sh` shifted the command name away before executing `"$@"`, so apply mode ran `--system`/`-d` instead of `groupadd`/`install`. Both now capture and dispatch the command; `batch-d-custody-apply-argv.test.mjs` exercises real apply-mode argv with mocked privileged commands. This is the only source change behind the new fingerprint. |
 
 Recompute with:
