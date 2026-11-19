@@ -102,10 +102,12 @@ require "$([[ ${#PRESENT[@]} -gt 0 ]] && echo 1 || echo 0)" "no witness document
 
 PRESERVED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 run() {
-    builtin printf '  %q' "$1"; shift || true
+    local cmd="$1"
+    builtin printf '  %q' "$cmd"
+    shift
     for arg in "$@"; do builtin printf ' %q' "$arg"; done
     builtin printf '\n'
-    if (( APPLY )); then "$@"; fi
+    if (( APPLY )); then "$cmd" "$@"; fi
 }
 
 builtin printf 'Batch D witness preservation (%s)\n' "$([[ $APPLY == 1 ]] && echo apply || echo dry-run)"

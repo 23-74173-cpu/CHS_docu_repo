@@ -111,10 +111,12 @@ if [[ -e "$JOURNAL" || -L "$JOURNAL" ]]; then
 fi
 
 run() {
-    builtin printf '  %q' "$1"; shift || true
+    local cmd="$1"
+    builtin printf '  %q' "$cmd"
+    shift
     for arg in "$@"; do builtin printf ' %q' "$arg"; done
     builtin printf '\n'
-    if (( APPLY )); then "$@"; fi
+    if (( APPLY )); then "$cmd" "$@"; fi
 }
 
 builtin printf 'Batch D custody preparation (%s)\n' "$([[ $APPLY == 1 ]] && echo apply || echo dry-run)"

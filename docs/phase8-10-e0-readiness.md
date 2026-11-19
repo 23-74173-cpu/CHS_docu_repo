@@ -6,7 +6,7 @@
 | Status | **E0 OFFLINE PREPARATION COMPLETE — INDEPENDENT REVIEW PASS AFTER EVENT-CONTRACT CORRECTION; OWNER HOST CUSTODY AND FINGERPRINT ACCEPTANCE PENDING** |
 | Batch D | **BLOCKED**, `ARMED = false`; no case, schema, account or container touched |
 | Live authorization | **None**; no database, Docker, A-8 disposal, production, push or deployment |
-| Pre-arming source fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` (Q-9-patched, unarmed; see §8) |
+| Pre-arming source fingerprint | `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` (Q-9-patched, custody-dispatcher-corrected, unarmed; see §8) |
 | Accepted A-6/A-7 source | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged, not reopened |
 | `deployment_append_only` | **NOT VERIFIED** |
 
@@ -419,9 +419,9 @@ Request **one consolidated live authorization** for E1 + E2 + E3, with E4 separa
 authorization should name:
 
 - the final pre-arming fingerprint
-  `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`, measured after the
-  applied Q-9 lock patch, the E0 preparation source changes and the R-E0-6 event-contract
-  correction;
+  `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6`, measured after the
+  applied Q-9 lock patch, the E0 preparation source changes, the R-E0-6 event-contract
+  correction and the 19 November custody/preservation dispatcher correction;
 - the Q-9 source gate: the reviewed instance-lock patch is already applied; E1 must verify
   the measured fingerprint and the owner must accept it before provisioning;
 - the reviewed arming patch, with a mandatory post-arming fingerprint acceptance gate before
@@ -547,10 +547,11 @@ Recommended owner text:
 
 ```text
 Authorize E1 + E2 + E3 for the isolated 3316 Batch D target. The final pre-arming source is
-084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c, measured after the applied
-Q-9 instance-lock patch, the E0 preparation source changes and the R-E0-6 event-contract
-correction. E1 must verify this value and the owner must accept it before provisioning. E2
-uses the reviewed arming patch's measured post-arming fingerprint after owner acceptance.
+dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6, measured after the applied
+Q-9 instance-lock patch, the E0 preparation source changes, the R-E0-6 event-contract
+correction and the 19 November custody/preservation dispatcher correction. E1 must verify
+this value and the owner must accept it before provisioning. E2 uses the reviewed arming
+patch's measured post-arming fingerprint after owner acceptance.
 
 E1: one 90-minute provisioning/verification window; no case schema or baseline.
 E2: pilot cases 01-03, then blocks 04-09, 10-15, 16-21, 22-27, 28-33, 34-39, 40-45, 46-51;
@@ -573,12 +574,13 @@ This is a recommendation, not an approval. The owner may narrow the case range o
 
 | Item | Value |
 |---|---|
-| Final pre-arming fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` |
+| Final pre-arming fingerprint | `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` |
 | Basis | `SecurityAuditRuntime::fingerprint()` over the source-v3 roots (`app`, `bootstrap`, `config`, `database`, `resources`, `routes`, `scripts/qa`, `tests`, `vendor`) |
-| Prior fingerprint | `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d`; superseded by the R-E0-6 event-contract manifest and guard correction. Earlier `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` remains historical |
+| Prior fingerprint | `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c`; superseded by the 19 November custody/preservation apply-mode dispatcher correction. It had superseded `6e8e702a5d27cca2a11d1f22f698e2066bb40ad699138cbc68f21e7a6300069d` after the R-E0-6 event-contract manifest and guard correction. Earlier `c0218d8f3002056b1c26ca0adc1a947ee45e746ee81994335a0d4f92b97a4638` remains historical |
 | A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4`; unchanged, not a retroactive replacement |
 | Q-9 patched fingerprint | Included in the final pre-arming value above; E1 must verify it and the owner must accept it before provisioning |
 | Post-arming fingerprint | **Not computed**; applying the arming patch is prohibited in E0. E2 must measure and have the owner accept it before the first case. |
+| Custody dispatcher correction (19 November) | `run()` in `prepare-batch-d-custody.sh` and `preserve-batch-d-witness.sh` shifted the command name away before executing `"$@"`, so apply mode ran `--system`/`-d` instead of `groupadd`/`install`. Both now capture and dispatch the command; `batch-d-custody-apply-argv.test.mjs` exercises real apply-mode argv with mocked privileged commands. This is the only source change behind the new fingerprint. |
 
 Recompute with:
 
@@ -611,7 +613,7 @@ correction**; the remaining E0 gates are owner actions, not coding tasks:
 
 1. run the custody preparation script as root and record the owner UID/directories;
 2. accept the final pre-arming fingerprint
-   `084d81aab80d34024701153912ef1d53bd3214e81e03761ffcca97ad9150254c` and the E2
+   `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` and the E2
    post-arming fingerprint gate;
 3. approve the separate witness window, the private handoff and the event contracts for the
    cases that require them;
