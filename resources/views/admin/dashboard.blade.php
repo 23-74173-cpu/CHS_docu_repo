@@ -149,8 +149,13 @@
 @endphp
 
 <div class="v26-dashboard-columns">
-<x-ui.card kicker="Operations" title="Committee workload" subtitle="Requests by workflow stage, rather than one undifferentiated bar" info="Requests submitted in the selected period; status counts reflect their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests, which are disjoint statuses." data-dashboard-workload data-workload-view="bars">
-  <x-slot:help><p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p></x-slot:help>
+<x-ui.card kicker="Operations" title="Committee workload" data-dashboard-workload data-workload-view="bars">
+  <x-slot:actions>
+    <x-ui.info-popover label="About committee workload" id="dashboard-workload-help">
+      <p>Requests by workflow stage. Requests submitted in the selected period are counted by their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests.</p>
+      <p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p>
+    </x-ui.info-popover>
+  </x-slot:actions>
   <div class="dashboard-workload-summary" role="group" aria-label="Workload summary for the selected period">
     <div><strong>{{ number_format($allWorkloadRows->sum(fn (array $row): int => (int) $row['pending'] + (int) $row['awaiting_completion'])) }}</strong><span>Open requests</span></div>
     <div><strong>{{ number_format($activeWorkloadRows->count()) }}</strong><span>{{ \Illuminate\Support\Str::plural('Active committee', $activeWorkloadRows->count()) }}</span></div>
@@ -171,7 +176,7 @@
       && $upcomingShares->count();
 @endphp
 <div class="dashboard-two-column{{ $showExpiringShares ? '' : ' is-single' }}">
-  <x-ui.card kicker="Audit trail" title="Recent activity">
+  <x-ui.card kicker="Audit trail" title="Recent activity" id="dashboard-audit-trail">
     @if($activityItems->isNotEmpty())
       <div class="dashboard-activity-groups">
         @foreach(['Today', 'Yesterday', 'This week', 'Earlier'] as $groupLabel)
@@ -194,6 +199,7 @@
     @else
       <x-ui.empty-state icon="content" title="No recent operational activity." description="Committee and document changes appear here as they happen." />
     @endif
+    <div class="dashboard-activity-pagination">{{ $activityPagination->links() }}</div>
   </x-ui.card>
   @if($showExpiringShares)
     <x-ui.card title="Expiring share links">

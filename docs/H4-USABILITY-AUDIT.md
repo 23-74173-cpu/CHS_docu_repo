@@ -61,6 +61,26 @@ No Critical finding was established in the inspected scope. This does not establ
 
 ## H5 handoff / unexecuted acceptance
 
+### Dashboard screenshot follow-up (21 November)
+
+On the owner's follow-up request, Committee workload's long subtitle/explanation/date
+guidance moved into a named existing info-popover; the bars, zero-work rows and filter
+owner remain unchanged. Admin attention KPIs now use three columns on ordinary desktops,
+five at 1500px+, two below 1001px and one through 360px; phone labels span below their
+icon/value to avoid breaking words. Other dashboard/metric explanations remain available.
+
+Dashboard Audit trail now pages operational request/document events six at a time with
+Previous/Next, not just the former six-per-source snapshot. A bounded UNION selects ids
+before eager loading that page. Timestamp/source/id ordering is stable for equal times;
+`activity_page` retains dashboard query context and returns to `#dashboard-audit-trail`.
+Existing executive personal-request-only scope and admin request-registry/document-event
+scope are retained. This is not a new security-ledger viewer, permission or retention rule.
+Offset pagination is not a historical snapshot: concurrent new events may shift pages.
+
+Focused SQL-pretend tests run without app boot or PDO; nine-width synthetic rendering
+checks KPI label widths and info open/Escape. These are not MariaDB execution or
+authenticated historical-feed acceptance. No live operation is implied.
+
 Preserve the H5 matrix in `HOSTINGER_IMPLEMENTATION_PLAN.md`: fresh independently authorized synthetic MariaDB target, role/CSRF/session/proof and three-stage flows, version/grant/guest paths, audit/storage faults, bounded ZIPs, cron/queue/contention/SMTP/process behavior and backup recovery. None ran here.
 
 On that approval, include actual multi-page Files browsing with search/filter/back history, active-record dialogs for each role, stacked overlays and manual AT isolation (H4-U06), real mobile keyboards, 200% zoom, full-page contrast and novice-user task completion/recovery. Fixtures and source checks cannot settle those gates. Production remains **NO-GO**; no live database operation, H5 run, infrastructure change, push, deploy or destructive housekeeping occurred.
