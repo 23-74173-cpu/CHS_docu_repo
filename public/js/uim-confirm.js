@@ -429,7 +429,39 @@
     root.dispatchEvent(new CustomEvent('uim:modal-close', { bubbles: true }));
   }
 
-  window.UIMModal = { open: openModal, close: closeModal };
+  // Externally styled sheets share this stack's inert snapshots and page lock.
+  // Their owners keep geometry, visibility, semantics and dismissal state.
+  function adoptOverlay(root, options) {
+    if (!root || modalStack.some(function (entry) { return entry.root === root; })) return;
+    var entry = { root: root, trigger: options.trigger || document.activeElement, external: true, dismiss: options.onDismiss };
+    var childIndex = modalStack.findIndex(function (item) { return root.contains(item.root) || (item.trigger && root.contains(item.trigger)); });
+    if (childIndex === -1) modalStack.push(entry);
+    else modalStack.splice(childIndex, 0, entry);
+    focusBackground(modalStack[modalStack.length - 1].root);
+    lockPage();
+  }
+
+  function releaseOverlay(root, options) {
+    var index = modalStack.findIndex(function (entry) { return entry.root === root && entry.external; });
+    if (index === -1) return;
+    var wasTop = index === modalStack.length - 1;
+    var entry = modalStack[index];
+    modalStack.splice(index, 1);
+    restoreBackground();
+    var next = modalStack[modalStack.length - 1];
+    if (next) focusBackground(next.root);
+    else unlockPage();
+    if (wasTop && (!options || options.restoreFocus !== false)) {
+      if (entry.trigger && entry.trigger.isConnected && (!next || next.root.contains(entry.trigger))) entry.trigger.focus();
+      else if (next) (focusables(next.root)[0] || next.root).focus();
+    }
+  }
+
+  window.UIMModal = {
+    open: openModal, close: closeModal, adopt: adoptOverlay, release: releaseOverlay,
+    has: function (root) { return modalStack.some(function (entry) { return entry.root === root; }); },
+    isTop: function (root) { return !!modalStack.length && modalStack[modalStack.length - 1].root === root; },
+  };
 
   /* Item modals (ids ending in -<number>: committee, document, guest and access
      request details, document details) post ordinary forms that redirect back.
@@ -473,7 +505,12 @@
   // focus/inert/scroll ownership even when the old backdrop is detached.
   document.addEventListener('uim:results-updated', function () {
     modalStack.slice().reverse().forEach(function (entry) {
-      if (!entry.root.isConnected || (entry.trigger && !entry.trigger.isConnected)) closeModal(entry.root);
+      if (!entry.root.isConnected || (entry.trigger && !entry.trigger.isConnected)) {
+        if (entry.external) {
+          releaseOverlay(entry.root, { restoreFocus: false });
+          entry.dismiss();
+        } else closeModal(entry.root);
+      }
     });
   });
 
@@ -1044,11 +1081,13 @@
 
   // Keyboard: Esc closes the top dialog; Tab is trapped inside it.
   document.addEventListener('keydown', function (e) {
-    if (!modalStack.length) return;
-    var top = modalStack[modalStack.length - 1].root;
+    if (!modalStack.length || e.defaultPrevented) return;
+    var entry = modalStack[modalStack.length - 1];
+    var top = entry.root;
     if (e.key === 'Escape') {
       e.preventDefault();
-      requestModalClose(top, document.activeElement);
+      if (entry.external) entry.dismiss();
+      else requestModalClose(top, document.activeElement);
       return;
     }
     if (e.key !== 'Tab') return;
@@ -1059,7 +1098,10 @@
     }
     var first = list[0];
     var last = list[list.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (entry.external && !top.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {

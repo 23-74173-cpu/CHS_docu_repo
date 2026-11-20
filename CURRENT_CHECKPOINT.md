@@ -2,6 +2,14 @@
 
 ## Active task — final H4 usability audit (21 November 2026)
 
+### Targeted acceptance refinements (U01–U05 accepted)
+
+- Scope: resolve U06 via the existing shared inert/modal stack; extend scroll guidance only to bounded workload help, workflow previews and desktop Files. Preserve completed findings; no comprehensive re-audit or DB/HTTP/H5 work.
+- Plan: [done] scoped owner/placement review (graph unavailable again); [done] targeted failing fixtures and implementation; [done] browser/accessibility fixtures + external/no-dotenv asset build; [done] final syntax/report/status review and scoped commit (`fix(ui): share sheet isolation and refine scroll placement`; see Git history). Not pushed or deployed.
+- Use one shared overlay stack, including externally styled sheets. Preserve its original inert snapshots and scroll lock under stacked dialogs; no second global inert manager.
+- Fresh passes: new U06 shared-stack/production-CSS fixture + scoped axe; bounded Files/preview/help fixture + scoped axe; 2 placement/ownership source guards; affected shared scroll/40-layout modal regressions only. External build `/tmp/opencode/h4-targeted-build` PASS (existing optional fontaine warning). No accepted findings re-audited, DB/app HTTP, H5, push or deploy.
+- Remaining H5: manual NVDA/VoiceOver, authenticated partial navigation/role rendering, real touch/keyboard/zoom, Files menus/pagination clearance and PDF-browser behavior. See consolidated audit for exact limits.
+
 ### Dashboard screenshot follow-up
 
 - Workload explanations moved into the existing info-popover owner; other cards keep their approved inline guidance.

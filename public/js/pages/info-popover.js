@@ -50,6 +50,7 @@
       }
 
       function close(restoreFocus) {
+        if (window.UIMModal?.has?.(panel)) window.UIMModal.release(panel, { restoreFocus: false });
         panel.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
         panel.style.left = '';
@@ -66,6 +67,12 @@
       function open() {
         panel.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
+        syncMode();
+        panel.focus();
+        window.UIMScrollDiscovery?.init(panel);
+      }
+
+      function syncMode() {
         if (SHEET.matches) {
           sheetChrome();
           panel.style.left = '';
@@ -76,10 +83,19 @@
           panel.setAttribute('aria-labelledby', panel.querySelector('.ui-info-sheet-title').id);
           backdrop.hidden = false;
           syncSheetLock();
+          window.UIMModal?.adopt?.(panel, { trigger: trigger, onDismiss: function () { close(true); } });
         } else {
+          if (panel.classList.contains('is-sheet')) {
+            if (window.UIMModal?.has?.(panel)) window.UIMModal.release(panel, { restoreFocus: false });
+            panel.classList.remove('is-sheet');
+            panel.removeAttribute('role');
+            panel.removeAttribute('aria-modal');
+            panel.removeAttribute('aria-labelledby');
+            if (backdrop) backdrop.hidden = true;
+            syncSheetLock();
+          }
           fitToViewport();
         }
-        panel.focus();
       }
 
       function fitToViewport() {
@@ -124,8 +140,14 @@
         if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       });
-      popover.__uimClosePopover = close;
+      popover.__uimClosePopover = function (restoreFocus) {
+        if (window.UIMModal?.has?.(panel) && !window.UIMModal.isTop(panel)) return;
+        close(restoreFocus);
+      };
+      popover.__uimInfoPanel = panel;
+      popover.__uimDestroyInfo = function () { close(false); };
       popover.__uimFitPopover = fitToViewport;
+      popover.__uimSyncInfoMode = syncMode;
     });
   }
 
@@ -134,6 +156,7 @@
     document.querySelectorAll('[data-info-panel]:not([hidden])').forEach(function (panel) {
       var owner = panel.closest('[data-info-popover]');
       if (target?.closest('[data-info-popover]') !== owner) {
+        if (window.UIMModal?.has?.(panel) && !window.UIMModal.isTop(panel)) return;
         if (owner && owner.__uimClosePopover) owner.__uimClosePopover(false);
         else panel.hidden = true;
       }
@@ -143,7 +166,9 @@
   function refitOpenPanels(event) {
     document.querySelectorAll('[data-info-popover]').forEach(function (popover) {
       var panel = popover.querySelector('[data-info-panel]');
-      if (!panel || panel.hidden || panel.classList.contains('is-sheet') || !popover.__uimFitPopover || (event.target instanceof Element && panel.contains(event.target))) return;
+      if (!panel || panel.hidden) return;
+      if (event.type === 'resize') popover.__uimSyncInfoMode?.();
+      if (panel.classList.contains('is-sheet') || !popover.__uimFitPopover || (event.target instanceof Element && panel.contains(event.target))) return;
       var trigger = popover.querySelector('[data-info-trigger]');
       var rect = trigger.getBoundingClientRect();
       var row = trigger.closest('[data-kpi-row]');
@@ -156,5 +181,13 @@
   document.addEventListener('scroll', refitOpenPanels, true);
 
   init(document);
-  window.UIMInfoPopover = { init: init };
+  window.UIMInfoPopover = {
+    init: init,
+    destroy: function (scope) {
+      document.querySelectorAll('[data-info-popover]').forEach(function (popover) {
+        var mounted = popover.closest('[data-topbar-mounted]');
+        if (scope.contains(popover) || (scope.dataset?.topbarRootId && mounted?.dataset.topbarOwner === scope.dataset.topbarRootId)) popover.__uimDestroyInfo?.();
+      });
+    },
+  };
 })();

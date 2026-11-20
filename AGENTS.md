@@ -88,7 +88,7 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 
 ## Conventions
 
-- For scroll-discovery rails, mobile filter keyboard containment, Files pagination or
+- For shared sheet isolation, scroll-discovery rails, mobile filter keyboard containment, Files pagination or
   native upload focus, read `docs/agents/frontend.md`'s H4 section and preserve its
   focused offline guards. The H4 audit is not H5/runtime or manual AT acceptance.
 

@@ -17,3 +17,16 @@ html body .ui-scroll-discovery button:focus-visible { outline:2px solid currentC
 .ui-scroll-discovery.is-discovered svg { animation:uim-scroll-hint 520ms ease-out 1; }
 @keyframes uim-scroll-hint { 0%,100% { transform:translateY(0); } 50% { transform:translateY(3px); } }
 @media(prefers-reduced-motion:reduce) { .ui-scroll-discovery.is-discovered svg { animation:none; } }
+
+/* Opted-in help keeps its header/rail outside its independent content viewport. */
+html body .ui-info-panel[data-scroll-discovery]:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; }
+html body .ui-info-panel[data-scroll-discovery]>.ui-info-scroll-content { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+html body .ui-info-panel[data-scroll-discovery]>.ui-info-sheet-head { flex-shrink:0; }
+/* The existing Files grid retains its main scroller; the cue occupies a new row,
+   never an overlay on cards, the address bar, menus or pagination. */
+@media(min-width:901px) {
+  html[data-uim-shell=workspace] .folder-workspace[data-scroll-discovery]:has(>.ui-scroll-discovery:not([hidden])) { grid-template-rows:minmax(0,1fr) 44px; }
+  html[data-uim-shell=workspace] .folder-workspace[data-scroll-discovery]>.folder-locations { grid-row:1/-1; }
+  html[data-uim-shell=workspace] .folder-workspace[data-scroll-discovery]>.folder-main { grid-column:2; grid-row:1; }
+  html[data-uim-shell=workspace] .folder-workspace[data-scroll-discovery]>.ui-scroll-discovery { grid-column:2; grid-row:2; }
+}

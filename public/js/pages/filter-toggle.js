@@ -26,8 +26,38 @@
   }
 
   function syncSheetLock() {
+    document.querySelectorAll('[data-filter-panel]').forEach(syncSheetOverlay);
     var open = Array.prototype.some.call(document.querySelectorAll('[data-filter-panel]:not([data-collapsed])'), isSheet);
     document.documentElement.classList.toggle(SHEET_CLASS, open);
+  }
+
+  function covered(panel) {
+    var body = panel.querySelector('[data-filter-body]');
+    return window.UIMModal?.has?.(body) && !window.UIMModal.isTop(body);
+  }
+
+  function syncSheetOverlay(panel) {
+    var body = panel.querySelector('[data-filter-body]');
+    var modal = window.UIMModal;
+    if (!body || !modal || !modal.adopt) return;
+    if (!panel.hasAttribute('data-collapsed') && isSheet(panel)) {
+      if (modal.has(body)) return;
+      panel.__uimFilterSemantics = ['role', 'aria-modal', 'aria-label'].map(function (name) { return [name, body.getAttribute(name)]; });
+      body.setAttribute('role', 'dialog');
+      body.setAttribute('aria-modal', 'true');
+      body.setAttribute('aria-label', panel.querySelector('.filters-label')?.textContent || 'Filters');
+      modal.adopt(body, { trigger: panel.querySelector('[data-filter-toggle]'), onDismiss: function () {
+        setExpanded(panel, false);
+        panel.querySelector('[data-filter-toggle]')?.focus();
+      } });
+    } else if (panel.__uimFilterSemantics) {
+      modal.release(body, { restoreFocus: false });
+      panel.__uimFilterSemantics.forEach(function (attribute) {
+        if (attribute[1] === null) body.removeAttribute(attribute[0]);
+        else body.setAttribute(attribute[0], attribute[1]);
+      });
+      delete panel.__uimFilterSemantics;
+    }
   }
 
   function countActive(form) {
@@ -67,7 +97,7 @@
     if (expanded) positionPanel(panel);
     syncSheetLock();
     paintToggle(panel);
-    if (expanded && isSheet(panel)) {
+    if (expanded && isSheet(panel) && !covered(panel)) {
       var first = sheetControls(panel)[0];
       if (first) first.focus({ preventScroll: true });
     }
@@ -170,12 +200,16 @@
 
   document.addEventListener('click', function (event) {
     document.querySelectorAll('[data-filter-panel]:not([data-collapsed])').forEach(function (panel) {
-      if (!panel.contains(event.target)) setExpanded(panel, false);
+      if (!panel.contains(event.target) && !covered(panel)) setExpanded(panel, false);
     });
   }, true);
 
   document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented) return;
     var panel = document.querySelector('[data-filter-panel]:not([data-collapsed])');
+    if (panel && covered(panel)) return;
+    // When available, the shared owner handles Tab/Escape for the mobile sheet.
+    if (panel && window.UIMModal?.has?.(panel.querySelector('[data-filter-body]'))) return;
     if (event.key === 'Tab' && panel && isSheet(panel)) {
       var controls = sheetControls(panel);
       if (!controls.length) return;
@@ -221,5 +255,13 @@
   }
 
   init(document);
-  window.UIMFilterToggle = { init: init, sync: sync, close: function (panel) { setExpanded(panel, false); } };
+  window.UIMFilterToggle = {
+    init: init, sync: sync,
+    close: function (panel) { if (!covered(panel)) setExpanded(panel, false); },
+    destroy: function (scope) {
+      document.querySelectorAll('[data-filter-panel]').forEach(function (panel) {
+        if (scope.contains(panel) || (scope.dataset?.topbarRootId && panel.dataset.topbarOwner === scope.dataset.topbarRootId)) setExpanded(panel, false);
+      });
+    },
+  };
 })();
