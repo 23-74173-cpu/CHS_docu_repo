@@ -1,8 +1,9 @@
 # CHS SC · UIM — Authoritative Project Status
 
-**Assessment date:** 20 November 2026 (E2 closure update)
+**Assessment date:** 20 November 2026 (H0 reconciliation complete)
 **Repository baseline:** `b80c5df64e55a0295b709b87a9d15a2ce4131243` (`docu_repo_main` `dev/continue`); `docu_repo` (`ui/request-workspace-batch`, HEAD `2604112`) preserved separately
-**Production target:** Hostinger Premium — **NO-GO** until H0–H7 release gates pass
+**Integration branch:** `integration/hostinger-h0-20261120` in worktree `/home/joed/docu_repo_hostinger`
+**Production target:** Hostinger Premium — **NO-GO** until H1–H7 release gates pass
 
 ## Current verdict
 
@@ -21,8 +22,10 @@ deploy was performed.
 reworks and workspace-reference work are merged. Rendered portal/UAT acceptance, Phase 8.9
 startup-safety and Phase 8.10 remain blocked on target-specific Hostinger evidence.
 
-**Phase 9 / H0–H7 — NOT STARTED.** H0 reconciliation and H1 host-capability preparation are
-the next authorized tasks. H2–H7 require subsequent scoped authorization.
+**Phase 9 / H0–H7 — H0 reconciled; committed.** H0 source reconciliation baseline committed
+on `integration/hostinger-h0-20261120` at `b80c5df` plus authoritative docs and
+documentation-cleanup archive. H1 host-capability preparation is the next authorized task;
+H2–H7 require subsequent scoped authorization.
 
 ## Authoritative references
 
