@@ -17,8 +17,17 @@ overflow-only visibility, bottom focus transfer and one-shot/reduced-motion beha
 Confirmation and navigation dialogs remain excluded. Placement and exact evidence are
 in [the consolidated H4 audit](../H4-USABILITY-AUDIT.md#scroll-discovery-contract-and-placement-assessment).
 `h4-scroll-discovery.mjs` and `mobile-bottom-sheets.mjs` exercise actual runtime behavior offline.
-Mobile navbar filter sheets keep focus entry/Tab wrap/Escape return and retain unsaved
-filter values (`h4-filter-keyboard.mjs`); this does not establish AT background isolation.
+Mobile navbar filter sheets and mobile help adopt the existing `UIMModal` stack through
+`adopt/release`: shared inert snapshots/lock and top-only keyboard ownership, while each
+sheet keeps its own geometry/state. Preserve original inert values, nested ordering on
+responsive changes and desktop release; `h4-overlay-isolation.mjs` guards this offline.
+Manual AT acceptance is still H5, not established by synthetic tests. Filter fallback
+keyboard handling is used only when the shared owner is unavailable.
+Scroll guidance additionally opts in bounded workload help, workflow previews and desktop
+Files, using content-specific labels and separate rows. `data-scroll-reserves-space`
+means the rail reduces that scroller's viewport; omit it on unconstrained preview hosts.
+Keep nested discovery owners independent and mobile Files ordinary-flow/no-cue behavior.
+`h4-scroll-regions.mjs` and `h4-targeted-source.test.mjs` guard these placements.
 Documents workspace retains its existing paginator, query limits and query-string context
 (`h4-document-pagination.test.mjs`). Native transparent file-input focus must outline the
 visible dropzone (`h4-upload-focus.mjs`). The dormant public request close button uses

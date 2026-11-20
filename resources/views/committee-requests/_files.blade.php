@@ -13,9 +13,9 @@
       @endforeach
     </div>
     <p class="cr-file-caption" data-file-caption></p>
-    <div class="cr-preview" id="{{ $modalId }}-preview" role="tabpanel" aria-labelledby="{{ $modalId }}-file-0" tabindex="0">
+    <div class="cr-preview" id="{{ $modalId }}-preview" role="tabpanel" aria-labelledby="{{ $modalId }}-file-0" tabindex="0" data-scroll-discovery data-scroll-label="More preview below">
       <p class="cr-preview-message" data-file-message role="status">Select an attachment to preview.</p>
-      <div class="cr-preview-scroll" data-file-scroll><div class="cr-preview-content" data-file-content></div></div>
+      <div class="cr-preview-scroll" data-file-scroll data-scroll-region><div class="cr-preview-content" data-file-content></div></div>
     </div>
     <noscript><ul>@foreach($files as $index => $file)<li>{{ $file['name'] ?? 'Attachment' }} @if(($file['status'] ?? '') === 'available')<a href="{{ route($prefix.'.committee-requests.attachments.show', [$req, $index]) }}">Open file</a> · <a href="{{ route($prefix.'.committee-requests.attachments.show', [$req, $index, 'download' => 1]) }}">Download</a>@else Unavailable · {{ $file['drive_file_id'] ?? 'No reference' }} @endif</li>@endforeach</ul></noscript>
   @else

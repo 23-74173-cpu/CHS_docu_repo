@@ -151,7 +151,7 @@
 <div class="v26-dashboard-columns">
 <x-ui.card kicker="Operations" title="Committee workload" data-dashboard-workload data-workload-view="bars">
   <x-slot:actions>
-    <x-ui.info-popover label="About committee workload" id="dashboard-workload-help">
+    <x-ui.info-popover label="About committee workload" id="dashboard-workload-help" scroll-discovery>
       <p>Requests by workflow stage. Requests submitted in the selected period are counted by their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests.</p>
       <p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p>
     </x-ui.info-popover>

@@ -10,7 +10,8 @@
   var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function mount(root) {
-    if (records.has(root) || root.hidden) return;
+    if (root.closest('[hidden]')) return;
+    if (records.has(root)) { records.get(root).start(); return; }
     var host = root.matches('.uim-modal') ? root.querySelector('.uim-modal-panel:not(.workspace-nav-panel)') : root;
     if (!host) return;
     var rail = document.createElement('div');
@@ -19,8 +20,10 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.dataset.scrollMore = '';
-    button.setAttribute('aria-label', 'More below: scroll down to see more content');
+    var label = root.getAttribute('data-scroll-label') || 'More below';
+    button.setAttribute('aria-label', label + ': scroll down to see more content');
     button.innerHTML = '<span>More below</span><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
+    button.querySelector('span').textContent = label;
     rail.appendChild(button);
     var body = host.querySelector(':scope > .uim-modal-body');
     if (body) body.after(rail);
@@ -44,13 +47,14 @@
     }
     function measure() {
       frame = 0;
-      if (!root.isConnected || root.hidden) { stop(); return; }
+      if (!root.isConnected || root.closest('[hidden]')) { stop(); return; }
       var candidates = Array.from(host.querySelectorAll(regions)).filter(function (node) {
-        return visible(node) && /auto|scroll/.test(getComputedStyle(node).overflowY);
+        return node.closest(roots) === root && visible(node) && /auto|scroll/.test(getComputedStyle(node).overflowY);
       });
       // Subtract our reserved row when deciding whether content naturally overflows.
       // Once at the bottom keep that row, but hide its button: no scroll/focus jump.
-      var allowance = rail.hidden ? 0 : rail.offsetHeight;
+      var reservesSpace = root.matches('.uim-modal') || root.hasAttribute('data-scroll-reserves-space');
+      var allowance = !reservesSpace || rail.hidden ? 0 : rail.offsetHeight;
       var overflowing = candidates.filter(function (node) {
         return node.clientHeight >= 80 && node.scrollHeight - node.clientHeight - allowance > 24;
       });
@@ -146,7 +150,10 @@
     if (record) record.stop();
   });
   ['uim:tab-switch', 'uim:results-updated'].forEach(function (name) {
-    document.addEventListener(name, function () { records.forEach(function (record) { record.schedule(); }); });
+    document.addEventListener(name, function (event) {
+      init(event.target);
+      records.forEach(function (record) { record.schedule(); });
+    });
   });
   window.addEventListener('resize', function () { records.forEach(function (record) { record.schedule(); }); });
   window.addEventListener('pagehide', function () { records.forEach(function (record) { record.stop(); }); });

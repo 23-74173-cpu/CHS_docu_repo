@@ -32,7 +32,7 @@
   $archivedFolders = $archivedFolders ?? collect();
   $canManageFolder = $canManage;
 @endphp
-<section class="folder-workspace docs-workspace-v2{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace data-workspace-prefix="{{ $prefix }}" data-workspace-csrf="{{ csrf_token() }}">
+<section class="folder-workspace docs-workspace-v2{{ $prefix === 'member' ? ' folder-workspace-member' : '' }}" aria-label="Folder workspace" data-folder-workspace data-workspace-prefix="{{ $prefix }}" data-workspace-csrf="{{ csrf_token() }}" data-scroll-discovery data-scroll-reserves-space data-scroll-label="More files below">
   <details class="folder-locations" id="folderLocations" open>
     <summary class="folder-locations-summary">
       <span>Locations</span>
@@ -54,7 +54,7 @@
     </aside>
   </details>
 
-  <div class="folder-main" data-folder-content>
+  <div class="folder-main" data-folder-content data-scroll-region>
     <h1 class="visually-hidden">{{ !empty($archived) ? 'Archived documents' : 'Documents' }}</h1>
     <span class="visually-hidden" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
     <div data-explorer-folder-chrome>
