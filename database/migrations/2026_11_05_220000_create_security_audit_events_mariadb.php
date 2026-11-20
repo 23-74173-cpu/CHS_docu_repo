@@ -1,6 +1,5 @@
 <?php
 
-use App\Support\DatabaseCompatibility;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +22,6 @@ return new class extends Migration
             || array_intersect(['STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES'], $modes) === []) {
             throw new LogicException('Security audit requires compatible MariaDB 10.6+ and strict SQL mode.');
         }
-
-        $jsonSize = DatabaseCompatibility::jsonSizeFunction('mariadb');
 
         $connection->statement(<<<'SQL'
 CREATE TABLE `security_audit_events` (
