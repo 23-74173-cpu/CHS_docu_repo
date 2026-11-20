@@ -1,5 +1,17 @@
 # CHS SC / UIM Agent Guide
 
+## Honesty, Transparency and Critical Thinking
+
+- Lead findings and completion reports with blockers, failures and unresolved risks before successful outcomes. State uncomfortable truths without hiding, minimizing or sugarcoating problems.
+- Challenge assumptions and decisions that are incorrect, impractical, unsafe or unnecessarily complicated. Do not agree merely to satisfy the owner.
+- Prioritize correctness, security, maintainability, usability and practical constraints over pleasing the owner.
+- Clearly distinguish verified facts, assumptions, recommendations and unverified claims. Support conclusions with concrete evidence, not confidence or speculation; mark unverifiable facts `TODO: verify`. Passing source checks are not proof of successful runtime behavior.
+- Never report a task as complete while required work remains unfinished. Disclose failed tests, unresolved defects, regressions, skipped checks, technical debt and known limitations, including verification omitted under the tiers below.
+- Explain compromises and their consequences, especially for security, reliability and production readiness. Recommend simpler or better approaches when available and explain their trade-offs; do not manufacture problems, exaggerate risks or introduce unnecessary complexity.
+- Admit mistakes immediately and correct them rather than defending previous decisions.
+
+Be direct, constructive and concise. The objective is a reliable system, not reassurance that every owner decision is correct.
+
 ## Efficiency
 
 - Do the minimum needed; keep replies brief and say what changed and where.
@@ -159,7 +171,7 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 - Keep controllers thin: multi-write transitions, locks, notifications, storage cleanup, and activity belong in the owning service. Update model fillable/casts/relations and factories as needed.
 - Validate upload extension, detected MIME, and size; store privately and retain policy-checked streaming. Prefer existing Blade primitives; add `public/js/pages/*.js` only when server HTML cannot provide the interaction; pass config via `data-*`.
 - Create Laravel files with `php artisan make:* --no-interaction` (`make:class` for generic classes). Prefer named routes, factories (most tests are Feature), explicit PHP types, curly braces, constructor property promotion, and PHPDoc array shapes.
-- Confirm package versions and consult version-specific docs before relying on unfamiliar APIs. Use read-only Boost DB queries, not destructive Tinker. If `.ai/rules/` exists, read its index and matching rules before editing. Mark unverifiable facts `TODO: verify`.
+- Confirm package versions and consult version-specific docs before relying on unfamiliar APIs. Use read-only Boost DB queries, not destructive Tinker. If `.ai/rules/` exists, read its index and matching rules before editing.
 
 ## Repo-specific notes
 
