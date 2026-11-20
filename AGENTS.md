@@ -14,6 +14,15 @@
 
 ## Project
 
+Hostinger Premium is the final production target. Read
+`docs/HOSTINGER_IMPLEMENTATION_PLAN.md` and `docs/E2_HOSTINGER_TRANSITION_REPORT.md`
+for H0–H7 work. This integration worktree preserves the original MySQL QA controls;
+they are not production prerequisites. Case 01's failed-revoked terminal state is
+independently inspected; owner-only post-recovery observations and conditional
+retirement acceptance must remain explicit. H0 integration/commit is authorized;
+H2–H7, live tests, disposal, push and deploy are not. Keep private evidence and
+generated assets outside the integration commit. Production remains NO-GO.
+
 For website changes, consult the relevant installed OpenCode skill in
 `/home/joed/.config/opencode/skills/<skill>/SKILL.md` before implementation
 (for example, `ui-ux-pro-max` for UI work, `tailwind-theme-builder` for Tailwind,

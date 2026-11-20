@@ -15,6 +15,7 @@ const stateCli = source('scripts/qa/qa3316-batch-d-state-cli.php');
 const appendCli = source('scripts/qa/qa3316-batch-d-head-append.php');
 const bootstrap = source('scripts/qa/qa3316-batch-d-bootstrap.php');
 const witnessCli = source('scripts/qa/qa3316-batch-d-witness-cli.php');
+const runCli = source('scripts/qa/qa3316-batch-d-run.php');
 const token = source('scripts/qa/qa3316-batch-d-owner-token.php');
 const preservation = source('scripts/qa/preserve-batch-d-witness.sh');
 
@@ -36,6 +37,7 @@ test('the helper is dry-run capable and never shells out through a string', () =
     assert.doesNotMatch(helper, /subprocess\.run\(\[.*mysql/i);
     assert.match(helper, /\[DOCKER, "exec", "-i", self\.config\.container/);
     assert.match(helper, /MYSQL_PWD="\$\(cat \/run\/secrets\/mysql_root_password\)"/);
+    assert.match(helper, /-N -B -r/);
     assert.match(helper, /if isinstance\(input, bytes\):\s*\n\s*input = input\.decode\("utf-8"\)/);
     assert.match(helper, /safe_exception_detail/);
     assert.match(helper, /unexpected error \(\{safe_exception_detail\(error\)\}\)/);
@@ -70,11 +72,45 @@ test('the state transition CLI runs as the runner and refuses root or owner', ()
     assert.doesNotMatch(stateCli, /\[3-9\]\[0-9\]\{0,3\}/);
     assert.match(stateCli, /\['kind' => 'TRANSITION', 'transition' => 'created'\]/);
     assert.match(stateCli, /'revoked', 'failed-revoked'/);
+    assert.match(stateCli, /\['kind' => 'TERMINAL', 'transition' => \$options\['transition'\]\]/);
     assert.doesNotMatch(stateCli, /DROP DATABASE|TRUNCATE|DELETE FROM/i);
+});
+
+test('interrupted cases have an explicit recover path and a resumed pilot uses the journal tail', () => {
+    assert.match(helper, /def recover_case/);
+    assert.match(helper, /--action=recover/);
+    assert.match(helper, /recovery=closed/);
+    assert.match(helper, /def state_inspect/);
+    assert.match(helper, /--action=inspect/);
+    assert.match(helper, /state_inspect\(head\)/);
+    assert.match(helper, /resume=tail is not None/);
+    assert.match(helper, /interrupted case; run recover-case and stop/);
+    assert.match(helper, /entry\["state"\] == "failed"/);
+    assert.match(helper, /runner_revoked = self\._grants_match/);
+    assert.match(helper, /witness_revoked = self\._grants_match/);
+    assert.match(helper, /journal_tail_sequence=/);
+    assert.match(stateCli, /inspect/);
+    assert.match(stateCli, /recover/);
+    assert.match(stateCli, /\['kind' => 'TRANSITION', 'transition' => 'failed'\]/);
+    assert.match(ownerCli, /get_class\(\$error\)/);
+});
+
+test('every inherited token descriptor accepts descriptors above nine', () => {
+    for (const [name, text] of [
+        ['head append', appendCli],
+        ['bootstrap', bootstrap],
+        ['witness CLI', witnessCli],
+        ['runner CLI', runCli],
+    ]) {
+        assert.doesNotMatch(text, /\[3-9\]\[0-9\]\{0,3\}|\[3-9\]\[0-9\]\*/, name);
+        assert.match(text, /\[1-9\]\[0-9\]\{1,5\}/, name);
+    }
 });
 
 test('the owner head journal is append-only and owner-only', () => {
     assert.match(appendCli, /posix_geteuid\(\) === \$ownerUid/);
+    assert.match(appendCli, /\$kind = in_array\(\$options\['transition'\], \['revoked', 'failed-revoked'\], true\) \? 'TERMINAL' : 'TRANSITION'/);
+    assert.match(appendCli, /\['kind' => \$kind, 'transition' => \$options\['transition'\]/);
     assert.match(appendCli, /fopen\(\$path, 'ab'\)/);
     assert.match(appendCli, /flock\(\$stream, LOCK_EX\)/);
     assert.match(appendCli, /fwrite\(\$stream, \$line\)/);
@@ -99,10 +135,11 @@ test('the witness CLI runs as the owner and never prints credentials', () => {
 });
 
 test('the helper revokes before the probe and witnesses before the witness revoke', () => {
-    const revoke = helper.indexOf('--kind=revoke');
-    const probe = helper.indexOf('mint_token("PROBE"');
-    const terminal = helper.indexOf('--command=terminal');
-    const witnessRevoke = helper.indexOf('--kind=witness-revoke');
+    const caseFlow = helper.slice(helper.indexOf('def case_flow'), helper.indexOf('def preserve'));
+    const revoke = caseFlow.indexOf('--kind=revoke');
+    const probe = caseFlow.indexOf('mint_token("PROBE"');
+    const terminal = caseFlow.indexOf('--command=terminal');
+    const witnessRevoke = caseFlow.indexOf('--kind=witness-revoke');
     assert.ok(revoke > 0 && probe > revoke && terminal > probe && witnessRevoke > terminal);
     assert.match(helper, /--kind=observer/);
     assert.match(helper, /validate-witness-observer/);

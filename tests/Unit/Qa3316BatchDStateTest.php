@@ -312,6 +312,35 @@ final class Qa3316BatchDStateTest extends TestCase
         $this->assertSame('test_uim_qa3316_batchd_c01r1', $state->begin(1, 1, 'test_uim_qa3316_batchd_c01r1', self::USAGE, self::OTHER_RUN));
     }
 
+    public function test_a_created_case_can_be_recovered_only_to_failed_revoked(): void
+    {
+        $state = \Qa3316BatchDState::initialize($this->directory, 'init-approval-01');
+        $schema = $state->begin(1, 0, null, self::USAGE, self::RUN);
+        $this->assertSame([['schema' => $schema, 'state' => 'created']], $state->entries());
+        $state->recover($schema, 'recovery-created-01', self::OTHER_RUN);
+        $this->assertSame([['schema' => $schema, 'state' => 'failed']], $state->entries());
+        $this->assertSame(['schema' => $schema, 'run_uuid' => self::OTHER_RUN], $state->active());
+        $state->advance($schema, 'failed-revoked', self::OTHER_RUN, self::USAGE);
+        $this->assertSame([['schema' => $schema, 'state' => 'failed-revoked']], $state->entries());
+        $this->assertNull($state->active());
+    }
+
+    public function test_an_interrupted_recovery_can_be_taken_over_by_a_new_recovery_approval(): void
+    {
+        $state = \Qa3316BatchDState::initialize($this->directory, 'init-approval-01');
+        $schema = $state->begin(1, 0, null, self::USAGE, self::RUN);
+        $state->recover($schema, 'recovery-0001', self::OTHER_RUN);
+        // The recovery run died before its terminal transition. A new approval takes over
+        // the already-failed case without repeating the state transition.
+        $state->recover($schema, 'recovery-0002', '33333333-3333-4333-a333-333333333333');
+        $this->assertSame([['schema' => $schema, 'state' => 'failed']], $state->entries());
+        $this->assertSame(['schema' => $schema, 'run_uuid' => '33333333-3333-4333-a333-333333333333'], $state->active());
+        $this->assertTrue($this->refuses(fn () => $state->recover($schema, 'recovery-0001', '44444444-4444-4444-a444-444444444444')));
+        $state->advance($schema, 'failed-revoked', '33333333-3333-4333-a333-333333333333', self::USAGE);
+        $this->assertSame([['schema' => $schema, 'state' => 'failed-revoked']], $state->entries());
+        $this->assertNull($state->active());
+    }
+
     public function test_file_has_no_entry_point_and_never_opens_a_connection(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-state.php');

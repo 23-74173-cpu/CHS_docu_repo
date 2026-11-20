@@ -142,7 +142,7 @@ final class Qa3316BatchDRunner
     private static function descriptor(string $key): int
     {
         $value = getenv($key);
-        self::require(is_string($value) && preg_match('/\A[3-9][0-9]*\z/D', $value) === 1);
+        self::require(is_string($value) && preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $value) === 1);
 
         return (int) $value;
     }

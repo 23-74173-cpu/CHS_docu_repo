@@ -1,5 +1,38 @@
 # CHS SC · UIM — Current Project Phase Status
 
+## Current planning overlay — 20 November 2026
+
+**Production target: Hostinger Premium. Production: NO-GO; implementation pending.**
+The [consolidated E2 transition report](../docs/E2_HOSTINGER_TRANSITION_REPORT.md)
+records freshly matching recovery source/offline checks, proposed owner commands,
+conditional retirement, preliminary H0 identities and the single H1 evidence checklist.
+Live recovery, retirement acceptance, source integration and account verification are
+still pending; no phase advanced on the strength of that offline preparation.
+Follow [consolidated Hostinger plan](../docs/HOSTINGER_IMPLEMENTATION_PLAN.md) H0–H7
+and [compatibility audit](../docs/hostinger-premium-compatibility-audit.md).
+This supersedes Oracle capacity/VM, ARM64, Nginx/root-service, Docker/FrankenPHP,
+Redis and Appwrite production prerequisites. Keep dated PASS evidence below scoped to
+its original build, engine and environment; it does not accept the current MariaDB target.
+
+| Remaining work | Current disposition |
+|---|---|
+| Earlier product/security/workspace phases | Preserve technical evidence; real council identities, policy decisions and production acceptance remain separate. |
+| Phase 8 / B1–B8 | Source work and older automated passes exist; latest changes still need rendered/manual and target-specific regression acceptance (H4–H5). |
+| Phase 8.9 / E2 | Recovery pending in `/home/joed/docu_repo_main`; no live ledger reinspection in this update. Preserve interrupted Case 01 and all evidence; separately authorize supported recovery, never a pilot retry. Stop adding infrastructure solely for production parity. |
+| Phase 8.10 / E3 | Pending, not waived. Plan reviewed MariaDB policy/transaction/storage/workflow and browser acceptance; existing E3 remains gated (H5). |
+| Phase 9 | Rebased to Hostinger preproduction, integrations, quotas, backups/restore and client UAT (H6); no OCI VM prerequisite. |
+| Production | Separate reviewed release authorization after H0–H6 evidence (H7). |
+
+The budget baseline permits application-enforced audit tamper resistance where
+restrictive grants are unavailable; it preserves required transactional logging and
+all compatible authorization/proof/session/private-file safeguards. Existing
+`deployment_append_only` and 30 event-completeness claims remain NOT VERIFIED.
+No application changes, QA runs, provisioning, recovery, deployment or disposal were
+performed. The earlier assessment and execution sequences below remain historical;
+the Hostinger plan governs new priorities and grants no runner authorization.
+
+## Historical assessment — 2 November 2026
+
 **Assessment date:** 2 November 2026 (Phase 8/9 closeout update)
 **Repository baseline:** `34edc82b2fb2e9d6569c72bc5a67161670c07bd3` (`main`; worktree has preserved, uncommitted QA, backup-readiness, and Phase 8 work)
 **Method:** Earlier acceptance evidence used the guarded unified-QA schemas.
@@ -155,7 +188,7 @@ of the 1 November assessment, not the current disposition.
 | **6 — Governance, reporting, and optional enhancements** | **PASS for technical acceptance** | Focused `PhaseSixExportTest` and focused browser CSV authorization/content/formula checks passed. | Full audit-row browser inspection and optional enhancements remain deferred. | Keep export authorization and formula protection unchanged; defer optional scope. |
 | **7 — Full system integration, security, and regression audit** | **TECHNICAL PASS** | Latest guarded PHPUnit: 636 tests, 635 passed, 1 intentional skip, zero failures/errors, 6,293 assertions. Six affected focused suites: 81 tests/673 assertions. The four finite closure categories (committee-request events, blocked delivery, denied revision preservation, cross-account isolation) passed; prior 100-check responsive browser acceptance, MySQL worker races/lock evidence, and bounded performance evidence remain applicable because no application code changed. | Historical direct 3-test invocation remains unverified. Retention/purge policy, severity/performance thresholds, council/client sign-off, and production authorization remain pending organizational decisions. | Phase 7 technical work is closed. Phase 8 local automated acceptance is separately PASS; Phase 9 and any deployment remain gated on authorization and operational evidence. |
 | **8 — Comprehensive UI/UX acceptance** | **PASS** for authorized local automated scope | 115/115 authenticated route checks across 10 roles; 374 browser-write checks; 120 responsive records across 15 routes and 8 widths; final axe scans 0 violations; focused PHPUnit 92/625. See the dated Phase 8 evidence in the master handoff. | Manual screen-reader/AT, physical devices, true 400% zoom, forced-colors/high-contrast review, and human screenshot review remain outstanding; Firefox/WebKit and external Google OAuth were not run. No full WCAG claim. | Keep manual limitations visible; do not repeat completed suites absent a new need. Obtain human acceptance separately. |
-| **9 — Staging verification, council UAT, and production readiness** | **BLOCKED / NOT STARTED** | No VM exists. Oracle `VM.Standard.A1.Flex` in Singapore failed provisioning for insufficient host capacity; a Terraform Resource Manager stack exists. `docs/STAGING_VERIFICATION_RUNBOOK.md` remains NOT VERIFIED. | Staging identity/host, ARM64 runtime, deployment, Nginx/TLS, MySQL, queues/scheduler, migration rehearsal, mail/OAuth sandbox, monitoring, independent backup/restore, real council UAT, RPO/RTO/retention decisions, and approvals are unverified. | Resolve hosting capacity with the authorized owner; do not provision elsewhere, incur cost, change DNS, deploy, or perform live backups without separate approval. Follow the Oracle-specific checklist in the master handoff. |
+| **9 — Staging verification, council UAT, and production readiness** | **REPLANNED / NOT ACCEPTED** | Hostinger Premium selected 20 November; no Hostinger runtime acceptance. Prior Oracle capacity failure is historical, no longer an active prerequisite. | H0–H6: reviewed MariaDB compatibility, account/storage permission, public-only deployment, cron/queues, SMTP/OAuth, monitoring, backup/restore and client UAT; separate authorization remains required. | Follow `docs/HOSTINGER_IMPLEMENTATION_PLAN.md`; prepare source reconciliation and account capability evidence, not a VM or deployment. |
 
 ## Documents Workspace modernization track
 
@@ -209,15 +242,13 @@ in the master handoff. Complete only the outstanding manual/human acceptance
 items when a qualified reviewer and target devices are available; do not
 reinterpret the automated pass as full WCAG or cross-browser certification.
 
-### 4. Start master Phase 9 only after the staging blocker and approvals are resolved
+### 4. Prepare Hostinger readiness after compatibility and QA evidence
 
-The current OCI Singapore A1.Flex attempt failed for lack of host capacity; the
-Resource Manager stack exists but no VM was created. Do not recreate or modify
-that stack, change region/shape, incur costs, or deploy without explicit
-authorization. After an authorized isolated ARM64 staging VM exists, run the
-Oracle-specific checklist in the master handoff and the staging verification
-runbook, including migrations, private storage, Nginx/TLS, queues/scheduler,
-sandbox integrations, recovery, real council UAT, and named sign-off.
+Use the consolidated Hostinger plan H0–H7. Phase 9 now requires a separately approved
+nonproduction Premium site/database and synthetic data, PHP/MariaDB compatibility,
+private storage permission, cron/queue/provider behavior, recoverability and client
+UAT—not Oracle capacity or an ARM64 VM. Preserve historical cloud resources untouched;
+no provisioning, spend, DNS, recovery, live test or deployment approval is inferred.
 
 ## Explicit approvals required before future implementation
 

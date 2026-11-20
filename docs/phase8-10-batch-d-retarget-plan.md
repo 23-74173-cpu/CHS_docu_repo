@@ -4,6 +4,11 @@ Prepared 12 November 2026 for owner review. **No schema was created, the harness
 and Batch D was not run.** Option B stays **SUPERSEDED — NOT VERIFIED** and is not resumed or
 edited by this plan.
 
+> **20 November execution update:** This plan is historical. E1/E2 began under later approvals;
+> Pilot Case 01 was interrupted after `created` by a raw-output validation defect. See
+> [`phase8-10-e2-owner-helper-report.md`](phase8-10-e2-owner-helper-report.md) for the evidence and
+> the recovery sequence. Do not treat this plan's "NOT EXECUTED" status as current.
+
 **Revision 2 (12 November):** superseded in detail by [`phase8-10-independent-security-review-package.md`](phase8-10-independent-security-review-package.md), §4.
 - **[APPLIED `162e360`]** The §5 profile exists as `scripts/qa/qa3316-batch-d.php`
   (`Qa3316BatchD`; the file name differs from the §5 proposal). It is additive and unarmed, and

@@ -13,6 +13,11 @@ return [
     */
     'password' => env('DEMO_PASSWORD'),
 
+    // Fail-closed placeholder. A trusted owner approval verifier must set this
+    // at runtime after target, collision, and backup checks; no environment
+    // variable may self-approve an existing development database.
+    'existing_target_approval_validated' => false,
+
     // Reserved TLD: demo addresses can never reach a real mailbox.
     'email_domain' => 'example.test',
 

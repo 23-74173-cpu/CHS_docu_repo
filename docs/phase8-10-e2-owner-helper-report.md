@@ -1,182 +1,243 @@
 # Phase 8.10 E2 — Batch D owner helper report
 
-Status: **PREPARED, NOT EXECUTED**. A prior live `state-init` refused before effects; see
-"Observed state-init failure and recovery". This report does not authorize a live case,
-ledger initialization, schema creation, privilege grant, witness window or custody-journal
-append. The owner must accept the new source fingerprint and issue the single-use approvals
-first.
+Status: **E2 PILOT CASE 01 INTERRUPTED — RECOVERY PREPARED, NOT EXECUTED** (20 November 2026 PHT).
 
-## What was built
+E1 completed and `state-init` succeeded. Pilot Case 01 reached `created` and then stopped at
+`validate-runner-granted`, before any baseline, runner, witness, probe or terminal step. The case
+is still `created` and active; its schema exists with zero tables. The reported "ledger head did
+not advance" was a misread of the initialization anchor `state-head.json` (generation 0). The live
+ledger is generation 1 and the custody journal agrees with it.
 
-One reviewed owner-side path replaces the ad hoc privileged `/tmp` scripts:
+The source corrections in this report are measured, not accepted. They add raw MySQL output,
+read-only ledger inspection, the supported `recover()` path, journal-tail resume, failed-case
+resume and terminal-token handling. Recovery closes Case 01 as `failed-revoked`; it does not retry
+the case. This report does not authorize a retry, E3, reset, disposal, push or deploy.
 
-| File | Role |
+`deployment_append_only` remains **NOT VERIFIED**. Event completeness for the 30 cases without
+contracts remains **NOT VERIFIED**.
+
+## What happened
+
+1. E1 started the existing `uim-mysql-qa-3316-20261111` container and waited for MySQL. The
+   container, volume, network and loopback publication were not recreated.
+2. `state-init` initialized the ledger at generation 0 and wrote the owner state-head at
+   generation 0. The custody journal was empty.
+3. Pilot Case 01 performed `created`:
+   - the ledger advanced to generation 1 with entry `test_uim_qa3316_batchd_c01:created`;
+   - the active run became `44bea9d4-6256-46fd-a54e-ef88363cc317`;
+   - the owner journal appended sequence 0 with the matching generation-1 head.
+4. The helper applied the Case 01 runner/witness grants and then called the owner validator
+   `validate-runner-granted`. The validator refused. The helper reported:
+
+   ```
+   Refusing Batch D owner helper: owner validation refused (exit 2): Batch D owner validation refused: stop and preserve the run. No retry.. Stop and preserve the run.
+   ```
+
+5. The helper stopped before the baseline loader, launch file, runner PHPUnit case, witness
+   window, probe, observation and terminal transition. No retry was attempted.
+
+The Case 01 schema was created by the reviewed grant step and remains empty. The runtime
+directory `/tmp/opencode/batch-d-qa-c01a0_2d3043b8c6e4` remains empty: there is no `launch.json`,
+`baseline.json`, `result.json` or `witness-handoff.json`. The owner-only witness inbox remains in
+place and was not read or modified by this review.
+
+## Root cause
+
+`admin_sql()` ran the MySQL client as:
+
+```
+mysql -uroot --connect-timeout=3 -N -B
+```
+
+`-B` (batch) makes the client escape special characters in result values. The schema identifiers
+returned by `SHOW GRANTS` contain escaped underscores (`test\_uim\_qa3316\_batchd\_c01`). Batch mode
+doubles each backslash, so the helper received `test\\_uim\\_qa3316\\_batchd\\_c01`. Both
+`Qa3316BatchD::assertRunnerGrants()` and `Qa3316BatchDWitness::assertGrants()` compare the exact
+grant text and expect one backslash, so the first runner validation refused. The witness
+validation would have refused next for the same reason.
+
+Offline reproduction confirmed that the escaped form fails both assertions and the raw form
+passes both. The correction adds `-r` (`--raw`) to the admin client invocation. `-r` changes only
+result escaping; it does not change the SQL sent or the privileges applied.
+
+The `state-head.json` value was not the live ledger head. `state-init` records generation 0 as an
+initialization anchor; subsequent transitions are authoritative in the append-only custody
+journal and the ledger it names. The helper now reads the journal tail and opens the ledger at
+that head. It no longer reuses the generation-0 anchor for a resumed pilot.
+
+## Evidence inventory (read-only)
+
+| Item | Observed value |
 | --- | --- |
-| `scripts/qa/qa3316-batch-d-owner-helper.sh` | `/bin/bash -p` entry point; clean `PATH`; executes the Python helper with `-I`. |
-| `scripts/qa/qa3316-batch-d-owner-helper.py` | Owner orchestration: preflight, accepted source, state initialization, per-case flow, witness window, preservation and stop-on-first-failure. Supports `--dry-run` for every live subcommand. |
-| `scripts/qa/qa3316-batch-d-owner-token.php` | Reads an inherited owner-token descriptor; owner UID, `0600`, single-use content, one-hour maximum window. Never mints or approves. |
-| `scripts/qa/qa3316-batch-d-state-cli.php` | Runner-context ledger transitions; refuses root and the owner; requires an inherited owner token. |
-| `scripts/qa/qa3316-batch-d-head-append.php` | Owner-only append-only head-journal writer with digest copy. |
-| `scripts/qa/qa3316-batch-d-bootstrap.php` | D-3 baseline loader using `FreshQaBaseline::review()` plus the ledger migration; exact 53-migration acceptance; schema lock. |
-| `scripts/qa/qa3316-batch-d-witness-cli.php` | Owner-window witness collect/probe/observe; runs as `uimqahead`; never prints credentials. |
-| `scripts/qa/qa3316-batch-d-owner-cli.php` | Read-only owner validation, SQL rendering, fingerprint and journal tail. |
+| Container | `uim-mysql-qa-3316-20261111`, running, `mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff`, only `127.0.0.1:3316`, server UUID `ce0ac410-ddaf-11f1-b0a3-d6b545af897c` |
+| Runner account | `uim_qa3316_batchd` valid, unlocked, `caching_sha2_password`; `USAGE` plus `SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER, CREATE TEMPORARY TABLES` on Case 01 |
+| Witness account | `uim_qa3316_batchd_ro` valid, unlocked; `PROCESS`, `SELECT, SHOW VIEW` on Case 01, and read-only `mysql` metadata tables |
+| Sessions | Zero runner sessions and zero witness sessions |
+| Case schema | `test_uim_qa3316_batchd_c01` exists with zero tables; no baseline ran |
+| Ledger | `ledger_id=9128d5ed5d243c6db23c208c13768950`, generation 1, digest `c6c0b4e55c9638dc891468837685f8e4db467edfeee94e3c0a85afc9e3c8074a`, entry `test_uim_qa3316_batchd_c01:created`, active run `44bea9d4-6256-46fd-a54e-ef88363cc317` |
+| Custody journal | Sequence 0, head `9128d5ed5d243c6db23c208c13768950:1:c6c0b4e55c9638dc891468837685f8e4db467edfeee94e3c0a85afc9e3c8074a`, line digest `0f19db2f0a8ba1d967c1d0f5f968a802179f090949983c5521dc11078973e081` |
+| State-head anchor | Generation 0, digest `0f4181723e8ab932dd884963366634e4e28f8a25f526d84d0b4bf17241e73948`; initialization anchor only |
+| Runtime | `/tmp/opencode/batch-d-qa-c01a0_2d3043b8c6e4` exists and is empty; no launch, baseline, result or witness handoff |
+| Interrupted write | No `ledger.json.next`; no other Case schemas; no other Batch D runtime directories |
+| Accepted source | Old record `8eb994f59c7fcc3017ca3e216e6491f47ddb9b6dd5c0e338df5718bd851d9daf`; the new fingerprint below is not yet accepted |
+| Owner-only evidence | Witness inbox, approvals and state-head remain under `/var/lib/uim-qa/private`; this review did not read or alter them |
 
-The helper mints one owner token per transition just in time. The runner receives only the
-open descriptor; it cannot read the token path, mint a token, write the owner journal or
-approve its own evidence. Every live action is preceded by the target/source/custody
-preflight and stops on the first unexpected result.
+## Source corrections
 
-`event_completeness` is read from witness evidence `claims.event_completeness`; it is
-`VERIFIED AGAINST CONTRACT` only when a contract exists, otherwise `NOT VERIFIED`.
-`deployment_append_only` remains **NOT VERIFIED**.
+| File | Change |
+| --- | --- |
+| `scripts/qa/qa3316-batch-d-owner-helper.py` | `admin_sql()` now requests raw output (`-N -B -r`). Adds read-only `state_inspect()`, `recovery_preflight()`, `recover_case()` and the `recover-case` command. Resumes a clean pilot from the journal tail, resumes a failed-case recovery by adopting the active run UUID, and skips an already-revoked runner or witness grant. `status` reports the live ledger state and entries. Bounds the owner validation label in errors. |
+| `scripts/qa/qa3316-batch-d-state-cli.php` | Adds read-only `inspect` and the supported `recover` action. Terminal transitions (`revoked`, `failed-revoked`) now expect the `TERMINAL` token kind. |
+| `scripts/qa/qa3316-batch-d-head-append.php` | Terminal transitions now expect the `TERMINAL` token kind. Accepts inherited token descriptors above 9. |
+| `scripts/qa/qa3316-batch-d-owner-cli.php` | Prints a bounded exception class and message instead of only the generic refusal. |
+| `scripts/qa/qa3316-batch-d-bootstrap.php`, `qa3316-batch-d-run.php`, `qa3316-batch-d-witness-cli.php` | Accept inherited token descriptors above 9. |
+| `tests/Unit/batch_d_owner_helper_test.py` | Covers raw admin output, read-only inspection, created-case recovery, resume after the first journal append, journal-tail pilot resume and active-case refusal. |
+| `tests/Unit/Qa3316BatchDStateTest.php` | Covers a created case recovered only to `failed-revoked` and a new recovery approval taking over an interrupted recovery. |
+| `tests/browser/batch-d-owner-helper-source.test.mjs` | Guards raw output, inspection, recovery, resume, grant-skip, terminal kinds and token descriptors above 9. |
+
+The recovery path uses the existing authoritative `Qa3316BatchDState::recover()` transition and an
+append-only custody-journal line. It does not drop the schema, delete runtime or inbox evidence,
+write a case record, reset the ledger or retry Case 01.
 
 ## New source fingerprint
 
-The current helper correction produces:
+The current working tree measures:
 
 ```
-8eb994f59c7fcc3017ca3e216e6491f47ddb9b6dd5c0e338df5718bd851d9daf
+34bc5ecf45be87db57d7fc6bc6cd06f656af9c0c82a528376386e43f8ed5fb42
 ```
 
-This supersedes the previous helper fingerprint
-`eee4e321235577685c532eedfe667fb52a9a031e12d8ffbafa16d126c259c947` and the post-arming
-value `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce` for the working
-tree. It is **measured, not yet accepted**. E2 may not continue until the owner accepts it
-with `accept-source`.
+This supersedes `8eb994f59c7fcc3017ca3e216e6491f47ddb9b6dd5c0e338df5718bd851d9daf` and the
+post-arming value `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce` for the
+working tree. It is **measured, not yet accepted**. Existing accepted-source records are preserved;
+the new acceptance is appended.
 
-The correction fixes the `state-init` generic failure: the helper passed UTF-8 SQL/JSON
-bytes to `subprocess.run(..., text=True)`, which raises
-`AttributeError: 'bytes' object has no attribute 'encode'` before any SQL or state write.
-It also accepts inherited token descriptors above 9 and prints a bounded exception type and
-message on any future unexpected error. Existing accepted-source records are preserved; the
-new acceptance is appended.
-
-The digest is `SecurityAuditRuntime::fingerprint()` over the reviewed source roots
-(`app`, `bootstrap`, `config`, `database`, `resources`, `routes`, `scripts/qa`, `tests`,
-`vendor`). No PHPUnit cache or Python bytecode is present in those roots.
+The digest is `SecurityAuditRuntime::fingerprint()` over `app`, `bootstrap`, `config`, `database`,
+`resources`, `routes`, `scripts/qa`, `tests` and `vendor`. It was measured after removing generated
+`__pycache__` and `.phpunit.result.cache` artifacts. If the owner's `status` shows a different
+fingerprint, stop and report the difference; do not accept a mismatched digest.
 
 ## Verification performed (offline only)
 
 | Check | Result |
 | --- | --- |
+| `tests/Unit/Qa3316BatchDStateTest.php` | 15 tests, 117 assertions, pass |
 | `tests/Unit/Qa3316BatchDOwnerTokenTest.php` | 11 tests, 67 assertions, pass |
-| `tests/Unit/Qa3316BatchDStateTest.php` | 13 tests, 107 assertions, pass |
-| `tests/Unit/batch_d_owner_helper_test.py` | 12 tests, pass (fake runner, real temp FS, actual dispatch, real `/bin/cat` bytes-input regression) |
-| `tests/browser/batch-d-owner-helper-source.test.mjs` | 12 tests, pass |
+| Pure Batch D Unit set: `Arming`, `Baseline`, `HeadCustody`, `Lifecycle`, `OwnerToken`, `StatementBoundary`, `State`, `Witness` | 83 tests, 1,080 assertions, pass |
+| `tests/Unit/batch_d_owner_helper_test.py` | 17 tests, pass |
+| `tests/browser/batch-d-owner-helper-source.test.mjs` | 14 tests, pass |
 | `tests/browser/batch-d-preparation-source.test.mjs` | 5 tests, pass |
-| Existing pure Batch D Unit files (`Witness`, `Baseline`, `StatementBoundary`, `Lifecycle`, `Arming`) | previously 55 tests / 826 assertions; not re-run in this correction |
-| `php -l` on every touched/new PHP file | pass |
-| `python3 -B` syntax compile and full preflight/state-init fake-runner reproduction | pass |
+| `php -l` on every touched PHP file | pass |
+| Python syntax check | pass |
 | `git diff --check` | pass |
-
-No MySQL, Docker, PHPUnit Feature case, lock, schema, grant, witness window or custody
-journal was touched.
+| Read-only live `state-cli --action=inspect` | succeeded against the actual ledger; returned `created` and the active run |
+| Live `recover-case`, Pilot, E3, reset, disposal, push or deploy | **not performed** |
 
 Known pre-existing staleness: `tests/browser/batch-d-runner-source.test.mjs` and
-`tests/browser/a1-preflight-source.test.mjs` still assert the pre-arming
-`ARMED = false` state. They fail after the approved `6a41d02` arming commit and are not
-part of this helper change. They were not modified or weakened here; update them under a
-separate review before using them as acceptance evidence.
+`tests/browser/a1-preflight-source.test.mjs` still assert the pre-arming `ARMED = false` state.
+`tests/Unit/Qa3316BatchDTest.php::test_every_arming_path_still_refuses_by_default` still expects the
+pre-arming `createApplication()` body. They fail after the approved arming commit and are not part
+of this helper change. They were not modified or weakened here; update them under a separate
+review before using them as acceptance evidence.
 
-## E1 -> E2 container startup
+## Exact owner recovery sequence
 
-E1 leaves the existing target container stopped. The helper's preflight requires
-`State.Running=true`; start the **existing** container and wait for MySQL. This does not
-recreate, reset, remove or re-provision the container, volume, network or loopback
-publication.
-
-```bash
-sudo docker start uim-mysql-qa-3316-20261111
-
-ready=0
-for i in $(seq 1 60); do
-  if sudo docker exec uim-mysql-qa-3316-20261111 \
-    sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysqladmin -uroot --connect-timeout=3 ping' \
-    >/dev/null 2>&1; then
-    ready=1
-    break
-  fi
-  sleep 2
-done
-if [ "$ready" -ne 1 ]; then
-  echo "MySQL did not become ready; stop and inspect. Do not recreate." >&2
-  exit 1
-fi
-```
-
-## Exact owner command sequence
-
-Run from a trusted root shell. Prefix with `sudo` if the shell is not already root. Do not
-substitute a plain `bash`, a login shell or an environment variable for the privileged entry
-point.
+Run from a trusted root shell. Use the privileged entry point; do not substitute a plain `bash`, a
+login shell or an environment variable.
 
 ```bash
 cd /home/joed/docu_repo_main
 
-# 1. Read-only status: target, source, custody, state and journal.
+# 1. Read-only status. Confirm the target, source, ledger and journal before accepting anything.
 sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh status
 
-# 2. Accept the current measured source. This appends one owner-only record; the previous
-#    accepted-source record is preserved. Stop unless status shows accepted_source_matches=yes.
+# 2. Accept the measured source. This appends one owner-only record; the old record is preserved.
 sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh accept-source \
-  --sha=8eb994f59c7fcc3017ca3e216e6491f47ddb9b6dd5c0e338df5718bd851d9daf \
-  --authorization=E2-PILOT-01-03 --apply
+  --sha=34bc5ecf45be87db57d7fc6bc6cd06f656af9c0c82a528376386e43f8ed5fb42 \
+  --authorization=E2-RECOVERY-C01-20261119-01 --apply
 
-# 3. Initialize the ledger and owner state head under a just-in-time STATE_INIT token.
-sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh state-init \
-  --authorization=E2-PILOT-01-03 --apply
+# 3. Require accepted_source_matches=yes and the expected created/active ledger state.
+sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh status
 
-# 4. Pilot cases 01-03. Per-case approvals are minted just in time; the Q-14 observer
-#    grant is applied once if the witness is still USAGE-only.
-sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh pilot \
-  --cases=1-3 --authorization=E2-PILOT-01-03 --apply
+# 4. Close the interrupted Case 01 as failed-revoked. This is a recovery, not a retry.
+sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh recover-case \
+  --case=1 --attempt=0 \
+  --runtime=/tmp/opencode/batch-d-qa-c01a0_2d3043b8c6e4 \
+  --inbox=/var/lib/uim-qa/private/witness-inbox/case-01-20261119T115205Z-eadcf66d \
+  --authorization=E2-RECOVERY-C01-20261119-01 --apply
+
+# 5. Verify the terminal state and stop.
+sudo /bin/bash -p scripts/qa/qa3316-batch-d-owner-helper.sh status
 ```
 
-Do not run `preflight --apply` before `state-init`; it requires the ledger. The helper's
-`pilot` performs the ledger-aware preflight itself. Do not re-run `accept-source` after a
-successful acceptance except to append the new fingerprint above.
+After step 5, require all of the following:
 
-## Observed state-init failure and recovery
+- `accepted_source_matches=yes`;
+- `ledger_entries=test_uim_qa3316_batchd_c01:failed-revoked`;
+- `active=none`;
+- the ledger head and journal tail are generation 3 with the same head;
+- the `recover-case` output contains `state=failed-revoked` and `journal_tail_sequence=2`.
 
-The first live `state-init` after the container restart failed with the generic message
-`an unexpected error occurred`. The underlying exception was reproduced offline:
+Then stop. Do not run Pilot 01–03, E3, `state-init`, a reset, disposal, push or deploy. Case 01 is
+not retried by this sequence. A retry would require a new `c01r1` schema and a separate approval,
+and is not authorized here.
 
-```
-AttributeError: 'bytes' object has no attribute 'encode'
-```
+## Recovery behavior and interruption boundaries
 
-`SubprocessRunner.run()` passed UTF-8 bytes from `admin_sql()` to
-`subprocess.run(..., text=True)`. The failure occurred at the first admin query, before
-`validate_grants()`, token minting, private-directory creation, ledger initialization or any
-case effect. The failed run produced no partial state: the state directory remained empty,
-`heads.jsonl` remained empty, no runtime directory existed, and the accepted-source record was
-unchanged. The correction decodes text input before dispatch and adds a bounded exception
-detail to the generic handler.
+The recovery command performs these steps in order:
 
-Recovery is the sequence above: start/ready the existing container, run `status`, accept the
-new fingerprint, run `state-init`, then `pilot`. If `state-init` still fails, the new generic
-message names the exception type and message; stop and preserve instead of retrying.
+1. Read-only target/source/custody preflight.
+2. Read the journal tail and open the ledger at that exact head; require the active run and schema
+   to match the journal, and require the case schemas to match the ledger entries.
+3. Require the runner grant to be either the expected Case 01 grant or already `USAGE`-only, and
+   the witness grant to be either the expected Case 01 grant or already observer-only. This is the
+   only place an already-revoked account is skipped.
+4. Mint a single-use `TRANSITION` recovery token and call `recover()` with a new run UUID. The
+   ledger moves to `failed`; append the matching owner journal line.
+5. Revoke the runner, require `USAGE` only, mint a `TERMINAL` token, call `advance()` to
+   `failed-revoked`, and append the matching owner journal line.
+6. Revoke the witness and require the observer grant.
+
+The supported resume path applies only after the first `failed` journal append. It adopts the
+existing active run UUID, does not call `recover()` again, and skips an already-revoked runner or
+witness. It does not retry the case or replay a baseline.
+
+Stop and preserve the ledger, journal, approvals, runtime and inbox on any of these boundaries:
+
+- failure before the `recover()` ledger write: no recovery transition occurred;
+- failure after `recover()` but before the `failed` journal append: ledger and journal disagree;
+- failure after the `failed` journal append but before terminal: a reviewed resume may be possible,
+  but it is not authorized automatically by this sequence;
+- failure after the terminal journal append but before witness revoke: the case is terminal while
+  the witness may still hold Case 01 grants; do not rerun `recover-case` without a separate review;
+- any source/fingerprint mismatch, unexpected grant, unexpected schema, session, lock or custody
+  discrepancy.
+
+Do not manually edit the ledger or journal, do not drop the schema, do not revoke the witness early,
+and do not re-run `state-init`.
 
 ## Stop conditions
 
 Stop immediately and preserve the runtime, ledger, head journal and inbox on the first:
 
 - unexpected exit status, failed guard or source/fingerprint mismatch;
-- a nonzero PHPUnit case result: it is recorded as a failed case, its terminal
-  `failed-revoked` state and evidence are completed, then the pilot stops before the next
+- a nonzero PHPUnit case result in any later authorized pilot: it is recorded as a failed case, its
+  terminal `failed-revoked` state and evidence are completed, then the pilot stops before the next
   case;
 - witness or custody discrepancy;
 - lingering runner session or lock;
-- any request to retry, reuse a schema or replay a committed/pending effect.
+- any request to retry Case 01, reuse a schema or replay a committed/pending effect.
 
-There is no automatic retry. A retry is a new, separately approved attempt with its own
-schema suffix. Do not drop a schema, revoke the witness early, initialize the ledger twice,
-append a custody line outside the owner path or run E4 disposal.
+There is no automatic retry. A retry is a new, separately approved attempt with its own schema
+suffix. Do not drop a schema, revoke the witness early, initialize the ledger twice, append a
+custody line outside the owner path or run E4 disposal.
 
 ## Remaining unverified
 
 - `deployment_append_only`: **NOT VERIFIED**.
 - Event completeness for the 30 cases without contracts: **NOT VERIFIED**.
-- Live acceptance of the observer-grant `SHOW GRANTS` form: **NOT VERIFIED**.
+- Live acceptance of the observer-grant `SHOW GRANTS` form: exercised only if recovery reaches the
+  final witness validation; otherwise **NOT VERIFIED**.
 - E3 rendered-portal verification: blocked on E2 completion.
+- Case 01 retry (`c01r1`) and the remaining E2 cases: not authorized.
 - No production/staging change, push or deploy.

@@ -116,7 +116,7 @@ class BatchDOwnerHelperTest(unittest.TestCase):
     def test_mint_token_has_a_one_hour_owner_window(self):
         token = self.helper_instance.mint_token(
             "TRANSITION", "created", 1, 0, self.helper_instance.schema(1, 0),
-            "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST")["token"]
+            "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST-1")["token"]
         issued = self.helper.parse_utc(token["issued_at"])
         expires = self.helper.parse_utc(token["expires_at"])
         self.assertEqual(expires - issued, 3600)
@@ -170,7 +170,7 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         self.assertEqual(owner_calls[0].env["UIM_QA_BATCHD_RUNNER_UID"], str(runner.uid))
 
         minted = helper.mint_token("TRANSITION", "created", 1, 0, helper.schema(1, 0),
-                                   "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST")
+                                   "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST-1")
         with helper.token_fd(minted["path"]) as fd:
             helper.state_cli([f"--action=advance", f"--token-fd={fd}"], fd)
         self.assertEqual(len(state_calls), 1)
@@ -193,7 +193,7 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
                                     out=self.outputs.append, err=self.outputs.append)
         minted = helper.mint_token("TRANSITION", "created", 1, 0, helper.schema(1, 0),
-                                   "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST")
+                                   "11111111-1111-4111-8111-111111111111", "a" * 64, "E2-TEST-1")
         with helper.token_fd(minted["path"]) as fd:
             helper.append_cli([f"--token-fd={fd}"], fd)
         self.assertIn("qa3316-batch-d-head-append.php", calls[-1].joined())
@@ -220,7 +220,7 @@ class BatchDOwnerHelperTest(unittest.TestCase):
                                     out=self.outputs.append, err=self.outputs.append)
         with self.assertRaises(self.helper.HelperError):
             helper.run_baseline(1, 0, self.runtime, "a" * 64,
-                                "11111111-1111-4111-8111-111111111111", "E2-TEST", "b" * 64)
+                                "11111111-1111-4111-8111-111111111111", "E2-TEST-1", "b" * 64)
         self.assertEqual(len(calls), 1)
         self.assertIn("qa3316-batch-d-bootstrap.php", calls[0].joined())
         self.assertNotIn("validate-baseline", " ".join(call.joined() for call in calls))
@@ -247,7 +247,7 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         helper.grants = lambda account: ["GRANT USAGE ON *.* TO `x`@`%`"]
         helper.admin_sql = mock.Mock(side_effect=self.helper.HelperError("grant refused"))
         with self.assertRaises(self.helper.HelperError):
-            helper.case_flow(1, "E2-TEST", {"UIM_QA_PHPUNIT_USERNAME": "uim_qa3316_batchd",
+            helper.case_flow(1, "E2-TEST-1", {"UIM_QA_PHPUNIT_USERNAME": "uim_qa3316_batchd",
                                              "UIM_QA_PHPUNIT_PASSWORD": "b" * 64},
                              {"UIM_QA_WITNESS_USERNAME": "uim_qa3316_batchd_ro",
                               "UIM_QA_WITNESS_PASSWORD": "c" * 64},
@@ -279,11 +279,11 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
                                     out=self.outputs.append, err=self.outputs.append)
         helper.preflight = lambda *, require_ledger: ({}, {}, "a" * 64, False)
-        helper.init_state("E2-TEST", True)
+        helper.init_state("E2-TEST-1", True)
         record = json.loads(Path(self.config.state_head).read_text())
         self.assertEqual(record["ledger_head"], head)
         self.assertEqual(record["generation"], 0)
-        self.assertEqual(record["authorization"], "E2-TEST")
+        self.assertEqual(record["authorization"], "E2-TEST-1")
         self.assertEqual(len(calls), 1)
         self.assertIn("--action=initialize", calls[0].joined())
         self.assertIn("--token-fd=", calls[0].joined())
@@ -294,6 +294,184 @@ class BatchDOwnerHelperTest(unittest.TestCase):
         self.assertIn("AttributeError", detail)
         self.assertNotIn("\n", detail)
         self.assertLessEqual(len(detail), 240)
+
+    def test_admin_sql_requests_raw_mysql_output(self):
+        calls = []
+
+        def responder(call):
+            calls.append(call)
+            return call.completed(stdout="GRANT SELECT ON `test\\_uim\\_qa3316\\_batchd\\_c01`.*")
+
+        helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
+                                    out=self.outputs.append, err=self.outputs.append)
+        output = helper.admin_sql("SHOW GRANTS FOR 'uim_qa3316_batchd'@'%';")
+        self.assertIn("\\_", output)
+        self.assertIn("-N -B -r", calls[0].joined())
+        self.assertEqual(calls[0].input, b"SHOW GRANTS FOR 'uim_qa3316_batchd'@'%';")
+
+    def test_state_inspect_runs_as_runner_without_a_token(self):
+        head = "a" * 32 + ":1:" + "b" * 64
+        calls = []
+
+        def responder(call):
+            calls.append(call)
+            return call.completed(stdout=json.dumps({"head": head, "entries": [], "active": None}))
+
+        helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
+                                    out=self.outputs.append, err=self.outputs.append)
+        self.assertEqual(helper.state_inspect(head)["head"], head)
+        self.assertIn("--action=inspect", calls[0].joined())
+        self.assertEqual(calls[0].user.name, "runner")
+        self.assertEqual(calls[0].pass_fds, ())
+
+    def test_recover_case_closes_a_created_case_without_retrying_it(self):
+        ledger_id = "a" * 32
+        tail = {"format": "uim-qa3316-batchd-head-v1", "ledger_id": ledger_id, "sequence": 0,
+                "previous": self.helper.GENESIS, "head": ledger_id + ":1:" + "b" * 64, "from": "",
+                "run_uuid": "11111111-1111-4111-8111-111111111111",
+                "approval_id": "BD-TRANSITION-C01a0-20261119T115205Z-c5c024f3",
+                "approved_at": "2026-11-19T11:52:05Z", "line_digest": "c" * 64}
+        ledger = {"head": tail["head"], "entries": [{"schema": self.helper_instance.schema(1, 0), "state": "created"}],
+                  "active": {"schema": self.helper_instance.schema(1, 0), "run_uuid": tail["run_uuid"]}}
+        calls = []
+        append_count = 0
+
+        def responder(call):
+            nonlocal append_count
+            calls.append(call)
+            joined = call.joined()
+            if "qa3316-batch-d-state-cli.php" in joined:
+                if "--action=recover" in joined:
+                    return call.completed(stdout=json.dumps({"head": ledger_id + ":2:" + "d" * 64}))
+                if "--action=advance" in joined:
+                    return call.completed(stdout=json.dumps({"head": ledger_id + ":3:" + "e" * 64}))
+            if "qa3316-batch-d-head-append.php" in joined:
+                append_count += 1
+                return call.completed(stdout=json.dumps({"sequence": append_count,
+                                                         "line_digest": ("d" if append_count == 1 else "e") * 64,
+                                                         "head": ledger_id + f":{append_count + 1}:" + ("d" if append_count == 1 else "e") * 64}))
+            if "qa3316-batch-d-owner-cli.php" in joined and "--kind=revoke" in joined:
+                return call.completed(stdout="REVOKE_RUNNER;")
+            if "qa3316-batch-d-owner-cli.php" in joined and "--kind=witness-revoke" in joined:
+                return call.completed(stdout="REVOKE_WITNESS;")
+            return call.completed(stdout="{}")
+
+        helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
+                                    out=self.outputs.append, err=self.outputs.append)
+        helper.require_root = lambda: None
+        helper.recovery_preflight = lambda case, attempt, runtime, inbox: ({}, {}, "a" * 64, tail, ledger)
+        helper.admin_sql = mock.Mock()
+        helper.grants = lambda account: ["GRANT USAGE ON *.* TO `x`@`%`"]
+        revoked_checks = {"runner": 0, "witness": 0}
+
+        def validate(command, grants, case=None, attempt=None):
+            if command == "validate-runner-revoked":
+                revoked_checks["runner"] += 1
+                if revoked_checks["runner"] == 1:
+                    raise self.helper.HelperError("granted")
+            if command == "validate-witness-observer":
+                revoked_checks["witness"] += 1
+                if revoked_checks["witness"] == 1:
+                    raise self.helper.HelperError("granted")
+
+        helper.validate_grants = validate
+        helper.recover_case(1, 0, "E2-RECOVERY-C01-20261119-01", "/tmp/opencode/runtime", "/var/lib/uim-qa/private/inbox",
+                            True)
+        state_calls = [call for call in calls if "qa3316-batch-d-state-cli.php" in call.joined()]
+        append_calls = [call for call in calls if "qa3316-batch-d-head-append.php" in call.joined()]
+        self.assertEqual(len(state_calls), 2)
+        self.assertIn("--action=recover", state_calls[0].joined())
+        self.assertIn(f"--expected-head={tail['head']}", state_calls[0].joined())
+        self.assertIn("--action=advance", state_calls[1].joined())
+        self.assertIn("--transition=failed-revoked", state_calls[1].joined())
+        self.assertIn("--grants-stdin=1", state_calls[1].joined())
+        self.assertEqual(len(append_calls), 2)
+        self.assertIn("--transition=failed", append_calls[0].joined())
+        self.assertIn("--transition=failed-revoked", append_calls[1].joined())
+        self.assertIn(f"--from={tail['head']}", append_calls[0].joined())
+        self.assertIn("--sequence=1", append_calls[0].joined())
+        self.assertIn("--sequence=2", append_calls[1].joined())
+        self.assertEqual([call.args[0] for call in helper.admin_sql.call_args_list], ["REVOKE_RUNNER;", "REVOKE_WITNESS;"])
+        self.assertIn("recovery=closed", self.outputs[-1])
+        self.assertNotIn("qa3316-batch-d-bootstrap.php", " ".join(call.joined() for call in calls))
+        self.assertNotIn("test-batch-d.sh", " ".join(call.joined() for call in calls))
+
+    def test_recover_case_resumes_after_the_first_journal_append(self):
+        ledger_id = "a" * 32
+        run_uuid = "11111111-1111-4111-8111-111111111111"
+        tail = {"format": "uim-qa3316-batchd-head-v1", "ledger_id": ledger_id, "sequence": 1,
+                "previous": "b" * 64, "head": ledger_id + ":2:" + "c" * 64, "from": "",
+                "run_uuid": run_uuid, "approval_id": "BD-TRANSITION-C01a0-20261119T115205Z-c5c024f3",
+                "approved_at": "2026-11-19T11:52:05Z", "line_digest": "d" * 64}
+        schema = self.helper_instance.schema(1, 0)
+        ledger = {"head": tail["head"], "entries": [{"schema": schema, "state": "failed"}],
+                  "active": {"schema": schema, "run_uuid": run_uuid}}
+        calls = []
+
+        def responder(call):
+            calls.append(call)
+            joined = call.joined()
+            if "qa3316-batch-d-state-cli.php" in joined:
+                if "--action=recover" in joined:
+                    raise AssertionError("a failed case must not be recovered twice")
+                if "--action=advance" in joined:
+                    return call.completed(stdout=json.dumps({"head": ledger_id + ":3:" + "e" * 64}))
+            if "qa3316-batch-d-head-append.php" in joined:
+                return call.completed(stdout=json.dumps({"sequence": 2, "line_digest": "f" * 64,
+                                                         "head": ledger_id + ":3:" + "e" * 64}))
+            return call.completed(stdout="{}")
+
+        helper = self.helper.Helper(self.config, runner=FakeRunner(responder),
+                                    out=self.outputs.append, err=self.outputs.append)
+        helper.require_root = lambda: None
+        helper.recovery_preflight = lambda case, attempt, runtime, inbox: ({}, {}, "a" * 64, tail, ledger)
+        helper.grants = lambda account: (["GRANT USAGE ON *.* TO `x`@`%`"] if account == self.helper.RUNNER
+                                         else ["GRANT PROCESS ON *.* TO `x`@`%`"])
+        helper.validate_grants = mock.Mock()
+        helper.admin_sql = mock.Mock()
+        helper.recover_case(1, 0, "E2-RECOVERY-C01-20261119-01", "/tmp/opencode/runtime",
+                            "/var/lib/uim-qa/private/inbox", True)
+        state_calls = [call for call in calls if "qa3316-batch-d-state-cli.php" in call.joined()]
+        append_calls = [call for call in calls if "qa3316-batch-d-head-append.php" in call.joined()]
+        self.assertEqual(len(state_calls), 1)
+        self.assertIn("--action=advance", state_calls[0].joined())
+        self.assertIn("--transition=failed-revoked", state_calls[0].joined())
+        self.assertEqual(len(append_calls), 1)
+        self.assertIn("--transition=failed-revoked", append_calls[0].joined())
+        self.assertIn("--sequence=2", append_calls[0].joined())
+        self.assertIn(f"--from={tail['head']}", append_calls[0].joined())
+        self.assertIn(f"--previous={tail['line_digest']}", append_calls[0].joined())
+        helper.admin_sql.assert_not_called()
+        helper.validate_grants.assert_any_call("validate-runner-revoked", ["GRANT USAGE ON *.* TO `x`@`%`"], 1, 0)
+        helper.validate_grants.assert_any_call("validate-witness-observer", ["GRANT PROCESS ON *.* TO `x`@`%`"], 1, 0)
+        self.assertIn("recovery=closed", self.outputs[-1])
+        self.assertNotIn("qa3316-batch-d-bootstrap.php", " ".join(call.joined() for call in calls))
+
+    def test_pilot_resumes_from_the_journal_tail_and_refuses_an_active_case(self):
+        ledger_id = "a" * 32
+        state_head = ledger_id + ":0:" + "b" * 64
+        tail = {"ledger_id": ledger_id, "sequence": 0, "head": ledger_id + ":1:" + "c" * 64,
+                "line_digest": "d" * 64, "run_uuid": "11111111-1111-4111-8111-111111111111"}
+        schema = self.helper_instance.schema(1, 0)
+        ledger = {"head": tail["head"], "entries": [{"schema": schema, "state": "revoked"}], "active": None}
+        helper = self.helper.Helper(self.config, runner=FakeRunner(), out=self.outputs.append, err=self.outputs.append)
+        helper.require_root = lambda: None
+        helper.read_private_json = lambda *args, **kwargs: {"ledger_head": state_head}
+        helper.journal_tail = lambda: tail
+        helper.state_inspect = lambda head: ledger
+        helper.preflight = mock.Mock(return_value=({}, {}, "a" * 64, True))
+        helper.case_flow = mock.Mock(return_value=(tail["head"], 1, tail["line_digest"], tail["head"], 0))
+        helper.pilot(2, 2, "E2-RESUME", True)
+        self.assertEqual(helper.case_flow.call_args.args[5], tail["head"])
+        helper.preflight.assert_called_once_with(require_ledger=True, resume=True, expected_schemas=[schema])
+
+        active = {"head": tail["head"], "entries": [{"schema": schema, "state": "created"}],
+                  "active": {"schema": schema, "run_uuid": tail["run_uuid"]}}
+        helper.state_inspect = lambda head: active
+        helper.preflight.reset_mock()
+        with self.assertRaises(self.helper.HelperError):
+            helper.pilot(1, 1, "E2-RESUME", True)
+        helper.preflight.assert_not_called()
 
     def test_private_witness_handoff_is_owner_only_and_never_printed(self):
         helper = self.helper.Helper(self.config, runner=FakeRunner(),
