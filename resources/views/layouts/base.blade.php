@@ -111,7 +111,7 @@ input[type=file]{font-size:.85rem;max-width:100%}
 .field{margin-bottom:1rem;text-align:left}
 .grid2{display:grid;gap:1rem;grid-template-columns:1fr}
 @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
-.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;min-height:var(--btn-min-height);font-size:.875rem;font-weight:500;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .18s,color .18s,border-color .18s,box-shadow .18s;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:3px;padding:.7rem 1.4rem;min-height:var(--btn-min-height);font-size:.875rem;font-weight:500;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .12s ease;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .btn-primary{background:var(--pine);color:var(--paper)}
 .btn-primary:hover{background:var(--pine-hover)}
 .btn-outline{border-color:var(--pine);color:var(--pine);background:none}
