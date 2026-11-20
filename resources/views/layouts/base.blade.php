@@ -133,7 +133,7 @@ input[type=file]{font-size:.85rem;max-width:100%}
 .btn:focus-visible,.icon-btn:focus-visible,.side-link:focus-visible,.profile-chip:focus-visible{outline-offset:3px}
 .btn.is-loading{position:relative}
 body.uim-locked{overflow:hidden}
-html.uim-modal-open{scrollbar-gutter:auto}
+html.uim-modal-open{scrollbar-gutter:stable}
 /* Icons, avatars, page headers, toasts, badges (Phase 2 shared UI) */
 .icon{width:1.15rem;height:1.15rem;flex:none}
 .avatar{border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--paper-2)}
