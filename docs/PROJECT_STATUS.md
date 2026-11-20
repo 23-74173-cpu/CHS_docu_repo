@@ -27,6 +27,8 @@ on `integration/hostinger-h0-20261120` at `b80c5df` plus authoritative docs and
 documentation-cleanup archive. H1 host-capability preparation is the next authorized task;
 H2–H7 require subsequent scoped authorization.
 
+**H1 boundary clarification (20 November 2026):** H1 is preliminary capability verification only — no application deployment, database provisioning, SMTP sending, recurring cron setup, or live Artisan execution. Runtime acceptance behaviors (queue timeout, scheduler contention, SMTP delivery, PCNTL execution, backup restoration) are explicitly deferred to H5/H6. See `docs/H1-HOSTINGER-ACCOUNT-CHECKLIST.md` for the corrected evidence categories and consolidated support inquiry.
+
 ## Authoritative references
 
 | Document | Purpose |
@@ -42,6 +44,6 @@ H2–H7 require subsequent scoped authorization.
 
 - `deployment_append_only` and the 30 contract-free event-completeness cases.
 - MariaDB migration/driver compatibility, bounded folder ZIP generation, effective host
-  privileges, cron/queue behavior, SMTP/OAuth acceptance, capacity and recovery time.
+  privileges, **cron/queue worker bounded execution and nonblocking lock contention**, SMTP/OAuth acceptance, capacity and recovery time.
 - Rendered authenticated portal/UAT, BFCache, manual accessibility and real council rosters.
 - No production/staging change, push or deploy has been authorized or performed.
