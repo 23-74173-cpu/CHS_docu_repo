@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SecurityAuditOutcome;
+use App\Support\DatabaseCompatibility;
 use App\Support\SecurityAuditEventData;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -20,8 +21,8 @@ final class SecurityAudit
     public function appendRequiredSuccess(Connection $connection, SecurityAuditEventData $event, Model $resource): string
     {
         if (! $event->action->isMutation() || $event->outcome !== SecurityAuditOutcome::Success || $event->phase !== 'database_commit'
-            || $connection->getDriverName() !== 'mysql' || $connection->transactionLevel() < 1) {
-            throw new LogicException('Required security audit needs the owning MySQL transaction.');
+            || ! DatabaseCompatibility::isTransactionalDriver($connection->getDriverName()) || $connection->transactionLevel() < 1) {
+            throw new LogicException('Required security audit needs the owning database transaction.');
         }
         if ($resource->getConnection() !== $connection) {
             throw new LogicException('Security audit resource connection does not match.');
@@ -47,7 +48,7 @@ final class SecurityAudit
     /** Only after the owning mutation rolled back; no nested doomed-to-rollback observation. */
     public function appendObservation(Connection $connection, SecurityAuditEventData $event): string
     {
-        if ($event->phase === 'database_commit' || $connection->getDriverName() !== 'mysql' || $connection->transactionLevel() !== 0) {
+        if ($event->phase === 'database_commit' || ! DatabaseCompatibility::isTransactionalDriver($connection->getDriverName()) || $connection->transactionLevel() !== 0) {
             throw new LogicException('Security audit observation needs an independent MySQL transaction.');
         }
         if ($connection->getPdo()->inTransaction()) {

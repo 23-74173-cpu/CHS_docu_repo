@@ -22,10 +22,9 @@ deploy was performed.
 reworks and workspace-reference work are merged. Rendered portal/UAT acceptance, Phase 8.9
 startup-safety and Phase 8.10 remain blocked on target-specific Hostinger evidence.
 
-**Phase 9 / H0–H7 — H0 reconciled; committed.** H0 source reconciliation baseline committed
+**Phase 9 / H0–H7 — H0 reconciled; H1 provider findings recorded; H2 implemented; committed.** H0 source reconciliation baseline committed
 on `integration/hostinger-h0-20261120` at `b80c5df` plus authoritative docs and
-documentation-cleanup archive. H1 host-capability preparation is the next authorized task;
-H2–H7 require subsequent scoped authorization.
+documentation-cleanup archive. H1 provider-level findings recorded (PHP 8.5 web, InnoDB, private storage, cron, SMTP, backups; table-level grants not guaranteed, PCNTL/POSIX unconfirmed). H2 MariaDB compatibility implemented: `App\Support\DatabaseCompatibility` narrow rule, separate MariaDB fresh-install migration with `OCTET_LENGTH` JSON size check, focused unit tests (83 tests passing). Runtime acceptance (MariaDB migration/constraint/transaction, queue timeout, scheduler contention, SMTP delivery, PCNTL, backup restoration) deferred to H5/H6 on separately authorized nonproduction target. H3–H7 require subsequent scoped authorization.
 
 **H1 boundary clarification (20 November 2026):** H1 is preliminary capability verification only — no application deployment, database provisioning, SMTP sending, recurring cron setup, or live Artisan execution. Runtime acceptance behaviors (queue timeout, scheduler contention, SMTP delivery, PCNTL execution, backup restoration) are explicitly deferred to H5/H6. See `docs/H1-HOSTINGER-ACCOUNT-CHECKLIST.md` for the corrected evidence categories and consolidated support inquiry.
 

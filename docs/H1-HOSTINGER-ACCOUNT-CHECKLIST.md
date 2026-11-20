@@ -22,6 +22,21 @@ or live Artisan execution is performed during H1.
 | H1-9 | Off-host backup capability: mysqldump/rsync over SSH/SFTP, provider RPO/RTO for account restore | **PENDING** |
 | H1-10 | Process/PCNTL availability, CLI memory_limit, max concurrent processes, execution time limits | **PENDING** |
 
+## Provider-level findings (Hostinger Premium — reference only, not account-specific runtime acceptance)
+
+| Capability | Finding | Evidence basis |
+|---|---|---|
+| PHP 8.5 | Web support confirmed; CLI/cron parity pending | Published spec |
+| MariaDB/InnoDB | Supported; exact database version pending | Published spec |
+| Database grants | One user per database; table-specific grants not guaranteed | Published spec |
+| Private storage | Supported in principle outside public_html | Published spec |
+| Cron | Supported; process limits, PCNTL and POSIX unconfirmed | Published spec |
+| SMTP | Authenticated delivery supported; quotas pending confirmation | Published spec |
+| Backups | Downloadable backups supported; off-host restore pending confirmation | Published spec |
+| Resources | 1 CPU, 2 GB RAM, 20 GB storage, 400,000 inodes | Published Premium plan table |
+
+These are **provider-level findings** from published documentation. They establish what Hostinger *advertises*. Account-specific runtime evidence (H1-1, H1-2, H1-6, H1-8) and provider-confirmed capabilities (H1-3, H1-4, H1-5, H1-7, H1-9, H1-10) remain pending until the owner supplies screenshots/CLI output and written support responses per the pre-purchase inquiry above.
+
 ## Evidence categories
 
 | Category | Description | H1 requirement |

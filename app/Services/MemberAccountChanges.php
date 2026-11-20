@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\SecurityAuditAction;
 use App\Exceptions\ActorVerificationException;
 use App\Models\User;
+use App\Support\DatabaseCompatibility;
 use App\Support\MemberAssignmentDelta;
 use App\Support\ProtectedAttempt;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,7 +34,7 @@ final class MemberAccountChanges
             throw new AuthenticationException;
         }
         $connection = $target->getConnection();
-        if ($connection->getDriverName() !== 'mysql' || DB::connection() !== $connection || $connection->transactionLevel() !== 0) {
+        if (! DatabaseCompatibility::isTransactionalDriver($connection->getDriverName()) || DB::connection() !== $connection || $connection->transactionLevel() !== 0) {
             throw new ServiceUnavailableHttpException(null, 'Protected changes require the owning database transaction.');
         }
         $originalResolver = $request->getUserResolver();
