@@ -28,8 +28,8 @@
     <div class="docs-card-badges">
       <span class="docs-card-committee">{{ $committeeAbbr[$doc->committee_key] ?? strtoupper($doc->committee_key) }}</span>
       <x-ui.status-badge :status="$doc->status ?? 'draft'" />
-      @if($doc->restricted)<span class="docs-card-tag">Restricted</span>@endif
-      @if($doc->shares->count())<span class="docs-card-tag">Shared with {{ $doc->shares->count() }}</span>@endif
+      @if($doc->restricted)<span class="docs-card-tag docs-card-tag--restricted">Restricted</span>@endif
+      @if($doc->shares->count())<span class="docs-card-tag docs-card-tag--shared">Shared with {{ $doc->shares->count() }}</span>@endif
     </div>
     @if($share)
       <p class="docs-share-note">

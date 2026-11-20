@@ -9,6 +9,7 @@
   <a class="docs-folder-link" href="{{ $url }}" title="{{ $folder->name }}">
     <x-documents.file-icon folder :shared="$folder->isShared()" />
     <span class="docs-card-name">{{ $folder->name }}</span>
+    <div class="docs-folder-kind"><span class="docs-folder-scope">{{ $scope }}</span></div>
   </a>
   <div class="docs-folder-meta"><span>{{ $scope }}</span><span>{{ number_format($count) }} {{ \Illuminate\Support\Str::plural('file', $count) }}</span></div>
   <x-documents.folder-menu :folder="$folder" :prefix="$prefix" />
