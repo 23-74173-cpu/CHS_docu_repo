@@ -16,6 +16,12 @@ return [
     // Maximum upload size in kilobytes (validated in-app).
     'max_kb' => (int) env('DOCUMENTS_MAX_KB', 20480),
 
+    // Maximum number of files per ZIP archive (prevents unbounded aggregation).
+    'max_zip_files' => (int) env('DOCUMENTS_MAX_ZIP_FILES', 500),
+
+    // Maximum total bytes per ZIP archive (prevents memory exhaustion, default ~500MB).
+    'max_zip_bytes' => (int) env('DOCUMENTS_MAX_ZIP_BYTES', 524288000),
+
     // Default share lifetime in days for request approvals, offer accepts,
     // and admin sends. Null/expired handling: shares with no expires_at
     // never expire; expired shares grant no access.

@@ -19,6 +19,7 @@ use App\Services\FolderService;
 use App\Services\ProtectedAccessChanges;
 use App\Services\ProtectedAction;
 use App\Support\ProtectedGrantState;
+use App\Services\ZipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -43,25 +44,18 @@ class FolderController extends Controller
             ->get()
             ->filter(fn (Document $document): bool => $document->currentVersion !== null && $request->user()->can('download', $document));
 
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'chs-folder-');
-        abort_if($temporaryPath === false, 500, 'Folder archive could not be created.');
-        $archive = new \ZipArchive;
-        abort_unless($archive->open($temporaryPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true, 500, 'Folder archive could not be created.');
-        $disk = Storage::disk('documents');
+        $zipService = app(ZipService::class);
 
-        foreach ($documents as $document) {
-            /** @var DocumentVersion|null $version */
-            $version = $document->currentVersion;
-            if (! $version?->stored_path || ! $disk->exists($version->stored_path)) {
-                continue;
-            }
-            $name = Str::ascii($version->original_name) ?: 'document-'.$document->id;
-            $archive->addFromString($name, $disk->get($version->stored_path));
-        }
+        $temporaryPath = $zipService->create(
+            $documents,
+            Str::ascii($folder->name) . '.zip',
+            [
+                'max_files' => (int) config('documents.max_zip_files', 500),
+                'max_bytes' => (int) config('documents.max_zip_bytes', 524288000),
+            ]
+        );
 
-        $archive->close();
-
-        return response()->download($temporaryPath, Str::ascii($folder->name).'.zip', [
+        return response()->download($temporaryPath, Str::ascii($folder->name) . '.zip', [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ])->deleteFileAfterSend(true);

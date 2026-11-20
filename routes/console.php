@@ -11,6 +11,15 @@ Artisan::command('inspire', function () {
 // Expiry jobs mutate rows and emit activities/notifications, so they must run
 // exactly once per window. `withoutOverlapping()` prevents same-host pile-ups;
 // `onOneServer()` prevents duplicate work if more than one scheduler replica is
-// ever started. Both rely on the shared cache/lock store (CACHE_STORE=database).
+// ever started. Both rely on the scheduler cache store (separate from default).
 Schedule::command('shares:expire')->daily()->withoutOverlapping()->onOneServer();
 Schedule::command('guest-deliveries:expire')->hourly()->withoutOverlapping()->onOneServer();
+
+// Scheduler mutex uses dedicated cache store for isolation from app cache.
+Schedule::useCache('scheduler');
+
+// Storage housekeeping safeguards (storage, database, queue, log housekeeping).
+Schedule::command('system:storage-housekeeping')->daily()->withoutOverlapping()->onOneServer();
+
+// Document orphan pruning (idempotent, chunked, age-guarded).
+Schedule::command('documents:prune-orphans')->daily()->withoutOverlapping()->onOneServer();
