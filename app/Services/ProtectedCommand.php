@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\DatabaseCompatibility;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -26,7 +27,7 @@ final class ProtectedCommand
             throw new AuthenticationException;
         }
         $connection = DB::connection();
-        if ($connection->getDriverName() !== 'mysql' || $connection->transactionLevel() !== 0 || $request->user()->getConnection() !== $connection) {
+        if (! DatabaseCompatibility::isTransactionalDriver($connection->getDriverName()) || $connection->transactionLevel() !== 0 || $request->user()->getConnection() !== $connection) {
             throw new ServiceUnavailableHttpException(null, 'Protected changes require the owning database transaction.');
         }
         $original = $request->getUserResolver();
