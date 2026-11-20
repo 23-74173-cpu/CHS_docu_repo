@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 const base = read('resources/views/layouts/base.blade.php').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
 const legacy = [...base.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n').replace(/\{\{[\s\S]*?\}\}/g, '0');
 const sheetCss = existsSync(new URL('../../public/css/mobile-bottom-sheets.css', import.meta.url)) ? read('public/css/mobile-bottom-sheets.css') : '';
-const styles = ['ui','v26','sidebar','selected-reworks','documents-workspace-v2','workspace-reference','modal-reference'].map(name => read(`public/css/${name}.css`)).join('\n') + sheetCss;
+const styles = ['ui','v26','sidebar','selected-reworks','documents-workspace-v2','workspace-reference','modal-reference'].map(name => read(`public/css/${name}.css`)).join('\n') + sheetCss + read('public/css/scroll-discovery.css');
 let confirm = read('resources/views/components/confirm-modal.blade.php');
 confirm = confirm.slice(confirm.indexOf('<div\n')).replace(/\{\{[^}]*\}\}/g, '').replace(/<x-icon[^>]*\/>/g, '<span aria-hidden="true">i</span>');
 const configs = [
@@ -63,6 +63,7 @@ try {
   await page.addScriptTag({ content:read('public/js/uim-confirm.js') });
   await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
   await page.addScriptTag({ content:read('public/js/pages/editor-tabs.js') });
+  await page.addScriptTag({ content:read('public/js/pages/scroll-discovery.js') });
   for (const width of [320,375,390,430]) {
     await page.setViewportSize({ width, height:812 });
     await page.evaluate(() => { visualViewport.height = 812; visualViewport.offsetTop = 0; visualViewport.dispatchEvent(new Event('resize')); });
@@ -87,6 +88,13 @@ try {
     }
     for (const [id] of configs) {
       await page.evaluate(id => window.UIMModal.open(id, { trigger:document.querySelector('#opener') }), id);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const more = page.locator(`#${id} [data-scroll-more]`);
+      assert.equal(await more.isVisible(), true, `${width}/${id}: long content has scroll guidance`);
+      const scrollId = await more.getAttribute('aria-controls');
+      await more.click();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.ok(await page.locator(`[id="${scrollId}"]`).evaluate(node => node.scrollTop > 0), `${id}: hint scrolls real content`);
       const bounds = await page.locator(`#${id}`).evaluate(root => {
         const panel = root.querySelector('.uim-modal-panel');
         const box = panel.getBoundingClientRect();

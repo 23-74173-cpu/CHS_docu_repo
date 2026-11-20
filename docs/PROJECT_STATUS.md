@@ -1,6 +1,6 @@
 # CHS SC · UIM — Authoritative Project Status
 
-**Assessment date:** 20 November 2026 (H0 reconciliation complete)
+**Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 **Repository baseline:** `b80c5df64e55a0295b709b87a9d15a2ce4131243` (`docu_repo_main` `dev/continue`); `docu_repo` (`ui/request-workspace-batch`, HEAD `2604112`) preserved separately
 **Integration branch:** `integration/hostinger-h0-20261120` in worktree `/home/joed/docu_repo_hostinger`
 **Production target:** Hostinger Premium — **NO-GO** until H1–H7 release gates pass
@@ -29,6 +29,8 @@ documentation-cleanup archive. H1 provider-level findings recorded (PHP 8.5 web,
 **H4 UI/UX completion (20 November 2026):** Documents workspace refinements implemented and committed (`H4: Documents workspace UI refinement`). Folder cards gained a scoped committee chip (`docs-folder-scope`) with distinct styling for regular / Council Shared / DEMO slots; document cards gained distinct restricted and shared badge variants (`docs-card-tag--restricted`, `--shared`). All 40 guarded source-contract checks pass (`b2-error-status-source`, `b5-public-contact-source`, `modal-reference-source`, `documents-workspace-source`, `mobile-analytics-filter-sheet`, `v26-source-contracts`). Vite production build succeeds; Blade/CSS syntax verified. All five approved H4 animation refinements (portal navigation cross-fades, confirmation modal entrance/exit, lazy section hydration, consistent durations/easing, reduced-motion) were verified as already implemented — no outstanding animation refinements remained, so none were added. H5 full browser and runtime acceptance remain pending; no backend/H5/deploy changes were made.
 
 **H1 boundary clarification (20 November 2026):** H1 is preliminary capability verification only — no application deployment, database provisioning, SMTP sending, recurring cron setup, or live Artisan execution. Runtime acceptance behaviors (queue timeout, scheduler contention, SMTP delivery, PCNTL execution, backup restoration) are explicitly deferred to H5/H6. See `docs/H1-HOSTINGER-ACCOUNT-CHECKLIST.md` for the corrected evidence categories and consolidated support inquiry.
+
+**Final H4 usability audit (21 November 2026):** Added reusable, overflow-aware “More below” dialog guidance with keyboard/reduced-motion support and lifecycle teardown; fixed mobile filter-sheet focus containment, transparent upload-input focus visibility and suppressed Documents pagination. Added a named close button to the dormant public request overlay without exposing it. Seven-width synthetic interaction checks, ten-family phone-modal checks, scoped axe, 38 focused source/unit checks, offline Blade syntax, Pint and external/no-dotenv production build passed. The consolidated findings/coverage register is [H4-USABILITY-AUDIT.md](H4-USABILITY-AUDIT.md); mobile filter assistive-technology background isolation remains deferred. No authenticated rendered acceptance, manual AT/zoom certification, database operation or H5 execution occurred. H5–H7 and production NO-GO remain unchanged.
 
 ## Authoritative references
 

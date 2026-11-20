@@ -555,3 +555,12 @@ body{--paper:#fbfaf7;--paper-2:#eaf0e5;--ink:#092b26;--ink-soft:#46504f;--line:#
   #leadership .leader-contact{transition:none}
   #mainPanels .committee-panel .member-card,#mainPanels .committee-panel .committee-contact{transition:none}
 }
+#requestModal .panel { position:relative; }
+#requestModal .request-close {
+  position:absolute; top:12px; right:12px; display:inline-flex; align-items:center; justify-content:center;
+  min-width:44px; min-height:44px; padding:8px; border:1px solid transparent; border-radius:10px;
+  background:var(--paper,#faf8f4); color:var(--pine,#1e4e3c); cursor:pointer;
+}
+#requestModal .request-close:hover { border-color:currentColor; }
+#requestModal .request-close:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#requestModal :is(.kicker,#requestTitle) { padding-right:48px; }

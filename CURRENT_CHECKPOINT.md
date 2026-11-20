@@ -1,5 +1,19 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — final H4 usability audit (21 November 2026)
+
+- Scope: shared-component-first source audit; bounded frontend fixes and reusable scroll discovery; consolidated report in `docs/H4-USABILITY-AUDIT.md`; reviewed task-only commit.
+- Current worktree/branch: `/home/joed/docu_repo`, `main` (historical H0 worktree metadata below is not this task's branch).
+- Preserve existing untracked task brief, `docs/presentation/`, and graph output. No DB/app HTTP, H5 acceptance, infrastructure, push or deploy.
+- Plan: [done] inspect current shared owners and representative role views; [done] test-first scroll guidance / confirmed fixes; [done] zero-network interaction and responsive checks + external/no-dotenv build; [done] report/status, diff review and task-only commit (`feat(ui): refine H4 usability and accessible scroll discovery`; see Git history). Not pushed or deployed.
+- Design: preserve current typography/palette/modal geometry; in-flow 44px labeled chevron rail outside the scroller, short one-shot motion, reduced-motion support. No blanket page indicators or new dependencies.
+- Evidence limitation: required graph query attempted; `graphify-analysis/graphify-out/graph.json` absent. Use scoped source inspection; do not regenerate.
+- Implemented: shared modal scroll rail with lifecycle teardown; mobile filter focus entry/Tab wrap; restored Documents pagination; native upload-input focus outline; named close control for dormant public request overlay (no new opener).
+- Fresh passes: seven-width scroll interactions + scoped axe; filter keyboard; public-close keyboard; ten-family/40-layout mobile sheets with guidance; contact lifecycle/visual; mobile analytics/filter sheet; 38 focused source checks. Production build PASS via `/tmp/opencode/h4-audit.vite.config.mjs` (external output, no project dotenv); existing optional fontaine warning only. Pint PASS.
+- Test history: initial scroll/filter/public-close/pagination regressions failed as expected before implementation. Extended axe run initially needed explicit `browser.newContext()`; fixture corrected and rerun PASS. No live check attempted.
+- Deferred: filter-sheet assistive-technology background isolation needs cross-overlay ownership review and manual AT acceptance; authenticated/multi-page runtime, full contrast, 200% zoom and H5 remain NOT EXECUTED. See the single report/register for exact coverage.
+- Earlier H0 checkpoint below is historical and preserved.
+
 **Date:** 20 November 2026  
 **Worktree:** /home/joed/docu_repo_hostinger  
 **Branch:** integration/hostinger-h0-20261120  

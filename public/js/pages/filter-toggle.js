@@ -8,6 +8,14 @@
   // (public/css/mobile-bottom-sheets.css); the popover geometry is CSS-owned.
   var SHEET = '(max-width: 639px)';
   var SHEET_CLASS = 'uim-filter-sheet-open';
+  var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+  function sheetControls(panel) {
+    var body = panel.querySelector('[data-filter-body]');
+    return body ? Array.from(body.querySelectorAll(FOCUSABLE)).filter(function (node) {
+      return node.getClientRects().length && !node.closest('[hidden],[inert]');
+    }) : [];
+  }
 
   function isMobile() {
     return window.matchMedia && window.matchMedia(MOBILE).matches;
@@ -59,6 +67,10 @@
     if (expanded) positionPanel(panel);
     syncSheetLock();
     paintToggle(panel);
+    if (expanded && isSheet(panel)) {
+      var first = sheetControls(panel)[0];
+      if (first) first.focus({ preventScroll: true });
+    }
   }
 
   function positionPanel(panel) {
@@ -163,9 +175,23 @@
   }, true);
 
   document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape') return;
     var panel = document.querySelector('[data-filter-panel]:not([data-collapsed])');
+    if (event.key === 'Tab' && panel && isSheet(panel)) {
+      var controls = sheetControls(panel);
+      if (!controls.length) return;
+      var first = controls[0], last = controls[controls.length - 1];
+      if (!controls.includes(document.activeElement) || (event.shiftKey && document.activeElement === first)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+    if (event.key !== 'Escape') return;
     if (panel) {
+      event.preventDefault();
       setExpanded(panel, false);
       panel.querySelector('[data-filter-toggle]')?.focus();
       return;
