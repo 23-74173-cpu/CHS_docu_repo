@@ -1,0 +1,44 @@
+# CHS SC · UIM — Authoritative Project Status
+
+**Assessment date:** 20 November 2026 (E2 closure update)
+**Repository baseline:** `b80c5df64e55a0295b709b87a9d15a2ce4131243` (`docu_repo_main` `dev/continue`); `docu_repo` (`ui/request-workspace-batch`, HEAD `2604112`) preserved separately
+**Production target:** Hostinger Premium — **NO-GO** until H0–H7 release gates pass
+
+## Current verdict
+
+**E2 (3316 security-audit Batch D) — CLOSED.** Case 01 recovered to `failed-revoked`
+under authorization reference `E2-RECOVERY-C01-20261120-01`. Final state: ledger and
+journal generation 3, journal sequence 2, `active=none`, `accepted_source_matches=yes`.
+The original E2 execution schedule is retired; its 51-case inventory is preserved as a
+coverage input for H5 MariaDB acceptance. No retry, `state-init`, E3, disposal, push or
+deploy was performed.
+
+**Phase 7 — TECHNICAL PASS** (historical, MySQL 3316 container). See
+`docs/archive/historical-docs/phase7-docs-dup/PROJECT_PHASE_STATUS.md` for the full
+2 November assessment. Superseded by the Hostinger replan; not re-verified on MariaDB.
+
+**Phase 8 — implementation complete; acceptance pending.** UI/UX, B2–B9, selected-three
+reworks and workspace-reference work are merged. Rendered portal/UAT acceptance, Phase 8.9
+startup-safety and Phase 8.10 remain blocked on target-specific Hostinger evidence.
+
+**Phase 9 / H0–H7 — NOT STARTED.** H0 reconciliation and H1 host-capability preparation are
+the next authorized tasks. H2–H7 require subsequent scoped authorization.
+
+## Authoritative references
+
+| Document | Purpose |
+|---|---|
+| `docs/HOSTINGER_IMPLEMENTATION_PLAN.md` | H0–H7 implementation backlog and exit criteria |
+| `docs/hostinger-premium-compatibility-audit.md` | Read-only compatibility assessment |
+| `docs/uim-remaining-work-progress.md` | Dated progress log (active entries + archives) |
+| `docs/agents/` | Frontend/security/workflow agent guidance |
+| `docs/PROJECT_STATUS.md` | This file |
+| `docs/archive/` | Historical Oracle/VPS/Appwrite/MySQL hosting docs, duplicate phase7 docs, stale result files |
+
+## Remaining limitations (all NOT VERIFIED)
+
+- `deployment_append_only` and the 30 contract-free event-completeness cases.
+- MariaDB migration/driver compatibility, bounded folder ZIP generation, effective host
+  privileges, cron/queue behavior, SMTP/OAuth acceptance, capacity and recovery time.
+- Rendered authenticated portal/UAT, BFCache, manual accessibility and real council rosters.
+- No production/staging change, push or deploy has been authorized or performed.

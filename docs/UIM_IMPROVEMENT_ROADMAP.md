@@ -1,6 +1,21 @@
 # CHS SC · UIM Improvement Roadmap
 
-## Status
+## Current roadmap — 20 November 2026
+
+**Hostinger Premium is final; production remains NO-GO.** The
+[consolidated implementation plan](HOSTINGER_IMPLEMENTATION_PLAN.md) is authoritative
+for remaining work: H0 source/E2 reconciliation → H1 host permission/capabilities →
+H2 MariaDB → H3 cron/cache/session/queue deployment profile → H4 bounded storage/ZIP
+and defect closure → H5 target-specific QA/UI acceptance → H6 Hostinger recovery/UAT
+→ H7 separately approved release. No implementation or live QA started by this update.
+
+Preserve compatible application security and business workflows; use application-enforced
+audit logging when restrictive DB grants are unavailable, with the reduced guarantee
+recorded. Remove Oracle/VPS/Appwrite/Docker service provisioning from the production
+backlog, not from historical evidence or protected QA controls. E2 recovery is pending
+in the other worktree; do not retry the pilot or infer its completion.
+
+## Historical October status (not current remaining-phase priorities)
 
 | Phase | Status | Scope |
 |---|---|---|

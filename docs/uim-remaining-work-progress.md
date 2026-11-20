@@ -1,5 +1,42 @@
 # UIM remaining-work consolidated progress
 
+## E2 closure and Hostinger transition preparation — 20 November 2026
+
+See [one consolidated report](E2_HOSTINGER_TRANSITION_REPORT.md) for the exact proposed
+owner recovery sequence and H1 checklist. Recovery fingerprint re-measures unchanged
+at `34bc5ecf45be87db57d7fc6bc6cd06f656af9c0c82a528376386e43f8ed5fb42`;
+focused offline checks passed (17 Python, 15 PHP/117 assertions, 19 source guards).
+No live status/recovery/acceptance, account access, source integration or commit ran.
+Case 01 closure and explicit E2 retirement must be accepted before H0 integration;
+the two dirty worktrees were only inventoried. Recommended integration anchor is
+`docu_repo_main` commit `b80c5df64e55a0295b709b87a9d15a2ce4131243`, not yet a release
+baseline. All Hostinger account capabilities remain pending evidence. E4/A-8 disposal,
+H2–H7 implementation and production remain unapproved; NO-GO is unchanged.
+
+## Hostinger production replan — 20 November 2026 (documentation only)
+
+Hostinger Premium is the final production target. Remaining work is consolidated in
+[H0–H7 implementation plan](HOSTINGER_IMPLEMENTATION_PLAN.md), based on the
+[compatibility audit](hostinger-premium-compatibility-audit.md). PHP 8.5/MariaDB,
+private local files (provider permission pending), file cache, DB sessions/queues,
+bounded cron workers and off-host backups replace Oracle/VPS/Appwrite production work.
+MariaDB migration/driver compatibility and bounded folder ZIP generation need changes.
+Application safeguards and workflows stay; audit logging may have application-only
+tamper resistance. No new implementation, tests or live operations occurred.
+
+Worktrees differ: the latest E2 report/source are in `/home/joed/docu_repo_main`.
+Its last documented Case 01 remains created/active, ledger/journal generation 1;
+fresh source acceptance and separately authorized failed-revoked recovery are pending.
+No retry, state-init, E3, disposal or live execution is authorized by this replan.
+Do not copy pending source or historical PASS claims between worktrees implicitly.
+
+Phase 8.10/target QA and Phase 9/recovery/client acceptance remain pending. Preserve
+earlier evidence below; the plan explicitly reconciles the five-file QA-CHECK-001
+report against the later three-disposition/241-pass entry, missing manual case IDs,
+stale pre-arming checks, BFCache/manual accessibility and contract-free event gaps.
+`deployment_append_only` and 30 event-completeness cases remain **NOT VERIFIED**.
+
+
 ### Phase 8.10 — post-A-7 consolidation, 18 November 2026
 
 - **A-7 preserved** — `UIM-QA-A7-20261118-01` PASS remains the accepted state; no stage was

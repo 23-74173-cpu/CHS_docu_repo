@@ -20,6 +20,7 @@ import grp
 import json
 import os
 import pwd
+import re
 import secrets
 import subprocess
 import sys
@@ -368,6 +369,14 @@ class Helper:
         if os.geteuid() == 0:
             tail = self.journal_tail()
             self.out(f"journal_tail={'empty' if tail is None else tail['head']}")
+            if tail is not None:
+                try:
+                    ledger = self.state_inspect(tail["head"])
+                    active = ledger["active"]
+                    self.out(f"ledger_state={ledger['head']} active={active['schema'] if active else 'none'}")
+                    self.out("ledger_entries=" + ",".join(f"{entry['schema']}:{entry['state']}" for entry in ledger["entries"]))
+                except HelperError as error:
+                    self.out(f"ledger_state=unavailable ({error})")
         else:
             self.out("journal_tail=root-required")
 
@@ -385,7 +394,8 @@ class Helper:
             merged.update(env)
         completed = self.runner.run(command, user=user, env=merged, timeout=timeout)
         if completed.returncode != 0:
-            raise HelperError(self._failure_text("owner validation", completed))
+            label = arguments[0] if arguments else "owner validation"
+            raise HelperError(self._failure_text(f"owner validation {label}", completed))
         return completed
 
     def state_cli(self, arguments: Sequence[str], token_fd: int, *, stdin: bytes | None = None) -> Completed:
@@ -395,6 +405,24 @@ class Helper:
         if completed.returncode != 0:
             raise HelperError(self._failure_text("state transition", completed))
         return completed
+
+    def state_inspect(self, head: str) -> dict[str, Any]:
+        """Read-only ledger inspection as the runner; no token or write is involved."""
+        command = [PHP, "-n", "-d", "display_errors=0", "-d", "log_errors=0", STATE_CLI,
+                   "--action=inspect", f"--state-dir={self.config.state_dir}", f"--expected-head={head}"]
+        env = {"UIM_QA_BATCHD_OWNER_UID": str(self.config.owner.uid)}
+        completed = self.runner.run(command, user=self.config.runner, env=env, timeout=60)
+        if completed.returncode != 0:
+            raise HelperError(self._failure_text("state inspection", completed))
+        document = json.loads(completed.stdout)
+        require(isinstance(document, dict) and list(document.keys()) == ["head", "entries", "active"], "ledger state")
+        require(document["head"] == head and isinstance(document["entries"], list), "ledger state")
+        require(all(isinstance(entry, dict) and list(entry.keys()) == ["schema", "state"]
+                    for entry in document["entries"]), "ledger entries")
+        active = document["active"]
+        require(active is None or (isinstance(active, dict) and list(active.keys()) == ["schema", "run_uuid"]),
+                "ledger active case")
+        return document
 
     def append_cli(self, arguments: Sequence[str], token_fd: int) -> dict[str, Any]:
         command = [PHP, "-n", "-d", "display_errors=0", "-d", "log_errors=0", APPEND_CLI, *arguments]
@@ -432,6 +460,8 @@ class Helper:
 
     def mint_token(self, kind: str, transition: str, case: int, attempt: int, schema: str, run_uuid: str,
                    source: str, authorization: str, ttl: int = 3600, label: str = "") -> dict[str, Any]:
+        require(8 <= len(authorization) <= 120 and all(character.isalnum() or character in "._:-" for character in authorization),
+                "authorization reference")
         now = self.clock()
         issued = utc(now)
         expiry = utc(now + ttl)
@@ -479,8 +509,10 @@ class Helper:
 
     def admin_sql(self, sql: str, *, timeout: int = 30) -> str:
         require("\0" not in sql and len(sql) <= 65536, "admin SQL")
+        # --raw (-r) is required: batch mode otherwise escapes the backslashes in schema
+        # identifiers returned by SHOW GRANTS, so the owner validators see `\\_` instead of `\_`.
         completed = self.runner.run([DOCKER, "exec", "-i", self.config.container, "sh", "-ec",
-                                     'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B'],
+                                     'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --connect-timeout=3 -N -B -r'],
                                     input=sql.encode("utf-8"), timeout=timeout)
         if completed.returncode != 0:
             raise HelperError(self._failure_text("admin SQL", completed))
@@ -521,7 +553,8 @@ class Helper:
         finally:
             self.fs.unlink(path)
 
-    def preflight(self, *, require_ledger: bool) -> tuple[dict[str, Any], dict[str, Any], str, bool]:
+    def target_preflight(self) -> tuple[dict[str, Any], dict[str, Any], str]:
+        """Target, accounts, custody, source and session checks shared by pilot and recovery."""
         self.require_root()
         image = self.docker(["inspect", "--format", "{{.Config.Image}}", self.config.container]).strip()
         require(image == self.config.image, "container image")
@@ -537,15 +570,6 @@ class Helper:
             fields = line.split("\t")
             require(len(fields) == 5 and fields[0] in (RUNNER, WITNESS) and fields[1] == ACCOUNT_HOST
                     and fields[2] == "caching_sha2_password" and fields[3] == "N" and fields[4] == "N", "account state")
-        self.validate_grants("validate-runner-revoked", self.grants(RUNNER))
-        witness_grants = self.grants(WITNESS)
-        if witness_grants == [f"GRANT USAGE ON *.* TO `{WITNESS}`@`{ACCOUNT_HOST}`"]:
-            observer_ready = False
-        else:
-            self.validate_grants("validate-witness-observer", witness_grants)
-            observer_ready = True
-        schemas = int(self.query_scalar(f"SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE '{BASE_SCHEMA}\\_c%';"))
-        require(schemas == 0, "no case schema may exist before a pilot")
         sessions = int(self.query_scalar(f"SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER IN ('{RUNNER}', '{WITNESS}');"))
         require(sessions == 0, "no runner/witness session")
         runner_handoff, witness_handoff = self.read_handoffs()
@@ -558,23 +582,177 @@ class Helper:
         self.require_private_dir(self.config.digest_dir, self.config.owner)
         self.require_private_dir(self.config.witness_evidence, self.config.owner)
         self.require_private_dir(self.config.state_dir, self.config.runner)
-        for name in self.fs.listdir(self.config.runtime_root):
-            require(not name.startswith("batch-d-qa-"), "no stale Batch D runtime directory")
         source = self.fingerprint()
         accepted = self.accepted_source()
         require(accepted == source, "the accepted source must equal the measured fingerprint")
+
+        return runner_handoff, witness_handoff, source
+
+    def preflight(self, *, require_ledger: bool, resume: bool = False,
+                  expected_schemas: Sequence[str] | None = None) -> tuple[dict[str, Any], dict[str, Any], str, bool]:
+        runner_handoff, witness_handoff, source = self.target_preflight()
+        self.validate_grants("validate-runner-revoked", self.grants(RUNNER))
+        witness_grants = self.grants(WITNESS)
+        if witness_grants == [f"GRANT USAGE ON *.* TO `{WITNESS}`@`{ACCOUNT_HOST}`"]:
+            observer_ready = False
+        else:
+            self.validate_grants("validate-witness-observer", witness_grants)
+            observer_ready = True
+        schemas = self.admin_lines(f"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE '{BASE_SCHEMA}\\_c%' ORDER BY SCHEMA_NAME;")
+        if resume:
+            require(expected_schemas is not None and schemas == sorted(expected_schemas), "case schemas")
+        else:
+            require(schemas == [], "no case schema may exist before a pilot")
+        batch_runtimes = [name for name in self.fs.listdir(self.config.runtime_root) if name.startswith("batch-d-qa-")]
+        if resume:
+            for name in batch_runtimes:
+                match = re.fullmatch(r"batch-d-qa-c([0-9]{2})a([0-9])_[0-9a-f]{12}", name)
+                require(match is not None, "unexpected Batch D runtime directory")
+                require(self.schema(int(match.group(1)), int(match.group(2))) in sorted(expected_schemas or []),
+                        "runtime schema")
+        else:
+            require(batch_runtimes == [], "no stale Batch D runtime directory")
         if require_ledger:
             head = self.read_private_json(self.config.state_head, self.config.owner,
                                           ["format", "ledger_head", "generation", "approval_id", "expires_at", "initialized_at", "authorization"])
             require(head["generation"] == 0 and head["format"] == "uim-qa3316-batchd-state-head-v1", "initialized ledger")
             require(self.fs.exists(os.path.join(self.config.state_dir, "ledger.json")), "ledger")
             require(not self.fs.exists(os.path.join(self.config.state_dir, "ledger.json.next")), "interrupted ledger write")
+            tail = self.journal_tail()
+            require(tail is None or tail["ledger_id"] == head["ledger_head"].split(":", 1)[0], "journal ledger")
+            require((tail is not None) == resume, "ledger resume state")
         else:
+            require(not resume, "fresh state")
             require(not self.fs.exists(os.path.join(self.config.state_dir, "ledger.json")), "fresh state directory")
             require(not self.fs.exists(os.path.join(self.config.state_dir, "ledger.json.next")), "fresh state directory")
             require(not self.fs.exists(self.config.state_head), "fresh state head")
             require(self.journal_tail() is None, "fresh head journal")
+
         return runner_handoff, witness_handoff, source, observer_ready
+
+    def recovery_preflight(self, case: int, attempt: int, runtime: str, inbox: str
+                           ) -> tuple[dict[str, Any], dict[str, Any], str, dict[str, Any], dict[str, Any]]:
+        """Fail-closed checks for an interrupted case that is about to be closed failed-revoked."""
+        runner_handoff, witness_handoff, source = self.target_preflight()
+        state = self.read_private_json(self.config.state_head, self.config.owner,
+                                       ["format", "ledger_head", "generation", "approval_id", "expires_at", "initialized_at", "authorization"])
+        require(state["generation"] == 0 and state["format"] == "uim-qa3316-batchd-state-head-v1", "initialized ledger")
+        require(self.fs.exists(os.path.join(self.config.state_dir, "ledger.json")), "ledger")
+        require(not self.fs.exists(os.path.join(self.config.state_dir, "ledger.json.next")), "interrupted ledger write")
+        tail = self.journal_tail()
+        require(tail is not None, "interrupted head journal")
+        require(tail["ledger_id"] == state["ledger_head"].split(":", 1)[0], "journal ledger")
+        schema = self.schema(case, attempt)
+        ledger = self.state_inspect(tail["head"])
+        entries = ledger["entries"]
+        require(all(isinstance(entry, dict) and list(entry.keys()) == ["schema", "state"] for entry in entries), "ledger entries")
+        schemas = self.admin_lines(f"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE '{BASE_SCHEMA}\\_c%' ORDER BY SCHEMA_NAME;")
+        require(schemas == sorted(entry["schema"] for entry in entries), "case schemas")
+        require(schema in schemas, "interrupted schema")
+        active = ledger["active"]
+        require(active is not None and active["schema"] == schema, "active interrupted case")
+        require(active["run_uuid"] == tail["run_uuid"], "active run does not match the journal")
+        entry = next((item for item in entries if item["schema"] == schema), None)
+        require(entry is not None and entry["state"] not in ("revoked", "failed-revoked"), "case already terminal")
+        require(os.path.dirname(runtime) == self.config.runtime_root, "runtime location")
+        match = re.fullmatch(r"batch-d-qa-c([0-9]{2})a([0-9])_[0-9a-f]{12}", os.path.basename(runtime))
+        require(match is not None and self.schema(int(match.group(1)), int(match.group(2))) == schema, "runtime name")
+        self.require_private_dir(runtime, self.config.runner)
+        require(os.path.dirname(inbox) == self.config.inbox_root, "inbox location")
+        require(os.path.basename(inbox).startswith(f"case-{case:02d}-"), "inbox name")
+        self.require_private_dir(inbox, self.config.owner)
+        batch_runtimes = [name for name in self.fs.listdir(self.config.runtime_root) if name.startswith("batch-d-qa-")]
+        for name in batch_runtimes:
+            match = re.fullmatch(r"batch-d-qa-c([0-9]{2})a([0-9])_[0-9a-f]{12}", name)
+            require(match is not None, "unexpected Batch D runtime directory")
+            require(self.schema(int(match.group(1)), int(match.group(2))) in schemas, "runtime schema")
+        require(os.path.basename(runtime) in batch_runtimes, "interrupted runtime evidence")
+
+        return runner_handoff, witness_handoff, source, tail, ledger
+
+    def _grants_match(self, command: str, grants: list[str], case: int | None = None,
+                      attempt: int | None = None) -> bool:
+        """Return whether the owner validator accepts this grant set; never mutates it."""
+        try:
+            self.validate_grants(command, grants, case, attempt)
+            return True
+        except HelperError:
+            return False
+
+    def recover_case(self, case: int, attempt: int, authorization: str, runtime: str, inbox: str, apply: bool) -> None:
+        """Close an interrupted active case through the supported recover() transition; never retry it."""
+        require(1 <= case <= 51 and 0 <= attempt <= 9, "case/attempt")
+        if not apply:
+            self.out(f"DRY recover-case case={case} attempt={attempt} runtime={runtime} inbox={inbox}")
+            self.out("DRY sequence: preflight, recover(created|granted|running|ran|witnessed -> failed), "
+                     "revoke runner, failed-revoked, witness revoke; no retry")
+            return
+        self.require_root()
+        _, _, source, tail, ledger = self.recovery_preflight(case, attempt, runtime, inbox)
+        schema = self.schema(case, attempt)
+
+        # Fail before any ledger write if either account holds an unexpected grant set. A
+        # resumed recovery may already have revoked one or both accounts.
+        runner_grants = self.grants(RUNNER)
+        runner_revoked = self._grants_match("validate-runner-revoked", runner_grants, case, attempt)
+        if not runner_revoked:
+            self.validate_grants("validate-runner-granted", runner_grants, case, attempt)
+        witness_grants = self.grants(WITNESS)
+        witness_revoked = self._grants_match("validate-witness-observer", witness_grants, case, attempt)
+        if not witness_revoked:
+            self.validate_grants("validate-witness-case", witness_grants, case, attempt)
+
+        entry = next(item for item in ledger["entries"] if item["schema"] == schema)
+        if entry["state"] == "failed":
+            # The case already reached `failed` (a failed case or a recovery that was
+            # interrupted after its first journal append). Adopt the active run and close it.
+            active = ledger["active"]
+            require(active is not None and active["schema"] == schema, "active failed case")
+            new_run_uuid = active["run_uuid"]
+            head = tail["head"]
+            sequence, previous, from_head = tail["sequence"] + 1, tail["line_digest"], tail["head"]
+        else:
+            new_run_uuid = str(uuid.uuid4())
+            recovery = self.mint_token("TRANSITION", "failed", case, attempt, schema, new_run_uuid, source,
+                                       authorization, label="RECOVERY")
+            with self.token_fd(recovery["path"]) as fd:
+                arguments = [f"--action=recover", f"--state-dir={self.config.state_dir}",
+                             f"--expected-head={tail['head']}",
+                             f"--approval-id={recovery['token']['approval_id']}",
+                             f"--expires-at={recovery['token']['expires_at']}", f"--token-fd={fd}"]
+                completed = self.state_cli(arguments, fd)
+            head = json.loads(completed.stdout)["head"]
+            appended = self.append_transition(recovery["token"], recovery["path"], case, attempt, schema,
+                                              new_run_uuid, head, "failed", tail["sequence"] + 1,
+                                              tail["line_digest"], tail["head"])
+            sequence, previous, from_head = appended["sequence"] + 1, appended["line_digest"], head
+
+        if runner_revoked:
+            revoked_grants = runner_grants
+        else:
+            self.admin_sql(self.owner_cli(["--command=sql", "--kind=revoke", f"--case={case}",
+                                           f"--attempt={attempt}"]).stdout)
+            revoked_grants = self.grants(RUNNER)
+            self.validate_grants("validate-runner-revoked", revoked_grants)
+
+        terminal = self.mint_token("TERMINAL", "failed-revoked", case, attempt, schema, new_run_uuid, source,
+                                   authorization)
+        with self.token_fd(terminal["path"]) as fd:
+            arguments = [f"--action=advance", f"--state-dir={self.config.state_dir}", f"--expected-head={head}",
+                         f"--transition=failed-revoked", f"--approval-id={terminal['token']['approval_id']}",
+                         f"--expires-at={terminal['token']['expires_at']}", f"--token-fd={fd}", "--grants-stdin=1"]
+            completed = self.state_cli(arguments, fd, stdin=json.dumps(revoked_grants).encode("utf-8"))
+        head = json.loads(completed.stdout)["head"]
+        appended = self.append_transition(terminal["token"], terminal["path"], case, attempt, schema, new_run_uuid,
+                                          head, "failed-revoked", sequence, previous, from_head)
+        tail_sequence = appended["sequence"]
+
+        if not witness_revoked:
+            self.admin_sql(self.owner_cli(["--command=sql", "--kind=witness-revoke", f"--case={case}",
+                                           f"--attempt={attempt}"]).stdout)
+            self.validate_grants("validate-witness-observer", self.grants(WITNESS))
+        self.out(f"recovery=closed case={case} attempt={attempt} schema={schema} state=failed-revoked "
+                 f"ledger_head={head} journal_tail_sequence={tail_sequence} runtime={runtime} inbox={inbox}")
 
     # ----- state / journal ----------------------------------------------
 
@@ -928,17 +1106,23 @@ class Helper:
             self.out("DRY sequence: preflight, state head, per case: created -> grant -> baseline -> running -> run -> ran/failed -> witness -> revoke -> probe -> observe -> terminal -> witness revoke -> preserve")
             return
         self.require_root()
-        runner_handoff, witness_handoff, source, observer_ready = self.preflight(require_ledger=True)
+        state = self.read_private_json(self.config.state_head, self.config.owner,
+                                       ["format", "ledger_head", "generation", "approval_id", "expires_at", "initialized_at", "authorization"])
+        tail = self.journal_tail()
+        head = state["ledger_head"] if tail is None else tail["head"]
+        require(tail is None or tail["ledger_id"] == head.split(":", 1)[0], "journal ledger")
+        ledger = self.state_inspect(head)
+        require(ledger["active"] is None, "interrupted case; run recover-case and stop")
+        entries = ledger["entries"]
+        require(all(entry["state"] == "revoked" for entry in entries),
+                "a prior case is not cleanly revoked; stop or use the separately approved recovery path")
+        runner_handoff, witness_handoff, source, observer_ready = self.preflight(
+            require_ledger=True, resume=tail is not None, expected_schemas=[entry["schema"] for entry in entries])
         if not observer_ready:
             self.admin_sql(self.owner_cli(["--command=sql", "--kind=observer"]).stdout)
             self.validate_grants("validate-witness-observer", self.grants(WITNESS))
             self.out("witness-observer-grant=applied (Q-14)")
-        state = self.read_private_json(self.config.state_head, self.config.owner,
-                                       ["format", "ledger_head", "generation", "approval_id", "expires_at", "initialized_at", "authorization"])
-        head = state["ledger_head"]
-        tail = self.journal_tail()
         sequence, previous, from_head = (0, GENESIS, "") if tail is None else (tail["sequence"] + 1, tail["line_digest"], tail["head"])
-        require(tail is None or tail["ledger_id"] == head.split(":", 1)[0], "journal ledger")
         case_run_id = utc_compact(self.clock()) + "-" + secrets.token_hex(4)
         for case in range(first, last + 1):
             head, sequence, previous, from_head, status = self.case_flow(
@@ -988,6 +1172,12 @@ def main(argv: Sequence[str]) -> int:
         elif command == "state-init":
             require("authorization" in options, "state-init arguments")
             helper.init_state(options["authorization"], apply)
+        elif command == "recover-case":
+            require(all(key in options for key in ("case", "runtime", "inbox", "authorization")), "recover-case arguments")
+            require(re.fullmatch(r"(?:[1-9]|[1-4][0-9]|5[01])", options["case"]) is not None, "recover-case case")
+            require(re.fullmatch(r"[0-9]", options.get("attempt", "0")) is not None, "recover-case attempt")
+            helper.recover_case(int(options["case"]), int(options.get("attempt", "0")), options["authorization"],
+                                options["runtime"], options["inbox"], apply)
         elif command == "pilot":
             require("cases" in options and "authorization" in options, "pilot arguments")
             first, last = parse_cases(options["cases"])

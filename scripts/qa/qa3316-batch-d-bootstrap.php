@@ -7,10 +7,10 @@ use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Connectors\ConnectionFactory;
-use Illuminate\Database\Migrations\DatabaseMigrationRepository;
-use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Migrations\DatabaseMigrationRepository;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Facade;
 
@@ -121,7 +121,7 @@ final class Qa3316BatchDBootstrap
         self::require(preg_match('/\A[0-9]{1,2}\z/D', $values['case']) === 1 && (int) $values['case'] >= 1 && (int) $values['case'] <= 51);
         self::require(preg_match('/\A[0-9]\z/D', $values['attempt']) === 1);
         self::require(preg_match('/\A[a-f0-9]{64}\z/D', $values['source-sha256']) === 1);
-        self::require(preg_match('/\A[3-9][0-9]{0,3}\z/D', $values['token-fd']) === 1);
+        self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
         self::require(str_starts_with($values['runtime'], '/tmp/opencode/batch-d-qa-') && ! str_contains($values['runtime'], "\0"));
 
         return $values;
@@ -260,7 +260,7 @@ final class Qa3316BatchDBootstrap
     private static function descriptor(string $key): int
     {
         $value = getenv($key);
-        self::require(is_string($value) && preg_match('/\A[3-9][0-9]{0,3}\z/D', $value) === 1);
+        self::require(is_string($value) && preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $value) === 1);
 
         return (int) $value;
     }

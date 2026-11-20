@@ -6,6 +6,16 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 
 ## Security and data handling
 
+Production planning now targets Hostinger Premium; consult the
+[consolidated plan](../HOSTINGER_IMPLEMENTATION_PLAN.md) before compatibility,
+deployment or remaining-phase work. File-cache proof counters and existing policies,
+private downloads, session revocation and transactional audit remain required.
+MariaDB support and cron-based operation are pending changes, not current acceptance.
+Application-only audit tamper resistance is the budget baseline when table grants are
+unavailable; effective privileges and reduced guarantees need a recorded release review.
+Historical MySQL/E2 runner gates remain unchanged. The plan's H0–H7 exit criteria are
+review/acceptance gates, not execution permission or newly passing tests.
+
 - B6 `DocumentWorkflow::uploadDraft` rechecks visible rejected-source eligibility
   under lock before storage and writes draft/version/upload/copy provenance in
   the same transaction. Cleanup requires the original callback failure, a closed

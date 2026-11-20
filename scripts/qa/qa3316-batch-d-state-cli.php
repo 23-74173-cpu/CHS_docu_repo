@@ -24,6 +24,12 @@ final class Qa3316BatchDStateCli
             $state = $options['state-dir'];
             self::require(self::isPrivateDirectory($state));
             $action = $options['action'];
+            if ($action === 'inspect') {
+                $ledger = Qa3316BatchDState::open($state, $options['expected-head']);
+                self::emit(['head' => $ledger->head(), 'entries' => $ledger->entries(), 'active' => $ledger->active()]);
+
+                return 0;
+            }
             $token = Qa3316BatchDOwnerToken::read(
                 (int) $options['token-fd'], $ownerUid, $options['approval-id'], $options['expires-at'],
                 self::expectation($action, $options), time(),
@@ -35,6 +41,12 @@ final class Qa3316BatchDStateCli
                 return 0;
             }
             $ledger = Qa3316BatchDState::open($state, $options['expected-head']);
+            if ($action === 'recover') {
+                $ledger->recover($token['schema'], $token['approval_id'], $token['run_uuid']);
+                self::emit(['head' => $ledger->head(), 'schema' => $token['schema'], 'state' => 'failed']);
+
+                return 0;
+            }
             if ($action === 'begin') {
                 $schema = $ledger->begin($token['case'], $token['attempt'], null, self::grants($options['grants-stdin']), $token['run_uuid']);
                 self::emit(['head' => $ledger->head(), 'schema' => $schema]);
@@ -66,13 +78,18 @@ final class Qa3316BatchDStateCli
             }
             $values[$match[1]] = $match[2];
         }
-        foreach (['action', 'state-dir', 'approval-id', 'expires-at', 'token-fd'] as $key) {
+        self::require(isset($values['action']) && in_array($values['action'], ['initialize', 'inspect', 'recover', 'begin', 'advance'], true));
+        $required = $values['action'] === 'inspect'
+            ? ['action', 'state-dir', 'expected-head']
+            : ['action', 'state-dir', 'approval-id', 'expires-at', 'token-fd'];
+        foreach ($required as $key) {
             self::require(isset($values[$key]) && $values[$key] !== '');
         }
-        self::require(in_array($values['action'], ['initialize', 'begin', 'advance'], true));
-        self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
+        if (isset($values['token-fd'])) {
+            self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
+        }
         self::require(str_starts_with($values['state-dir'], '/') && ! str_contains($values['state-dir'], "\0"));
-        if ($values['action'] !== 'initialize') {
+        if (! in_array($values['action'], ['initialize', 'inspect'], true)) {
             self::require(isset($values['expected-head']) && $values['expected-head'] !== '');
         }
         if ($values['action'] === 'begin' || isset($values['grants-stdin'])) {
@@ -94,12 +111,19 @@ final class Qa3316BatchDStateCli
         }
         $expectedHead = $options['expected-head'];
         self::require(preg_match('/\A([a-f0-9]{32}):([0-9]{1,9}):([a-f0-9]{64})\z/D', $expectedHead, $match) === 1);
+        if ($action === 'recover') {
+            return ['kind' => 'TRANSITION', 'transition' => 'failed'];
+        }
         if ($action === 'begin') {
             return ['kind' => 'TRANSITION', 'transition' => 'created'];
         }
         // The owner helper never asks the runner CLI to write the runner-owned `ran`/`failed`
-        // transitions. Those are written by the runner itself after PHPUnit.
+        // transitions. Those are written by the runner itself after PHPUnit. Terminal
+        // transitions use the separate TERMINAL approval kind minted by the owner helper.
         self::require(in_array($options['transition'] ?? '', ['granted', 'running', 'witnessed', 'revoked', 'failed-revoked'], true));
+        if (in_array($options['transition'], ['revoked', 'failed-revoked'], true)) {
+            return ['kind' => 'TERMINAL', 'transition' => $options['transition']];
+        }
 
         return ['kind' => 'TRANSITION', 'transition' => $options['transition']];
     }

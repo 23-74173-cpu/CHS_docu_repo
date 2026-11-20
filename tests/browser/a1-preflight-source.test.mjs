@@ -180,8 +180,11 @@ test('A1-05: the foreground recorder exclusively owns success after checked fina
     assert.ok(owner.includes(`is \`${digest}\``), 'owner review pins the current full script digest');
 });
 
-test('authorization remains blank; only exact reviewed A-2 post-state is present (text only)', () => {
-    const source = (path) => readFileSync(`${root}${path}`, 'utf8');
+test('historical A-1/A-2 snapshots stay pinned; current arming retains the reviewed gated boot', () => {
+    // Later authorized A-5/D-1 changes must not be mistaken for changes to the
+    // original accepted snapshots. Inspect Git objects, never rerun those steps.
+    const snapshot = (commit, path) => execFileSync('git', ['show', `${commit}:${path}`], { cwd: root, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
+    const source = path => snapshot('9edae4cb2f632648c7da0ea615beb41d5871df2d', path);
     assert.ok(doc.includes('| A-1 | The §3 script, once | | | | | |'));
     const owner = source('docs/phase8-10-a1-owner-review.md');
     assert.match(owner, /\| A-1 \| Run the §2 script once \| \| `[0-9a-f]{64}` \| \| \| \| \|/);
@@ -200,7 +203,7 @@ test('authorization remains blank; only exact reviewed A-2 post-state is present
         'tests/browser/audit-evidence-vault-source.test.mjs': '89e2731bcce90fd80fb680f6ec7f28cf257a2dd0f3f9e99787a8a8668f1ce8cc',
     };
     for (const [path, digest] of Object.entries(a2ExpectedPostState)) {
-        assert.equal(sha256(readFileSync(`${root}${path}`)), digest, `exact A-2 post-state required: ${path}`);
+        assert.equal(sha256(snapshot('996980701f3c6ce6cff8cc1383ae9cc9ee57f63e', path)), digest, `exact historical A-2 post-state required: ${path}`);
     }
     for (const name of ['batch-a-evidence-vault', 'batch-d-arming', 'instance-lock-runners']) {
         const patch = source(`docs/patches/phase8-10-${name}.patch`);
@@ -223,6 +226,15 @@ test('authorization remains blank; only exact reviewed A-2 post-state is present
         }
         check();
     }
+    const currentArming = readFileSync(`${root}scripts/qa/qa3316-batch-d-arming.php`, 'utf8');
+    const currentFeature = readFileSync(`${root}tests/Feature/BatchDProtectedActionsTest.php`, 'utf8');
+    assert.match(currentArming, /public const ARMED = true;/);
+    assert.match(currentFeature, /return \\Qa3316BatchDArming::application\(\);/);
+    assert.match(currentArming, /Qa3316BatchD::assertApproval/);
+    assert.match(currentArming, /Qa3316BatchD::assertSourceDigest/);
+    assert.match(currentArming, /Qa3316BatchDHeadCustody::assertApprovedHead/);
+    assert.match(currentArming, /self::assertHeldLock\(self::descriptor\('UIM_QA_INSTANCE_LOCK_FD'\)/);
+    assert.doesNotMatch(currentFeature, /parent::createApplication|getenv|env\(/);
 });
 
 test('A1-05: interpreter startup failure is a standardized exit-2 refusal without body execution', () => {

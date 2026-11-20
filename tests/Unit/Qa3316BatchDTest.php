@@ -275,7 +275,13 @@ final class Qa3316BatchDTest extends TestCase
         $this->assertTrue($this->refuses(fn () => \Qa3316BatchD::application()));
         $this->assertTrue($this->refuses(fn () => \LocalQaBatchD::application()));
         $feature = file_get_contents(dirname(__DIR__, 2).'/tests/Feature/BatchDProtectedActionsTest.php');
-        $this->assertMatchesRegularExpression("/public function createApplication\\(\\): Application\\n    \\{\\n        throw new RuntimeException\\('Batch D Feature execution is unarmed/", $feature);
+        $this->assertMatchesRegularExpression('/public function createApplication\(\): Application\s*\{[\s\S]*?return \\\\Qa3316BatchDArming::application\(\);/', $feature);
+        $this->assertDoesNotMatchRegularExpression('/parent::createApplication|getenv|env\(/', $feature);
+        $arming = file_get_contents(dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php');
+        $this->assertStringContainsString('Qa3316BatchDHeadCustody::assertApprovedHead', $arming);
+        $this->assertStringContainsString("self::assertHeldLock(self::descriptor('UIM_QA_INSTANCE_LOCK_FD')", $arming);
+        $this->assertStringContainsString('Qa3316BatchD::assertApproval', $arming);
+        $this->assertStringContainsString('Qa3316BatchD::assertSourceDigest', $arming);
         // Option B stays pinned and untouched.
         $this->assertSame('test_uim_local_b4d_20261106', \LocalQaDatabase::DATABASE);
         $this->assertSame('uim_local_b4d', \LocalQaDatabase::USERNAME);

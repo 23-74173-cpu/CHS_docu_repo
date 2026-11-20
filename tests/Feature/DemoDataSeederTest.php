@@ -30,7 +30,7 @@ class DemoDataSeederTest extends TestCase
 
     public function test_demo_is_allowed_only_on_local_and_test_databases(): void
     {
-        $this->assertTrue(DemoDataSeeder::allowedEnvironment('local', 'chs_uim'));
+        $this->assertFalse(DemoDataSeeder::allowedEnvironment('local', 'chs_uim'));
         $this->assertTrue(DemoDataSeeder::allowedEnvironment('testing', 'chs_uim_test'));
         $this->assertFalse(DemoDataSeeder::allowedEnvironment('production', 'chs_uim'));
         $this->assertFalse(DemoDataSeeder::allowedEnvironment('staging', 'chs_uim'));

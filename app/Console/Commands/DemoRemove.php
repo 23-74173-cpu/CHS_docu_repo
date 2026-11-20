@@ -12,11 +12,16 @@ use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\DocumentStatusHistory;
+use App\Models\DocumentVersion;
+use App\Models\Folder;
+use App\Models\FolderActivity;
+use App\Models\FolderGrant;
 use App\Models\GuestDeliveryAttempt;
 use App\Models\GuestDeliveryGrant;
 use App\Models\GuestRequest;
 use App\Models\GuestRequestActivity;
 use App\Models\GuestRequestAttachment;
+use App\Models\SiteContent;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use Database\Seeders\DemoDataSeeder;
@@ -43,13 +48,15 @@ class DemoRemove extends Command
         }
         /** @var array<string, array<int|string>> $manifest */
         $manifest = json_decode((string) file_get_contents($path), true) ?? [];
-        if ($manifest === []) {
+        if ($manifest === [] || ($manifest['_format'] ?? null) !== 2
+            || ($manifest['_database'] ?? null) !== DB::connection()->getDatabaseName()) {
             $this->error('The demo manifest is empty. Nothing to remove.');
 
             return self::FAILURE;
         }
 
-        $counts = array_map(fn ($ids): int => count($ids), $manifest);
+        $counts = array_map(fn ($ids): int => is_array($ids) ? count($ids) : 0,
+            array_filter($manifest, fn (string $table): bool => ! str_starts_with($table, '_'), ARRAY_FILTER_USE_KEY));
         $this->table(['Record type', 'Rows'], collect($counts)->map(fn (int $count, string $table): array => [$table, $count])->values()->all());
         if (! $this->option('force') && ! $this->confirm('Delete exactly these demo records? Existing data is never touched.')) {
             $this->line('Aborted. No changes made.');
@@ -73,10 +80,15 @@ class DemoRemove extends Command
             $model(CommitteeRequestActivity::class, 'committee_request_activities');
             $model(CommitteeRequest::class, 'committee_requests');
             $model(DocumentShare::class, 'document_shares');
+            $model(DocumentVersion::class, 'document_versions');
             $model(DocumentStatusHistory::class, 'document_status_histories');
             $model(DocumentActivity::class, 'document_activities');
             $model(DocumentRequest::class, 'document_requests');
+            $model(FolderActivity::class, 'folder_activities');
+            $model(FolderGrant::class, 'folder_grants');
+            $model(SiteContent::class, 'site_contents');
             $model(Document::class, 'documents');
+            $model(Folder::class, 'folders');
             $model(CouncilRosterEntry::class, 'council_roster_entries');
             $model(CommitteeWorkflowAuthority::class, 'committee_workflow_authorities');
             $model(UserCommitteeAssignment::class, 'user_committee_assignments');
@@ -105,7 +117,7 @@ class DemoRemove extends Command
             }
         }
 
-        $remaining = array_filter($manifest, fn ($ids, string $table): bool => $table !== 'demo_files' && $this->remainingCount($table, $ids) > 0, ARRAY_FILTER_USE_BOTH);
+        $remaining = array_filter($manifest, fn ($ids, string $table): bool => ! str_starts_with($table, '_') && $table !== 'demo_files' && $this->remainingCount($table, $ids) > 0, ARRAY_FILTER_USE_BOTH);
         if ($remaining !== []) {
             throw new LogicException('Some demo rows could not be removed (foreign key references from non-demo data?). Remove referencing rows first.');
         }
@@ -137,10 +149,15 @@ class DemoRemove extends Command
             'guest_delivery_grants' => GuestDeliveryGrant::class,
             'guest_delivery_attempts' => GuestDeliveryAttempt::class,
             'documents' => Document::class,
+            'document_versions' => DocumentVersion::class,
             'document_requests' => DocumentRequest::class,
             'document_activities' => DocumentActivity::class,
             'document_status_histories' => DocumentStatusHistory::class,
             'document_shares' => DocumentShare::class,
+            'folders' => Folder::class,
+            'folder_grants' => FolderGrant::class,
+            'folder_activities' => FolderActivity::class,
+            'site_contents' => SiteContent::class,
         ];
 
         if ($table === 'documents') {

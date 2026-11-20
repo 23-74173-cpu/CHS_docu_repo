@@ -99,7 +99,7 @@ final class Qa3316BatchDWitnessCli
         }
         self::require(str_starts_with($values['inbox'], '/') && str_starts_with($values['out'], $values['inbox'].'/')
             && ! str_contains($values['inbox'], "\0") && ! str_contains($values['out'], "\0"));
-        self::require(preg_match('/\A[3-9][0-9]{0,3}\z/D', $values['token-fd']) === 1);
+        self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
         self::require(preg_match('/\A[a-f0-9]{64}\z/D', $values['source-sha256']) === 1);
 
         return $values;

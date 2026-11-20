@@ -548,6 +548,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
       <x-brand-logo size="md" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close navigation"><x-icon name="x" /></button>
   </div>
   <nav class="drawer-nav" aria-label="Primary">
     <a class="menu-link" href="#top">Home<span class="chev" aria-hidden="true">›</span></a>
@@ -1159,7 +1160,8 @@ renderDirectory("");
 const burger = document.getElementById("burger");
 const mobileMenu = document.getElementById("mobileMenu");
 const navBackdrop = document.getElementById("navBackdrop");
-const pageBehind = Array.from(document.querySelectorAll("#main, .site-footer, .utility"));
+const drawerClose = document.getElementById("drawerClose");
+const pageBehind = Array.from(document.querySelectorAll(".site-header, #main, .site-footer, .utility"));
 function setPageInert(on){ pageBehind.forEach(function(el){ el.inert = on; }); }
 function closeMenu(returnFocus){
   if(!mobileMenu.classList.contains("open")) return;
@@ -1182,7 +1184,8 @@ function openMenu(){
   burger.setAttribute("aria-label","Close menu");
   document.documentElement.style.overflow = "hidden";
   setPageInert(true);
-  mobileMenu.focus({ preventScroll: true });
+  if(drawerClose) drawerClose.focus({ preventScroll: true });
+  else mobileMenu.focus({ preventScroll: true });
 }
 function goToHash(hash){
   let target = null;
@@ -1224,6 +1227,7 @@ burger.addEventListener("click", function(){
   if(mobileMenu.classList.contains("open")) closeMenu(true);
   else openMenu();
 });
+if(drawerClose) drawerClose.addEventListener("click", function(){ closeMenu(true); });
 if(navBackdrop) navBackdrop.addEventListener("click", function(){ closeMenu(true); });
 mobileMenu.addEventListener("click", function(e){
   const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;

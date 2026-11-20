@@ -1,5 +1,18 @@
 # CHS SC · UIM — Security, Agent Tooling & Performance Integration
 
+## Superseding deployment/priority decision — 20 November 2026
+
+Use [Hostinger implementation plan](HOSTINGER_IMPLEMENTATION_PLAN.md) H0–H7 for the
+current production backlog and [master status](../qa-audit/PROJECT_PHASE_STATUS.md)
+for dated evidence. Hostinger Premium/PHP 8.5/MariaDB is final; this is a plan, not a
+database change or acceptance. Preserve Laravel policies and record-level isolation,
+fresh proof, private streaming, session revocation and atomic audit writes. Restrictive
+ledger grants are optional host hardening; app-enforced audit logging has explicitly
+reduced tamper resistance. QA guards are not relaxed. Agent installations are optional
+and no longer release prerequisites; Oracle/VPS/Appwrite and resident-container-service
+production requirements are superseded. Earlier MySQL/Docker-only wording and phase
+priorities below are historical; their scoped technical evidence remains intact.
+
 ## Objective
 Integrate the screenshot-inspired security checklist, selected agentic developer tools, and evidence-based website performance improvements into the **remaining UIM work**, while preserving the existing Laravel/Blade/MySQL architecture, RBAC, approved Documents Workspace UI, and unified Docker QA environment.
 

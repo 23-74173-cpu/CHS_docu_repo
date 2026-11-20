@@ -2,19 +2,35 @@
 
 | | |
 |---|---|
-| Date | 18–19 November 2026 (PHT); final independent review 19 November |
-| Status | **PREPARED — NOT AUTHORIZED** |
-| Batch D | **BLOCKED**, `ARMED = false`, no case/schema/account/container touched |
-| Final pre-arming fingerprint | `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` (19 November custody-dispatcher correction) |
-| Post-arming fingerprint | `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce` (measured 19 November; **pending owner acceptance**) |
+| Date | 18–19 November 2026 (PHT); E2 execution update 20 November |
+| Status | **E2 PILOT 01 INTERRUPTED — RECOVERY PREPARED, NOT EXECUTED** |
+| Batch D | **BLOCKED at Case 01 `created`**; schema empty; no baseline, runner, witness or terminal step; recovery approval pending |
+| Final pre-arming fingerprint | `dc630e44a46082f5b43d232389c21509c0d80b63c98e1d3deeddc87087caf2b6` (19 November custody-dispatcher correction; historical) |
+| Current helper fingerprint | `34bc5ecf45be87db57d7fc6bc6cd06f656af9c0c82a528376386e43f8ed5fb42` (measured 20 November; **pending owner acceptance**) |
+| Superseded helper fingerprints | `8eb994f59c7fcc3017ca3e216e6491f47ddb9b6dd5c0e338df5718bd851d9daf` and `ff1a1ed214d37ebbe4ba178144c535c7fdca1d352f5410182ac790a0023188ce`; see the E2 report |
 | Accepted A-6/A-7 source-v5 | `8ae88a6b17e967f958801b139797fef31f91350cc35c1a67030fb32a6cb5cbb4` — unchanged |
 | Owner decisions | Q-6/Q-9/Q-10/Q-12/Q-14/Q-15 accepted 18 November; see [`phase8-10-owner-decisions.md`](phase8-10-owner-decisions.md) §1.1 |
 | `deployment_append_only` | **NOT VERIFIED** |
 
+> **20 November 2026 execution update — E2 Pilot Case 01 interrupted.** E1 completed and
+> `state-init` succeeded. Pilot Case 01 stopped after `created` at `validate-runner-granted`
+> because `mysql -N -B` escaped the backslashes in `SHOW GRANTS`; no baseline, runner, witness,
+> probe or terminal step ran. The live ledger is generation 1 and the custody journal agrees;
+> `state-head.json` generation 0 is the initialization anchor, not the current head. Recovery is
+> prepared but not executed. The next E2 action is fresh source acceptance followed by the
+> `recover-case` sequence in
+> [`phase8-10-e2-owner-helper-report.md`](phase8-10-e2-owner-helper-report.md) under
+> `E2-RECOVERY-C01-20261119-01`; it closes Case 01 as `failed-revoked` and does not retry it. The
+> current helper fingerprint is `34bc5ecf45be87db57d7fc6bc6cd06f656af9c0c82a528376386e43f8ed5fb42`,
+> measured and pending owner acceptance. Do not rerun `state-init`, Pilot 01–03, E3, reset,
+> dispose, push or deploy. `deployment_append_only` and the 30 event-completeness cases remain
+> **NOT VERIFIED**.
+
 This package is the owner-facing request. The detailed evidence, per-case sequence and
 rationale remain in [`phase8-10-e0-readiness.md`](phase8-10-e0-readiness.md) §6–§8. This
 document does not authorize a live step; it is a prepared scope for the owner to accept,
-narrow or reject.
+narrow or reject. The 20 November update records the interrupted execution; it does not
+retroactively authorize recovery.
 
 ## 1. Preconditions
 

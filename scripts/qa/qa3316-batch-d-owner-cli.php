@@ -53,8 +53,10 @@ final class Qa3316BatchDOwnerCli
             };
 
             return 0;
-        } catch (Throwable) {
-            fwrite(STDERR, "Batch D owner validation refused: stop and preserve the run. No retry.\n");
+        } catch (Throwable $error) {
+            $detail = preg_replace('/\s+/', ' ', get_class($error).': '.$error->getMessage());
+            $detail = substr(is_string($detail) ? $detail : get_class($error), 0, 240);
+            fwrite(STDERR, "Batch D owner validation refused ({$detail}): stop and preserve the run. No retry.\n");
 
             return 2;
         }

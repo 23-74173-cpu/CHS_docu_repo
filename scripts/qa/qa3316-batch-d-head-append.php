@@ -22,9 +22,10 @@ final class Qa3316BatchDHeadAppend
             $ownerUid = self::uid('UIM_QA_BATCHD_HEAD_OWNER_UID');
             $runnerUid = self::uid('UIM_QA_BATCHD_RUNNER_UID');
             self::require(posix_geteuid() === $ownerUid && posix_geteuid() !== 0 && $ownerUid !== $runnerUid);
+            $kind = in_array($options['transition'], ['revoked', 'failed-revoked'], true) ? 'TERMINAL' : 'TRANSITION';
             $token = Qa3316BatchDOwnerToken::read(
                 (int) $options['token-fd'], $ownerUid, $options['approval-id'], $options['expires-at'],
-                ['kind' => 'TRANSITION', 'transition' => $options['transition'], 'case' => (int) $options['case'],
+                ['kind' => $kind, 'transition' => $options['transition'], 'case' => (int) $options['case'],
                     'attempt' => (int) $options['attempt'], 'schema' => $options['schema'], 'run_uuid' => $options['run-uuid']],
                 time(),
             );
@@ -81,7 +82,7 @@ final class Qa3316BatchDHeadAppend
         }
         self::require(in_array($values['transition'], ['created', 'granted', 'running', 'ran', 'failed', 'witnessed', 'revoked', 'failed-revoked'], true));
         self::require(preg_match('/\A[0-9]{1,4}\z/D', $values['sequence']) === 1);
-        self::require(preg_match('/\A[3-9][0-9]{0,3}\z/D', $values['token-fd']) === 1);
+        self::require(preg_match('/\A(?:[3-9]|[1-9][0-9]{1,5})\z/D', $values['token-fd']) === 1);
         self::require(str_starts_with($values['head-dir'], '/') && str_starts_with($values['digest-dir'], '/'));
         self::require(! str_contains($values['head-dir'], "\0") && ! str_contains($values['digest-dir'], "\0"));
 

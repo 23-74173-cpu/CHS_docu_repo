@@ -1,5 +1,5 @@
 // Phase 8.10 R3-03: offline contract for the prepared Batch D runner. Reads text and runs
-// only the unarmed refusals; never a case, database, Docker, lock or PHPUnit.
+// only missing-approval refusals; never a case, database, Docker, lock or PHPUnit.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -23,7 +23,7 @@ const refusal = (command, args) => {
     return { status: 0, output: '' };
 };
 
-test('R3-03: the unarmed wrapper refuses before arguments, environment or locks', () => {
+test('R3-03: the reviewed wrapper still refuses missing arguments or approval before locks', () => {
     const armed = wrapper.indexOf("echo \\Qa3316BatchDArming::ARMED");
     const firstArgumentCheck = wrapper.indexOf('[[ $# == 1');
     const firstEnvironmentRead = wrapper.indexOf("env('UIM_QA_BATCHD_APPROVAL_ID')");
@@ -31,16 +31,20 @@ test('R3-03: the unarmed wrapper refuses before arguments, environment or locks'
     assert.ok(firstEnvironmentRead > firstArgumentCheck, 'no environment value is read before refusal');
     assert.ok(wrapper.includes('the harness is unarmed (ARMED = false)'));
 
-    const result = refusal('scripts/qa/test-batch-d.sh', ['1']);
+    const result = refusal('/bin/bash', ['-p', 'scripts/qa/test-batch-d.sh']);
     assert.equal(result.status, 2);
-    assert.match(result.output, /unarmed \(ARMED = false\).*No case, database, lock or file was touched/);
+    assert.match(result.output, /exactly one case/);
+    const missingApproval = refusal('/bin/bash', ['-p', 'scripts/qa/test-batch-d.sh', '1']);
+    assert.equal(missingApproval.status, 1);
+    assert.match(missingApproval.output, /ValueError: UIM_QA_BATCHD_APPROVAL_ID/);
+    assert.ok(wrapper.indexOf("approval = env('UIM_QA_BATCHD_APPROVAL_ID')") < wrapper.indexOf("lock('@instance')"));
 });
 
-test('R3-03: the PHP runner also refuses first, with and without an argument', () => {
+test('R3-03: the PHP runner refuses missing launch context with and without an argument', () => {
     for (const args of [[], ['1'], ['1', '--attempt', '2']]) {
         const result = refusal('/usr/bin/php', ['-n', 'scripts/qa/qa3316-batch-d-run.php', ...args]);
         assert.equal(result.status, 2, args.join(' '));
-        assert.match(result.output, /unarmed \(ARMED = false\)/);
+        assert.match(result.output, /refused or stopped: preserve the runtime, ledger and head journal; do not retry or reuse the schema/);
     }
     const main = runner.indexOf('public static function main');
     const guard = runner.indexOf('if (! Qa3316BatchDArming::ARMED)');
@@ -159,11 +163,18 @@ test('witness: the runner never collects or claims evidence, and collection stay
     assert.equal(refused.status, 2);
 });
 
-test('R3-03: arming stays false and the arming patch is still unapplied', () => {
-    assert.ok(arming.includes('public const ARMED = false;'));
+test('R3-03: reviewed arming is recorded but approval, custody and held locks still precede boot', () => {
+    assert.ok(arming.includes('public const ARMED = true;'));
     assert.ok(!source('scripts/qa/qa3316-batch-d.php').includes('ARMED = true'));
     assert.ok(source('docs/patches/phase8-10-batch-d-arming.patch').includes('+    public const ARMED = true;'));
     assert.ok(arming.includes('self::ARMED'));
+    const application = arming.slice(arming.indexOf('public static function application()'));
+    const boot = application.indexOf("require $root.'/bootstrap/app.php'");
+    assert.ok(boot > application.indexOf('self::authorize('));
+    assert.ok(boot > application.indexOf("self::descriptor('UIM_QA_INSTANCE_LOCK_FD')"));
+    assert.ok(boot > application.indexOf("self::descriptor('UIM_QA_LOCK_FD')"));
+    assert.match(arming, /Qa3316BatchDHeadCustody::assertApprovedHead/);
+    assert.doesNotMatch(arming, /getenv\(['"](?:ARMED|UIM_QA_ARMED|UIM_QA_BATCHD_ARMED)['"]\)/);
 });
 
 test('R3-03: the shell wrapper and PHP runner parse cleanly', () => {
