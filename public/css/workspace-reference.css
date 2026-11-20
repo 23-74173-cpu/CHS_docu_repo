@@ -197,6 +197,28 @@ html[data-uim-shell=workspace] body .layout--workspace .docs-list__name { white-
   html[data-uim-shell=workspace] body .layout--workspace .docs-card { transition:none; }
 }
 
+/* Leave room for labels before the desktop rail makes five tiles too narrow. */
+html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:3; }
+html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work .stat-card { grid-column:auto; }
+@media(max-width:720px) {
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work .stat-card-icon { grid-row:1; }
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work .stat-card-label { grid-column:1/-1; }
+}
+@media(max-width:1000px) {
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:2; }
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work .stat-card:nth-child(odd):last-child { grid-column:1/-1; }
+}
+@media(max-width:360px) {
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(n+2):last-child) { --v26-kpi-columns:1; }
+}
+@media(min-width:1500px) {
+  html[data-uim-shell=portal] body .layout .admin-dashboard #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(5):last-child) { --v26-kpi-columns:5; }
+}
+html[data-uim-shell=portal] body .layout .dashboard-activity-pagination { margin-top:16px; }
+html[data-uim-shell=portal] body .layout .dashboard-activity-pagination nav { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; }
+html[data-uim-shell=portal] body .layout .dashboard-activity-pagination :is(a,nav>span) { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 12px; border:1px solid var(--workspace-line); border-radius:8px; }
+html[data-uim-shell=portal] body .layout #dashboard-audit-trail { scroll-margin-top:90px; }
+
 /* Minimal topbar filter panel (10 November client correction). One quiet
    eyebrow line (FILTERS · count · close), flat hairline controls in a single
    rhythm, sort as another field, text Reset beside one filled Apply. Scoped to

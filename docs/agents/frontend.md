@@ -2,6 +2,15 @@
 
 ## H4 scroll discovery and keyboard refinements (21 November)
 
+The dashboard screenshot follow-up supersedes inline help **only for Committee workload**:
+its existing info-popover contains explanation and selected period. Other card guidance
+stays inline. Admin attention tiles reflow before labels become narrow; phone labels
+span below icon/value. `dashboard-refinements.mjs` guards nine widths and help interaction.
+The dashboard Audit trail is operational activity, not the security ledger: six-entry
+server pages retain existing admin/executive scopes, use `activity_page` and preserve
+query parameters plus the card anchor. `DashboardActivityPaginationTest` is pure
+vendor-autoload/no-configuration SQL-pretend testing only, not database acceptance.
+
 Shared long dialogs use the lazy `scroll-discovery.js` owner and `scroll-discovery.css`
 reserved rail. Preserve its `UIMPage.init/destroy` lifecycle, actual active scroller,
 overflow-only visibility, bottom focus transfer and one-shot/reduced-motion behavior.

@@ -34,6 +34,8 @@ documentation-cleanup archive. H1 provider-level findings recorded (PHP 8.5 web,
 
 ## Authoritative references
 
+**Dashboard follow-up (21 November 2026):** Committee workload's explanation/date guidance moved to a named info button; admin attention KPIs reflow earlier and use full-width phone labels. Dashboard operational Audit trail now has six-entry server-side Previous/Next pages with retained admin/executive scopes, dashboard filters and card anchor. Offline SQL/paginator tests passed (3 tests / 23 assertions); nine-width synthetic layout/help checks passed. Real MariaDB queries and authenticated page-through acceptance remain NOT EXECUTED. See the follow-up in [H4-USABILITY-AUDIT.md](H4-USABILITY-AUDIT.md).
+
 | Document | Purpose |
 |---|---|
 | `docs/HOSTINGER_IMPLEMENTATION_PLAN.md` | H0–H7 implementation backlog and exit criteria |

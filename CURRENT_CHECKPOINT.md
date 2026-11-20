@@ -2,6 +2,13 @@
 
 ## Active task — final H4 usability audit (21 November 2026)
 
+### Dashboard screenshot follow-up
+
+- Workload explanations moved into the existing info-popover owner; other cards keep their approved inline guidance.
+- Admin attention KPI tiles use 3 columns on ordinary desktops, 5 only at 1500px+, 2 below 1001px and 1 through 360px; phone labels span below icon/value instead of being squeezed beside them.
+- Dashboard operational audit trail now has six-entry server pages, stable timestamp/source/id ordering, `activity_page`, preserved query filters and an audit-card anchor. Existing executive personal-request scope/admin committee-request + document-event scopes retained; security audit ledger is not exposed.
+- Verification PASS: offline SQL compilation/pagination metadata (3 tests / 23 assertions, PDO hard-refusal), 12 source guards, nine-width zero-network layout/info interaction, existing 14-layout workspace fixture, Pint and Blade compilation. Real MariaDB/query/hydration and authenticated page-through acceptance remain NOT EXECUTED; no app/DB/HTTP operations occurred.
+
 - Scope: shared-component-first source audit; bounded frontend fixes and reusable scroll discovery; consolidated report in `docs/H4-USABILITY-AUDIT.md`; reviewed task-only commit.
 - Current worktree/branch: `/home/joed/docu_repo`, `main` (historical H0 worktree metadata below is not this task's branch).
 - Preserve existing untracked task brief, `docs/presentation/`, and graph output. No DB/app HTTP, H5 acceptance, infrastructure, push or deploy.

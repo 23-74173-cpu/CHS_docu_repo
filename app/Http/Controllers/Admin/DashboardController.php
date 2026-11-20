@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CommitteeRequestActivity;
 use App\Models\Document;
+use App\Models\DocumentActivity;
 use App\Models\SiteContent;
 use App\Models\User;
 use App\Services\DashboardMetrics;
@@ -20,6 +22,7 @@ class DashboardController extends Controller
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'activity_page' => ['nullable', 'integer', 'min:1'],
         ]);
         $from = Carbon::parse($filters['from'] ?? now()->subDays(29)->toDateString(), config('app.timezone'))->startOfDay();
         $to = Carbon::parse($filters['to'] ?? now()->toDateString(), config('app.timezone'))->endOfDay();
@@ -59,6 +62,7 @@ class DashboardController extends Controller
             : DashboardMetrics::admin();
         $workloadMetrics = DashboardMetrics::analytics($from, $to, includeRecentActivity: false);
         $metrics['committeeWorkload'] = $workloadMetrics['requestWorkloadByCommittee'];
+        $activityPagination = DashboardMetrics::paginatedActivity(auth()->user());
 
         return view('admin.dashboard', [
             'rows' => $rows,
@@ -67,6 +71,9 @@ class DashboardController extends Controller
             'memberCount' => User::where('role', User::ROLE_MEMBER)->count(),
             'committeeCount' => count(UimContent::draftOf(UimContent::KEY_COMMITTEES) ?? []),
             ...$metrics,
+            'activityPagination' => $activityPagination,
+            'recentRequestActivity' => $activityPagination->getCollection()->filter(fn ($activity) => $activity instanceof CommitteeRequestActivity),
+            'recentDocumentActivity' => $activityPagination->getCollection()->filter(fn ($activity) => $activity instanceof DocumentActivity),
             'unpublishedCmsSections' => count(array_filter($rows, fn (array $row): bool => $row['status'] !== 'published')),
             'analyticsFrom' => Carbon::now()->subDays(30),
             'analyticsTo' => Carbon::now(),

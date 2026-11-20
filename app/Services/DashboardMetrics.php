@@ -10,11 +10,49 @@ use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\GuestRequest;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 
 class DashboardMetrics
 {
+    /** Page the existing operational activity feeds, not the security audit ledger. */
+    public static function paginatedActivity(User $user): Paginator
+    {
+        if (! $user->isAdmin()) {
+            throw new AuthorizationException;
+        }
+
+        $requests = CommitteeRequestActivity::query()->select(['id', 'created_at'])->selectRaw("'request' as source");
+        if ($user->isExecutiveAdmin()) {
+            $requests->whereHas('request', fn (Builder $request) => $request->where(function (Builder $scope) use ($user): void {
+                $scope->where('assigned_to', $user->id)->orWhere('created_by', $user->id)->orWhere('decided_by', $user->id);
+            }));
+        } else {
+            $requests->whereIn('committee_request_id', CommitteeRequest::query()->whereIn('committee_key', CommitteeRegistry::keys())->select('id'));
+        }
+
+        $events = (clone $requests)->toBase();
+        if (! $user->isExecutiveAdmin()) {
+            $events->unionAll(DocumentActivity::query()->select(['id', 'created_at'])->selectRaw("'document' as source")->toBase());
+        }
+        $page = $requests->getQuery()->newQuery()->fromSub($events, 'dashboard_activity')
+            ->orderByDesc('created_at')->orderByDesc('source')->orderByDesc('id')
+            ->simplePaginate(6, ['*'], 'activity_page')->withQueryString()->fragment('dashboard-audit-trail');
+
+        $requestIds = $page->getCollection()->where('source', 'request')->pluck('id');
+        $documentIds = $page->getCollection()->where('source', 'document')->pluck('id');
+        $requestModels = $requestIds->isEmpty() ? collect() : (clone $requests)
+            ->select('committee_request_activities.*')->with(['request', 'user'])->whereIn('id', $requestIds)->get()->keyBy('id');
+        $documentModels = $documentIds->isEmpty() ? collect() : DocumentActivity::query()
+            ->with(['document', 'user'])->whereIn('id', $documentIds)->get()->keyBy('id');
+        $page->setCollection($page->getCollection()->map(fn (object $row) => $row->source === 'request'
+            ? $requestModels->get($row->id) : $documentModels->get($row->id))->filter()->values());
+
+        return $page;
+    }
+
     /** @return array<string, mixed> */
     public static function executive(User $user): array
     {
