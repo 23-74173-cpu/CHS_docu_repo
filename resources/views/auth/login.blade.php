@@ -39,7 +39,7 @@
         <label for="email">Email address</label>
         <div class="institutional-input">
           <span class="institutional-input-icon" aria-hidden="true"><x-icon name="mail" /></span>
-          <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="name@school.edu" required autocomplete="username" @if($errors->has('email')) aria-invalid="true" @endif />
+          <input id="email" type="email" inputmode="email" name="email" value="{{ old('email') }}" placeholder="name@school.edu" required autocomplete="username" @if($errors->has('email')) aria-invalid="true" @endif />
         </div>
       </div>
       <div class="field">

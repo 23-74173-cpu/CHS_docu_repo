@@ -442,6 +442,7 @@
     ['logo-carousel.js', 'UIMLogoCarousel', '[data-logo-carousel]'],
     ['image-picker.js', 'UIMImagePicker', '[data-image-picker]'],
     ['profile-password.js', 'UIMProfilePassword', '[data-password-toggle]'],
+    ['convenience.js', 'UIMConvenience', '[data-convenience-form],input[type="password"],[data-character-count],[data-file-summary],[data-copy-text],[data-print-target]'],
   ];
 
   function bootScoped(entry, scope) {
@@ -538,6 +539,7 @@
     import(new URL(name, moduleBase).href).catch(function () { /* optional enhancement */ });
   }
   function loadModules() {
+    if (document.querySelector('[data-convenience-form],input[type="password"],[data-character-count],[data-file-summary],[data-copy-text],[data-print-target]')) loadModule('convenience.js');
     if (document.querySelector('.uim-modal,[data-scroll-discovery]')) loadModule('scroll-discovery.js');
     if (document.querySelector('[data-auto-submit]')) loadModule('auto-submit.js');
     if (document.getElementById('dropzone')) loadModule('upload.js');

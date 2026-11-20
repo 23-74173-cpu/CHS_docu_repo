@@ -43,7 +43,13 @@
     }
     var f = input.files[0];
     var mb = (f.size / 1048576).toFixed(1);
-    text.textContent = f.name + ' (' + mb + ' MB)';
+    text.textContent = input.files.length + (input.files.length === 1 ? ' file selected: ' : ' files selected; choose one file. First file: ') + f.name + ' (' + mb + ' MB)';
+    if (input.files.length > 1) {
+      hint.textContent = 'This form accepts one file. Choose one file before uploading.';
+      hint.style.color = 'var(--danger)';
+      setButtonsEnabled(false);
+      return;
+    }
     if (MAX_KB && f.size > MAX_KB * 1024) {
       hint.textContent = 'Too large: the limit is ' + Math.round(MAX_KB / 1024) + ' MB.';
       hint.style.color = 'var(--danger)';

@@ -1,5 +1,21 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — bounded expanded H4 Batch A review / Batch B (21 November)
+
+- Corrected overstated assistance/print/handover/Caps Lock claims; retained the
+  existing watermark, dashboard parity and unrelated working-tree artifacts.
+- Shared help dialog contains member/admin/executive guides, glossary and a printable
+  handover/transition checklist. Branded contextual loaders and reusable form,
+  Caps Lock, clipboard, expiry, full-filename and print conveniences are implemented.
+- Exact capability scope, fresh verification, failure history and limitations:
+  [docs/H4-BATCH-AB-DISPOSITION.md](docs/H4-BATCH-AB-DISPOSITION.md).
+- No recovery expansion or backend policy/workflow/storage/session change. No
+  authenticated H5, manual AT acceptance, DB operation, C–E work, push or deploy.
+- The owner separately authorized a selective local A/B checkpoint. Include only
+  this task's application/tests/docs; leave prior dashboard parity and other work unstaged.
+- Next: owner source/presentation review; independently authorize H5 rendering and
+  real mobile/AT/printing acceptance. C/D dependencies remain deferred, not approved.
+
 ## Active task — final H4 usability audit (21 November 2026)
 
 ### Targeted acceptance refinements (U01–U05 accepted)

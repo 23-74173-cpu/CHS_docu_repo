@@ -1,0 +1,83 @@
+// Isolated production runtime/CSS, synthetic data only; never boots Laravel.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+const read = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const script = read('public/js/pages/convenience.js');
+const css = read('public/css/convenience.css');
+const logo = readFileSync(new URL('../../public/assets/logos/chs-sc-logo.webp', import.meta.url)).toString('base64');
+const browser = await chromium.launch({ headless: true });
+try {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let requests = 0;
+  await page.route('**/*', route => { requests++; return route.abort(); });
+  await page.setContent(`<html lang="en"><head><title>Convenience fixture</title><style>${css}</style></head><body><main><h1>Request draft</h1><form data-convenience-form><label for="details">Details (required)</label><textarea id="details" maxlength="20" data-character-count aria-describedby="existing"></textarea><p id="existing">Describe the request.</p><label for="password">Password</label><input id="password" type="password"><label for="file">Supporting document (optional)</label><input id="file" type="file" data-file-summary><button type="reset">Reset</button></form><div data-copy-control><button type="button" data-copy-text="REQ-123">Copy reference</button><span role="status" data-copy-status></span></div><article id="summary"><h2>Request summary</h2><p>REQ-123</p></article><button type="button" data-print-target="summary">Print summary</button><div class="ui-lazy-loading"><span class="chs-loader" aria-hidden="true">CHS SC</span>Loading documents</div></main></body></html>`);
+  await page.addScriptTag({ content: script });
+  await page.locator('.chs-loader').evaluate((el, image) => {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = `data:image/webp;base64,${image}`;
+    el.replaceChildren(img);
+  }, logo);
+  await page.waitForFunction(() => document.querySelector('.chs-loader img').naturalWidth > 0);
+  for (const width of [320,390,768,1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator('#details').fill('A long request');
+    assert.match(await page.locator('[data-generated-counter]').textContent(), /14 \/ 20/);
+    assert.equal(await page.locator('#details').getAttribute('aria-describedby'), 'existing details-counter');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
+  await page.locator('#details').fill('');
+  assert.match(await page.locator('[data-generated-counter]').textContent(), /0 \/ 20/);
+  await page.locator('#password').focus();
+  await page.locator('#password').evaluate(el => {
+    const e = new KeyboardEvent('keydown', { bubbles: true, key: 'A', modifierCapsLock: true });
+    el.dispatchEvent(e);
+  });
+  assert.equal(await page.getByText('Caps Lock is on.').isVisible(), true);
+  await page.locator('#details').focus();
+  assert.equal(await page.getByText('Caps Lock is on.').isVisible(), false);
+  await page.locator('#file').setInputFiles({ name: 'support.pdf', mimeType: 'application/pdf', buffer: Buffer.from('fixture') });
+  assert.match(await page.locator('[data-generated-file-summary]').textContent(), /1 file selected.*support.pdf/);
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.waitForTimeout(30);
+  assert.match(await page.locator('[data-generated-file-summary]').textContent(), /No file selected/);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.copied = text; } } }));
+  await page.getByRole('button', { name: 'Copy reference' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.copied === 'REQ-123');
+  assert.match(await page.locator('[data-copy-status]').textContent(), /Copied/);
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error('denied'); }; });
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.querySelector('[data-copy-status]').textContent.includes('Could not copy'));
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[data-copy-status]').textContent.includes('Could not copy'));
+  await page.evaluate(() => { window.print = () => { window.printed = document.querySelector('[data-print-root]').textContent; }; });
+  await page.getByRole('button', { name: 'Print summary' }).click();
+  assert.match(await page.evaluate(() => window.printed), /REQ-123/);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('main').isVisible(), false);
+  assert.equal(await page.locator('[data-print-root]').isVisible(), true);
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('[data-print-root]').count(), 0);
+  await page.evaluate(() => { window.print = () => { throw Error('printing unavailable'); }; });
+  await page.getByRole('button', { name: 'Print summary' }).click();
+  assert.equal(await page.locator('[data-print-root]').count(), 0);
+  await page.emulateMedia({ media: 'screen', reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.chs-loader').evaluate(el => getComputedStyle(el, '::before').animationName), 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  assert.equal(await page.locator('.chs-loader').evaluate(el => getComputedStyle(el, '::before').animationName), 'chs-loading');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze();
+  assert.deepEqual(axe.violations.map(v => v.id), []);
+  await page.evaluate(() => { UIMConvenience.destroy(document); UIMConvenience.init(document); UIMConvenience.init(document); });
+  assert.equal(await page.locator('[data-generated-counter]').count(), 1);
+  await page.locator('#password').evaluate(el => { el.type = 'text'; el.autocomplete = 'current-password'; el.maxLength = 128; });
+  await page.evaluate(() => { UIMConvenience.destroy(document); UIMConvenience.init(document); });
+  assert.equal(await page.locator('[data-generated-counter]').count(), 1, 'visible passwords never become counted text fields on reinitialization');
+  assert.equal(await page.locator('[data-generated-caps]').count(), 1);
+  assert.equal(requests, 0);
+  console.log('PASS convenience: four widths, counters/reset, Caps Lock/blur, file/reset, keyboard copy success/denial, print cleanup, reduced motion, axe and lifecycle; zero network');
+} finally { await browser.close(); }

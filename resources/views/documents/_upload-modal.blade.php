@@ -15,13 +15,14 @@
   $folderOptions = $folderOptions ?? [];
 @endphp
 <x-modal id="uploadModal" title="Upload document" size="large" data-form-recovery-scope>
-  <form id="uploadForm" method="POST" action="{{ $uploadAction }}" enctype="multipart/form-data"
+  <form id="uploadForm" method="POST" action="{{ $uploadAction }}" enctype="multipart/form-data" data-convenience-form
     data-confirm
     data-confirm-title="Upload document?"
     data-confirm-message="The file is stored privately and visible to the owning committee immediately."
     data-confirm-action="Upload"
     data-confirm-variant="default">
     @csrf
+    <p class="field-hint">All fields are required unless marked optional. Upload once; if the outcome is uncertain, check Documents before trying again.</p>
     @if(!empty($copyFrom ?? null))
       <input type="hidden" name="copy_from" value="{{ $copyFrom->id }}" />
       <p class="muted" style="margin-bottom:1rem">New draft based on rejected “{{ $copyFrom->title }}”. Upload fresh file bytes — approval is never carried to the changed file.</p>

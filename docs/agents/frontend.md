@@ -1,5 +1,27 @@
 # Frontend and Design-System Rules
 
+## Expanded H4 A/B conveniences (21 November)
+
+The single authenticated `x-help-center` is mounted in the base layout and opened
+from shared navigation through the existing modal owner; preserve compact geometry,
+inert/focus/Escape, scroll rails and role-specific guidance. It is documentation,
+not an assignment transfer or new permission. `h4-help-center.mjs` renders its Blade
+body with stub roles, not authenticated app data.
+
+`convenience.js` participates in `UIMPage.init/destroy`. Opt-in
+`data-convenience-form` containers cover limited text fields/notes; explicit
+`data-character-count` and `data-file-summary` cover standalone fields. Passwords
+receive only a modifier-state Caps Lock hint, never a counter or persisted value.
+Keep existing described-by/error links and upload/replay ownership. Print only
+explicit curated `data-print-target` content, exclude forms/proofs and clipboard
+status, clean the transient print root after printing, and never print signed links.
+Use escaped `x-ui.copy-reference` with visible value/status, and `x-ui.expiry` for
+PHT exact dates plus relative expiry without inferring active access from a date.
+Guards: `h4-batch-ab-source.test.mjs`, `h4-convenience.mjs`,
+`h4-upload-selection.mjs`, pure `H4ConvenienceBladeTest` (vendor-autoload /
+`--no-configuration`, no app/DB). Static modules are exercised directly by fixtures;
+Vite success does not validate them. Full evidence: `docs/H4-BATCH-AB-DISPOSITION.md`.
+
 ## H4 scroll discovery and keyboard refinements (21 November)
 
 The dashboard screenshot follow-up supersedes inline help **only for Committee workload**:
