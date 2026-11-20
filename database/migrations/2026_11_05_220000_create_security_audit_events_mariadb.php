@@ -94,12 +94,6 @@ CREATE TABLE `security_audit_events` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 SQL);
-
-        $connection->statement(<<<'SQL'
-INSERT INTO `migrations` (`migration`, `batch`)
-VALUES ('2026_11_05_230000_create_security_audit_events_table', 1)
-ON DUPLICATE KEY UPDATE `migration` = VALUES(`migration`);
-SQL);
     }
 
     public function down(): void

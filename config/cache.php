@@ -48,6 +48,14 @@ return [
             'lock_table' => env('DB_CACHE_LOCK_TABLE'),
         ],
 
+        'scheduler' => [
+            'driver' => 'database',
+            'connection' => env('SCHEDULER_CACHE_CONNECTION', env('DB_CONNECTION', 'mysql')),
+            'table' => env('SCHEDULER_CACHE_TABLE', 'cache'),
+            'lock_connection' => env('SCHEDULER_CACHE_LOCK_CONNECTION'),
+            'lock_table' => env('SCHEDULER_CACHE_LOCK_TABLE'),
+        ],
+
         'file' => [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),

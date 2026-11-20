@@ -9,7 +9,7 @@ return new class extends Migration
     {
         $connection = DB::connection($this->getConnection());
         if ($connection->getDriverName() !== 'mysql') {
-            throw new LogicException('Security audit requires MySQL 8.0.16 or later.');
+            return;
         }
         $server = $connection->selectOne('SELECT VERSION() AS version, @@SESSION.sql_mode AS sql_mode');
         $version = (string) $server->version;
