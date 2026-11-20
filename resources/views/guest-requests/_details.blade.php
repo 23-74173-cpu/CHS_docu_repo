@@ -33,7 +33,7 @@
     );
     $canDeliver = ! $isCads && $user?->can('deliver', $guest) === true;
 @endphp
-<div class="guest-request-modal-shell" data-doc-tabs data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $guest->reference }}">
+<div class="guest-request-modal-shell" data-doc-tabs data-convenience-form data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $guest->reference }}">
   <div class="guest-request-modal-tabs" role="tablist" aria-label="Guest request information">
     <button type="button" role="tab" id="guest-{{ $guest->id }}-tab-summary" aria-controls="guest-{{ $guest->id }}-panel-summary" aria-selected="true" data-doc-tab="summary">Summary</button>
     <button type="button" role="tab" id="guest-{{ $guest->id }}-tab-request" aria-controls="guest-{{ $guest->id }}-panel-request" aria-selected="false" tabindex="-1" data-doc-tab="request">Request info</button>
@@ -51,14 +51,20 @@
     <div class="guest-detail-layout">
       <section class="guest-detail-section guest-summary" aria-labelledby="guest-summary-{{ $guest->id }}">
         <h3 id="guest-summary-{{ $guest->id }}">Request summary</h3>
+        <div id="guest-{{ $guest->id }}-print-summary">
+        <h4>CHS SC UIM — {{ $guest->fulfilled_at ? 'Recorded receipt' : 'Tracking summary' }}</h4>
         <div class="guest-summary-grid">
-          <div><span>Reference</span><strong>{{ $guest->reference }}@if($guest->tracking_number) · {{ $guest->tracking_number }}@endif</strong></div>
+          <div><span>Reference</span><strong><x-ui.copy-reference :value="$guest->reference" label="request reference" /></strong></div>
+          @if($guest->tracking_number)<div><span>Tracking number</span><x-ui.copy-reference :value="$guest->tracking_number" label="tracking number" /></div>@endif
           <div><span>Status</span><strong>{{ $guest->lifecycleLabel() }}</strong></div>
           <div><span>Committee</span><strong>{{ strtoupper($guest->committee_key) }}</strong></div>
           <div><span>Requester</span><strong>{{ $guest->requester_name }}</strong><span class="muted">{{ $guest->requester_email }}</span></div>
         </div>
         <p class="muted guest-flow-note">Approval, email delivery, download, and guest-confirmed receipt are separate events.</p>
         @if($guest->fulfilled_at)<p class="guest-receipt-note">Guest confirmed receipt {{ $guest->fulfilled_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT.</p>@endif
+        <p class="field-hint">Private status snapshot, not proof of delivery or guest receipt. Check UIM for the current state.</p>
+        </div>
+        <button type="button" class="btn btn-small btn-outline" data-print-target="guest-{{ $guest->id }}-print-summary">{{ $guest->fulfilled_at ? 'Print recorded receipt' : 'Print tracking summary' }}</button>
       </section>
     </div>
   </section>
@@ -228,7 +234,7 @@
           @empty<li><x-ui.empty-state icon="inbox" title="No activity recorded yet." variant="modal" size="sm" /></li>@endforelse
         </ol>
         @foreach($guest->deliveryGrants as $grant)
-          <div class="document-share-row"><span>Downloads {{ $grant->download_count }}/{{ $grant->download_limit }} · {{ $grant->revoked_at ? 'Revoked' : ($grant->expires_at->isPast() ? 'Expired' : 'Active') }}</span><span>{{ $grant->expires_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</span></div>
+          <div class="document-share-row"><span>Downloads {{ $grant->download_count }}/{{ $grant->download_limit }} · {{ $grant->revoked_at ? 'Revoked' : ($grant->expires_at->isPast() ? 'Expired' : 'Active') }}</span><span><x-ui.expiry :value="$grant->expires_at" /></span></div>
           @can('revoke', $guest)
             @if(!$grant->revoked_at)
               <form method="POST" action="{{ route('guest-requests.revoke', [$guest, $grant]) }}" class="guest-workflow-form stack" data-confirm data-confirm-title="Revoke delivery link?" data-confirm-message="The link and its receipt capability stop granting access. Files and history are retained." data-confirm-action="Revoke">@csrf

@@ -4,7 +4,14 @@
 
 @section('content')
 <div class="ui-stack member-tasks-page">
-  <x-page-header title="My Tasks" subtitle="Your submission, review, approval, access, and committee work in {{ $activeCommitteeName }}." :crumbs="[['label' => 'Dashboard', 'url' => route('member.dashboard')], ['label' => 'My Tasks']]" />
+  <x-page-header title="My Tasks" subtitle="Your submission, review, approval, access, and committee work in {{ $activeCommitteeName }}." :crumbs="[['label' => 'Dashboard', 'url' => route('member.dashboard')], ['label' => 'My Tasks']]" >
+    <x-slot:titleAside>
+      <x-ui.info-popover label="About this task board" scroll-discovery>
+        <p>This board groups actions available under your current committee and permissions. Open the record to check its recorded stage, responsible officer and deadline. Document access, committee requests and guest fulfillment have separate workflows; not every item follows the same sequence.</p>
+        <p>Request-type help: Incoming requests ask your committee for private document access or offers. Outgoing requests show document requests your committee submitted. Offers list documents you can share with other committees. For your own submissions, open <a href="{{ route('member.my-requests') }}">My requests</a>.</p>
+      </x-ui.info-popover>
+    </x-slot:titleAside>
+  </x-page-header>
 
   <x-ui.stat-grid label="Action summary">
     <x-ui.stat-card :value="$tasks['counts']['open']" label="Open actions" icon="check-circle" tone="pending" description="Actions available under your current committee and permissions. Deadline watch is counted separately to avoid double-counting." />

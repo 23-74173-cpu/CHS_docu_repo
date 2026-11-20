@@ -6,7 +6,7 @@
   $files = $req->supportingAttachments();
   $formatDate = function ($value) {
     if (!$value) return 'Not recorded';
-    try { return \Illuminate\Support\Carbon::parse($value)->timezone(config('app.timezone'))->format('M j, Y · g:i A'); }
+    try { return \Illuminate\Support\Carbon::parse($value)->timezone('Asia/Manila')->format('M j, Y · g:i A').' PHT'; }
     catch (\Throwable) { return (string) $value; }
   };
   $formatDay = function ($value) {
@@ -35,7 +35,7 @@
       <div><p class="cr-reference">{{ $req->reference() }} · {{ $abbr }} · {{ ucfirst($req->kind) }}</p><h2 class="uim-modal-title" id="{{ $modalId }}-title">{{ $req->subject }}</h2><p class="cr-head-status"><span class="request-status is-{{ $req->status }}">{{ $statusLabel }}</span>@if($req->source === 'imported')<span class="document-status">Imported submission</span>@endif</p></div>
       <button type="button" class="uim-modal-close icon-btn cr-close" data-close-modal aria-label="Close request details"><x-icon name="x" /></button>
     </x-slot:header>
-    <div class="request-detail-tabs" data-doc-tabs>
+    <div class="request-detail-tabs" data-doc-tabs data-convenience-form>
       <div class="document-modal-tabs" role="tablist" aria-label="Committee request information">
         <button type="button" role="tab" id="{{ $modalId }}-tab-overview" aria-selected="true" aria-controls="{{ $modalId }}-overview-panel" data-doc-tab="overview"><x-icon name="file-text" />Overview</button>
         @if(count($files))<button type="button" role="tab" id="{{ $modalId }}-tab-attachments" aria-selected="false" aria-controls="{{ $modalId }}-attachments-panel" tabindex="-1" data-doc-tab="attachments"><x-icon name="paperclip" />Attachments</button>@endif
@@ -45,6 +45,14 @@
       <div id="{{ $modalId }}-overview-panel" role="tabpanel" aria-labelledby="{{ $modalId }}-tab-overview" data-doc-panel="overview" tabindex="0">
       <section class="cr-section" aria-labelledby="{{ $modalId }}-overview">
         <div class="cr-section-heading"><h3 id="{{ $modalId }}-overview"><x-icon name="layers" />Request summary</h3></div>
+        <p><x-ui.copy-reference :value="$req->reference()" label="request reference" /></p>
+        <div id="{{ $modalId }}-print-summary">
+          <h3>CHS SC UIM — request summary</h3>
+          <p>{{ $req->reference() }} · {{ $abbr }} · {{ $req->subject }}</p>
+          <p>Status: {{ $statusLabel }}. Saved: {{ $formatDate($req->created_at) }}. Due: {{ $req->due_at ? $formatDate($req->due_at) : 'No deadline' }}.</p>
+          <p>Approval does not mean completion. This printed snapshot does not grant access or certify delivery. Keep it private; check UIM for the current state.</p>
+        </div>
+        <button type="button" class="btn btn-small btn-outline" data-print-target="{{ $modalId }}-print-summary">Print request summary</button>
         @if($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT))
           <p class="muted">Current stage: Project Head submission. Next responsible role: an authorized Project Head assigns an active Committee Member reviewer.</p>
         @elseif($threeStageWorkflow && $req->isInStage(\App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW))

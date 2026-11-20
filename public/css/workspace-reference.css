@@ -63,6 +63,17 @@ html:is([data-uim-shell=portal],[data-uim-shell=workspace]) body .layout>.main::
   background:url('/assets/logos/chs-sc-logo.webp') center/contain no-repeat;
   opacity:.09; filter:grayscale(1); pointer-events:none;
 }
+/* Ambient institution tint (H4-A3): barely-there forest glow from the upper-right
+   and warm-gold haze from the lower-left over the ivory/green shell. Content
+   surfaces and the viewport-pinned watermark stay opaque and untouched. */
+html[data-uim-shell=portal] body:has(.layout) .layout {
+  background-image:
+    radial-gradient(56rem 34rem at 88% -10%, rgba(30,78,60,.055), transparent 65%),
+    radial-gradient(44rem 30rem at -8% 112%, rgba(195,138,0,.045), transparent 60%),
+    linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+  background-attachment: fixed;
+}
+
 html[data-uim-shell=portal] body .layout .page-head-editorial .page-title { color:#123e30; font-size:clamp(28px,3vw,38px); }
 html[data-uim-shell=portal] body .layout .editorial-header-copy { position:relative; }
 html[data-uim-shell=portal] body .layout .editorial-header-copy::before {

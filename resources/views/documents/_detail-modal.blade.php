@@ -24,12 +24,12 @@
 @endphp
 @php($friendlyType = match($doc->extension()) { 'pdf' => 'PDF document', 'doc','docx' => 'Word document', 'xls','xlsx','csv' => 'Spreadsheet', 'ppt','pptx' => 'Presentation', 'txt' => 'Text file', 'png','jpg','jpeg','webp' => 'Image', 'zip' => 'ZIP archive', default => 'File' })
 <x-modal id="docModal-{{ $doc->id }}" size="large" :labelled-by="'docModal-'.$doc->id.'-title'" panel-class="document-modal-panel" body-class="document-modal-body" data-form-recovery-scope data-confirm-review="fields" data-confirm-record="{{ $doc->title }}">
-    <div class="document-modal{{ $simpleDetails ? ' document-modal-simple' : '' }}" data-doc-tabs>
+    <div class="document-modal{{ $simpleDetails ? ' document-modal-simple' : '' }}" data-doc-tabs data-convenience-form>
       <header class="document-modal-head">
         <div class="document-file document-file-large" aria-hidden="true"><x-documents.file-icon :extension="$doc->extension()" /><span>{{ strtoupper($doc->extension()) }}</span></div>
         <div class="document-modal-titles">
           <h2 class="document-modal-title" id="docModal-{{ $doc->id }}-title">{{ $doc->title }}</h2>
-          <p>{{ $doc->original_name }} · {{ $doc->formatted_size }}</p>
+          <p class="full-filename">{{ $doc->original_name }} · {{ $doc->formatted_size }}</p>
           <p><x-ui.status-badge :status="$doc->status ?? 'draft'" /></p>
         </div>
         <div class="document-modal-head-actions">
@@ -97,6 +97,8 @@
             @endif
           </dd></div>
         </dl>
+
+        <details class="convenience-disclosure"><summary>Full filename and mobile download help</summary><p class="full-filename">{{ $doc->original_name }}</p><p>Download may open a preview. Use the viewer's download/save control, then check Downloads or Files on your device. Keep private council files off shared devices.</p></details>
 
         @php($latestFeedback = $doc->relationLoaded('statusHistories') ? $doc->statusHistories->whereNotNull('feedback')->last() : null)
         @if($latestFeedback)
@@ -447,7 +449,7 @@
                 <p class="muted">{{ $share->note ?: 'No note' }}</p>
                 <p class="document-share-expiry">
                   @if($share->expires_at)
-                    Expires {{ $share->expires_at->format('M j, Y') }} · {{ $share->expires_at->diffForHumans() }}@if($expiringSoon) · <span class="document-share-state is-expired">Expiring soon</span>@endif
+                    <x-ui.expiry :value="$share->expires_at" />@if($expiringSoon) · <span class="document-share-state is-expired">Expiring soon</span>@endif
                   @else
                     No expiry
                   @endif

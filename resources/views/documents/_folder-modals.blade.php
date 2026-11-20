@@ -7,7 +7,8 @@
       <input type="hidden" name="tab" value="{{ $tab ?? '' }}" />
       <div class="field">
         <label for="folder-name">Folder name</label>
-        <input id="folder-name" type="text" name="name" required maxlength="120" autocomplete="off" placeholder="Meeting minutes" />
+        <input id="folder-name" type="text" name="name" required maxlength="120" data-character-count autocomplete="off" placeholder="Meeting minutes" aria-describedby="folder-name-help" />
+        <p class="field-hint" id="folder-name-help">Required. Use a short, distinct name such as “Meeting minutes — November 2026”. A folder organizes files; it does not grant access to them.</p>
       </div>
       <div class="uim-modal-foot">
         <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>
@@ -29,7 +30,8 @@
         <input type="hidden" name="updated_at" value="{{ $currentFolder->updated_at?->toIso8601String() }}" />
         <div class="field">
           <label for="folder-rename">Folder name</label>
-          <input id="folder-rename" type="text" name="name" value="{{ $currentFolder->name }}" required maxlength="120" />
+          <input id="folder-rename" type="text" name="name" value="{{ $currentFolder->name }}" required maxlength="120" data-character-count aria-describedby="folder-rename-help" />
+          <p class="field-hint" id="folder-rename-help">Required. Choose a distinct name within this parent folder. Renaming does not change document ownership or access.</p>
         </div>
         <div class="uim-modal-foot">
           <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>

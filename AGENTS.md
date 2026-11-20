@@ -100,6 +100,13 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 
 ## Conventions
 
+- Expanded H4 A/B assistance and convenience contracts are in `docs/agents/frontend.md`
+  and `docs/H4-BATCH-AB-DISPOSITION.md`: one shared help dialog; opt-in nonpersistent
+  counters/file summaries; modifier-state Caps Lock warnings; escaped reference copying;
+  curated print targets excluding forms/proofs/signed links. Preserve existing modal,
+  recovery and upload/replay owners. Source, pure-Unit and zero-network browser guards
+  are listed there; none establishes authenticated H5 or manual AT acceptance.
+
 - For shared sheet isolation, scroll-discovery rails, mobile filter keyboard containment, Files pagination or
   native upload focus, read `docs/agents/frontend.md`'s H4 section and preserve its
   focused offline guards. The H4 audit is not H5/runtime or manual AT acceptance.

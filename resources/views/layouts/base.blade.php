@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-font-stylesheet />
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
+<link rel="stylesheet" href="{{ asset('css/convenience.css') }}?v={{ filemtime(public_path('css/convenience.css')) }}">
 <style>
 :root{
  --paper:#F7F3EB;--paper-2:#EFE8D7;--card:#FFFDF7;--surface:#FFFDF7;--surface-raised:#FFFFFF;--card-solid:#fff;
@@ -2637,6 +2638,9 @@ body:has(.layout) .wrap{max-width:none}
 </head>
 <body>
 @yield('body')
+@auth
+  <x-help-center />
+@endauth
 {{-- Mounted once here so admin, member, and auth views share one dialog + one notification stack. --}}
 <x-confirm-modal />
 <x-notifications />

@@ -12,16 +12,17 @@
   the target section before the browser scrolls).
 --}}
 @props(['id' => null, 'label' => 'Content section', 'src' => null, 'minHeight' => null, 'loadingLabel' => null])
-@php($id = $id ?: 'lz-'.\Illuminate\Support\Str::random(8))
+@php
+  $id = $id ?: 'lz-'.\Illuminate\Support\Str::random(8);
+  $loadingLabel = $loadingLabel ?: 'Preparing '.lcfirst($label);
+@endphp
 <div id="{{ $id }}" class="ui-lazy" role="region" aria-label="{{ $label }}"
   data-lazy-section @if($src) data-lazy-src="{{ $src }}" @endif aria-busy="true">
   <div class="ui-lazy-skel"@if($minHeight) style="min-height:{{ $minHeight }}"@endif aria-hidden="true">
     {{ $skeleton ?? '' }}
-    @if($loadingLabel && !isset($skeleton))
+    @if(!isset($skeleton))
       {{-- Compact visible loading row; the status line below announces it. --}}
-      <div class="ui-lazy-loading"><span class="ui-lazy-spinner"></span><span>{{ $loadingLabel }}</span></div>
-    @elseif(!isset($skeleton))
-      <x-ui.skeleton variant="line" width="40%" />
+      <div class="ui-lazy-loading"><span class="chs-loader"><img src="{{ asset('assets/logos/chs-sc-logo.webp') }}" alt="" width="32" height="32" /></span><span>{{ $loadingLabel }}</span></div>
       <x-ui.skeleton variant="block" />
       <x-ui.skeleton variant="line" width="70%" />
     @endif

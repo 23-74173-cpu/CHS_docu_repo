@@ -1,0 +1,37 @@
+/* Shared low-risk assistance; existing modal geometry and tab owners unchanged. */
+.convenience-hint{font-size:.875rem;color:var(--ink-soft,#34483f);margin:.4rem 0;overflow-wrap:break-word}
+[data-generated-file-summary],.full-filename{overflow-wrap:anywhere;white-space:normal}
+textarea[data-character-count],[data-convenience-form] textarea{resize:vertical;min-height:6rem;max-width:100%}
+[data-copy-control]{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5rem;max-width:100%}
+[data-copy-status]{font-size:.875rem;overflow-wrap:break-word}
+[data-copy-text],[data-print-target]{min-height:44px;min-width:44px;white-space:normal}
+.help-center-content{line-height:1.6;overflow-wrap:break-word}
+.help-center-content details{border-bottom:1px solid var(--line,#a4b2aa);padding:.5rem 0}
+.help-center-content summary{cursor:pointer;min-height:44px;padding:.5rem 0;font-weight:600}
+.convenience-disclosure summary{cursor:pointer;min-height:44px;padding:.5rem 0}
+.convenience-disclosure summary:focus-visible{outline:2px solid var(--pine,#1e4e3c);outline-offset:3px}
+.help-center-content li+li{margin-top:.5rem}
+.help-center-content dt{font-weight:700;margin-top:.75rem}
+.help-center-content dd{margin:.25rem 0 .75rem}
+.help-center-content :focus-visible,[data-copy-text]:focus-visible,[data-print-target]:focus-visible{outline:2px solid var(--pine,#1e4e3c);outline-offset:3px}
+.chs-loader{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;font-size:.6rem;font-weight:700;color:var(--pine,#1e4e3c)}
+.chs-loader img{width:32px;height:32px;object-fit:contain}
+.chs-loader::before{content:"";position:absolute;inset:0;border:2px solid #cbd8d0;border-top-color:var(--pine,#1e4e3c);border-radius:50%;animation:chs-loading 1.2s linear infinite}
+.ui-lazy-loading{display:flex;gap:.75rem;align-items:center;padding:.75rem;color:var(--ink-soft,#34483f)}
+@keyframes chs-loading{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.chs-loader,.chs-loader::before{animation:none}}
+[data-print-root]{display:none}
+@media print{
+  @page{margin:14mm}
+  /* Batch A's general print baseline lives here, not in the screen-only skin. */
+  html[data-uim-shell=portal] body:has(.layout) .layout{background:none!important;background-image:none!important}
+  html[data-uim-shell=portal] body:has(.layout) .layout :is(.topbar,.sidebar,.sidebar-backdrop,.uim-modal,.mobile-bottom-sheet,.quick-actions-dial){display:none!important}
+  html[data-uim-shell=portal] body:has(.layout) .layout .wrap{display:block!important;max-width:none!important;padding:0!important}
+  html[data-uim-shell=portal] body .layout :is(.card,.ui-card,.stat-card){break-inside:avoid;page-break-inside:avoid}
+  body.uim-printing> :not([data-print-root]){display:none!important}
+  body.uim-printing>[data-print-root]{display:block!important;color:#111;background:#fff;font:12pt/1.5 sans-serif}
+  [data-print-root] *{max-height:none!important;overflow:visible!important;color:#111!important;background:transparent!important;box-shadow:none!important}
+  [data-print-root] details>*{display:block!important}
+  [data-print-root] h2,[data-print-root] h3{break-after:avoid}
+  [data-print-root] a{color:inherit;text-decoration:none}
+}

@@ -26,6 +26,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <noscript><style>.burger,.nav-backdrop{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}.drawer-nav a.menu-link{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
+<link rel="stylesheet" href="{{ asset('css/convenience.css') }}?v={{ filemtime(public_path('css/convenience.css')) }}">
 <style>
 /* TODO: confirm web-font license */
 :root{

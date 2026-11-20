@@ -2,6 +2,19 @@
 
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
+**Expanded H4 Batch A/B follow-up:** Original audit claims overstated help, print,
+handover and Caps Lock capabilities; the watermark already existed. Bounded frontend
+corrections now provide a shared help center with role guides/glossary/printable
+transition checklist, branded contextual loader, reusable form guidance/counters,
+Caps Lock detection, reference copying, PHT expiry and scoped printable request/
+recorded-receipt snapshots. Existing dashboard parity and unrelated uncommitted work
+are preserved. Source/unit and zero-network rendered fixtures are not authenticated
+acceptance. Exact fresh checks, failures corrected and deferred scope:
+[H4-BATCH-AB-DISPOSITION.md](H4-BATCH-AB-DISPOSITION.md). No C–E implementation,
+recovery expansion, live DB work, push or deploy; H5 and production NO-GO unchanged.
+The owner separately authorized a selective local A/B checkpoint; unrelated dashboard
+parity work remains outside it. See the disposition register's consolidation section.
+
 **Targeted H4 refinement:** Owner-accepted H4-U01–U05 (`173fd28`) retained. H4-U06 is now source/fixture-resolved by adopting mobile filters/help into the existing shared overlay inert/focus stack, including nested overlays and desktop resize cleanup. Overflow-only scroll cues extend to bounded workload help, workflow previews and desktop Files without overlaying controls or changing ordinary page flow. Targeted zero-network/axe fixtures and external/no-dotenv asset build passed. Manual AT and authenticated H5 acceptance remain pending; no database operations, H5, push or deploy. Exact evidence and remaining gates: [H4-USABILITY-AUDIT.md](H4-USABILITY-AUDIT.md#targeted-u06--placement-refinement-evidence).
 **Repository baseline:** `b80c5df64e55a0295b709b87a9d15a2ce4131243` (`docu_repo_main` `dev/continue`); `docu_repo` (`ui/request-workspace-batch`, HEAD `2604112`) preserved separately
 **Integration branch:** `integration/hostinger-h0-20261120` in worktree `/home/joed/docu_repo_hostinger`

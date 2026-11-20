@@ -4,7 +4,18 @@
 
 @section('content')
 <div class="ui-stack member-dashboard">
-<x-page-header title="Member workspace" subtitle="A clear view of your committee's documents, requests, and people." />
+<x-page-header title="Member workspace" subtitle="A clear view of your committee's documents, requests, and people.">
+  <x-slot:titleAside>
+    <x-ui.info-popover
+      label="Help and system terms"
+      id="member-dashboard-help"
+      scroll-discovery
+    >
+      <p>Check Needs your action and open a record to see its current stage, responsible officer and deadline. Document requests and committee requests are separate workflows; approval does not record completion.</p>
+      <p>The <strong>Help center</strong> in navigation contains your role's quick-start guide, system glossary and printable officer handover checklist.</p>
+    </x-ui.info-popover>
+  </x-slot:titleAside>
+</x-page-header>
 
 @if(!$assigned)
   <x-ui.card>
@@ -12,7 +23,7 @@
       <x-icon name="info" />
       <div>
         <strong>Waiting for committee assignment</strong>
-        <p>Your account is still waiting for an administrator to assign you to a committee. Documents unlock after that. Questions? Contact <a href="mailto:{{ $councilEmail }}">{{ $councilEmail }}</a>.</p>
+        <p>Your account is still waiting for an administrator to assign you to a committee. Documents unlock after that. Your dashboard will show your committee's documents, requests, and people once the assignment is active. Questions? Contact <a href="mailto:{{ $councilEmail }}">{{ $councilEmail }}</a>.</p>
       </div>
     </div>
   </x-ui.card>
@@ -65,7 +76,7 @@
     <x-slot:actions>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'owned']) }}">View all</a>
     </x-slot:actions>
-    <x-ui.lazy-section label="Recent documents" minHeight="8rem">
+    <x-ui.lazy-section label="Recent documents" loadingLabel="Loading recent committee documents" minHeight="8rem">
       @if($recentDocuments->count())
         <ul class="doc-list">
           @foreach($recentDocuments as $doc)
@@ -87,7 +98,7 @@
     <x-slot:actions>
       <a class="muted" href="{{ route('member.documents', ['tab' => 'shared']) }}">View all</a>
     </x-slot:actions>
-    <x-ui.lazy-section label="Documents shared with us" minHeight="8rem">
+    <x-ui.lazy-section label="Documents shared with us" loadingLabel="Loading shared committee documents" minHeight="8rem">
       @if($sharedDocuments->count())
         <ul class="doc-list">
           @foreach($sharedDocuments as $doc)
@@ -126,7 +137,7 @@
         <a class="muted" href="{{ url('/#committee-'.$committee['id']) }}">View full roster</a>
       @endif
     </x-slot:actions>
-    <x-ui.lazy-section label="Committee roster" minHeight="8rem">
+    <x-ui.lazy-section label="Committee roster" loadingLabel="Loading committee roster" minHeight="8rem">
       @if($committee && count($fellows) > 0)
         <p class="muted" style="font-size:.85rem">{{ $committee['name'] ?? '' }}</p>
         <ul class="roster-list">
