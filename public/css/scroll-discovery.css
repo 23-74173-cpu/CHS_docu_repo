@@ -1,0 +1,19 @@
+/* Reserved row outside the content: never overlays fields, tabs or actions. */
+html body .ui-scroll-discovery {
+  flex:0 0 44px; min-height:44px; display:flex; justify-content:center;
+  margin:0; padding:0 12px; border-top:1px solid var(--modal-border,var(--line,#7e8984));
+  background:var(--modal-ivory,var(--paper,#faf8f4));
+}
+html body .ui-scroll-discovery[hidden],
+html body .ui-scroll-discovery button[hidden] { display:none!important; }
+html body .ui-scroll-discovery button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-width:44px; min-height:44px; padding:6px 12px; border:0; border-radius:6px;
+  background:transparent; color:var(--pine,#1e4e3c); font:600 14px/1.4 var(--font-body,system-ui,sans-serif);
+  cursor:pointer;
+}
+html body .ui-scroll-discovery button:hover { text-decoration:underline; text-underline-offset:3px; }
+html body .ui-scroll-discovery button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.ui-scroll-discovery.is-discovered svg { animation:uim-scroll-hint 520ms ease-out 1; }
+@keyframes uim-scroll-hint { 0%,100% { transform:translateY(0); } 50% { transform:translateY(3px); } }
+@media(prefers-reduced-motion:reduce) { .ui-scroll-discovery.is-discovered svg { animation:none; } }

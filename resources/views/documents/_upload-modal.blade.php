@@ -83,5 +83,5 @@
 .dropzone{position:relative;border:1px dashed var(--line);border-radius:4px;background:var(--paper-2);padding:1.5rem;display:flex;gap:.75rem;align-items:center;justify-content:center;color:var(--ink-soft);font-size:.9rem}
 .dropzone.dragover{border-color:var(--pine);color:var(--pine);background:var(--card)}
 .dropzone input:focus-visible + *{outline:none}
-.dropzone:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.dropzone:focus-visible,.dropzone:focus-within{outline:2px solid var(--pine);outline-offset:2px}
 </style>

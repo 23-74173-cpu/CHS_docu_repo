@@ -1,5 +1,20 @@
 # Frontend and Design-System Rules
 
+## H4 scroll discovery and keyboard refinements (21 November)
+
+Shared long dialogs use the lazy `scroll-discovery.js` owner and `scroll-discovery.css`
+reserved rail. Preserve its `UIMPage.init/destroy` lifecycle, actual active scroller,
+overflow-only visibility, bottom focus transfer and one-shot/reduced-motion behavior.
+Confirmation and navigation dialogs remain excluded. Placement and exact evidence are
+in [the consolidated H4 audit](../H4-USABILITY-AUDIT.md#scroll-discovery-contract-and-placement-assessment).
+`h4-scroll-discovery.mjs` and `mobile-bottom-sheets.mjs` exercise actual runtime behavior offline.
+Mobile navbar filter sheets keep focus entry/Tab wrap/Escape return and retain unsaved
+filter values (`h4-filter-keyboard.mjs`); this does not establish AT background isolation.
+Documents workspace retains its existing paginator, query limits and query-string context
+(`h4-document-pagination.test.mjs`). Native transparent file-input focus must outline the
+visible dropzone (`h4-upload-focus.mjs`). The dormant public request close button uses
+the existing B5 owner, never a new public request opener (`h4-public-close.mjs`).
+
 ## Authenticated workspace reference (7 November)
 `public/css/workspace-reference.css` loads after selected-reworks/Documents V2 and
 before modal-reference, with filemtime versioning. It owns the approved cream/forest

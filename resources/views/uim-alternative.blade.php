@@ -772,6 +772,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <div class="overlay" id="requestModal" role="dialog" aria-modal="true" aria-labelledby="requestTitle" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="panel">
+    <button type="button" class="request-close" data-close aria-label="Close request dialog"><x-icon name="x" /></button>
     <div id="requestFormWrap">
       <p class="kicker">Request</p>
       <h3 id="requestTitle">Request</h3>

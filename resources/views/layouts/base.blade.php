@@ -2632,6 +2632,7 @@ body:has(.layout) .wrap{max-width:none}
 <link rel="stylesheet" href="{{ asset('css/workspace-reference.css') }}?v={{ filemtime(public_path('css/workspace-reference.css')) }}" />
 <link rel="stylesheet" href="{{ asset('css/modal-reference.css') }}?v={{ filemtime(public_path('css/modal-reference.css')) }}" />
 <link rel="stylesheet" href="{{ asset('css/mobile-bottom-sheets.css') }}?v={{ filemtime(public_path('css/mobile-bottom-sheets.css')) }}" />
+<link rel="stylesheet" href="{{ asset('css/scroll-discovery.css') }}?v={{ filemtime(public_path('css/scroll-discovery.css')) }}" />
 <noscript><style>.request-detail-tabs>[data-doc-panel][hidden]{display:block!important}.request-detail-tabs>.document-modal-tabs{display:none}</style></noscript>
 </head>
 <body>

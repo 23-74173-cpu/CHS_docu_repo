@@ -99,9 +99,7 @@
       @endif
       </div>
     @endif
-      @if($documents->count() && !empty($inExplorerWorkspace) && $documents->hasMorePages())
-        <p class="document-pagination-note">Showing the first {{ $documents->count() }} documents. Refine search to narrow this folder.</p>
-      @elseif($documents->count())
+      @if($documents->count())
         <div class="document-pagination">{{ $documents->links() }}</div>
       @endif
       @if(!$documents->count() && !($explorerFolders ?? collect())->count() && !($archivedFolders ?? collect())->count())

@@ -420,6 +420,7 @@
      expose init(scope) on window for exactly this; document-tabs observes
      the DOM itself. */
   var SCOPED_MODULES = [
+    ['scroll-discovery.js', 'UIMScrollDiscovery', '.uim-modal,[data-scroll-discovery]'],
     ['auto-submit.js', 'UIMAutoSubmit', '[data-auto-submit]'],
     ['upload.js', 'UIMUpload', '#dropzone'],
     ['committee-rows.js', 'UIMMemberGrid', '[data-member-grid]'],
@@ -537,6 +538,7 @@
     import(new URL(name, moduleBase).href).catch(function () { /* optional enhancement */ });
   }
   function loadModules() {
+    if (document.querySelector('.uim-modal,[data-scroll-discovery]')) loadModule('scroll-discovery.js');
     if (document.querySelector('[data-auto-submit]')) loadModule('auto-submit.js');
     if (document.getElementById('dropzone')) loadModule('upload.js');
      if (document.querySelector('[data-member-grid]')) loadModule('committee-rows.js');

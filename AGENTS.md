@@ -88,6 +88,10 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 
 ## Conventions
 
+- For scroll-discovery rails, mobile filter keyboard containment, Files pagination or
+  native upload focus, read `docs/agents/frontend.md`'s H4 section and preserve its
+  focused offline guards. The H4 audit is not H5/runtime or manual AT acceptance.
+
 - B6 upload/copy effect ordering is recorded in `docs/uim-remaining-work-progress.md`
   and `docs/agents/security-and-gotchas.md`. Recheck a rejected source under lock
   before storage; copy provenance belongs in the upload transaction. Candidate
