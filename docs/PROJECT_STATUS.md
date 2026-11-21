@@ -2,6 +2,13 @@
 
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
+**H4 Batch C interactive baseline (21 November 2026):** Confirmed existing search,
+filter, pagination, tab, loading, retry, stale-response, reduced-motion and safe form
+recovery owners. Added only portal history-state scroll restoration for Back/Forward;
+new-page navigation still starts at the top. The Batch C disposition is recorded in
+[`h4-batch-c-disposition.md`](h4-batch-c-disposition.md). Authenticated/manual H5
+acceptance remains pending; no Batch D, database, push or deploy work was performed.
+
 **H4 frontend baseline review (21 November 2026):** Member Accounts and Council
 Roster now use card-only responsive directories; Administrator Access uses compact
 mobile identity cards and a balanced desktop table. The New Member create title was

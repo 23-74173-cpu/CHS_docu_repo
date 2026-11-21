@@ -23,6 +23,7 @@
   var sequence = 0;
   var activeController = null;
   var pendingUrl = null;
+  var SCROLL_STATE_KEY = 'uimPortalScroll';
 
   function contentRoot() {
     return document.querySelector(CONTENT_SELECTOR);
@@ -73,6 +74,20 @@
 
   function dirtyForm() {
     return document.querySelector('form[data-track-dirty][data-dirty]');
+  }
+
+  function saveScrollState() {
+    try {
+      var state = Object.assign({}, window.history.state || {});
+      state[SCROLL_STATE_KEY] = { x: window.scrollX || 0, y: window.scrollY || 0 };
+      window.history.replaceState(state, '', window.location.href);
+    } catch (err) { /* history can be unavailable in constrained documents */ }
+  }
+
+  function savedScrollState() {
+    var value = window.history.state && window.history.state[SCROLL_STATE_KEY];
+    if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return null;
+    return { x: Math.max(0, value.x), y: Math.max(0, value.y) };
   }
 
   /* Route a dirty-form abandon through the shared confirm modal: the proxy
@@ -231,7 +246,8 @@
           if (want && window.UIMModal) window.UIMModal.open(want);
         } catch (err) { /* ignore */ }
 
-        window.scrollTo(0, 0);
+        var scroll = options.restoreScroll ? savedScrollState() : null;
+        window.scrollTo(scroll ? scroll.x : 0, scroll ? scroll.y : 0);
         if (!next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
         if (next.focus && !next.contains(document.activeElement)) next.focus({ preventScroll: true });
         pendingUrl = null;
@@ -267,12 +283,13 @@
     }
     event.preventDefault();
     if (confirmDiscard(link)) return;
+    saveScrollState();
     swapContent(link.href, { history: 'push' });
   });
 
   window.addEventListener('popstate', function () {
     var state = window.history.state || {};
     if (state.uimFolder || state.uimDocuments) return;
-    swapContent(window.location.href, { history: 'none', force: true });
+    swapContent(window.location.href, { history: 'none', force: true, restoreScroll: true });
   });
 })();
