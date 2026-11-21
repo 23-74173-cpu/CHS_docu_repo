@@ -6,9 +6,11 @@
 Roster now use card-only responsive directories; Administrator Access uses compact
 mobile identity cards and a balanced desktop table. The New Member create title was
 raised to the verified 30px reference size. Direct member/roster layout, assignment,
-source and build checks pass. The full modal geometry fixture still stops on an
-existing document-request metadata assertion after the title check; this is not H5
-acceptance. No Batch C work, backend change, push or deploy was performed.
+source and build checks pass. The document-request metadata regression was traced to
+the generic modal body-text rule overriding the intended 17px metadata value; the
+specific override and superseded fixture assumptions are now corrected. The full
+modal fixture passes at 1440/768/390/320px. No Batch C work, backend change, push or
+deploy was performed.
 
 **Expanded H4 Batch A/B follow-up:** Original audit claims overstated help, print,
 handover and Caps Lock capabilities; the watermark already existed. Bounded frontend

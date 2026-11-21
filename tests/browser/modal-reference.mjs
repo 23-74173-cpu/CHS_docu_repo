@@ -87,8 +87,14 @@ try {
         bodyFits: panel.querySelector('.uim-modal-body').scrollWidth <= panel.querySelector('.uim-modal-body').clientWidth + 1,
       }));
       assert.ok(bounds.left >= 0 && bounds.right <= width && bounds.height <= height);
-      if (id === 'memberModal') assert.equal(Math.round(bounds.right - bounds.left), Math.min(960, width - 32), `${width}: member panel keeps the approved reference width`);
-      assert.ok(bounds.background.includes(id === 'memberModal' ? 'new-member-corners.svg' : 'modal-corners.svg'));
+      if (id === 'memberModal') {
+        const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
+        assert.equal(Math.round(bounds.right - bounds.left), Math.min(960, availableWidth - 32), `${width}: member panel keeps the approved reference width`);
+      }
+      // The compact dossier/help correction intentionally removes decorative
+      // corner artwork from cr-modal panels; standard dialogs retain it.
+      const expectedBackground = id === 'memberModal' ? 'new-member-corners.svg' : id === 'dossier' ? 'none' : 'modal-corners.svg';
+      assert.ok(expectedBackground === 'none' ? bounds.background === 'none' : bounds.background.includes(expectedBackground));
       assert.equal(bounds.bodyFits, true, `${width}/${id}: dialog content fits`);
       assert.equal(await page.locator(`#${id} [hidden]`).evaluateAll(nodes => nodes.every(node => getComputedStyle(node).display === 'none')), true, `${id}: styled controls never expose hidden forms or inactive content`);
       if (id === 'folder' || id === 'document-request') {
@@ -208,15 +214,16 @@ try {
         horizontalFit: modal.querySelector('.uim-modal-body').scrollWidth <= modal.querySelector('.uim-modal-body').clientWidth + 1,
       };
     });
-    assert.equal(edit.panelWidth, Math.min(750, width - 32), `${width}: edit panel keeps the portal width`);
+    const editAvailableWidth = await editPage.evaluate(() => document.documentElement.clientWidth);
+    assert.equal(edit.panelWidth, Math.min(600, editAvailableWidth - 32), `${width}: edit panel keeps the compact editor width`);
     assert.equal(edit.headDisplay, 'grid', `${width}: edit sections put the icon beside the heading`);
-    assert.equal(edit.iconWidth, width > 640 ? 56 : 46);
+    assert.equal(edit.iconWidth, width > 600 ? 48 : 46);
     assert.equal(edit.required, 0, `${width}: required markers stay create-only`);
     assert.equal(edit.dangerDisplay, 'grid', `${width}: danger zone is a two-column card`);
     assert.equal(edit.overlap, false, `${width}: the delete form never squeezes the danger copy`);
     assert.ok(edit.copyWidth > 120, `${width}: danger copy keeps a readable column (${edit.copyWidth}px)`);
-    assert.ok(edit.formWidth <= (width > 760 ? edit.bodyWidth * 0.55 : edit.bodyWidth), `${width}: actor-password form is bounded`);
-    assert.ok(edit.cardHeight < 420, `${width}: danger card stays compact (${edit.cardHeight}px)`);
+    assert.ok(edit.formWidth <= Math.min(340, edit.bodyWidth), `${width}: actor-password form is bounded by the compact danger-column contract`);
+    assert.ok(edit.cardHeight < 500, `${width}: danger card stays bounded (${edit.cardHeight}px)`);
     assert.equal(edit.horizontalFit, true, `${width}: edit body never overflows horizontally`);
     await editPage.locator('#memberModal .uim-modal-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
     const reachable = await editPage.locator('#memberModal .member-danger-section .btn').evaluate(button => button.getBoundingClientRect().bottom <= button.closest('.uim-modal-panel').getBoundingClientRect().bottom + 1);

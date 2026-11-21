@@ -30,6 +30,10 @@ html body .uim-modal .uim-modal-panel:not(.workspace-nav-panel) :is(.btn-outline
 html body .uim-modal .uim-modal-panel:not(.workspace-nav-panel) :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not(.picker-native),select,textarea){width:100%;min-width:0;min-height:48px;max-width:100%;padding:10px 14px;border:1px solid #a5afa8;border-radius:10px;background:#fffdf966;color:#203b2f;font:inherit;box-shadow:none}
 html body .uim-modal .uim-modal-panel:not(.workspace-nav-panel) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #64748b;outline-offset:3px}
 html body .uim-modal .uim-modal-panel .muted{font-size:15px;line-height:1.55;color:#53605b}
+/* Keep readable request metadata above the generic body-text rule; both rules
+   intentionally share the modal scope, so this later declaration wins without
+   enlarging the surrounding compact dialog. */
+html body .layout .uim-modal .uim-modal-panel:not(.workspace-nav-panel):not(.uim-confirm-panel) .uim-modal-body .document-detail-grid dd{font-size:17px;line-height:1.55}
 html body .uim-modal .uim-modal-panel:not(.workspace-nav-panel) .field>label{margin-bottom:7px;color:#102f2a;font-size:16px;font-weight:650}
 .modal-reference-heading{display:flex;align-items:center;gap:12px;min-width:0}
 .modal-reference-heading>div{min-width:0}
