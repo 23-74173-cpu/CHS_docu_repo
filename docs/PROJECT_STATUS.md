@@ -2,6 +2,14 @@
 
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
+**H4 Batch D permission-sensitive baseline (21 November 2026):** Existing authorized
+document/version/sharing, request responsibility, dashboard scope and notification
+state presentation was retained. Added only explicit folder-versus-document access
+and unsupported-preview guidance plus authoritative pending duration on request cards.
+The disposition is recorded in [`h4-batch-d-disposition.md`](h4-batch-d-disposition.md).
+Authenticated permission rendering and manual AT remain unverified; no security Batch
+D runner, Batch E, H5, database, push or deploy work was performed.
+
 **H4 Batch C interactive baseline (21 November 2026):** Confirmed existing search,
 filter, pagination, tab, loading, retry, stale-response, reduced-motion and safe form
 recovery owners. Added only portal history-state scroll restoration for Back/Forward;

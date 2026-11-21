@@ -1,5 +1,16 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — bounded H4 Batch D permission-sensitive usability (21 November)
+
+- Retained existing authorized document/version/sharing, request workflow,
+  dashboard-responsibility and notification-state owners.
+- Added explicit folder-versus-document access and unsupported-preview guidance,
+  plus authoritative pending duration on pending request cards.
+- Source, responsive card/modal, Blade syntax and asset-build checks pass. Authenticated
+  permission matrices, real archived/revoked data, manual AT and H5 acceptance remain
+  pending. The security/QA Batch D runner remains unarmed; Batch E is not started.
+- Disposition: [docs/h4-batch-d-disposition.md](docs/h4-batch-d-disposition.md).
+
 ## Active task — bounded H4 Batch C interactive usability (21 November)
 
 - Existing A/B owners were retained for async filters, loading/retry/stale-response
