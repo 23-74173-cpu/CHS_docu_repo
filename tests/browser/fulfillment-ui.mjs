@@ -158,10 +158,14 @@ try {
         check(await opener.evaluate(el => document.activeElement === el), name, width, 'focus restoration');
       }
       if (name === 'roster') {
-        check(await page.locator('.roster-table tbody tr').count() > 0, name, width, 'roster table row rendered');
+        check(await page.locator('.roster-directory-card').count() > 0, name, width, 'roster directory card rendered');
         check(await page.getByText('Fictional roster member').count() === 1, name, width, 'roster member identity');
-        const table = page.locator('.roster-table');
-        if (width < 768) check(await table.locator('td[data-label]').count() >= 4, name, width, 'roster mobile labels');
+        const card = page.locator('.roster-directory-card').first();
+        if (width < 768) {
+          check(await card.locator('.roster-card-email').isVisible(), name, width, 'roster email visible');
+          check(await card.locator('.roster-directory-committee .person-card-field-label').isVisible(), name, width, 'roster committee label visible');
+          check(await card.locator('.roster-state').isVisible(), name, width, 'roster status visible');
+        }
       }
       if (name === 'admin' || name === 'admin-search') {
         check(await page.getByText('Shortcuts', { exact: true }).count() === 0, name, width, 'dashboard shortcuts card removed');

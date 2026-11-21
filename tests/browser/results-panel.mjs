@@ -33,7 +33,9 @@ for (const view of ['member/requests', 'member/my-requests']) {
 const memberRequests = read('resources/views/member/requests.blade.php');
 assert.doesNotMatch(memberRequests, /kicker="About" title="How request tabs work"/, 'About card removed from the main view');
 assert.match(memberRequests, /<x-request-workflow-help label="About requests">[\s\S]*Incoming[\s\S]*Outgoing[\s\S]*Offers[\s\S]*My requests[\s\S]*What happens next[\s\S]*<\/x-request-workflow-help>/, 'tab explanations moved into the About requests disclosure');
-assert.match(read('resources/views/guest-requests/roster.blade.php'), /<div class="results-panel">\s*<div class="page-search-source"[\s\S]*<\/x-ui\.table-card>\s*<\/div>/, 'Roster uses the results panel');
+const roster = read('resources/views/guest-requests/roster.blade.php');
+assert.match(roster, /<div class="results-panel">\s*<div class="page-search-source"[\s\S]*<div class="roster-directory">[\s\S]*<div class="document-pagination">[\s\S]*<\/x-ui\.card>\s*<\/div>/, 'Roster uses the results panel');
+assert.doesNotMatch(roster, /<table\b|roster-table|roster-card-list/, 'Roster keeps the approved card-only directory');
 assert.match(read('resources/views/admin/requests.blade.php'), /Grant metadata only\. File access requires independent authorization\./, 'privacy notice stays visible');
 assert.match(read('resources/views/committee-requests/_details.blade.php'), /What happens next/, 'next-step workflow text stays visible in details');
 assert.match(read('resources/views/admin/page-header.blade.php'.replace('admin/', 'components/')), /page-title/);

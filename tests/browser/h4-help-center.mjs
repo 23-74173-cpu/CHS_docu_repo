@@ -37,9 +37,10 @@ try {
         await page.locator('.uim-modal-body').evaluate(el => { el.scrollTop = 0; });
         await page.screenshot({ path: `/tmp/opencode/h4-ab-help-${width}.png` });
       }
-      await page.getByText('Officer handover and council transition checklist', { exact: true }).click();
+      await page.locator('[data-help-topic="handover"]').click();
       assert.equal(await page.getByText('This is a preparation checklist', { exact: false }).isVisible(), true);
-      await page.getByText('Officer handover and council transition checklist', { exact: true }).click();
+      await page.locator('[data-help-panel="handover"] [data-help-back]').click();
+      assert.equal(await page.locator('[data-help-directory]').isVisible(), true);
       await page.locator('[data-print-target]').focus();
       await page.keyboard.press('Tab');
       assert.equal(await page.locator('#uimHelpCenter').evaluate(el => el.contains(document.activeElement)), true);
@@ -54,7 +55,8 @@ try {
     await page.getByRole('button', { name: 'Help center', exact: true }).click();
     await page.evaluate(() => { window.print = () => {}; });
     await page.locator('[data-print-target]').click();
-    assert.match(await page.locator('[data-print-root]').textContent(), /Officer handover and council transition checklist/);
+    assert.match(await page.locator('[data-print-root]').textContent(), /Officer handover and transition checklist/);
+    assert.match(await page.locator('[data-print-root]').textContent(), /System terminology/);
     assert.equal(await page.locator('[data-print-root] details:not([open])').count(), 0);
     assert.equal(await page.locator('[data-print-root] button').count(), 0);
     await page.evaluate(() => dispatchEvent(new Event('afterprint')));

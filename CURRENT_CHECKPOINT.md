@@ -1,5 +1,22 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — bounded H4 Batch E verification (21 November)
+
+- Finished the prior Batch E offline run (34/36). Both failing files were caused by
+  fixture/harness defects, not application regressions: the help renderer lacked
+  Blade loop state and still used the superseded `<details>` interaction/heading;
+  `results-panel.mjs` still expected the retired roster table.
+- Scoped axe also exposed one real defect: the help topic grid used `role="list"`
+  with button children. It is now `role="group"`.
+- Complete offline Batch E suite now passes 36/36 (previously 34/36). Affected source
+  guards pass 10/10; PHP/JS syntax, `git diff --check` and `npm run build` pass with
+  the existing optional `fontaine` warning.
+- The three live UAT fixtures now use the established `.roster-directory-card`
+  contract instead of `.roster-table`; they were not executed without the authorized
+  UAT database/session.
+- H5, manual AT, authenticated rendering, Batch D runner, database, push and deploy
+  remain pending. Disposition: [docs/h4-batch-e-disposition.md](docs/h4-batch-e-disposition.md).
+
 ## Active task — bounded H4 Batch D permission-sensitive usability (21 November)
 
 - Retained existing authorized document/version/sharing, request workflow,
