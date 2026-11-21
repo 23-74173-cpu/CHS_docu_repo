@@ -31,7 +31,7 @@
       <dt>Requester</dt>
       <dd>@if($req->creator)<x-avatar :user="$req->creator" size="sm" />@endif<span>{{ $requester }}</span></dd>
     </div>
-    <div><dt>{{ $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'Draft saved' : 'Submitted' }}</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
+    <div><dt>{{ $req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'Draft saved' : 'Submitted' }}</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd>@if($req->isPending())<span class="cr-subtext">Pending for {{ $req->created_at->diffForHumans(null, true) }}</span>@endif</div>
     @if($waitingOn)<div><dt>Waiting on</dt><dd>{{ $waitingOn }}</dd></div>
     @elseif($unassigned)<div><dt>Assignment</dt><dd>Unassigned</dd></div>
     @elseif($req->assignee)<div><dt>Assigned to</dt><dd>{{ $req->assignee->name }}</dd></div>

@@ -22,7 +22,7 @@
 
   <dl class="document-meta request-row-meta">
     <div><dt>Requester</dt><dd>{{ $req->creator?->name ?? 'Former member' }}</dd></div>
-    <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd></div>
+    <div><dt>Submitted</dt><dd><time datetime="{{ $req->created_at->toIso8601String() }}">{{ $req->created_at->format('M j, Y') }}</time></dd>@if($req->isPending())<span class="cr-subtext">Pending for {{ $req->created_at->diffForHumans(null, true) }}</span>@endif</div>
     @if($req->reference_no)<div><dt>Reference</dt><dd class="cr-token">{{ $req->reference_no }}</dd></div>@endif
   </dl>
   </div>

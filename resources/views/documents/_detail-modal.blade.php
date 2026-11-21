@@ -97,8 +97,9 @@
             @endif
           </dd></div>
         </dl>
+        <p class="document-workflow-note">Folder placement organizes this file; folder access does not grant access to the document. Document access is controlled separately in Sharing.</p>
 
-        <details class="convenience-disclosure"><summary>Full filename and mobile download help</summary><p class="full-filename">{{ $doc->original_name }}</p><p>Download may open a preview. Use the viewer's download/save control, then check Downloads or Files on your device. Keep private council files off shared devices.</p></details>
+        <details class="convenience-disclosure"><summary>Full filename and mobile download help</summary><p class="full-filename">{{ $doc->original_name }}</p><p>Download may open a preview. Some file types cannot preview in a browser; use Download to save the original file and open it with a compatible application. Keep private council files off shared devices.</p></details>
 
         @php($latestFeedback = $doc->relationLoaded('statusHistories') ? $doc->statusHistories->whereNotNull('feedback')->last() : null)
         @if($latestFeedback)
