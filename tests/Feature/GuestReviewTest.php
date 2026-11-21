@@ -228,7 +228,7 @@ class GuestReviewTest extends TestCase
             ->assertSee('Private email roster used to verify guest-request eligibility.', false)
             ->assertSee('Roster Example', false)
             ->assertSee('id="roster-name"', false)
-            ->assertSee('class="roster-table"', false)
+            ->assertSee('class="roster-directory-card"', false)
             ->assertSee('scope="col">Email', false)
             ->assertSee('roster-state', false);
     }

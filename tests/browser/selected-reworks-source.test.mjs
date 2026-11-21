@@ -20,16 +20,16 @@ test('portal headers omit breadcrumbs and decorative icons but retain help and D
     assert.doesNotMatch(view, /data-filter-toggle|<x-ui\.filter-card|<x-quick-actions/);
 });
 
-test('roster and member card views share structured identity/footer and responsive two-column presentation', () => {
+test('roster and member directories share structured identity/footer and responsive presentation', () => {
     for (const path of ['resources/views/guest-requests/roster.blade.php', 'resources/views/admin/members.blade.php']) {
         const view = source(path);
-        assert.match(view, /person-card-header/);
+        assert.doesNotMatch(view, /data-list-view|list-view-toggle|person-card-header/);
         assert.match(view, /person-card-identity/);
         assert.match(view, /person-card-footer/);
         assert.match(view, /<x-avatar/);
     }
     const css = source('public/css/selected-reworks.css');
-    assert.match(css, /:is\(\.member-card-list,\.roster-card-list\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(css, /:is\(\.member-directory,\.roster-directory\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
     assert.match(css, /@media\(max-width:720px\)/);
     assert.match(css, /\.person-card-footer\{[^}]*margin-top:auto/);
     assert.match(css, /\[data-dashboard-workload\]>.card-header\[data-card-help\]>\.ui-toolbar\{[^}]*justify-self:end/);

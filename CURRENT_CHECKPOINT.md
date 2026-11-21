@@ -1,5 +1,17 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — bounded H4 A/B integration corrections (21 November)
+
+### H4 frontend baseline review
+
+- Confirmed the latest Member Accounts and Council Roster card-only directories,
+  plus compact mobile / table desktop Administrator Access presentation.
+- Verified direct responsive layout, multi-assignment, source and asset-build checks.
+- Corrected the New Member create title-size regression to 30px. The broader modal
+  geometry fixture remains blocked by its existing document-request metadata
+  assertion; authenticated rendering, manual AT and H5 acceptance remain pending.
+- No Batch C/D implementation, backend behavior, database operation, push or deploy.
+
 ## Active task — bounded expanded H4 Batch A review / Batch B (21 November)
 
 - Corrected overstated assistance/print/handover/Caps Lock claims; retained the

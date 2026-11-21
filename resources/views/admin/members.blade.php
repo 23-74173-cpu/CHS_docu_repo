@@ -57,55 +57,21 @@
   </form>
 </x-ui.filter-card>
 
-<x-ui.card data-list-view data-list-view-key="member-accounts" data-list-view-default="table">
+<x-ui.card>
   <div class="document-list-head">
     <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
-    <div class="document-list-tools">
-      <x-ui.list-view-toggle label="Member view" />
-    </div>
   </div>
   <x-ui.list-context :filters="$memberFilters" sort="Name · A–Z" />
   @if($members->count())
-    <div class="member-table-wrap" style="margin-top:.75rem">
-      <table class="member-table">
-        <thead><tr><th scope="col">Member</th><th scope="col">Committee</th><th scope="col">Role</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-        <tbody>
-          @foreach($members as $m)
-            @php($assignments = $m->activeCommitteeAssignments->values())
-            <tr>
-              <td data-label="Member">
-                <span class="member-table-member">
-                  <x-avatar :user="$m" size="md" />
-                  <span class="member-table-identity">
-                    <strong class="member-table-name" id="member-{{ $m->id }}-name" title="{{ $m->name }}">{{ $m->name }}</strong>
-                    <span class="muted member-table-email" title="{{ $m->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
-                  </span>
-                </span>
-              </td>
-              <td data-label="Committee">
-                <x-member-assignment-list :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" part="committees" />
-              </td>
-              <td data-label="Role">
-                <x-member-assignment-list :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" part="roles" />
-              </td>
-              <td data-label="Actions" class="member-table-actions">
-                <a class="btn btn-ghost member-table-edit" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    </div>
-    <div class="member-card-list">
+    <div class="member-directory">
       @foreach($members as $m)
         @php($assignments = $m->activeCommitteeAssignments->values())
-        <article class="document-card member-card person-card" aria-labelledby="member-card-{{ $m->id }}-name">
-          <header class="person-card-header"><span class="section-kicker">Member account</span></header>
+        <article class="document-card person-card member-directory-card" aria-labelledby="member-card-{{ $m->id }}-name">
           <div class="person-card-identity">
             <x-avatar :user="$m" size="md" />
             <div class="member-card-body">
-              <h2 class="member-card-name" id="member-card-{{ $m->id }}-name">{{ $m->name }}</h2>
-              <span class="member-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
+              <h2 class="member-card-name" id="member-card-{{ $m->id }}-name" title="{{ $m->name }}">{{ $m->name }}</h2>
+              <span class="member-card-email" title="{{ $m->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
             </div>
           </div>
           <footer class="person-card-footer">
@@ -115,7 +81,7 @@
         </article>
       @endforeach
     </div>
-    <div style="margin-top:1rem">{{ $members->links() }}</div>
+    <div class="document-pagination">{{ $members->links() }}</div>
   @else
     @if(request()->filled('q') || request()->filled('committee') || request()->filled('position'))
       <x-ui.empty-state icon="search" title="No member accounts match your filters." description="Adjust the search or committee filter above to see more members." size="sm">

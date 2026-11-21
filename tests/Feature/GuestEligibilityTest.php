@@ -36,7 +36,7 @@ class GuestEligibilityTest extends TestCase
             ->assertSee('data-roster-filters', false)
             // The add/update dialog opens from the page-header action (redesign: no duplicate dial item).
             ->assertSee('data-open-modal="councilRosterModal"', false)
-            ->assertSee('class="roster-table"', false)
+             ->assertSee('class="roster-directory-card"', false)
             ->assertSee('roster@example.test', false)
             ->assertSee('CFIM', false)
             ->assertDontSee('>Council roster</h2>', false);

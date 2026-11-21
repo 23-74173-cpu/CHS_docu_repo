@@ -53,52 +53,33 @@
     </form>
   </x-ui.filter-card>
 
-  <x-ui.table-card data-list-view data-list-view-key="council-roster" data-list-view-default="table">
+  <x-ui.card>
     @if($entries->count())
       <div class="document-list-head">
         <p class="list-count" role="status" style="margin-top:0">{{ $entries->total() }} {{ \Illuminate\Support\Str::plural('entry', $entries->total()) }}</p>
-        <div class="document-list-tools"><x-ui.list-view-toggle label="Roster view" /></div>
       </div>
       <x-ui.list-context :filters="$rosterFilters" sort="Name · A–Z" />
-      <div class="roster-table-wrap">
-        <table class="roster-table">
-          <thead>
-            <tr><th scope="col">Member</th><th scope="col">Email</th><th scope="col">Committee</th><th scope="col">Status</th></tr>
-          </thead>
-          <tbody>
-            @foreach($entries as $entry)
-              <tr data-roster-entry data-roster-email="{{ $entry->email }}" data-roster-committee="{{ $entry->committee_key }}" data-roster-active="{{ $entry->active ? '1' : '0' }}">
-                <td data-label="Member"><strong>{{ $entry->name }}</strong></td>
-                <td data-label="Email">{{ $entry->email }}</td>
-                <td data-label="Committee">{{ strtoupper($entry->committee_key) }}</td>
-                <td data-label="Status"><span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span></td>
-              </tr>
-            @endforeach
-          </tbody>
-        </table>
-      </div>
-      <div class="roster-card-list">
+      <div class="roster-directory">
         @foreach($entries as $entry)
-          <article class="document-card roster-card person-card" aria-labelledby="roster-card-{{ $entry->id }}-name" data-roster-entry data-roster-email="{{ $entry->email }}" data-roster-committee="{{ $entry->committee_key }}" data-roster-active="{{ $entry->active ? '1' : '0' }}">
-            <header class="person-card-header">
-              <span class="section-kicker">Council roster</span>
-              <span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span>
-            </header>
+          <article class="document-card person-card roster-directory-card" aria-labelledby="roster-card-{{ $entry->id }}-name" data-roster-entry data-roster-email="{{ $entry->email }}" data-roster-committee="{{ $entry->committee_key }}" data-roster-active="{{ $entry->active ? '1' : '0' }}">
             <div class="person-card-identity">
               <x-avatar :name="$entry->name" size="md" />
               <div class="roster-card-body">
-                <h2 class="roster-card-name" id="roster-card-{{ $entry->id }}-name">{{ $entry->name }}</h2>
-                <span class="roster-card-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($entry->email)) !!}</span>
+                <h2 class="roster-card-name" id="roster-card-{{ $entry->id }}-name" title="{{ $entry->name }}">{{ $entry->name }}</h2>
+                <span class="roster-card-email" title="{{ $entry->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($entry->email)) !!}</span>
               </div>
             </div>
-            <footer class="person-card-footer">
-              <span class="person-card-field-label">Committee</span>
-              <span class="document-committee">{{ strtoupper($entry->committee_key) }}</span>
+            <footer class="person-card-footer roster-directory-footer">
+              <span class="roster-directory-committee">
+                <span class="person-card-field-label">Committee</span>
+                <span class="document-committee">{{ strtoupper($entry->committee_key) }}</span>
+              </span>
+              <span class="roster-state {{ $entry->active ? 'is-active' : 'is-inactive' }}">{{ $entry->active ? 'Active' : 'Inactive' }}</span>
             </footer>
           </article>
         @endforeach
       </div>
-      {{ $entries->links() }}
+      <div class="document-pagination">{{ $entries->links() }}</div>
     @else
       @if(request()->filled('q') || request()->filled('committee') || request()->filled('status'))
         <x-ui.empty-state icon="search" title="No council roster entries match these filters." description="Try another search or filter, or choose Add or update roster entry above." size="sm">
@@ -108,7 +89,7 @@
         <x-ui.empty-state icon="members" title="No roster entries yet" description="Roster entries used to verify guest requests appear here once added." size="sm" />
       @endif
     @endif
-  </x-ui.table-card>
+  </x-ui.card>
   </div>
 </div>
 

@@ -2,6 +2,14 @@
 
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
+**H4 frontend baseline review (21 November 2026):** Member Accounts and Council
+Roster now use card-only responsive directories; Administrator Access uses compact
+mobile identity cards and a balanced desktop table. The New Member create title was
+raised to the verified 30px reference size. Direct member/roster layout, assignment,
+source and build checks pass. The full modal geometry fixture still stops on an
+existing document-request metadata assertion after the title check; this is not H5
+acceptance. No Batch C work, backend change, push or deploy was performed.
+
 **Expanded H4 Batch A/B follow-up:** Original audit claims overstated help, print,
 handover and Caps Lock capabilities; the watermark already existed. Bounded frontend
 corrections now provide a shared help center with role guides/glossary/printable
