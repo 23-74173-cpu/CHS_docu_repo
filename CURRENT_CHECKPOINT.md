@@ -7,9 +7,11 @@
 - Confirmed the latest Member Accounts and Council Roster card-only directories,
   plus compact mobile / table desktop Administrator Access presentation.
 - Verified direct responsive layout, multi-assignment, source and asset-build checks.
-- Corrected the New Member create title-size regression to 30px. The broader modal
-  geometry fixture remains blocked by its existing document-request metadata
-  assertion; authenticated rendering, manual AT and H5 acceptance remain pending.
+- Corrected the New Member create title-size regression to 30px. The document-request
+  metadata failure was caused by the more-specific generic modal body-text rule
+  overriding the intended 17px value; the CSS and superseded fixture assumptions are
+  corrected. The modal fixture now passes at 1440/768/390/320px. Authenticated
+  rendering, manual AT and H5 acceptance remain pending.
 - No Batch C/D implementation, backend behavior, database operation, push or deploy.
 
 ## Active task — bounded expanded H4 Batch A review / Batch B (21 November)
