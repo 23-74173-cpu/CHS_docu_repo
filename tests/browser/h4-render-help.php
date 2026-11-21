@@ -7,6 +7,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\View\Compilers\BladeCompiler;
+use Illuminate\View\Concerns\ManagesLoops;
 
 $role = $argv[1] ?? 'member';
 if (! in_array($role, ['member', 'admin', 'executive'], true)) {
@@ -49,4 +50,8 @@ $compiler = new BladeCompiler(new Filesystem, '/tmp/opencode');
 $compiler->withoutComponentTags();
 $compiled = $compiler->compileString(file_get_contents(__DIR__.'/../../resources/views/components/help-center.blade.php'));
 token_get_all($compiled, TOKEN_PARSE);
+$__env = new class
+{
+    use ManagesLoops;
+};
 eval('?>'.$compiled);

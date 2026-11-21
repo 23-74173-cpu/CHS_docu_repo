@@ -229,7 +229,7 @@ async function run() {
         report.push(row);
         await capture(page, 'adviser', vp.name, path);
         if (path === '/admin/council-roster') {
-          const hasRows = await page.locator('.roster-table tbody tr').count() > 0;
+          const hasRows = await page.locator('.roster-directory-card').count() > 0;
           // Either authorized empty state: unfiltered ("No roster entries yet") or filtered.
           const emptyState = await page.getByText(/^(No roster entries yet|No council roster entries match these filters\.)$/).count() > 0;
           check(hasRows || emptyState, `[${vp.name}] Council Roster renders rows or its authorized empty state`);

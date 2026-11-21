@@ -2,6 +2,17 @@
 
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
+**H4 Batch E final offline verification (21 November 2026):** Completed the full
+offline Batch E suite: **36/36 PASS** (previously 34/36). Both failures were fixture
+defects rather than application regressions: the help renderer lacked Blade loop
+state and retained the superseded `<details>` interaction/heading; the results-panel
+fixture still expected the retired roster table. Scoped axe also found a real `aria-required-children` defect in the help topic grid, now `role="group"`. The three
+live UAT fixtures now use the established `.roster-directory-card` contract instead
+of `.roster-table`; they were not executed without the authorized UAT database and
+session. `npm run build`, PHP/JS syntax and `git diff --check` pass. See
+[`h4-batch-e-disposition.md`](h4-batch-e-disposition.md). No H5, database, push or
+deploy work was performed.
+
 **H4 Batch D permission-sensitive baseline (21 November 2026):** Existing authorized
 document/version/sharing, request responsibility, dashboard scope and notification
 state presentation was retained. Added only explicit folder-versus-document access
