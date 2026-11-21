@@ -1,5 +1,16 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## Active task — bounded H4 Batch C interactive usability (21 November)
+
+- Existing A/B owners were retained for async filters, loading/retry/stale-response
+  handling, tabs, modal round trips, safe validation recovery and offline guidance.
+- Added only non-sensitive portal history-state scroll restoration for Back/Forward;
+  new portal pushes intentionally reset to the top.
+- Synthetic navigation, recovery, lifecycle and responsive fixtures remain the only
+  evidence. Authenticated rendering, manual AT/device checks and H5 acceptance remain
+  pending. Batch D, schema, push and deploy remain unapproved.
+- Disposition: [docs/h4-batch-c-disposition.md](docs/h4-batch-c-disposition.md).
+
 ## Active task — bounded H4 A/B integration corrections (21 November)
 
 ### H4 frontend baseline review
