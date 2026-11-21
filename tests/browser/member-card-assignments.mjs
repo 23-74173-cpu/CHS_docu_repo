@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 
 const view = read('resources/views/admin/members.blade.php');
 assert.match(view, /<x-member-assignment-list part="card" :assignments="\$assignments"/, 'cards use the card variant');
-assert.match(view, /<x-member-assignment-list :assignments="\$assignments" :committee-abbr="\$committeeAbbr" :leadership-positions="\$leadershipPositions" part="committees"|<x-member-assignment-list :assignments/, 'table usages unchanged');
+assert.doesNotMatch(view, /data-list-view|member-table|<table/, 'member accounts no longer render a table or view state');
 const list = read('resources/views/components/member-assignment-list.blade.php');
 assert.match(list, /@if\(\$part === 'card'\)[\s\S]*\$committeeAbbr\[\$assignment->committee_key\] \?\? \$assignment->committee_key[\s\S]*\{\{ \$assignment->position \}\}[\s\S]*@continue/, 'committee and role come from the assignment, not hardcoded');
 assert.match(list, /\$assignments->take\(3\)/, 'three-visible limit and "more" disclosure kept');
@@ -16,7 +16,7 @@ const base = read('resources/views/layouts/base.blade.php').replace(/<noscript>[
 const legacy = [...base.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n').replace(/\{\{[\s\S]*?\}\}/g, '0');
 const styles = ['ui', 'v26', 'sidebar', 'selected-reworks', 'workspace-reference', 'modal-reference', 'mobile-bottom-sheets'].map(n => read(`public/css/${n}.css`)).join('\n');
 const assignment = (committee, role, tone) => `<span class="member-assignment member-assignment--card"><strong class="member-assignment-committee">${committee}<span class="member-assignment-sep" aria-hidden="true">&nbsp;·</span></strong><span class="member-assignment-role"><span class="member-assignment-badge ${tone}">${role}</span></span></span>`;
-const cardHtml = (id, name, email, inner) => `<article class="document-card member-card person-card" id="${id}" aria-labelledby="${id}-name"><header class="person-card-header"><span class="section-kicker">Member account</span></header><div class="person-card-identity"><span class="avatar avatar-md">A</span><div class="member-card-body"><h2 class="member-card-name" id="${id}-name">${name}</h2><span class="member-card-email">${email}</span></div></div><footer class="person-card-footer"><div class="member-table-assignments" aria-label="Active committee assignments">${inner}</div><a class="btn btn-outline member-card-action" href="#offline" aria-label="Edit ${name}">Edit</a></footer></article>`;
+const cardHtml = (id, name, email, inner) => `<article class="document-card person-card member-directory-card" id="${id}" aria-labelledby="${id}-name"><div class="person-card-identity"><span class="avatar avatar-md">A</span><div class="member-card-body"><h2 class="member-card-name" id="${id}-name">${name}</h2><span class="member-card-email">${email}</span></div></div><footer class="person-card-footer"><div class="member-table-assignments" aria-label="Active committee assignments">${inner}</div><a class="btn btn-outline member-card-action" href="#offline" aria-label="Edit ${name}">Edit</a></footer></article>`;
 const cards = [
   cardHtml('single', 'Ana Reyes', 'ana.reyes@example.test', assignment('CFIM', 'Project Head', 'is-leadership')),
   cardHtml('long', 'Ben Cruz', 'ben.cruz@example.test', assignment('CAMS — DEMO / UNVERIFIED committee slot 04 with a long name', 'Facilitating Officer', 'is-leadership')),
@@ -30,7 +30,7 @@ try {
   let requests = 0;
   await page.route('**/*', route => { requests++; return route.abort(); });
   await page.emulateMedia({ reducedMotion:'reduce' });
-  await page.setContent(`<html data-uim-shell="portal"><head><style>${legacy}\n${styles}</style></head><body><div class="layout"><div class="main"><main class="wrap"><div class="stack admin-members admin-redesign ui-stack"><section data-list-view class="is-card-view"><div class="member-card-list">${cards}</div></section></div></main></div></div></body></html>`);
+  await page.setContent(`<html data-uim-shell="portal"><head><style>${legacy}\n${styles}</style></head><body><div class="layout"><div class="main"><main class="wrap"><div class="stack admin-members admin-redesign ui-stack"><section><div class="member-directory">${cards}</div></section></div></main></div></div></body></html>`);
   const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height:900 });

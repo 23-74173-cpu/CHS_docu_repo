@@ -637,10 +637,6 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.75rem;white-space:nowrap;ov
 [data-list-view] .list-table-wrap{display:none}
 [data-list-view].is-table-view .list-table-wrap{display:block}
 [data-list-view].is-table-view .request-list>.document-card,[data-list-view].is-table-view .document-list>.document-card{display:none}
-.member-table-wrap,.roster-table-wrap{display:block}
-.member-card-list,.roster-card-list{display:none}
-[data-list-view].is-card-view .member-table-wrap,[data-list-view].is-card-view .roster-table-wrap{display:none}
-[data-list-view].is-card-view .member-card-list,[data-list-view].is-card-view .roster-card-list{display:grid}
 .list-table-wrap{min-width:0;overflow-x:clip}
 .list-table{width:100%;border-collapse:collapse}
 .list-table th,.list-table td{padding:.55rem .5rem;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;font-size:.78rem;overflow-wrap:break-word}
@@ -652,7 +648,6 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.75rem;white-space:nowrap;ov
 .list-table .list-table-title button:hover{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
 .list-table .list-table-actions{text-align:right;white-space:nowrap}
 .list-table .status-badge,.list-table .document-committee,.list-table .roster-state{white-space:nowrap}
-.member-card-list,.roster-card-list{gap:.55rem;margin-top:.75rem}
 .document-card.member-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:.75rem;height:auto;padding:.8rem 1rem}
 .member-card .avatar{width:2.2rem;height:2.2rem}
 .member-card-body{display:grid;gap:.15rem;min-width:0}

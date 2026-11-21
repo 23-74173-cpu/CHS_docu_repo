@@ -221,7 +221,7 @@ class MemberAccountsTest extends TestCase
 
         $this->get('/admin/members')
             ->assertOk()
-            ->assertSee('member-table-actions', false)
+            ->assertSee('member-directory-card', false)
             ->assertSee('aria-label="Edit Alexandria Constantine Member"', false)
             ->assertSee('title="Alexandria Constantine Member"', false)
             ->assertSee('<summary>1 more assignment</summary>', false)
@@ -322,7 +322,7 @@ class MemberAccountsTest extends TestCase
         $this->assertFalse($member->belongsToCommittee('cfim'));
     }
 
-    public function test_member_index_renders_table_with_named_edit_actions(): void
+    public function test_member_index_renders_compact_cards_with_named_edit_actions(): void
     {
         $this->actingAs($this->admin());
         $member = $this->member('Dana Member', 'cfim');
@@ -330,8 +330,9 @@ class MemberAccountsTest extends TestCase
 
         $this->get('/admin/members')
             ->assertOk()
-            ->assertSee('member-table', false)
-            ->assertSee('member-table-name', false)
+            ->assertSee('member-directory', false)
+            ->assertSee('member-card-name', false)
+            ->assertDontSee('<table class="member-table">', false)
             ->assertSee('data-open-modal="memberModal"', false)
             ->assertSee('Add member', false)
             ->assertSee('aria-label="Edit Dana Member"', false)

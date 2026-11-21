@@ -455,7 +455,14 @@ html[data-uim-shell=portal] body .layout .results-panel .list-context { margin-b
 html[data-uim-shell=portal] body .layout .results-panel { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:0; align-items:center; }
 html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.document-list-shell,.ui-lazy,.ui-lazy-body:not([hidden])),
 html[data-uim-shell=portal] body .layout .results-panel>:is(.ui-card,.ui-table-card) { display:contents; }
-html[data-uim-shell=portal] body .layout .results-panel :is(>*,.request-results>*,.document-list-shell>*,.ui-lazy>*,.ui-lazy-body>*,>.ui-card>*,>.ui-table-card>*) { grid-column:1/-1; min-width:0; }
+/* Relative selectors such as `>*` are not valid inside :is() (the forgiving
+   list drops them), so the previous single rule never matched direct or card
+   children: the list fell into the toolbar's `auto` column and left a rail.
+   Spell the three parents out instead. The search/toolbar row keeps its own
+   explicit column placement below. */
+html[data-uim-shell=portal] body .layout .results-panel>*,
+html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.document-list-shell,.ui-lazy,.ui-lazy-body:not([hidden]))>*,
+html[data-uim-shell=portal] body .layout .results-panel>:is(.ui-card,.ui-table-card)>* { grid-column:1/-1; min-width:0; }
 html[data-uim-shell=portal] body .layout .results-panel :is(.request-results-progress,.document-results-progress) { order:-3; }
 html[data-uim-shell=portal] body .layout .results-panel .list-context { order:-2; margin:0 0 12px; }
 html[data-uim-shell=portal] body .layout .results-panel>.page-search-source,
@@ -512,6 +519,79 @@ html[data-uim-shell=portal] body .layout .results-panel .list-context::before { 
 html[data-uim-shell=portal] body .layout .results-panel--embedded { padding:16px; border:0; border-radius:0; background:transparent; box-shadow:none; }
 html[data-uim-shell=portal] body .layout .results-panel :is(.document-pagination,nav[role=navigation]) { order:1; margin-top:16px; }
 @media(max-width:767px) { html[data-uim-shell=portal] body .layout .results-panel--embedded { padding:12px; } }
+
+/* Keep the search field and its result-view controls on one desktop toolbar row.
+   The async result wrappers remain display:contents; only their grid placement
+   is corrected. Mobile keeps the intentional stacked composition. */
+@media(min-width:640px) {
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source,
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-row:1; }
+}
+@media(max-width:639px) {
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-row:1; }
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-row:2; }
+}
+/* Final cascade guard for request/document result panels: the search source
+   and list toolbar are the same desktop row, even after async wrappers flatten
+   into display:contents. */
+@media(min-width:640px) {
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-column:1; grid-row:1; }
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:2; grid-row:1; }
+}
+@media(max-width:639px) {
+  html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-column:1; grid-row:1; }
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:1; grid-row:2; }
+}
+/* Members and roster are intentionally single-presentation directories. The
+   explicit auto-fill breakpoints keep incomplete final rows aligned instead of
+   stretching their cards across the remaining space. */
+html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+@media(min-width:640px) {
+  html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+}
+@media(min-width:1024px) {
+  html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(min-width:1440px) {
+  html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+html[data-uim-shell=portal] body .layout :is(.member-directory-card,.roster-directory-card) { min-width:0; }
+html[data-uim-shell=portal] body .layout .member-directory-card .person-card-identity,
+html[data-uim-shell=portal] body .layout .roster-directory-card .person-card-identity { padding:14px 16px; }
+html[data-uim-shell=portal] body .layout .member-directory-card .person-card-footer,
+html[data-uim-shell=portal] body .layout .roster-directory-card .person-card-footer { padding:10px 16px; }
+html[data-uim-shell=portal] body .layout .roster-directory-footer { justify-content:space-between; }
+html[data-uim-shell=portal] body .layout .roster-directory-committee { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
+html[data-uim-shell=portal] body .layout .roster-directory-committee .person-card-field-label { margin:0; }
+
+/* Administrative access uses compact cards only below the table breakpoint.
+   The table remains the authoritative desktop representation. */
+.admin-identity-list { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.admin-identities-table-wrap { display:block; }
+.admin-identity-card { display:none; min-width:0; padding:14px 16px; border:1px solid #d9e2db; border-radius:12px; background:#fff; }
+.admin-identity-head { min-width:0; }
+.admin-identity-name { margin:0; color:#173f31; font-size:15px; line-height:1.35; overflow-wrap:break-word; }
+.admin-identity-email { display:block; margin-top:3px; color:#5f6f67; font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
+.admin-identity-meta { display:grid; gap:10px; margin:14px 0; }
+.admin-identity-meta-group { min-width:0; }
+.admin-identity-meta dt { margin:0 0 3px; color:#718078; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.admin-identity-meta dd { margin:0; color:#263d32; font-size:13px; line-height:1.4; overflow-wrap:break-word; }
+.admin-identity-meta .scope-badge { max-width:100%; white-space:normal; text-align:left; }
+.admin-identity-action { width:100%; min-height:44px; justify-content:center; }
+@media(max-width:767px) {
+  .admin-identity-card { display:block; }
+  .admin-identities-table-wrap { display:none; }
+}
+@media(min-width:640px) and (max-width:767px) {
+  .admin-identity-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 /* Page-specific background inside the shared request help popover. */
 html[data-uim-shell=portal] body .layout .request-workflow-help-page { margin:0 0 10px; padding:0 0 10px; border-bottom:1px solid #e3e9e5; }
 html[data-uim-shell=portal] body .layout .request-workflow-help-page p { margin:0 0 8px; }
@@ -579,3 +659,18 @@ html[data-uim-shell=portal] body .layout .ui-lazy-spinner {
    Base's html.qa-on .wrap rule loses to the layer's .wrap padding above. */
 html.qa-on[data-uim-shell=portal] body .layout .wrap { padding-bottom:calc(40px + 72px + env(safe-area-inset-bottom,0px)); }
 @media(max-width:767px) { html.qa-on[data-uim-shell=portal] body .layout .wrap { padding-bottom:calc(30px + 64px + env(safe-area-inset-bottom,0px)); } }
+
+/* Administrative identities: keep the table compact; protected editing lives
+   in the shared modal rather than expanding a row into a form. */
+.admin-administrators .admin-identities-table { width:100%; min-width:0; table-layout:fixed; }
+.admin-administrators .admin-identities-table th,
+.admin-administrators .admin-identities-table td { vertical-align:middle; }
+.admin-administrators .admin-identities-table th:nth-child(1) { width:32%; }
+.admin-administrators .admin-identities-table th:nth-child(2) { width:23%; }
+.admin-administrators .admin-identities-table th:nth-child(3) { width:29%; }
+.admin-administrators .admin-identities-table th:nth-child(4) { width:16%; }
+.admin-administrators .admin-identities-table td:first-child strong,
+.admin-administrators .admin-identities-table td:first-child .muted { display:block; overflow-wrap:break-word; }
+.admin-administrators .admin-identities-table td:nth-child(3) { overflow-wrap:break-word; }
+.admin-administrators .admin-identities-table td:last-child { white-space:nowrap; }
+.admin-administrators .admin-identities-table .btn { min-height:44px; }

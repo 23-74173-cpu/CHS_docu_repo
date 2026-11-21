@@ -54,6 +54,16 @@ test('theme and unboxed desktop headers belong to the shared shell, not dashboar
   assert.match(css, /\.layout \.page-head\.page-head-editorial\s*\{[^}]*background:transparent;[^}]*border:0/s);
   assert.match(css, /\.folder-workspace \.folder-main\)\s*\{\s*background:transparent/);
 });
+test('results panel content spans both toolbar columns', () => {
+  const css = read('public/css/workspace-reference.css');
+  // A relative selector inside :is() is dropped by the forgiving list, which
+  // left the list in the toolbar's auto column (large right-hand rail).
+  assert.doesNotMatch(css, /:is\([^)]*>\*/);
+  assert.match(css, /\.results-panel>\*,[\s\S]*?\.results-panel :is\(\.request-results[^\n]*>\*,[\s\S]*?\.results-panel>:is\(\.ui-card,\.ui-table-card\)>\*\s*\{\s*grid-column:1\/-1/);
+  assert.match(css, /\.member-directory[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /\.admin-identity-action\s*\{[^}]*min-height:44px/);
+});
+
 test('branding isolates the whole shell without trapping page dialogs beneath navigation', () => {
   const css = read('public/css/workspace-reference.css');
   assert.match(css, /body \.layout\s*\{\s*isolation:isolate/);
