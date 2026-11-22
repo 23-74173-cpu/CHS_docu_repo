@@ -179,4 +179,4 @@ only; the backup, runtime, and production NO-GO findings remain in force.
 prevents runtime, network, HTTPS, worker/scheduler, migration, mail/OAuth,
 monitoring, and end-to-end recovery acceptance. The consolidated next-stage
 checklist and evidence ownership are recorded in
-[`UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md`](../../UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md).
+[`UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md`](../historical-docs/UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md).

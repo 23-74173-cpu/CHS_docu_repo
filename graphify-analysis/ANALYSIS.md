@@ -23,7 +23,7 @@ simple graph. Labels are structural/placeholders, not reviewed domain taxonomy.
 Source supplements remain necessary for CSS cascade, Blade component tags and
 dynamic dialog placement. Actual source/live checks, not graph edges, establish
 the metric-table replacement and Committee Request dialog visibility fixes.
-See [implementation results](../PHASE8_IMPLEMENTATION_RESULTS.md) for evidence and
+See [implementation results](../docs/reports/PHASE8_IMPLEMENTATION_RESULTS.md) for evidence and
 B3/B4 blockers. Generated outputs remain untracked/excluded from the Git proposal.
 The following 3 November counts are historical, not the refreshed graph totals.
 

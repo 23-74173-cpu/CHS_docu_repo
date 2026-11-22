@@ -10,7 +10,7 @@ fixtures, not Google responses.
 Required tools: the repository's PHP 8.3+ runtime (verified here on PHP 8.5),
 Composer dependencies, MySQL, Node/npm, installed Playwright Chromium, and
 `cloudflared`. No hosting service, Railway account, or paid tunnel is required.
-See [the code audit](docs/integrations/google-forms/LOCAL_AUDIT.md) for implemented
+See [the code audit](LOCAL_AUDIT.md) for implemented
 boundaries, coverage, and known gaps.
 
 ## 1. Local Configuration
@@ -107,7 +107,7 @@ payload or HMAC headers. Do not add a public diagnostic import bypass.
 
 The form owner must open the **test form editor**, then its Apps Script editor
 (usually under the three-dot menu). Use
-[`apps-script.gs`](docs/integrations/google-forms/apps-script.gs) in that
+[`apps-script.gs`](apps-script.gs) in that
 form-bound project. Do not install it on the response spreadsheet: its submit
 event has a different shape.
 

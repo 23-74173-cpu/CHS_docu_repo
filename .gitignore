@@ -76,3 +76,20 @@ credentials.env*
 .history/
 .env.local
 .env.*.local
+
+# Additional local environment variants; keep the public template trackable.
+/.env.*
+!/.env.example
+
+# Root-level database exports/local databases, not SQL source or test fixtures.
+/*.sql
+/*.sql.gz
+/*.sql.bz2
+/*.sql.xz
+/*.dump
+/*.sqlite
+/*.sqlite3
+/*.db
+
+# Reproducible analysis output; retain the hand-maintained analysis notes.
+/graphify-analysis/graphify-out/

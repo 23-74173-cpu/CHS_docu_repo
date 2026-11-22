@@ -73,7 +73,7 @@ creation are called out for explicit scope confirmation, not silently included.
 ## Outcome and boundary
 
 This is a source-backed proposal, not implemented enforcement or security acceptance.
-Read together with [the completion results](../PHASE8_IMPLEMENTATION_RESULTS.md) and
+Read together with [the completion results](reports/PHASE8_IMPLEMENTATION_RESULTS.md) and
 [the earlier scope inventory](phase8-destructive-password-scope.md). Their historical
 test results are not evidence that B4 works. B3 has local pending-removal/Undo UI;
 persisted removal, validation round trips and fresh actor verification remain unverified.

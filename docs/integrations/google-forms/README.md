@@ -54,7 +54,7 @@ and store attachments on the private `documents` disk.
    has File upload items; otherwise no Drive access is used.
 5. `UIM_IMPORT_URL` is the reachable HTTPS origin plus
    `/api/integrations/google-forms/import`. For localhost testing, use the
-   temporary tunnel in [Localhost Setup](../../../LOCALHOST_GOOGLE_FORMS_SETUP.md).
+   temporary tunnel in [Localhost Setup](LOCALHOST_GOOGLE_FORMS_SETUP.md).
 6. Run `verifyImportConfiguration()` and `diagnoseFormMapping()` before submitting.
    Existing responses need `backfillExistingResponses()`, which defaults to
    preview only. Real posting requires explicit approval and

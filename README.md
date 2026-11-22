@@ -35,16 +35,31 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full component, data
 flow, storage, and async-work map, and [AGENTS.md](AGENTS.md) for the
 repository guide agents and contributors should follow.
 
+## Current readiness
+
+**H5 named automated acceptance is closed:** U01–U18 **18 PASS / 0 FAIL**;
+the selected MariaDB batch passed **59 tests / 379 assertions**. Results combine
+retained evidence with the final U17-only run, not a new full rerun.
+**Production remains NO-GO.** H6 Hostinger staging is next and requires separate
+approval; manual/device/provider and target operational acceptance remain open.
+See [current status](docs/PROJECT_STATUS.md), [H5 results](docs/h5-authenticated-uat-results.md)
+and the [documentation index](docs/README.md).
+
 ## Stack
 
 - PHP 8.5 (repo permits `^8.3`) on Laravel 13.35 (permits `^13.17`).
-- MySQL as the default connection (also stores sessions, cache, and jobs).
+- MySQL local/QA support; MariaDB is the Hostinger production target. The target
+  profile uses file application cache and database sessions/queues.
 - Blade + Vite 8.3.4 + Tailwind CSS 4.3.3.
 - Google sign-in via Laravel Socialite 5.31.0.
-- Playwright for browser tests, PHPUnit via `php artisan test`.
-- FrankenPHP is used as the web runtime in containers.
+- Playwright and guarded PHPUnit workflows; database/browser runs require approval.
+- FrankenPHP for the retained container setup; managed PHP is the Hostinger target.
 
 ## Operator notes
+
+These are configuration examples, not permission to initialize, migrate or reset an
+existing database. Read [AGENTS.md](AGENTS.md) and the
+[QA boundaries](docs/agents/qa-and-commands.md) before running commands.
 
 ### Environment values
 
@@ -60,11 +75,10 @@ php artisan key:generate
 | `GOOGLE_ALLOWED_DOMAINS` | Comma-separated login domains, enforced server-side | `g.batstate-u.edu.ph` |
 | `SITE_SHOW_LOGIN_LINK` | Show login links on the public landing page | `false` (`/login` still works directly) |
 
-Then run migrations (additive, reversible):
-
-```sh
-php artisan migrate --force
-```
+Run additive migrations only through the separately approved target procedure.
+Do not assume every migration is reversible: the audit-ledger rollback deliberately
+refuses disposal. Current hosting requirements are in the
+[Hostinger implementation plan](docs/HOSTINGER_IMPLEMENTATION_PLAN.md).
 
 Committee documents live on the private `documents` disk
 (`storage/app/private/documents`, never under `public/`). Downloads are
@@ -113,26 +127,31 @@ never create admins, and linking happens by verified email — no duplicates.
 
 ### Tests
 
+Example source-only checks (no application, database or browser startup):
+
 ```sh
-php artisan test            # full suite (PHPUnit)
-./vendor/bin/pint --test    # code style check
+node --test tests/browser/h5-form-csrf.test.mjs tests/browser/h5-u17-source.test.mjs
+python3 -B -m unittest discover -s tests/Unit -p h5_browser_uat_test.py
 ```
 
-Note: two GD-dependent cases
-(`PublishingTest::test_image_upload_validates_type_and_slot` and its
-portrait sibling) skip automatically where the PHP GD extension is missing.
-Everything else passes; run `php artisan test` to see the current count.
+Database-backed PHPUnit and authenticated browser tests have exact-target,
+authorization and isolation requirements. Do not run a default full suite or generic
+UAT seeder against retained QA data. Use the
+[testing guide](docs/agents/qa-and-commands.md) and preserve the scope and dates in
+the [accepted H5 report](docs/h5-authenticated-uat-results.md).
 
 ## Documentation map
 
 | Document | What it covers |
 | --- | --- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, storage, auth, async work |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | How to run and ship it |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Day-to-day operational tasks |
-| [docs/GUEST_REQUEST_WORKFLOW.md](docs/GUEST_REQUEST_WORKFLOW.md) | Guest scope, policy, and simulated imports |
-| [docs/UAT_ENVIRONMENT_GUIDE.md](docs/UAT_ENVIRONMENT_GUIDE.md) | UAT setup and workflow |
-| [AGENTS.md](AGENTS.md) | Repository guide for contributors and coding agents |
+| [Documentation index](docs/README.md) | Current entry points, report locations and historical material |
+| [Architecture](docs/ARCHITECTURE.md) | Components, data flow, storage, authentication and async work |
+| [Development guide](AGENTS.md) and [frontend conventions](docs/FRONTEND-CONVENTIONS.md) | Contributor rules, shared components and approval boundaries |
+| [Testing guide](docs/agents/qa-and-commands.md) and [H5 acceptance](docs/h5-authenticated-uat-results.md) | Safe commands, retained results and verification limitations |
+| [Hostinger deployment plan](docs/HOSTINGER_IMPLEMENTATION_PLAN.md) and [account checklist](docs/H1-HOSTINGER-ACCOUNT-CHECKLIST.md) | H6 staging prerequisites; production remains gated |
+| [Operations](docs/OPERATIONS.md) | Operational reference; reconcile target-specific instructions before use |
+| [Guest workflow](docs/GUEST_REQUEST_WORKFLOW.md) | Guest scope, policy and simulated imports |
+| [Repository organization](docs/reports/repository-organization-2026-11-22.md) | Relocation manifest, preserved files and owner-review items |
 
 ## Built on Laravel
 

@@ -38,7 +38,7 @@ database-backed tests, commit, push or deployment for this correction.
 ## Scope and mapping
 
 - Reference: `uim-documents-workspace-only.html` and
-  `OPENCODE_UIM_DOCUMENTS_FULL_REDESIGN_V2.md`.
+  `docs/archive/historical-docs/OPENCODE_UIM_DOCUMENTS_FULL_REDESIGN_V2.md`.
 - Preserve the user's rollback edits and Blade compilation fix; V2 supersedes
   the earlier Quiet Elevation skin, not the document-management implementation.
 - Global toolbar and separate shell: `layouts/base`, `components/topbar`,

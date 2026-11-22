@@ -36,7 +36,7 @@ for scope and anonymous GET-only verification. The old authenticated audit remai
   still needs confirmation in the user's browser.
 
 Scope: `uim-selected-three-reworks.html` and
-`OPENCODE_UIM_THREE_SELECTED_REWORKS.md`. Preserve unrelated dirty work.
+`docs/archive/historical-docs/OPENCODE_UIM_THREE_SELECTED_REWORKS.md`. Preserve unrelated dirty work.
 No backend, route, policy, database, configuration or dependency changes.
 
 ## Mapping and batches
