@@ -152,6 +152,11 @@ class SecurityAuditTest extends TestCase
 
     public function test_mysql_check_rejects_non_object_and_oversize_json(): void
     {
+        $expectedCheckCode = match (DB::connection()->getDriverName()) {
+            'mysql' => 3819,
+            'mariadb' => 4025,
+            default => throw new LogicException('JSON constraint test requires MySQL or MariaDB.'),
+        };
         $target = $this->auditUser();
         $row = $this->event($target, $target)->toRow(new DateTimeImmutable);
         foreach (['[]', json_encode(['synthetic_padding' => str_repeat('x', 16385)], JSON_THROW_ON_ERROR)] as $badJson) {
@@ -160,9 +165,9 @@ class SecurityAuditTest extends TestCase
             $row['context'] = $badJson;
             try {
                 DB::table('security_audit_events')->insert($row);
-                self::fail('Expected enforced MySQL JSON constraint.');
+                self::fail('Expected enforced database JSON constraint.');
             } catch (QueryException $exception) {
-                self::assertSame(3819, $exception->errorInfo[1]);
+                self::assertSame($expectedCheckCode, $exception->errorInfo[1]);
             }
         }
     }

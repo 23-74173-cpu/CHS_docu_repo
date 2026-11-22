@@ -51,6 +51,17 @@ B4 Batch A/B reusable source and partial C existing-handler integration now exis
 
 ## Safety — preserve these invariants
 
+H5 closeout (22 November): named automated acceptance CLOSED, U01–U18 18 PASS /
+0 FAIL; selected MariaDB batch 59 tests / 379 assertions PASS. Final evidence remains
+outside Git at `/tmp/opencode/h5-uat-contpijjatx0`; prior evidence/resources and
+source identity are retained. All one-shot intents remain consumed. H6 Hostinger
+staging is next but separately gated; manual/provider/deployment acceptance remains
+unverified and production stays NO-GO. Read `docs/h5-authenticated-uat-results.md`
+and `docs/h5-git-closeout.md` before release work. Conventional QA guards:
+`simple_mariadb_qa_test.py`, `h5_browser_uat_test.py`, `h5-form-csrf.test.mjs`,
+`h5-failure-isolation-source.test.mjs`, `h5-final-three-source.test.mjs`,
+`h5-u17-source.test.mjs`. No live rerun, disposal, push or deploy authorized.
+
 Latest 6 November Batch C continuation supersedes the historical partial/mixed-photo
 block above: approved A1/P1/P2/R1/G5/I2/M1 operations now have source integration (22
 existing routes total). `docs/phase8-b4-implementation-results.md` is authoritative for

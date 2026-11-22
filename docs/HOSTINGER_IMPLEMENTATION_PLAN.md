@@ -2,6 +2,13 @@
 
 **20 November 2026 · Planning only · Production NO-GO until release gates pass.**
 
+**22 November closeout:** named H5 automated acceptance is CLOSED: U01–U18
+18 PASS / 0 FAIL and selected MariaDB batch 59 tests / 379 assertions PASS. See
+[H5 results](h5-authenticated-uat-results.md) and [Git closeout](h5-git-closeout.md).
+H6 Hostinger staging is next, requiring separate approval. This does not accept the
+broader manual, provider, cron/queue, backup/restore or production obligations listed
+below; those remain H6/release gates, not inferred passes.
+
 Hostinger Premium is the final target. This plan supersedes Oracle/VPS/Appwrite
 production prerequisites, not historical test results or authorization controls.
 Basis: [compatibility audit](hostinger-premium-compatibility-audit.md),

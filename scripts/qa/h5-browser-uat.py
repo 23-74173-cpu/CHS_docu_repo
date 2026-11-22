@@ -24,6 +24,7 @@ QA = RETAINED.QA
 CID = RETAINED.CID
 DEADLINE = datetime.datetime(2026, 11, 22, 6, 47, 17, tzinfo=datetime.timezone.utc).timestamp()
 CONTINUATION_DEADLINE = None
+CONTINUATION_STARTED = False
 
 
 def require(ok, message):
@@ -48,7 +49,14 @@ def run():
     if args == ["run", "--approved"]:
         run_fresh()
     elif args[:2] == ["continue", "--approved"]:
-        run_continuation(args)
+        try:
+            run_continuation(args)
+        finally:
+            # Include early preflight/bootstrap failures in retained-only teardown.
+            if CONTINUATION_STARTED:
+                data = RETAINED.verified_container()
+                if data["State"]["Running"]:
+                    QA.docker("stop", "--time", "20", CID)
     else:
         require(False, "H5 browser UAT requires explicit owner approval")
 
@@ -58,6 +66,7 @@ def run_continuation(args):
     until_str = None
     from_group = None
     evidence_dir = None
+    selected_groups = None
     index = 2
     while index < len(args):
         if args[index] == "--until" and index + 1 < len(args):
@@ -71,8 +80,14 @@ def run_continuation(args):
         elif args[index] == "--evidence" and index + 1 < len(args):
             evidence_dir = args[index + 1]
             index += 2
+        elif args[index] == "--groups" and index + 1 < len(args):
+            selected_groups = args[index + 1].split(",")
+            require(selected_groups == ["U14", "U15", "U17"] or selected_groups == ["U17"], "Only exact final-three or U17-only selection supported")
+            index += 2
         else:
-            index += 1
+            require(False, "Unknown or incomplete continuation argument")
+    require(not selected_groups or (until_str and evidence_dir and not from_group), "Final-three selection requires --until/--evidence, not --from")
+    u17_only = selected_groups == ["U17"]
     require(from_group is None or from_group.startswith("U"), "Invalid --from group; expected U01..U18")
     if until_str:
         until_dt = datetime.datetime.fromisoformat(until_str)
@@ -83,14 +98,39 @@ def run_continuation(args):
         until_ts = DEADLINE
     seconds = int(until_ts - time.time())
     require(seconds > 0, "Continuation deadline expired")
+    require(seconds <= 7200, "Continuation deadline exceeds 120 minutes")
     global CONTINUATION_DEADLINE
     CONTINUATION_DEADLINE = until_ts
+
+    # Validate retained evidence before starting resources or rotating credentials.
+    prior_runtime = Path("/tmp/opencode/h5-uat-kf7jft8o")
+    evidence_path = Path(evidence_dir) if evidence_dir else prior_runtime
+    require(evidence_path.parent == Path("/tmp/opencode") and evidence_path.name.startswith("h5-uat-") and not evidence_path.is_symlink(), "Invalid evidence directory")
+    prior_results = json.loads((evidence_path / "results.json").read_text())
+    if selected_groups:
+        for i in range(1, 19):
+            g = f"U{i:02d}"
+            if g not in selected_groups:
+                require(prior_results.get("groups", {}).get(g, {}).get("status") == "PASS", f"Unselected {g} has no prior PASS")
+    if from_group:
+        for i in range(1, int(from_group[1:])):
+            require(prior_results.get("groups", {}).get(f"U{i:02d}", {}).get("status") == "PASS", "Prior group did not pass")
 
     os.umask(0o077)
     lock = os.open("/tmp/opencode/uim-h5-simple-3317.lock", os.O_RDWR | os.O_NOFOLLOW)
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     data = RETAINED.verified_container()
     require(data["Id"] == CID and data["Config"]["Image"] == QA.IMAGE, "Retained container/image mismatch")
+    require(data["State"]["Status"] == "exited", "Continuation requires stopped retained container")
+    network = json.loads(QA.docker("network", "inspect", QA.NAME + "-net"))[0]
+    require(not network["Containers"] and network["Id"] == data["NetworkSettings"]["Networks"][QA.NAME + "-net"]["NetworkID"], "Stopped network identity/consumer mismatch")
+    global CONTINUATION_STARTED
+    # Separate create-only receipts preserve the consumed final-three attempt.
+    if selected_groups:
+        intent_name = "h5-u17-only-20261122-intent.json" if u17_only else "h5-final-three-20261122-intent.json"
+        with (Path("/tmp/opencode") / intent_name).open("x") as handle:
+            json.dump({"container": CID, "deadline_utc": until_dt.isoformat(), "selectedGroups": selected_groups, "evidence": str(evidence_path)}, handle)
+    CONTINUATION_STARTED = True
     # Ensure container is running before proceeding.
     if data["State"]["Status"] != "running":
         QA.docker("start", CID)
@@ -105,6 +145,9 @@ def run_continuation(args):
         require(set(QA.docker("ps", "-a", "--no-trunc", "--filter", kind + "=" + name, "--format", "{{.ID}}").splitlines()) <= {CID}, "Unexpected H5 resource consumer")
     ready = subprocess.run(["/usr/bin/docker", "exec", CID, "healthcheck.sh", "--connect", "--innodb_initialized"], env=QA.ENV, capture_output=True, timeout=30)
     require(ready.returncode == 0, "MariaDB readiness check failed; no retry")
+    transport = QA.transport_ready(CID)
+    inventory = json.loads(root_sql("SELECT JSON_OBJECT('schemas',(SELECT JSON_ARRAYAGG(SCHEMA_NAME) FROM information_schema.SCHEMATA),'version',VERSION(),'migrations',(SELECT COUNT(*) FROM `test_uim_h5_simple_phpunit`.`migrations`));"))
+    require(set(inventory["schemas"]) <= {"information_schema", "mysql", "performance_schema", "sys", QA.SCHEMA} and inventory["migrations"] == 54 and inventory["version"].startswith("13.0.2-MariaDB"), "Retained schema inventory mismatch")
     # App server port 8017 must be free; port 3317 is owned by the container's MariaDB.
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 8017))
@@ -129,6 +172,8 @@ def run_continuation(args):
     accounts = {}
     new_passwords = {}
     for key, uid in user_ids.items():
+        if u17_only and key not in ["admin", "cfim.ph"]:
+            continue
         email = id_to_email.get(uid)
         require(email is not None, f"Missing retained email for user {key} (id {uid})")
         password = "H5!" + secrets.token_hex(24)
@@ -138,7 +183,7 @@ def run_continuation(args):
     # Rotate retained DML-only browser account password (it existed from fresh run).
     new_db_password = secrets.token_hex(24)
     schema = QA.SCHEMA.replace("_", "\\_")
-    root_sql(f"ALTER USER 'uim_h5_simple_browser'@'%' IDENTIFIED BY '{new_db_password}';\nGRANT SELECT, INSERT, UPDATE, DELETE ON `{schema}`.* TO 'uim_h5_simple_browser'@'%';")
+    root_sql(f"ALTER USER 'uim_h5_simple_browser'@'%' IDENTIFIED BY '{new_db_password}';")
 
     # Locate prior results for --from validation. Evidence is required when --from skips groups.
     evidence_path = Path(evidence_dir) if evidence_dir else prior_runtime
@@ -160,13 +205,14 @@ def run_continuation(args):
     resume_from_label = from_group if from_group else "U04"
     intent_path = Path("/tmp/opencode/h5-browser-uat-u04-continuation-intent-" + secrets.token_hex(4) + ".json")
     with intent_path.open("x") as handle:
-        intent_data = {"container": CID, "deadline_utc": "2026-11-22T07:38:24Z", "resumeFrom": resume_from_label}
+        intent_data = {"container": CID, "deadline_utc": until_dt.isoformat(), "resumeFrom": resume_from_label, "selectedGroups": selected_groups}
         if evidence_dir:
             intent_data["evidenceDir"] = evidence_dir
         json.dump(intent_data, handle)
 
     runtime = Path(tempfile.mkdtemp(prefix="h5-uat-cont", dir="/tmp/opencode"))
     print("H5 UAT continuation evidence: " + str(runtime), flush=True)
+    (runtime / "preflight.json").write_text(json.dumps(inventory | transport))
     for directory in ["app/private/documents", "app/public", "framework/cache/data", "framework/cache/locks", "framework/sessions", "framework/views", "logs", "screenshots"]:
         (runtime / directory).mkdir(parents=True, exist_ok=True, mode=0o700)
     shutil.copy2(prior_runtime / "fixtures.json", runtime / "fixtures.json")
@@ -174,7 +220,7 @@ def run_continuation(args):
     # can access the stored files that were created during U06-U08.
     docs_src = evidence_path / "app/private" / "documents"
     docs_dst = runtime / "app/private" / "documents"
-    if docs_src.is_dir():
+    if docs_src.is_dir() and not selected_groups:
         for f in docs_src.iterdir():
             if f.is_file():
                 shutil.copy2(f, docs_dst / f.name)
@@ -206,7 +252,14 @@ def run_continuation(args):
 
         # Initialize results: copy PASS status for groups before --from, BLOCKED for others.
         result = {"groups": {}, "browser_groups_started": 0, "assertions": 0}
-        if from_group:
+        if selected_groups:
+            result["groups"] = prior_results["groups"].copy()
+            result["prior_evidence"] = str(evidence_path / "results.json")
+            result["selected_groups"] = selected_groups
+            result["deadline_utc"] = until_dt.isoformat()
+            for g in selected_groups:
+                result["groups"][g] = {"status": "BLOCKED", "reason": "not reached"}
+        elif from_group:
             from_index = int(from_group[1:])
             # Pre-populate PASS status for all preceding groups from prior evidence.
             for i in range(1, from_index):
@@ -228,7 +281,7 @@ def run_continuation(args):
         (runtime / "results.json").write_text(json.dumps(result))
         with (runtime / "browser.log").open("wb") as browser_log:
             browser_process = subprocess.Popen([node, str(QA.ROOT / "tests/browser/h5-authenticated-uat.mjs")], stdin=subprocess.PIPE, stdout=browser_log, stderr=browser_log, cwd=QA.ROOT, env=env, start_new_session=True)
-            browser_process.communicate(input=json.dumps({"accounts": accounts, "manifest": manifest, "continuation": True, "startFrom": from_group}).encode(), timeout=min(5400, remaining(until_ts)))
+            browser_process.communicate(input=json.dumps({"accounts": accounts, "manifest": manifest, "continuation": True, "startFrom": from_group, "selectedGroups": selected_groups}).encode(), timeout=min(5400, remaining(until_ts)))
         result = json.loads((runtime / "results.json").read_text())
         require(browser_process.returncode == 0, "H5 continuation batch stopped at its first unexpected failure")
 
