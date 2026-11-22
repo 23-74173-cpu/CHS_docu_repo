@@ -11,8 +11,11 @@ const { accounts, manifest } = input;
 const runtime = process.env.H5_BROWSER_RUNTIME;
 const continuation = input.continuation === true;
 const startFrom = typeof input.startFrom === 'string' ? input.startFrom : null;
+const selectedGroups = input.selectedGroups ?? null;
+const u17Only = JSON.stringify(selectedGroups) === JSON.stringify(['U17']);
+if (selectedGroups && !u17Only && JSON.stringify(selectedGroups) !== JSON.stringify(['U14', 'U15', 'U17'])) throw new Error('Exact final-three or U17-only scope required');
 const base = 'http://127.0.0.1:8017';
-if (!/^\/tmp\/opencode\/h5-uat-[a-zA-Z0-9_]+$/.test(runtime ?? '') || Object.keys(accounts).length !== 11) throw new Error('H5 browser context refused');
+if (!/^\/tmp\/opencode\/h5-uat-[a-zA-Z0-9_]+$/.test(runtime ?? '') || Object.keys(accounts).length !== (u17Only ? 2 : 11)) throw new Error('H5 browser context refused');
 const output = path.join(runtime, 'results.json');
 const result = JSON.parse(fs.readFileSync(output, 'utf8'));
 const actors = {};
@@ -24,6 +27,8 @@ let assertions = 0;
 let runtimeErrors = 0;
 let blockedExternal = 0;
 let browser;
+let isolationViolation = false;
+const diagnostic = (name, value) => fs.appendFileSync(path.join(runtime, name + '.jsonl'), JSON.stringify({ utc: new Date().toISOString(), step: currentStep, ...value }) + '\n');
 const pdf = Buffer.from('%PDF-1.4\n%SYNTHETIC H5 UAT ONLY\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
 const tag = process.env.H5_BROWSER_TAG;
 
@@ -60,6 +65,12 @@ const groupDependencies = {
 };
 
 async function group(id, action) {
+  if (selectedGroups && !selectedGroups.includes(id)) return;
+  if (isolationViolation) {
+    const error = new Error('H5 isolation violation');
+    error.isolationFatal = true;
+    return Promise.reject(error);
+  }
   if (continuation && startFrom && parseInt(id.slice(1, 3), 10) < parseInt(startFrom.slice(1, 3), 10)) {
     // Genuine resume-from validation passed for prior groups; skip them.
     result.groups[id] = { status: 'PASS', assertions: 0, reused: true };
@@ -94,12 +105,18 @@ async function group(id, action) {
       try { await screenshot(activePage, id + '-failure'); } catch { /* retain the structured result even if capture fails */ }
     }
     write();
+    if (error.isolationFatal || isolationViolation) return Promise.reject(error);
   }
 }
 function fixture(operation, data) {
   const child = spawnSync('/usr/bin/php', ['-d', 'zend.exception_ignore_args=1', path.resolve('scripts/qa/h5-browser-app.php'), operation], {
     env: process.env, input: data === undefined ? undefined : JSON.stringify(data), encoding: 'utf8', timeout: 30000,
   });
+  if (child.status !== 0) {
+    const error = new Error('H5 observation/control refused');
+    error.isolationFatal = true;
+    throw error;
+  }
   check(child.status === 0, 'run-owned fixture observation/control succeeded', { operation, exit_code: child.status });
   return JSON.parse(child.stdout);
 }
@@ -109,12 +126,22 @@ async function pageForContext() {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === base || ['data:', 'blob:'].includes(url.protocol)) await route.continue();
-    else { blockedExternal++; await route.abort(); }
+    else {
+      blockedExternal++;
+      if (route.request().isNavigationRequest() || route.request().method() !== 'GET') isolationViolation = true;
+      await route.abort();
+    }
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
-  page.on('pageerror', () => runtimeErrors++);
+  page.on('pageerror', error => {
+    runtimeErrors++;
+    diagnostic('console-diagnostics', { type: 'pageerror', error_name: error.name });
+  });
   page.on('console', message => {
+    // Raw console arguments/text can contain proof or tokens; retain categories only.
+    const resourceFailure = message.text().includes('Failed to load resource');
+    diagnostic('console-diagnostics', { type: message.type(), category: resourceFailure ? 'resource_failure' : 'application_console', line: message.location().lineNumber ?? null });
     if (message.type() === 'error' && !message.text().includes('Failed to load resource')) runtimeErrors++;
   });
   return page;
@@ -136,14 +163,41 @@ async function go(page, url, expected = 200) {
   const route = new URL(url, base).pathname;
   currentStep = 'GET ' + route;
   let response;
+  const started = Date.now();
+  const events = [];
+  const pending = new Set();
+  const onRequest = request => { if (new URL(request.url()).origin === base) pending.add(new URL(request.url()).pathname); };
+  const onDone = request => pending.delete(new URL(request.url()).pathname);
+  const onResponse = response => {
+    if (response.request().isNavigationRequest()) events.push({ event: 'response', status: response.status(), elapsed_ms: Date.now() - started, route: new URL(response.url()).pathname });
+    if (response.status() === 500) isolationViolation = true;
+  };
+  const onDom = () => events.push({ event: 'domcontentloaded', elapsed_ms: Date.now() - started });
+  const onLoad = () => events.push({ event: 'load', elapsed_ms: Date.now() - started });
+  page.on('request', onRequest).on('requestfinished', onDone).on('requestfailed', onDone).on('response', onResponse).on('domcontentloaded', onDom).on('load', onLoad);
+  const capture = async outcome => {
+    let timing = null;
+    try {
+      timing = await Promise.race([page.evaluate(() => {
+        const n = performance.getEntriesByType('navigation')[0];
+        return { ready_state: document.readyState, ...(n ? Object.fromEntries(['startTime', 'requestStart', 'responseStart', 'responseEnd', 'domInteractive', 'domContentLoadedEventEnd', 'loadEventEnd', 'duration', 'responseStatus'].map(k => [k, n[k]])) : {}) };
+      }), new Promise(resolve => setTimeout(() => resolve({ observation_timeout: true }), 1000))]);
+    } catch { timing = { unavailable: true }; }
+    diagnostic('navigation-diagnostics', { route, outcome, elapsed_ms: Date.now() - started, events, timing, pending: [...pending] });
+  };
   try {
-    response = await page.goto(new URL(url, base).href, { waitUntil: 'load', timeout: page.getDefaultTimeout?.() ?? 12000 });
+    response = await page.goto(new URL(url, base).href, { waitUntil: 'load', timeout: 12000 });
+    await capture('load');
   } catch (error) {
-    const details = sanitizeNavigationError(error, route, page.getDefaultTimeout?.() ?? null);
+    await capture('failure');
+    const details = sanitizeNavigationError(error, route, 12000);
     const wrapped = new Error(error?.name ?? 'navigation failed');
     wrapped.safeLabel = error?.name ?? 'navigation failed';
     wrapped.safeDetails = details;
+    wrapped.isolationFatal = isolationViolation;
     throw wrapped;
+  } finally {
+    page.off('request', onRequest).off('requestfinished', onDone).off('requestfailed', onDone).off('response', onResponse).off('domcontentloaded', onDom).off('load', onLoad);
   }
   check(response?.status() === expected, 'rendered route status', { route, expected, actual: response?.status() });
   check(runtimeErrors === 0, 'no uncaught browser errors before further actions', { count: runtimeErrors });
@@ -177,6 +231,11 @@ async function login(key, page = null) {
 async function post(page, route, fields, expected = 302) {
   activePage = page;
   currentStep = 'authenticated POST ' + route;
+  if (isolationViolation) {
+    const error = new Error('H5 isolation violation before POST');
+    error.isolationFatal = true;
+    throw error;
+  }
   check(runtimeErrors === 0, 'no browser runtime errors before an authenticated write');
   let response;
   try {
@@ -186,8 +245,13 @@ async function post(page, route, fields, expected = 302) {
     const wrapped = new Error('authenticated post failed');
     wrapped.safeLabel = 'authenticated post failed';
     wrapped.safeDetails = details;
+    // A POST transport exception does not prove that nothing committed.
+    wrapped.isolationFatal = true;
     throw wrapped;
   }
+  diagnostic('action-diagnostics', { route, actor: Object.keys(actors).find(key => actors[key] === page), expected, actual: response.status() });
+  if (expected >= 400 && response.status() < 400) isolationViolation = true;
+  if (response.status() >= 500) isolationViolation = true;
   check(response.status() === expected, 'authenticated HTTP action status', { route, expected, actual: response.status() });
   return response;
 }
@@ -198,15 +262,28 @@ async function getStatus(page, route, expected) {
   return response;
 }
 async function submitConfirmed(page, button, expectedPath) {
+  if (isolationViolation) {
+    const error = new Error('H5 isolation violation before confirmed POST');
+    error.isolationFatal = true;
+    throw error;
+  }
   currentStep = 'confirmed UI action ' + expectedPath;
   await button.click();
   const confirm = page.locator('#uimConfirmModal.is-open');
   await confirm.waitFor();
   check(await confirm.isVisible(), 'real shared confirmation is shown');
-  const [response] = await Promise.all([
-    page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === expectedPath),
-    page.locator('#uimConfirmGo').click(),
-  ]);
+  let response;
+  try {
+    [response] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === expectedPath),
+      page.locator('#uimConfirmGo').click(),
+    ]);
+  } catch {
+    const error = new Error('Uncertain confirmed POST outcome; no replay');
+    error.isolationFatal = true;
+    throw error;
+  }
+  if (response.status() >= 500) isolationViolation = true;
   check(response.status() >= 200 && response.status() < 400, 'confirmed action returns success/redirect', { route: expectedPath, actual: response.status() });
   await page.waitForLoadState('networkidle');
 }
@@ -296,13 +373,14 @@ async function stateOfRequest(id, expected) {
 try {
   browser = await chromium.launch({ headless: true });
   if (continuation) {
-    // The prior run's browser closed; re-establish all 11 sessions before U04+.
-    for (const key of Object.keys(accounts)) await login(key);
-    check(Object.keys(actors).length === 11, 'all eleven planned identities authenticated (reused)');
+    // Re-establish only the identities needed by the selected continuation.
+    const loginKeys = u17Only ? ['admin', 'cfim.ph'] : Object.keys(accounts);
+    for (const key of loginKeys) await login(key);
+    check(Object.keys(actors).length === loginKeys.length, 'all selected continuation identities authenticated');
     // Restore docs object from retained DB snapshot so U07+ can reference U06-approved documents
     // without re-running U06 (which would duplicate transitions in the retained volume).
     const snap = snapshot();
-    for (const committee of ['cfim', 'chear', 'cads']) {
+    for (const committee of (u17Only ? ['cfim'] : ['cfim', 'chear', 'cads'])) {
       const doc = snap.documents.find(d => d.committee_key === committee && d.status === 'approved');
       check(doc, `retained U06 approved document for ${committee} exists`);
       if (doc) docs[committee] = doc;
@@ -429,6 +507,7 @@ try {
     await download('chear.cm', docs.cfim, 404);
   });
   await group('U14', async () => {
+    if (selectedGroups) fixture('control', { action: 'ensure_member_assignment', user_key: 'cads.cm', committee_key: 'cads', position: 'Member' });
     for (const committee of ['cfim', 'chear', 'cads']) {
       const row = await createCommitteeDraft(committee);
       let modal = await committeeModal(committee + '.ph', row);
@@ -448,18 +527,33 @@ try {
     }
   });
   await group('U15', async () => {
-    const row = await createCommitteeDraft('cads', 'separation-control');
+    const row = selectedGroups ? snapshot().committee_requests.find(r => r.id === 24) : await createCommitteeDraft('cads', 'separation-control');
+    const before = selectedGroups ? fixture('diagnose') : null;
+    if (selectedGroups) {
+      check(Boolean(row) && row.committee_key === 'cads' && row.workflow_stage === 'committee_review', 'retained request 24 exists in expected scope and stage');
+      diagnostic('u15-scope', { phase: 'before', ...before });
+    }
     // Ensure the reviewer has a fresh active Member assignment in the committee.
     fixture('control', { action: 'ensure_member_assignment', user_key: 'cads.cm', committee_key: 'cads', position: 'Member' });
-    await post(actors['cads.ph'], `/member/committee-requests/${row.id}/submit`, { assigned_reviewer_id: manifest.users['cads.cm'] });
+    if (!selectedGroups) await post(actors['cads.ph'], `/member/committee-requests/${row.id}/submit`, { assigned_reviewer_id: manifest.users['cads.cm'] });
     const review = { approval_assignee_id: manifest.users['cads.fo'], review_note: 'Synthetic denial control' };
     await post(actors['cfim.cm'], `/member/committee-requests/${row.id}/review/complete`, review, 404);
     await post(actors['cads.ph'], `/member/committee-requests/${row.id}/review/complete`, review, 403);
     await post(actors['cads.fo'], `/member/committee-requests/${row.id}/review/complete`, review, 403);
     await post(actors['cads.fo'], `/member/committee-requests/${row.id}/decide`, { status: 'approved' }, 403);
     fixture('control', { action: 'expire_assignment' });
-    await post(actors['cads.cm'], `/member/committee-requests/${row.id}/review/complete`, review, 403);
+    if (selectedGroups) {
+      const expired = fixture('diagnose');
+      diagnostic('u15-scope', { phase: 'expired', ...expired });
+      check(expired.actors['cads.cm'].visible === false && expired.actors['cads.cm'].can_complete_review === false, 'expired reviewer is outside visibleTo scope before policy evaluation');
+    }
+    await post(actors['cads.cm'], `/member/committee-requests/${row.id}/review/complete`, review, selectedGroups ? 404 : 403);
     await stateOfRequest(row.id, 'committee_review');
+    if (selectedGroups) {
+      const after = fixture('diagnose');
+      diagnostic('u15-scope', { phase: 'after', ...after });
+      check(JSON.stringify(before.request) === JSON.stringify(after.request), 'all U15 denial actions preserve request state');
+    }
   });
   await group('U16', async () => {
     for (const [key, route] of [['admin', '/admin/dashboard'], ['cfim.ph', '/member/dashboard'], ['cfim.cm', '/member/documents'], ['cfim.fo', '/member/committee-requests']]) {
@@ -500,11 +594,13 @@ try {
     await page.locator('#uimConfirmModal.is-open').waitFor();
     // Wait for the high-risk confirmation to focus Cancel (30ms reflow delay in openModal).
     await page.waitForFunction(() => document.activeElement?.id === 'uimConfirmCancel');
+    diagnostic('focus-diagnostics', { action: 'high-risk-open', active_id: await page.evaluate(() => document.activeElement?.id), scheduled_handoff_ms: 30 });
     check(await page.locator('#uimConfirmModal').getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => el === document.activeElement), 'high-risk confirmation initially focuses Cancel');
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/member/committee-requests');
-    const filters = page.getByRole('button', { name: /filters/i }).first();
+    currentStep = 'U17 open mobile filter sheet';
+    const filters = page.locator('.topbar-contextual [data-filter-panel] [data-filter-toggle]');
     await filters.click();
     check(await page.locator('html').evaluate(el => el.classList.contains('uim-filter-sheet-open')), 'mobile filter opens as a sheet');
     await page.keyboard.press('Escape');

@@ -1,5 +1,14 @@
 # CHS SC · UIM — Authoritative Project Status
 
+**22 November 2026 — H5 named automated acceptance CLOSED:** U01–U18 **18 PASS /
+0 FAIL**; selected MariaDB batch **59 tests / 379 assertions PASS**. Final retained
+evidence: `/tmp/opencode/h5-uat-contpijjatx0`; see [H5 results](h5-authenticated-uat-results.md).
+Current release line is `main`, descending from the H0 integration checkpoint;
+[Git closeout](h5-git-closeout.md) records the preserved worktree differences.
+H6 Hostinger staging is next, separately authorized. Manual/device/provider/host
+operations and release approval remain open; **production remains NO-GO**.
+Older baseline and H5-pending entries below are dated history, not current status.
+
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
 **H4 Batch E final offline verification (21 November 2026):** Completed the full

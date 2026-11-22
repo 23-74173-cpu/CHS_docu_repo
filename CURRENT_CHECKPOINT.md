@@ -1,5 +1,18 @@
 # CURRENT_CHECKPOINT — H0 Source Reconciliation
 
+## H5 closeout / Git reconciliation — 22 November 2026
+
+Named H5 automated acceptance CLOSED: U01–U18 18 PASS / 0 FAIL; selected MariaDB
+batch 59 tests / 379 assertions PASS. Final evidence remains outside Git at
+`/tmp/opencode/h5-uat-contpijjatx0`. Current/intended release branch: `main`, a
+descendant of preserved H0 checkpoint `7da2f63`; other worktrees remain untouched.
+Only reviewed H5 source/harness/tests and closeout docs are selected for commit;
+unrelated UI, experimental QA, generated graphs and private evidence stay separate.
+Live origin lookup timed out; cached tracking alone does not prove remote freshness.
+See `docs/h5-git-closeout.md` for ancestry, exclusions and conditional push command.
+No source changed during reconciliation; no acceptance rerun, push or deployment.
+H6 staging is next and separately gated; production remains NO-GO.
+
 ## Active task — bounded H4 Batch E verification (21 November)
 
 - Finished the prior Batch E offline run (34/36). Both failing files were caused by

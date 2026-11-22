@@ -194,6 +194,26 @@ final class H5BrowserApp
         ];
     }
 
+    /** Read-only, nonsecret observation of the retained U15 denial control. */
+    public static function diagnose(): array
+    {
+        $users = self::users();
+        $row = CommitteeRequest::whereIn('created_by', array_values($users))->findOrFail(24);
+        $actors = [];
+        foreach (['cfim.cm', 'cads.ph', 'cads.cm', 'cads.fo'] as $key) {
+            $user = User::findOrFail($users[$key]);
+            $actors[$key] = [
+                'id' => $user->id,
+                'committee_keys' => $user->committeeKeys(),
+                'visible' => CommitteeRequest::visibleTo($user)->whereKey(24)->exists(),
+                'can_complete_review' => $user->can('completeReview', $row),
+                'assignments' => UserCommitteeAssignment::where('user_id', $user->id)->get(['committee_key', 'position', 'active', 'expires_at'])->toArray(),
+            ];
+        }
+
+        return ['request' => $row->only(['id', 'created_by', 'committee_key', 'status', 'workflow_stage', 'assigned_to', 'approval_assignee_id', 'reviewed_by', 'updated_at']), 'actors' => $actors];
+    }
+
     public static function control(array $input): array
     {
         $users = self::users();
@@ -230,6 +250,12 @@ final class H5BrowserApp
 try {
     if (PHP_SAPI === 'cli-server') {
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $started = hrtime(true);
+        register_shutdown_function(static function () use ($started, $path): void {
+            $record = ['utc' => gmdate('c'), 'method' => $_SERVER['REQUEST_METHOD'], 'route' => $path,
+                'status' => http_response_code(), 'duration_ms' => round((hrtime(true) - $started) / 1e6, 2)];
+            file_put_contents(H5BrowserApp::runtime().'/'.'http-timings.jsonl', json_encode($record).PHP_EOL, FILE_APPEND | LOCK_EX);
+        });
         $public = realpath(dirname(__DIR__, 2).'/public');
         $file = realpath($public.$path);
         if ($file !== false && str_starts_with($file, $public.'/') && is_file($file)
@@ -238,11 +264,11 @@ try {
         }
         H5BrowserApp::application()->handleRequest(Request::capture());
     } else {
-        H5BrowserApp::require(in_array($argv[1] ?? '', ['fixtures', 'resume', 'snapshot', 'control'], true));
+        H5BrowserApp::require(in_array($argv[1] ?? '', ['fixtures', 'resume', 'snapshot', 'control', 'diagnose'], true));
         H5BrowserApp::application();
         $input = in_array($argv[1], ['fixtures', 'resume', 'control'], true) ? json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) : [];
         $result = match ($argv[1]) {
-            'fixtures' => H5BrowserApp::fixtures($input), 'resume' => H5BrowserApp::resume($input), 'snapshot' => H5BrowserApp::snapshot(), 'control' => H5BrowserApp::control($input),
+            'fixtures' => H5BrowserApp::fixtures($input), 'resume' => H5BrowserApp::resume($input), 'snapshot' => H5BrowserApp::snapshot(), 'control' => H5BrowserApp::control($input), 'diagnose' => H5BrowserApp::diagnose(),
         };
         echo json_encode($result, JSON_THROW_ON_ERROR);
     }

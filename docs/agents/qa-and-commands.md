@@ -5,6 +5,15 @@ Read [AGENTS.md](../../AGENTS.md) first.
 
 ## QA workflows
 
+H5 closeout (22 November): named automated U01–U18 acceptance CLOSED, 18 PASS /
+0 FAIL; MariaDB batch 59 tests / 379 assertions PASS. Final U17 evidence remains
+outside Git at `/tmp/opencode/h5-uat-contpijjatx0`; all consumed intents/resources
+are retained. Source checks are offline only (`simple_mariadb_qa_test.py`,
+`h5_browser_uat_test.py`, `h5-form-csrf.test.mjs`, failure-isolation/final-three/U17
+source guards). H6 requires separate approval; manual/provider/deployment acceptance
+remains open. See `h5-authenticated-uat-results.md` and `h5-git-closeout.md`.
+The older preparation/OPEN records below are historical; no new live run is authorized.
+
 Latest Option B transport contract: native Docker MySQL/X ports remain unbound;
 the fixed UID-1000 `uim-option-b-3315.service` host relay owns the only
 127.0.0.1:3315 listener, with fixed `.1 -> 172.30.90.2:3306` upstream. Private state

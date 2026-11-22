@@ -29,8 +29,7 @@ abstract class TestCase extends BaseTestCase
         'test_uim_workspace_phase2_20261031',
     ];
 
-    // 3316: the fresh disposable QA instance from scripts/qa/provision.sh. The Batch A
-    // helper allowlist (scripts/qa/security-audit-console.php) deliberately excludes it.
+    // 3316: the fresh disposable MySQL QA instance. H5 port 3317 is not a MySQL target.
     private const APPROVED_TEST_PORTS = ['3306', '3311', '3312', '3313', '3314', '3315', '3316'];
 
     /**
@@ -42,6 +41,16 @@ abstract class TestCase extends BaseTestCase
 
     public function createApplication(): Application
     {
+        if (class_exists('SimpleMariaDbQa', false)) {
+            $this->traitsUsedByTest = class_uses_recursive(static::class);
+
+            return \SimpleMariaDbQa::application(static::class);
+        }
+
+        if (getenv('UIM_H5_MARIADB') !== false || getenv('DB_CONNECTION') === 'mariadb' || getenv('DB_PORT') === '3317') {
+            throw new RuntimeException('H5 MariaDB execution is disabled before application boot.');
+        }
+
         $disposable = self::disposableDatabase();
 
         if ($disposable === null) {
@@ -137,6 +146,13 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        if (class_exists('SimpleMariaDbQa', false)) {
+            \SimpleMariaDbQa::assertConnection($this->app['db']->connection());
+            FolderProvisioner::ensureAll();
+
+            return;
+        }
 
         $expected = self::disposableDatabase();
         if ($expected === null) {
