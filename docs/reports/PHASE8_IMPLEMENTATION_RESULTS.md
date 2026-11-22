@@ -10,10 +10,10 @@ Batch D has 27 prepared Feature methods/51 intended cases but is **unarmed and
 unexecuted**, not a pass result or addition to the fixed Batch A runner. The narrow
 `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry is source-check-only;
 `apply-baseline` refuses because no external approval verifier/issuer exists.
-[B4 results](docs/phase8-b4-implementation-results.md) contain review findings,
+[B4 results](../phase8-b4-implementation-results.md) contain review findings,
 remaining coverage, exact task files and the Phase 8.10 rendered-portal checklist/
 safe-now versus isolated-QA-only boundary. The
-[Batch D operator handoff](docs/phase8-b4-batch-d-operator-handoff.md) holds the
+[Batch D operator handoff](../phase8-b4-batch-d-operator-handoff.md) holds the
 reviewer/target/provisioning/commands/effects/recovery placeholders; it is not an
 approval. Runtime/owner acceptance remains Pending.
 A5 provisioning and direct-admin new-share creation are unresolved policy extensions.
@@ -26,7 +26,7 @@ complete, not runtime-accepted**. A1/P1/P2/R1/G5/I2/M1 join the prior 13 routes 
 Mixed photos stage replacements before DB saves and clean old bytes only after commit,
 with explicit pending-effect warnings. Session revocation uses authoritative DB markers.
 Allowlisted early policy/validation denials have null targets, including Pipeline-rendered
-redirects. [Current B4 results](docs/phase8-b4-implementation-results.md) contain exact
+redirects. [Current B4 results](../phase8-b4-implementation-results.md) contain exact
 42 task files, exclusions, contracts and limits. **143 pure PHPUnit / 802 assertions;
 136 Node; 21 offline Chromium; 26 PHP/Pint, 7 non-rendering Blade checks and build PASS**.
 Independent security review, gated Feature updates/tests and real portal/owner acceptance
@@ -36,7 +36,7 @@ DB/container/credentials/QA provisioning, landing edits or Git/deployment.
 ### Previous — partial Batch C revision
 
 6 November 2026: **Batch B reusable source complete; Batch C partial; B3 comparison/
-editor source verified, not persistence acceptance.** [Current B4 results](docs/phase8-b4-implementation-results.md)
+editor source verified, not persistence acceptance.** [Current B4 results](../phase8-b4-implementation-results.md)
 record exact route coverage, the 42-file task manifest and unfinished source work.
 Fresh safe checks: **117 pure PHPUnit / 680 assertions, 128 Node checks, 21 offline
 Chromium checks, scoped Pint/PHP/Blade syntax and frontend build PASS**. Synthetic
@@ -52,12 +52,12 @@ statuses below are historical for their revisions, not proof of complete coverag
 Latest Phase 8.9 correction: `scripts/qa/security-audit-console.php` now preserves
 CHECK literals/grouping and compares only the exact approved expressions. The
 regressions in `tests/browser/security-audit-qa-source.test.mjs` plus existing guards
-pass 48 cases. See [B4 results](docs/phase8-b4-implementation-results.md) for the source-only
+pass 48 cases. See [B4 results](../phase8-b4-implementation-results.md) for the source-only
 correction and rendering limitations. Ready for another independent source review,
 **not execution**: protected handoff, independent baseline/isolation/grants and live
 lock evidence remain unverified. No database operation or runner launch occurred.
 
-Earlier Phase 8.9: [independent Batch A pre-execution review](docs/phase8-b4-preexecution-review.md)
+Earlier Phase 8.9: [independent Batch A pre-execution review](../phase8-b4-preexecution-review.md)
 is **BLOCKED** by missing protected selector/target/approval evidence and a reproduced
 lossy CHECK-normalization source defect. No implementation change or DB operation.
 Earlier conditional runner readiness below is superseded for execution approval;
@@ -65,7 +65,7 @@ do not request a migration/test run until these blockers are resolved.
 
 Latest B4 update: the approved six-file guarded non-reset QA path is implemented
 and database-independent validation is recorded in
-[B4 implementation results](docs/phase8-b4-implementation-results.md). Source is
+[B4 implementation results](../phase8-b4-implementation-results.md). Source is
 conditionally ready for a separately approved first guarded run after protected
 handoff and independent baseline/identity approvals. **Runner NOT LAUNCHED; no DB
 operation; Batch A database/security acceptance remains BLOCKED.** Older proposal-only
@@ -381,7 +381,7 @@ decisions, not silently by code. CMS M2/C1/C2 and roster identity remapping rema
 explicitly deferred; no Google reauth bypass, automatic enrollment or recovery
 endpoint is authorized. Support owner/channel remains pending.
 
-Prepared [the Stage 2 implementation plan](docs/phase8-b4-stage2-implementation-plan.md)
+Prepared [the Stage 2 implementation plan](../phase8-b4-stage2-implementation-plan.md)
 with exact prospective file/route coverage, shared security components, audit design,
 tests, rollout/rollback and blocked batches. Existing audit infrastructure was
 inspected: document/folder/guest/authority domain tables exist, member assignment/
@@ -400,7 +400,7 @@ and contact UI remain blocked; neutral safe denial needs no invented contact.
 of B4 completion here; no comprehensive all-delete security acceptance is claimed.
 
 Actual changed paths and evidence are in
-[docs/phase8-b4-implementation-results.md](docs/phase8-b4-implementation-results.md).
+[docs/phase8-b4-implementation-results.md](../phase8-b4-implementation-results.md).
 No new runtime tests, build, database connection/reset/migration/seed, browser login,
 staging, commit, push or deployment occurred in this planning pass. Graphify was
 queried and source checked; no refresh for documentation-only changes. The earlier
@@ -420,7 +420,7 @@ no runtime behavior or audit schema/retention changed.
 
 ## B4 security audit ledger design — proposed, not implemented
 
-Created [docs/phase8-b4-security-audit-ledger-design.md](docs/phase8-b4-security-audit-ledger-design.md)
+Created [docs/phase8-b4-security-audit-ledger-design.md](../phase8-b4-security-audit-ledger-design.md)
 with the requested schema/indexes, taxonomy, stable attribution, access controls,
 atomic database audit/failure semantics, external-effect limitations, privacy/
 retention review, implementation manifest, test matrix and approval checklist.
@@ -447,7 +447,7 @@ grants, outbox or retention job created. No DB queries/tests/resets/migrations/s
 browser changes, builds, staging, commit, push or deployment. Graphify queried/source
 checked but not regenerated for documentation. Verification limited to non-mutating
 inspection and documentation/Git checks; detailed status in
-[the B4 implementation ledger](docs/phase8-b4-implementation-results.md).
+[the B4 implementation ledger](../phase8-b4-implementation-results.md).
 **Stop for explicit approval before implementing the audit ledger or B4 protections.**
 B3/B4 security acceptance, full Phase 8 completion and 8.10 sign-off remain ungranted.
 
@@ -472,7 +472,7 @@ Google-only recovery restrictions remain unchanged.
 
 ## B4 final architecture review — Batch A authorization package
 
-Created [the final architecture review](docs/phase8-b4-audit-ledger-final-architecture-review.md)
+Created [the final architecture review](../phase8-b4-audit-ledger-final-architecture-review.md)
 with exact proposed MySQL ledger DDL (Markdown only), model/writer/policy/DTO/test-source
 manifest, privilege matrix, JSON/text/binary bounds, index/storage scenarios, explicit
 failure/external-effect/session limitations and A–D implementation/acceptance gates.
@@ -497,7 +497,7 @@ approval; its eventual source approval does not authorize B/C/D or migration exe
 
 ## B4 Batch A — authorized foundation source implementation
 
-Implemented only the [final review](docs/phase8-b4-audit-ledger-final-architecture-review.md)
+Implemented only the [final review](../phase8-b4-audit-ledger-final-architecture-review.md)
 §12's exact 13-file source/test/config manifest. New migration source reproduces the
 approved DDL and has a refusing down; no migration was executed. Added immutable
 attribution, fixed bounded action/payload contracts, same-connection transactional
@@ -511,7 +511,7 @@ Artisan was used only for file scaffolding with environment-file lookup redirect
 away from project .env files, a missing external config cache and an unusable DB
 connection selector. No SQL/private environment inspection occurred. Full exact-file,
 command/result, limitations and readiness records are in
-[B4 results](docs/phase8-b4-implementation-results.md).
+[B4 results](../phase8-b4-implementation-results.md).
 
 Permitted checks passed: 59 database-independent PHPUnit cases/310 assertions, five
 Node source guards, all 12 PHP syntax checks, scoped Pint, nine documentation files/
@@ -556,7 +556,7 @@ DELETE/ALTER/DROP capability is asserted without grant evidence.
 Fresh non-DB checks passed: **59 pure cases/310 assertions, five Node source guards,
 12 PHP syntax checks, scoped Pint and QA shell syntax**. The exact 13-file foundation
 and requested docs/QA safety sources were inspected; no source/test/guard edits.
-[B4 results](docs/phase8-b4-implementation-results.md) records commands, missing
+[B4 results](../phase8-b4-implementation-results.md) records commands, missing
 selectors, source-versus-DB limitations, outcome matrix and required next approvals.
 
 **Acceptance BLOCKED:** QA environment BLOCKED; migration, persistence, real transaction
@@ -569,7 +569,7 @@ landing, existing histories/policies, grants and all publication/deployment rema
 
 ## B4 Batch A QA blocker resolution — non-reset design only
 
-Created [the guarded non-reset execution proposal](docs/phase8-b4-non-reset-qa-proposal.md),
+Created [the guarded non-reset execution proposal](../phase8-b4-non-reset-qa-proposal.md),
 with exact future runner/migration/test commands, handoff fields, same-lock/preflight/
 identity/grant/config requirements, narrow patch scope and separate execution approvals.
 No executable QA script or test patch applied; no database or preflight connection.

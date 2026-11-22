@@ -14,7 +14,7 @@
 - No commit, push, deployment, or Phase 3 work was performed.
 
 The authoritative chronological record and requirements matrix are in
-[UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md](./UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md).
+[UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md](UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md).
 
 ## Implemented Phase 2 scope
 
@@ -29,8 +29,8 @@ The delivered scope is the Documents Workspace explorer enhancement:
 - Correct Shared and Queue empty-state rendering.
 
 The relevant implementation includes
-[`public/js/pages/document-filter.js`](./public/js/pages/document-filter.js),
-[`resources/views/documents/_results.blade.php`](./resources/views/documents/_results.blade.php),
+[`public/js/pages/document-filter.js`](../../public/js/pages/document-filter.js),
+[`resources/views/documents/_results.blade.php`](../../resources/views/documents/_results.blade.php),
 and the existing Documents Workspace Blade components. Related source-contract corrections and QA-only harness changes are listed in the QA report's final diff review.
 
 ## Resolved defects and test infrastructure
@@ -90,10 +90,10 @@ Before implementing or accepting the deferred areas, obtain explicit approval fo
 
 ## Related records
 
-- [Phase 2 QA report](./UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md)
-- [Phase 2 results](./UIM_DOCUMENTS_WORKSPACE_PHASE2_RESULTS.md)
-- [Phase 1 handoff](./UIM_DOCUMENTS_WORKSPACE_PHASE1_HANDOFF.md)
-- [Phase 2 environment readiness](./UIM_DOCUMENTS_PHASE2_QA_ENVIRONMENT_READINESS.md)
-- [Browser harness](./tests/browser/lib/app-server.mjs)
-- [Phase 2 browser workflow](./tests/browser/documents-workspace-phase2.mjs)
-- [Fail-closed PHPUnit runner](./scripts/test-documents-phase2-phpunit.sh)
+- [Phase 2 QA report](UIM_DOCUMENTS_WORKSPACE_PHASE2_QA_REPORT.md)
+- [Phase 2 results](../archive/stale-results/UIM_DOCUMENTS_WORKSPACE_PHASE2_RESULTS.md)
+- [Phase 1 handoff](UIM_DOCUMENTS_WORKSPACE_PHASE1_HANDOFF.md)
+- [Phase 2 environment readiness](UIM_DOCUMENTS_PHASE2_QA_ENVIRONMENT_READINESS.md)
+- [Browser harness](../../tests/browser/lib/app-server.mjs)
+- [Phase 2 browser workflow](../../tests/browser/documents-workspace-phase2.mjs)
+- [Fail-closed PHPUnit runner](../../scripts/test-documents-phase2-phpunit.sh)

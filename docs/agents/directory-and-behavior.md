@@ -109,7 +109,7 @@ Read these first:
 - `CommitteeImports` creates imported CFIM funds requests; `GuestImports` keeps
   CHEAR/CADS separate. Both use the HMAC-authenticated API route and durable
   response-ID deduplication. Setup and limitations live in
-  `LOCALHOST_GOOGLE_FORMS_SETUP.md` and `docs/integrations/google-forms/LOCAL_AUDIT.md`.
+  `docs/integrations/google-forms/LOCALHOST_GOOGLE_FORMS_SETUP.md` and `docs/integrations/google-forms/LOCAL_AUDIT.md`.
 - CADS guest records retain labelled answers/canonical document fields in
   `raw_payload`; `GuestRequests` assigns a unique tracking number once through
   the CADS Secretariat policy boundary, records activity metadata, and queues

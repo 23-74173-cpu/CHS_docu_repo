@@ -562,7 +562,7 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
    fresh guarded PHPUnit result. The member editor now uses monotonic row indices
    and visible pending removal/Undo for persisted rows; this is presentation only,
    not password enforcement or persistence acceptance. See
-   [Phase 8 implementation results](../../PHASE8_IMPLEMENTATION_RESULTS.md) for B3/B4 gates.
+   [Phase 8 implementation results](../reports/PHASE8_IMPLEMENTATION_RESULTS.md) for B3/B4 gates.
 - Metric chart native table disclosures replace the sibling visual while open and
   restore it on closing; shared base rules own this state. Committee Request result
   dialogs render once outside card-only/table-only wrappers so both representations

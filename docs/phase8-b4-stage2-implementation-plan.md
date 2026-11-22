@@ -31,7 +31,7 @@ recovery procedure remain pending; protected mutations continue to fail closed.
 Source of approved behavior: the user's seven decisions following
 [the Stage 1 matrix](phase8-b4-action-matrix-proposal.md). The matrix's original
 recommendations are historical; the recorded approvals/deferments take precedence.
-Historical UI evidence is in [the Phase 8 report](../PHASE8_IMPLEMENTATION_RESULTS.md),
+Historical UI evidence is in [the Phase 8 report](reports/PHASE8_IMPLEMENTATION_RESULTS.md),
 not evidence of server enforcement. Current status is tracked in
 [the B4 implementation ledger](phase8-b4-implementation-results.md).
 

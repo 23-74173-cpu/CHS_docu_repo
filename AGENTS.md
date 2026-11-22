@@ -26,6 +26,12 @@ Be direct, constructive and concise. The objective is a reliable system, not rea
 
 ## Project
 
+Documentation navigation is in `docs/README.md`; root-document relocations are mapped
+in `docs/reports/repository-organization-2026-11-22.md`. Use those paths rather than
+recreating root reports. Before future moves, review script/test/CI/deployment path
+references and validate affected links. Keep H5 source and evidence identities intact;
+historical prompts and reports are references, not new execution authorization.
+
 Hostinger Premium is the final production target. Read
 `docs/HOSTINGER_IMPLEMENTATION_PLAN.md` and `docs/E2_HOSTINGER_TRANSITION_REPORT.md`
 for H0–H7 work. This integration worktree preserves the original MySQL QA controls;
@@ -45,7 +51,7 @@ Laravel 13 / PHP 8.5, MySQL, Blade + Vite, Tailwind 4. Public CMS landing page, 
 
 For Phase 8 continuation, read [the current handoff](docs/phase8-ui-progress.md) before implementation or QA. It records verified scope, remaining gaps, Oracle staging/production blockers and the next approval boundaries; component contracts remain in `docs/FRONTEND-CONVENTIONS.md` §12.
 Client visual corrections and their remaining password/assignment gates are recorded in `docs/phase8-client-corrections-report.md`; do not treat presentation verification as backend security acceptance.
-Latest completion work is in `PHASE8_IMPLEMENTATION_RESULTS.md`: metric chart/table switching, Committee Request dialogs, assignment pending-removal/Undo and now B3 persisted-comparison source integration. `phase8-completion-source.test.mjs` and `protected-actions-source.test.mjs` guard these contracts; B3 persistence and B4 database acceptance remain pending, not completed by UI checks.
+Latest completion work is in `docs/reports/PHASE8_IMPLEMENTATION_RESULTS.md`: metric chart/table switching, Committee Request dialogs, assignment pending-removal/Undo and now B3 persisted-comparison source integration. `phase8-completion-source.test.mjs` and `protected-actions-source.test.mjs` guard these contracts; B3 persistence and B4 database acceptance remain pending, not completed by UI checks.
 
 B4 Batch A/B reusable source and partial C existing-handler integration now exist; migration and guarded DB tests have **not** run. `docs/phase8-b4-implementation-results.md` records exact coverage/gaps. Required success uses the exact owning MySQL transaction/resource; observations require a post-rollback transaction. ActorStepUp verifies current-actor body proof each submission, never target credentials or session freshness. Preserve early sensitive-value capture, no-trim/no-flash and cleanup. Only exact file/Redis/Memcached failure-counter stores are supported (DB counters would roll back); shared 5/actor + 30/IP failure limits survive success. Member edits compare locked persisted tuples/legacy/expiry, not removal flags. Mixed media saves refuse before effects pending cleanup integration; A1/P1/P2/R1/G5/I2/M1 remain unfinished. Do not add recovery/read/proof endpoints or execute the ledger migration/infer runtime append-only grants. Pure Unit tests use vendor autoload/`--no-configuration`, no app boot; `protected-actions-ui.mjs` is offline synthetic DOM only. Feature tests remain independently gated. Ledger `down()` refuses disposal.
 

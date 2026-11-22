@@ -6,8 +6,8 @@
 
 | | Prototype | Creative direction |
 |---|---|---|
-| **A** | [uim-landing-concept-a.html](uim-landing-concept-a.html) | **Care, connected.** Cobalt editorial collage, oversized compressed/italic type, asymmetric portrait triptych, continuous scroll narrative. |
-| **B** | [uim-landing-concept-b.html](uim-landing-concept-b.html) | **The Council, in full view.** Architectural exhibition, lavender institutional rail, citron specimen labels, outlined display type, five navigable rooms. |
+| **A** | [uim-landing-concept-a.html](../../uim-landing-concept-a.html) | **Care, connected.** Cobalt editorial collage, oversized compressed/italic type, asymmetric portrait triptych, continuous scroll narrative. |
+| **B** | [uim-landing-concept-b.html](../../uim-landing-concept-b.html) | **The Council, in full view.** Architectural exhibition, lavender institutional rail, citron specimen labels, outlined display type, five navigable rooms. |
 
 Double-click either HTML file. No build, Laravel server, CDN, remote font or API is
 needed for the prototype. Keep `uim-landing-assets/` and the existing `public/assets/`
@@ -193,11 +193,11 @@ directory. Iconography uses inline Lucide-style SVG geometry; no external runtim
 
 Evidence is local under `uim-landing-assets/previews/`:
 
-- [A desktop](uim-landing-assets/previews/concept-a-1440.png) · [A mobile](uim-landing-assets/previews/concept-a-390.png)
-- [B desktop](uim-landing-assets/previews/concept-b-1440.png) · [B mobile](uim-landing-assets/previews/concept-b-390.png)
-- [Responsive interaction results](uim-landing-assets/previews/validation.json)
-- [Accessibility results](uim-landing-assets/previews/accessibility.json)
-- [Motion trace summary](uim-landing-assets/previews/motion-profile.json)
+- [A desktop](../../uim-landing-assets/previews/concept-a-1440.png) · [A mobile](../../uim-landing-assets/previews/concept-a-390.png)
+- [B desktop](../../uim-landing-assets/previews/concept-b-1440.png) · [B mobile](../../uim-landing-assets/previews/concept-b-390.png)
+- [Responsive interaction results](../../uim-landing-assets/previews/validation.json)
+- [Accessibility results](../../uim-landing-assets/previews/accessibility.json)
+- [Motion trace summary](../../uim-landing-assets/previews/motion-profile.json)
 
 To repeat the standalone checks with the repository’s installed Playwright:
 

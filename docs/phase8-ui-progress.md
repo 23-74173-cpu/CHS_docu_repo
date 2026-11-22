@@ -442,7 +442,7 @@ verified recovery procedure remain pending, with no bypass authority. CMS enforc
 and roster identity remapping are deferred; do not reopen approved N exclusions or
 invent recovery. No separate database-test/reset/migration or publication approval.
 
-See [implementation results](../PHASE8_IMPLEMENTATION_RESULTS.md) for the exact
+See [implementation results](reports/PHASE8_IMPLEMENTATION_RESULTS.md) for the exact
 pending diff and evidence. Metric chart native table mode now replaces its visual;
 Committee Request dialogs are outside the card-only wrapper so table actions can
 open them. Member assignment editor uses unique increasing indices and visible
@@ -727,7 +727,7 @@ proves whole-suite or remote CI success.
   approval. Do not auto-retry, change shape/region, buy resources or infer that a
   stack means a running VM. Store keys, stack exports and identifiers privately.
 - After the owner confirms an actual approved host, use the existing
-  [Oracle staging checklist](../UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md#oci-arm64-staging-handoff--only-after-chs-uim-staging-01-exists).
+  [Oracle staging checklist](archive/historical-docs/UIM_OPENCODE_OVERNIGHT_PHASE7_GATE_PHASE8_UIUX.md#oci-arm64-staging-handoff--only-after-chs-uim-staging-01-exists).
   It gates host identity/ARM64, runtime choice (Nginx/PHP-FPM versus existing
   FrankenPHP container), network/MySQL/private storage, approved release and
   additive migrations, workers/scheduler, HTTPS, sandbox OAuth/mail, monitoring,

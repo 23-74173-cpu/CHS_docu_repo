@@ -350,7 +350,7 @@ php artisan demo:remove --force
 ```
 
 Demo data is localhost-dev only: it needs `DEMO_PASSWORD` (min 8 chars) in
-local `.env` (see `DEMO_WALKTHROUGH.md`), refuses other environments and
+local `.env` (see `docs/demo/DEMO_WALKTHROUGH.md`), refuses other environments and
 databases, never modifies existing rows, and tracks created rows in a
 gitignored manifest for `demo:remove`.
 

@@ -80,7 +80,7 @@ retention, grants or new route behavior. Batch A must not change live mutation r
 
 ### Authority and contradictions
 
-Reviewed [AGENTS.md](../AGENTS.md), [Phase 8 results](../PHASE8_IMPLEMENTATION_RESULTS.md),
+Reviewed [AGENTS.md](../AGENTS.md), [Phase 8 results](reports/PHASE8_IMPLEMENTATION_RESULTS.md),
 [ledger proposal](phase8-b4-security-audit-ledger-design.md),
 [Stage 2 plan](phase8-b4-stage2-implementation-plan.md),
 [action matrix](phase8-b4-action-matrix-proposal.md),

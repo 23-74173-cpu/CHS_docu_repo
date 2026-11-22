@@ -49,7 +49,7 @@ protected mutations; normal Google sign-in/N operations remain unchanged.
   and the later support-owner designation, not historical pending-policy wording.
   See also [Stage 2 plan](phase8-b4-stage2-implementation-plan.md),
   [scope history](phase8-destructive-password-scope.md), [B4 status](phase8-b4-implementation-results.md),
-  [Phase 8 results](../PHASE8_IMPLEMENTATION_RESULTS.md) and
+  [Phase 8 results](reports/PHASE8_IMPLEMENTATION_RESULTS.md) and
   [current handoff](phase8-ui-progress.md). Historical UI checks are not B4 acceptance.
 - Earlier proposals allowed nullable live user FKs plus snapshots. **This design
   instead recommends no user/resource FKs on ledger rows**, because SET NULL rewrites
