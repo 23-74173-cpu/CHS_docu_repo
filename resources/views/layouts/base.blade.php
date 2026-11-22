@@ -974,7 +974,7 @@ body .filter-actions .btn{flex:0 0 auto;min-height:2.75rem;white-space:nowrap;ov
 .document-feedback-callout .icon{flex:none;width:1.1rem;height:1.1rem;color:var(--pine);margin-top:.15rem}
 .document-feedback-callout p{font-size:.82rem;line-height:1.55;margin:0}
 .document-feedback-callout p+p{margin-top:.25rem}
-.document-detail-grid dt{color:#6A746F;font-size:.63rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.25rem}
+.document-detail-grid dt{color:var(--ink-soft);font-size:.63rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.25rem}
 .document-detail-grid dd{font-size:.79rem;line-height:1.4;margin:0;overflow-wrap:break-word}
 .document-mime{overflow-wrap:anywhere}
 .document-detail-user{display:flex;align-items:center;gap:.4rem}

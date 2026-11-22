@@ -109,7 +109,7 @@
         @php($me = auth()->user())
         @php($docStatus = $doc->status ?? 'draft')
         <div class="document-workflow">
-          <h5>Approval workflow</h5>
+          <h3>Approval workflow</h3>
           <p class="document-workflow-note">
             @if($prefix !== 'member')
               Administrative document actions remain available under the existing administrative workflow.

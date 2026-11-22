@@ -332,17 +332,21 @@
     void root.offsetWidth;
     root.classList.add('is-open');
     var target = null;
+    var hasExplicitFocus = false;
     if (options && options.focus) {
       target = root.querySelector(options.focus);
-    }
-    if (!target) {
+      hasExplicitFocus = !!target;
+      if (target) {
+        window.setTimeout(function () {
+          target.focus();
+        }, reduceMotion ? 0 : 30);
+      }
+    } else {
       var list = focusables(root);
       target = list[0] || null;
     }
-    if (target) {
+    if (target && !hasExplicitFocus) {
       window.setTimeout(function () {
-        // Do not steal focus if the user already moved into this dialog (for
-        // example straight to a tab), or if another dialog opened above it.
         var top = modalStack[modalStack.length - 1];
         if (!top || top.root !== root) return;
         if (root.contains(document.activeElement)) return;
