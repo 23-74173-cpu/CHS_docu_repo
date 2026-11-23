@@ -46,6 +46,7 @@
         <label class="visually-hidden" for="member-committee-request-search">Search committee requests</label>
         <span class="search-wrap"><x-icon name="search" /><input id="member-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
       </form>
+    <x-ui.list-view-toggle label="Submission view" controls="member-committee-requests" />
       </div>
   <x-ui.filter-card label="Filters" label-id="memberCrFiltersLabel" data-topbar-control>
     <form method="GET" action="{{ route('member.committee-requests') }}" class="filter-grid filter-grid-3" aria-labelledby="memberCrFiltersLabel" aria-controls="committeeRequestResults" data-async-filter data-fragment="committee-request-results" data-results="[data-committee-request-results]" data-label="Committee requests">

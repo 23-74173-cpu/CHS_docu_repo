@@ -44,8 +44,6 @@
       <section class="request-results is-card-view" data-list-view data-list-view-key="member-my-requests" data-list-view-default="cards" aria-label="My request results">
         <x-ui.list-context :filters="array_filter(['Search' => request('q'), 'Status' => request('status'), 'From' => request('date_from'), 'To' => request('date_to')])" sort="Date · newest first" />
         <div class="document-list-head">
-          <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('request', $requests->total()) }}<span class="list-count-order"> · Newest first</span></p>
-          <x-ui.list-view-toggle label="My request view" />
         </div>
         @if($requests->isEmpty())
           @if(request()->filled('q') || request()->filled('status') || request()->filled('date_from') || request()->filled('date_to'))
@@ -91,6 +89,9 @@
           </div>
           <div class="document-pagination">{{ $requests->links() }}</div>
         @endif
+        <div class="document-list-footer">
+          <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('request', $requests->total()) }}<span class="list-count-order"> · Newest first</span></p>
+        </div>
       </section>
     </x-ui.tab-panels>
   </x-ui.connected>

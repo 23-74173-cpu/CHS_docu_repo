@@ -15,6 +15,7 @@
       <label class="visually-hidden" for="guest-request-search">Search guest requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="guest-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search guest requests" /></span>
     </form>
+    <x-ui.list-view-toggle label="Legacy request view" controls="guest-requests" />
 </div>
 <x-ui.filter-card label="Guest request filters" label-id="guest-filter-label" data-topbar-control>
 <form method="GET" action="{{ route('guest-requests.index') }}" class="filter-grid" aria-labelledby="guest-filter-label" data-guest-filters>

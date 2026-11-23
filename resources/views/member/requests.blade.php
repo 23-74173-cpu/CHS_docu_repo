@@ -42,6 +42,7 @@
       <label class="visually-hidden" for="member-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="member-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
+    <x-ui.list-view-toggle label="Request view" controls="member-requests" />
 </div>
 
 <x-ui.filter-card label="Filters" label-id="reqFiltersLabel" data-topbar-control>
