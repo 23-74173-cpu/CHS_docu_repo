@@ -28,6 +28,7 @@
       <label class="visually-hidden" for="admin-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>
     </form>
+    <x-ui.list-view-toggle label="Request view" controls="admin-requests" />
 </div>
   <x-ui.filter-card label="Filters" label-id="adminReqFiltersLabel" data-topbar-control>
   <form method="GET" action="{{ route('admin.requests') }}" class="filter-grid" aria-labelledby="adminReqFiltersLabel" aria-controls="requestResults" data-async-filter data-fragment="request-results" data-results="[data-request-results]" data-label="Requests">

@@ -17,7 +17,6 @@
 
   <div class="document-list-shell">
     <div class="document-list-head">
-      <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
       <div class="document-list-tools">
         <div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests">
           <label class="topbar-sort-label" for="request-sort-{{ $prefix }}">Sort by</label>
@@ -87,6 +86,9 @@
         @endif
       </x-ui.empty-state>
     @endif
+    <div class="document-list-footer">
+      <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('item', $requests->total()) }}</p>
+    </div>
   </div>
 
   @foreach($requests as $req)

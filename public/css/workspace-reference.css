@@ -465,16 +465,16 @@ html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.do
 html[data-uim-shell=portal] body .layout .results-panel>:is(.ui-card,.ui-table-card)>* { grid-column:1/-1; min-width:0; }
 html[data-uim-shell=portal] body .layout .results-panel :is(.request-results-progress,.document-results-progress) { order:-3; }
 html[data-uim-shell=portal] body .layout .results-panel .list-context { order:-2; margin:0 0 12px; }
-html[data-uim-shell=portal] body .layout .results-panel>.page-search-source,
-html[data-uim-shell=portal] body .layout .results-panel .document-list-head { order:-1; align-self:stretch; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; }
-html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-column:1; }
-html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:2; display:flex; align-items:center; justify-content:flex-end; gap:12px; padding-left:12px; }
-html[data-uim-shell=portal] body .layout .results-panel .document-list-head>.list-count { margin:0; white-space:nowrap; }
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { order:-1; grid-column:1/-1; align-self:stretch; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; }
+html[data-uim-shell=portal] body .layout .results-panel>.page-search-source>.list-view-toggle { margin-left:auto; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-head { display:none; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { order:2; grid-column:1/-1; margin-top:14px; padding-top:12px; border-top:1px solid #e3e9e5; }
+html[data-uim-shell=portal] body .layout .results-panel .document-list-footer>.list-count { margin:0; white-space:nowrap; color:var(--ink-soft,#52675c); font-size:13px; }
 html[data-uim-shell=portal] body .layout .results-panel .ui-lazy-skel { order:0; }
 @media(max-width:639px) {
   html[data-uim-shell=portal] body .layout .results-panel { grid-template-columns:minmax(0,1fr); }
   html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { margin-bottom:10px; padding-bottom:0; border-bottom:0; }
-  html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:1; padding-left:0; justify-content:space-between; }
+  html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { margin-top:10px; padding-top:10px; }
 }
 
 /* Request-type help: one compact labelled info control under the page header. */

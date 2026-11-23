@@ -28,6 +28,7 @@
         <label class="visually-hidden" for="admin-committee-request-search">Search committee requests</label>
         <span class="search-wrap"><x-icon name="search" /><input id="admin-committee-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search committee requests" /></span>
       </form>
+    <x-ui.list-view-toggle label="Submission view" controls="admin-committee-requests" />
       </div>
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
 

@@ -9,8 +9,6 @@
 <section class="request-results is-card-view" id="guestRequestResults" data-list-view data-list-view-key="guest-requests" data-list-view-default="cards" tabindex="-1">
   <div class="document-list-shell">
     <div class="document-list-head">
-      <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('guest request', $requests->total()) }}</p>
-      <div class="document-list-tools"><x-ui.list-view-toggle label="Guest request view" /></div>
     </div>
     <x-ui.list-context :filters="$contextFilters" />
 
@@ -48,6 +46,9 @@
         variant="section">
       </x-ui.empty-state>
     @endif
+    <div class="document-list-footer">
+      <p class="list-count" role="status">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('guest request', $requests->total()) }}</p>
+    </div>
   </div>
 
   @foreach($requests as $guest)
