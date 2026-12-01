@@ -13,7 +13,8 @@ return [
     |
     */
 
-    // Local defaults stay synchronous; production should set redis.
+    // Local defaults stay synchronous; Hostinger uses the existing database
+    // queue with a bounded cron worker. Redis is an optional scale-out override.
     'default' => env('QUEUE_CONNECTION', 'sync'),
 
     /*
@@ -41,9 +42,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // Must stay comfortably above the queue:work --timeout in
-            // docker/start-worker.sh, or a slow-but-alive worker can have its
-            // job released and duplicated while it is still running.
+            // Must stay above the worker timeout in both the local container
+            // profile and the Hostinger bounded cron profile, or an active job
+            // can be released and duplicated.
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 180),
             'after_commit' => false,
         ],

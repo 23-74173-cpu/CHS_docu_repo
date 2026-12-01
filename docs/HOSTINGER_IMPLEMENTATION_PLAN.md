@@ -14,7 +14,15 @@ production prerequisites, not historical test results or authorization controls.
 Basis: [compatibility audit](hostinger-premium-compatibility-audit.md),
 [project status](PROJECT_STATUS.md),
 [progress](uim-remaining-work-progress.md), and the [E2 transition report](E2_HOSTINGER_TRANSITION_REPORT.md).
-No application changes, QA execution, provisioning or deployment are authorized here.
+This document does not itself authorize QA, provisioning or deployment. Current
+release status belongs in `RELEASE_READINESS_CHECKLIST.md`; preserve the existing
+target-specific approval and rollback boundaries below.
+
+Current sign-off is organized into the three proposed gates in
+[`RELEASE_READINESS_CHECKLIST.md`](RELEASE_READINESS_CHECKLIST.md): local functional
+acceptance, Hostinger staging/operations acceptance, and production release/handover.
+The H0–H7 identifiers below remain a detailed technical crosswalk, not seven separate
+approval ceremonies or evidence that any gate has passed.
 
 E2 Case 01 is **closed** (`failed-revoked`, `E2-RECOVERY-C01-20261120-01`); the original
 E2 execution schedule is retired and its 51-case inventory feeds H5. H0 reconciliation
@@ -46,7 +54,7 @@ proposes `b80c5df64e55a0295b709b87a9d15a2ce4131243` as the integration anchor.
 | **Simplify deployment isolation** | Managed hosting account replaces root-managed services, OS-user witness separation and production custody machinery. Restrict SSH/hPanel access and enable account MFA; back up off-host. This does not provide protection from a compromised hosting account or provider administrator. Review the public-only artifact and private-path denial. |
 | **Adapt, not weaken, database checks** | Admit validated MariaDB/InnoDB in protected services, preserving exact owning connection, PDO transaction, persisted-delta and locked authorization checks. Replace MySQL binary JSON sizing with validated serialized-byte constraints. Test malformed/oversized JSON and audit-failure rollback; do not simply remove guards. |
 | **Keep compatible safeguards** | RBAC/policies, committee/owner scoping, IDOR denial, assigned-reviewer/FO separation, last-Adviser checks, CSRF, throttles, fresh actor-password proof/no-flash, session rotation/revocation, MIME/extension/size validation, approved-only sharing, private streaming and guest expiry/revocation/count limits remain required. Keep staged-photo cleanup, no-replay and committed-pending warnings. Google-only accounts still cannot bypass unavailable local proof. |
-| **Keep honest limits** | `deployment_append_only` and the 30 contract-free event-completeness cases remain **NOT VERIFIED**. Reduced tamper resistance is accepted in principle by the client's budget decision; do not relabel it verified. Event attribution, rollback safety and access control still need target-specific functional evidence. No trigger subsystem, native database RLS or additional audit UI is needed. |
+| **Keep honest limits** | `deployment_append_only` remains **NOT VERIFIED**. All 30 previously uncovered Batch D event contracts are now source-prepared and owner-approved, but runtime completeness remains **NOT VERIFIED** until the separately gated run and review. Reduced tamper resistance is accepted in principle by the client's budget decision; do not relabel it verified. Event attribution, rollback safety and access control still need target-specific functional evidence. No trigger subsystem, native database RLS or additional audit UI is needed. |
 
 ## 3. Ordered implementation backlog (not started)
 
@@ -61,7 +69,9 @@ proposes `b80c5df64e55a0295b709b87a9d15a2ce4131243` as the integration anchor.
 | **H6 — Hostinger readiness / Phase 9** | Prepare a protected, separately approved nonproduction Hostinger site/database with synthetic data, then verify real PHP paths, **CLI executable path, private-file denial, TLS/proxies, cron jobs, queue latency (bounded worker execution, nonblocking lock), SMTP (authenticated delivery, verified quotas), OAuth, backup restore (mysqldump/rsync over SSH/SFTP, measured RPO/RTO)** and representative small-load limits. Obtain client UAT and release checklist approval. | Restore demonstrated; actual quotas and operational owners recorded; remaining limitations explicitly signed off. Provisional planning target: daily off-host backups (RPO ≤24 h), recovery within one business day, subject to owner confirmation and rehearsal. |
 | **H7 — release and handover** | After separate deployment approval, use the reviewed artifact/migration procedure, maintenance controls, smoke checks, rollback package and monitoring/backup ownership. | Named release sign-off; rollback restores compatible code/data/files without deleting audit history. No automatic rollback of uncertain committed writes. |
 
-H0–H1 are the next preparation tasks; H2–H4 implemented offline; H5–H7 require subsequent scoped authorization.
+H0–H7 findings and exit criteria remain applicable through the three-gate map above.
+Their historical names are retained for traceability; no earlier H5/Batch D result
+automatically accepts the current source or Hostinger target.
 Do not run live QA on production or adapt an old reset runner by overriding its gates.
 Retain the existing 51-case Batch D inventory as a coverage input; map it to the new
 MariaDB acceptance selection, preserving scenarios rather than requiring completion of

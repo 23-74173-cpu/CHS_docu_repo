@@ -111,10 +111,17 @@ verification-before-completion
 
 Choose commands to match the change; do not run expensive unrelated suites automatically:
 
-- Focused PHP test: `php artisan test --compact tests/Feature/<RelevantTest>.php` (or the relevant Unit test). PHPUnit uses MySQL `chs_uim_test` by default; verify the target before running.
-- For a destructive/full-suite run, use `scripts/test-disposable.sh` with an allowlisted `test_uim_*` schema. It creates and drops that disposable schema. Do not point it at protected `chs_uim` or shared `chs_uim_test`.
-- If resets are prohibited, follow `docs/agents/qa-and-commands.md` for `UIM_TEST_EXISTING_SCHEMA=1` transaction-only testing and avoid suites that use `DatabaseMigrations`.
-- Browser scripts using shared `bootApp()` may execute destructive `migrate:fresh`. Per `docs/agents/qa-and-commands.md`, run those only against the isolated MySQL container configured with `BROWSER_DB_*`, never the shared PHP test DB. Check each script/README before assuming it uses SQLite or is safe. The Google Forms local smoke script is specifically read-only and does not migrate, seed, or submit a real form.
+- Pure Unit checks that do not boot Laravel/PDO may use the documented
+  `--no-configuration --bootstrap vendor/autoload.php` selection. Application and
+  DB-backed tests run only through `composer test` / `scripts/qa/test-phpunit.sh`;
+  they require the explicit disposable target, grant preflight and lock.
+- `scripts/test-disposable.sh` is a deprecated refusal stub. Do not invoke raw
+  `php artisan test`, `UIM_TEST_EXISTING_SCHEMA=1`, or commands that create/drop
+  schemas outside the guarded runner.
+- `npm run test:browser` runs offline/source/synthetic checks. App-booting browser
+  scripts run individually through `scripts/qa/test-browser.sh` against an already
+  prepared disposable browser-write target; the helper does not reset it. Do not
+  run direct `node tests/browser/*.mjs` boot scripts or stale npm aliases.
 - UAT uses `php scripts/uat.php check`, then `seed` and `serve`; it uses testing settings, fictional fixtures, isolated UAT storage/session/cache. Never seed/reset UAT against development data; never document or expose generated passwords. Follow its cleanup instructions after interactive testing.
 - Add focused Feature tests for server behavior, validation, authorization, and important failure/race paths. Browser tests are for real rendering, input, interaction, and workflow behavior—not a substitute for server authorization tests.
 

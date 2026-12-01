@@ -161,12 +161,17 @@ claim about production.
 Pass = error rate < 1% and latency recorded (no hard latency gate is asserted,
 because the targets are unprovisioned here).
 
-## Locally verified mechanisms (executed 2026-10-17)
+## Historical local mechanism checks (executed 2026-10-17)
 
 | Mechanism | Command | Result |
 | --------- | ------- | ------ |
 | Cross-process documents disk (shared local FS) | `bash scripts/smoke/documents-storage.sh` | PASS — write in process 1, read in process 2, delete in process 3 |
 | Enqueue → real `queue:work` → completion, no failed jobs | `bash scripts/smoke/async-mail.sh` | PASS — job RUNNING→DONE, `pending=0 failed=0` |
+
+The recorded async-mail command has since been deprecated because it created and
+dropped its own schema outside the canonical QA runner. Keep the historical result
+as evidence only; current contact/member queue Feature tests run via `composer test`
+on the guarded disposable target. Current-source runtime acceptance remains separate.
 
 These prove the *mechanism* on a single host with `MAIL_MAILER=log`. They are
 **not** evidence of real SMTP delivery, a multi-replica topology, or staging

@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 fail() { printf 'Refusing UIM browser operation: %s\n' "$1" >&2; exit 2; }
+[[ $# -gt 0 ]] || fail 'select one live tests/browser/*.mjs suite; use npm run test:browser for offline browser/source checks'
 
 [[ "${UIM_QA_ROLE:-}" == browser || "${UIM_QA_ROLE:-}" == browser-write ]] || fail 'UIM_QA_ROLE must be browser or browser-write'
 [[ "${UIM_QA_ALLOW_BROWSER_RESET:-}" == 1 ]] || fail 'UIM_QA_ALLOW_BROWSER_RESET=1 is required'
@@ -23,10 +24,6 @@ if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
 fi
 /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify shared "$DB_PORT" || fail 'instance-wide QA lock is not held in shared mode'
 "$ROOT/scripts/qa/preflight.sh"
-
-if [[ $# -eq 0 ]]; then
-    exec npm run test:browser
-fi
 
 case "$1" in
     tests/browser/*.mjs) exec node "$@";;

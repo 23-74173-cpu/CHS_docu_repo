@@ -1,10 +1,13 @@
 # CHS SC · UIM — Architecture
 
-> Verified against commit `4bc2913` (2026-10-17). Documentation only; nothing in
-> this file changes application behavior.
+> Historical architecture snapshot, verified against commit `4bc2913`
+> (2026-10-17). Deployment defaults and guest-request scope have since changed;
+> use `HOSTINGER_IMPLEMENTATION_PLAN.md`, `OPERATIONS.md`, and
+> `LEGACY_GUEST_FUNCTIONALITY_AUDIT.md` for current decisions. This file changes
+> no application behavior.
 >
 > Companion documents:
-> [DEPLOYMENT.md](DEPLOYMENT.md) (how to run it) and
+> [OPERATIONS.md](OPERATIONS.md) (current Hostinger profile) and
 > [SCALABILITY_AND_PERFORMANCE_AUDIT.md](SCALABILITY_AND_PERFORMANCE_AUDIT.md)
 > (concurrency, load testing, and horizontal scaling).
 > This document describes **what the system is**, not whether it scales.
@@ -27,15 +30,15 @@ those are covered by the audit linked above.
 
 | Layer | Version / choice | Source |
 | --- | --- | --- |
-| Language | PHP 8.5.11 (repo permits `^8.3`) | `php -v`, `composer.json` |
+| Language | PHP 8.5 target (repository constraint `^8.4.1`) | `composer.json`, Hostinger plan |
 | Framework | Laravel 13.35.0 (permits `^13.17`) | `composer.lock` |
-| Database | MySQL (default connection) | `config/database.php`, `.env.example` |
-| Sessions / cache / queue | `database` driver by default | `.env.example` |
+| Database | MySQL for local/CI QA; MariaDB/InnoDB is the Hostinger production contract | `config/database.php`, `ProductionConfiguration` |
+| Sessions / cache / queue | Hostinger: database sessions, file cache, database queue; scheduler has a dedicated DB lock store | `OPERATIONS.md`, `HOSTINGER_IMPLEMENTATION_PLAN.md` |
 | Frontend | Blade + Vite 8.3.4 + Tailwind CSS 4.3.3 | `package.json` |
 | Browser tests | Playwright 1.61.1; k6 script in `tests/load/` | `package.json`, `tests/load/peak.js` |
 | Auth | One `web` session guard + Laravel Socialite 5.31.0 (Google) | `config/auth.php`, `composer.json` |
-| Tests | PHPUnit 12.5.38 via `php artisan test` | `composer.json` |
-| Web runtime in containers | FrankenPHP (`dunglas/frankenphp:php8.5-bookworm`) | `Dockerfile` |
+| Tests | PHPUnit through the guarded `scripts/qa/test-phpunit.sh`; offline browser/source suite through `npm run test:browser` | `composer.json`, `package.json`, `docs/agents/qa-and-commands.md` |
+| Optional local/container runtime | FrankenPHP sample image; not the Hostinger Premium deployment profile | `Dockerfile`, `compose.production.yml` |
 
 The application is a **single Laravel codebase** with no separate API
 service, no microservices, and no message broker in the default profile.
@@ -45,7 +48,7 @@ service, no microservices, and no message broker in the default profile.
 ```mermaid
 flowchart TB
     subgraph Users
-        Guest["Public visitor / guest requester"]
+        Visitor["Public visitor"]
         Member["Member<br/>(committee)"]
         Admin["Admin<br/>(adviser / executive)"]
     end
@@ -57,35 +60,39 @@ flowchart TB
     end
 
     subgraph Data["Persistence"]
-        DB[("MySQL<br/>app data + sessions + cache + jobs")]
+        DB[("MariaDB production / MySQL QA<br/>app data + sessions + queues + scheduler lock")]
+        Cache["File cache<br/>application locks/proof counters"]
         Docs["Private documents disk<br/>local or S3/R2"]
         Pub["Public disk<br/>CMS images / portraits"]
     end
 
     subgraph External["External services"]
         Google["Google OAuth 2.0"]
-        Forms["Google Forms<br/>HMAC-authenticated webhook"]
+        Forms["Legacy Forms/HMAC intake<br/>closed by default; retirement pending"]
         Mail["SMTP / mail transport<br/>(log in local)"]
     end
 
-    Guest --> Web
+    Visitor --> Web
     Member --> Web
     Admin --> Web
     Web --> DB
+    Web --> Cache
     Web --> Docs
     Web --> Pub
     Web --> Google
     Forms --> Web
     Worker --> DB
-    Worker --> Docs
     Worker --> Mail
     Scheduler --> DB
     Scheduler --> Mail
 ```
 
-Key point: **sessions, cache, and queues all default to the database.** MySQL
-is therefore both the application store and the coordination store for
-single-session locks, cache, and background jobs.
+Hostinger profile: database sessions and queues, file-backed cache locks, and a
+dedicated database cache store for scheduler mutexes. The production host is
+MariaDB; disposable QA may use MySQL. New anonymous intake is closed by default;
+authenticated internal requests use registered accounts. Historical guest
+records/capabilities remain a separate staged-retirement concern, not the normal
+request workflow.
 
 ## 4. Request lifecycle (authenticated member page)
 
@@ -220,16 +227,16 @@ exposed. Uploads are validated for extension, detected MIME, and size against
 
 | Process | Command | Purpose |
 | --- | --- | --- |
-| Web | `frankenphp php-server -r public/ --listen=0.0.0.0:$PORT` | HTTP |
-| Worker | `queue:work database --queue=notifications,default --tries=3 --backoff=5,30,120 --timeout=120 --memory=128 --max-time=3600` | notifications, guest delivery mail, queued jobs |
-| Scheduler | `schedule:work` | runs the schedule below |
+| Web | Hostinger-managed PHP web runtime; the FrankenPHP command is a local/container alternative | HTTP |
+| Worker | `scripts/hostinger/cron-queue-worker.sh` via bounded hPanel cron | database notifications; legacy guest delivery while obligations remain |
+| Scheduler | `scripts/hostinger/cron-scheduler.sh` via hPanel cron | scheduled tasks below |
 
 Scheduled tasks (`routes/console.php`):
 
 - `shares:expire` — daily; records expired shares and sends reminder
   activities/notifications (idempotent).
-- `guest-deliveries:expire` — hourly, `withoutOverlapping()`; expires guest
-  grants and records history.
+- `guest-deliveries:expire` — hourly, `withoutOverlapping()`; expires retained
+  legacy grants and records history. Keep until valid obligations are resolved.
 
 Queued jobs are `ShouldQueue`; guest-delivery jobs are additionally
 `ShouldBeEncrypted` (they require a stable `APP_KEY`). Notifications implement
@@ -240,47 +247,41 @@ where a database write must land first.
 
 - **Google OAuth** — Socialite driver; allowed domains enforced server-side on
   the callback; never creates accounts or changes roles.
-- **Google Forms imports** — HMAC-authenticated routes with per-form secrets
-  and durable response-id deduplication (`guest_requests`,
-  `committee_import_receipts`, `committee_requests`). Local/testing-only
-  `GUEST_*_FORM_URL_OVERRIDE` values redirect to test forms without changing
-  published CMS content.
-- **Mail** — Laravel mailer; `MAIL_MAILER=log` in the shipped examples, so
-  guest delivery mail does not actually deliver until a real transport is set.
+- **Legacy Google Forms imports** — HMAC-authenticated routes remain for
+  compatibility, but new intake is closed by default (`410` before writes).
+  External sender retirement is pending owner disposition. Preserve historical
+  `guest_requests`, receipts, attachments, and existing capability obligations.
+- **Mail** — native Laravel Mail/Notifications and database queue. Member email
+  stays disabled by default; existing guest delivery jobs are legacy obligations.
 - **Object storage (optional)** — S3-compatible bucket for the private
   `documents` disk when `DOCUMENTS_DISK=s3`.
 
 ## 11. Runtime and configuration contract
 
-Shipped defaults (`.env.example`, `deploy/railway.env.example`) are a
-dependency-free local profile:
+Laravel's process defaults are local fallbacks, not the Hostinger profile:
 
 ```dotenv
-DB_CONNECTION=mysql
-SESSION_DRIVER=database
-CACHE_STORE=database
-QUEUE_CONNECTION=database
+DB_CONNECTION=mysql       # local/QA fallback; production requires mariadb
+SESSION_DRIVER=file       # Hostinger profile sets database
+CACHE_STORE=file          # Hostinger profile also uses file
+QUEUE_CONNECTION=sync     # Hostinger profile sets database
 FILESYSTEM_DISK=local
 DOCUMENTS_DISK=local
 MAIL_MAILER=log
 SESSION_SECURE_COOKIE=true
 ```
 
-`docker/start-web.sh` runs `php artisan optimize` (config/route/view/event
-cache) before starting FrankenPHP; the worker and scheduler scripts run
-`optimize` too. Because sessions, cache, and queues are database-backed by
-default, **the coordination primitives are shared through MySQL** — the
-property that makes horizontal scaling *possible* once private file storage is
-externalized. Redis is fully supported and documented as an optional
-production profile in [DEPLOYMENT.md](DEPLOYMENT.md); it is not required by the
-code.
+The optional container start scripts run `php artisan optimize`; this is not a
+Hostinger deployment instruction. Hostinger launch settings and cron behavior
+are specified in `OPERATIONS.md`. Redis remains an optional scale-out profile,
+not a launch requirement. Do not infer host capability or runtime acceptance
+from this source map.
 
 ## 12. Deployment topology
 
-Runtime topology, hosting options, the recommended single-VPS configuration,
-and the multi-server prerequisites live in [DEPLOYMENT.md](DEPLOYMENT.md). The
-existing [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) and
-[OPERATIONS.md](OPERATIONS.md) remain the platform-specific operator notes.
+The current Hostinger profile is in [HOSTINGER_IMPLEMENTATION_PLAN.md](HOSTINGER_IMPLEMENTATION_PLAN.md)
+and [OPERATIONS.md](OPERATIONS.md). `DEPLOYMENT.md` and `RAILWAY_DEPLOYMENT.md`
+are historical or alternative platform references.
 
 ## 13. What this document does not cover
 
