@@ -129,8 +129,10 @@ class UimContent
                 'note' => '© 2026 CHS Student Council, Unified Internal Mechanism. All rights reserved.',
             ],
             self::KEY_NAVIGATION => [
+                ['label' => 'Home', 'href' => '#top'],
+                ['label' => 'About', 'href' => '#about'],
                 ['label' => 'Committees', 'href' => '#committees'],
-                ['label' => 'Leadership', 'href' => '#leadership'],
+                ['label' => 'Requests', 'href' => '#contact'],
                 ['label' => 'Contact', 'href' => '#contact'],
             ],
             default => null,

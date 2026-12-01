@@ -60,27 +60,64 @@
 <x-ui.card>
   <div class="document-list-head">
     <p class="list-count" role="status" style="margin-top:0">{{ $members->total() }} {{ \Illuminate\Support\Str::plural('member', $members->total()) }}</p>
+    @if($members->count())
+      <x-ui.list-view-toggle label="Member view" controls="admin-members" />
+    @endif
   </div>
   <x-ui.list-context :filters="$memberFilters" sort="Name · A–Z" />
   @if($members->count())
-    <div class="member-directory">
-      @foreach($members as $m)
-        @php($assignments = $m->activeCommitteeAssignments->values())
-        <article class="document-card person-card member-directory-card" aria-labelledby="member-card-{{ $m->id }}-name">
-          <div class="person-card-identity">
-            <x-avatar :user="$m" size="md" />
-            <div class="member-card-body">
-              <h2 class="member-card-name" id="member-card-{{ $m->id }}-name" title="{{ $m->name }}">{{ $m->name }}</h2>
-              <span class="member-card-email" title="{{ $m->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
+    <div data-list-view data-list-view-key="admin-members" data-list-view-default="cards" class="is-card-view">
+      <div class="member-directory">
+        @foreach($members as $m)
+          @php($assignments = $m->activeCommitteeAssignments->values())
+          <article class="document-card person-card member-directory-card" aria-labelledby="member-card-{{ $m->id }}-name">
+            <div class="person-card-identity">
+              <x-avatar :user="$m" size="md" />
+              <div class="member-card-body">
+                <h2 class="member-card-name" id="member-card-{{ $m->id }}-name" title="{{ $m->name }}">{{ $m->name }}</h2>
+                <span class="member-card-email" title="{{ $m->email }}">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span>
+              </div>
             </div>
-          </div>
-          <footer class="person-card-footer">
-            <x-member-assignment-list part="card" :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" />
-            <a class="btn btn-outline member-card-action" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
-          </footer>
-        </article>
-      @endforeach
+            <footer class="person-card-footer">
+              <x-member-assignment-list part="card" :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" />
+              <a class="btn btn-outline member-card-action" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}"><x-icon name="edit" />Edit</a>
+              <x-admin.account-recovery :account="$m" :modal="false" />
+            </footer>
+          </article>
+        @endforeach
+      </div>
+
+      <div class="list-table-wrap table-scroll member-table-wrap" role="region" aria-label="Member account assignments" tabindex="0">
+        <table class="member-table">
+          <caption class="visually-hidden">Member accounts and active committee assignments</caption>
+          <thead>
+            <tr><th scope="col">Member</th><th scope="col">Committees</th><th scope="col">Roles</th><th scope="col">Actions</th></tr>
+          </thead>
+          <tbody>
+            @foreach($members as $m)
+              @php($assignments = $m->activeCommitteeAssignments->values())
+              <tr>
+                <th scope="row" data-label="Member">
+                  <div class="member-table-identity">
+                    <x-avatar :user="$m" size="sm" />
+                    <span><strong class="member-table-name">{{ $m->name }}</strong><span class="member-table-email">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($m->email)) !!}</span></span>
+                  </div>
+                </th>
+                <td data-label="Committees"><x-member-assignment-list part="committees" :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" /></td>
+                <td data-label="Roles"><x-member-assignment-list part="roles" :assignments="$assignments" :committee-abbr="$committeeAbbr" :leadership-positions="$leadershipPositions" /></td>
+                <td data-label="Actions" class="member-table-actions">
+                  <a class="btn btn-small btn-outline member-table-edit" href="{{ route('admin.members.edit', $m) }}" aria-label="Edit {{ $m->name }}">Edit</a>
+                  <x-admin.account-recovery :account="$m" :modal="false" />
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
     </div>
+    @foreach($members as $m)
+      <x-admin.account-recovery :account="$m" :button="false" />
+    @endforeach
     <div class="document-pagination">{{ $members->links() }}</div>
   @else
     @if(request()->filled('q') || request()->filled('committee') || request()->filled('position'))

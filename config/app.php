@@ -57,6 +57,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated IPs/CIDRs of the reverse proxy in front of the app.
+    | Kept in config so a cached configuration still sees the value. Production
+    | refuses to boot when this is unset, blank, or "*" (see
+    | App\Providers\ProductionConfigurationGuard).
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

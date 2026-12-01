@@ -27,11 +27,21 @@ class StoreCommitteeRequest extends FormRequest
                 Rule::in($kind === null ? [] : [$kind]),
             ],
             'submission_key' => ['required', 'uuid', 'max:64'],
+            ...self::originalFieldRules(),
+            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg', 'max:10240'],
+            'consent' => ['accepted'],
+            'secretariat_remarks' => ['prohibited'],
+        ];
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function originalFieldRules(): array
+    {
+        return [
             'description' => ['required_if:kind,funds', 'nullable', 'string', 'max:5000'],
             'org' => ['required_if:kind,assistance,funds', 'nullable', 'string', 'max:160'],
             'request_type' => ['required_if:kind,funds', 'nullable', Rule::in(['Fund request', 'Supporting documents'])],
             'amount' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg', 'max:10240'],
             'assistance_type' => ['required_if:kind,assistance', 'nullable', 'string', 'max:160'],
             'event_date' => ['required_if:kind,assistance', 'nullable', 'string', 'max:120'],
             'details' => ['required_if:kind,assistance', 'nullable', 'string', 'max:5000'],
@@ -41,9 +51,18 @@ class StoreCommitteeRequest extends FormRequest
             'position_category' => ['required_if:kind,tracking', 'nullable', 'string', 'max:120'],
             'specified_position' => ['required_if:kind,tracking', 'nullable', 'string', 'max:160'],
             'finalization_status' => ['required_if:kind,tracking', 'nullable', 'string', 'max:80'],
-            'consent' => ['accepted'],
-            'secretariat_remarks' => ['prohibited'],
         ];
+    }
+
+    /** @return list<string> */
+    public static function payloadFields(string $kind): array
+    {
+        return match ($kind) {
+            CommitteeRequest::KIND_FUNDS => ['org', 'request_type', 'amount', 'description'],
+            CommitteeRequest::KIND_ASSISTANCE => ['org', 'assistance_type', 'event_date', 'details'],
+            CommitteeRequest::KIND_TRACKING => ['document_type', 'document_link', 'project_title', 'position_category', 'specified_position', 'finalization_status'],
+            default => [],
+        };
     }
 
     protected function prepareForValidation(): void

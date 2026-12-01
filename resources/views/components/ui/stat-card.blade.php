@@ -6,7 +6,7 @@
   Zero values always render muted; pending/danger tones accent non-zero
   values with amber/red. Icons are aria-hidden via x-icon.
 --}}
-@props(['value', 'label', 'icon' => 'info', 'href' => null, 'tone' => 'neutral', 'soft' => false, 'description' => null])
+@props(['value', 'label', 'icon' => 'info', 'href' => null, 'tone' => 'neutral', 'soft' => false, 'description' => null, 'showInfo' => true])
 @php
   $numeric = is_numeric($value) ? (int) $value : null;
   $displayValue = $numeric !== null ? number_format($numeric) : (string) $value;
@@ -19,5 +19,7 @@
     <strong class="stat-card-number">{{ $displayValue }}</strong>
     <span class="stat-card-label">{{ $label }}</span>
   </{{ $tag }}>
-  <x-ui.info-popover :label="'About '.$label"><p>{{ $description ?? $label }}</p></x-ui.info-popover>
+  @if($showInfo)
+    <x-ui.info-popover :label="'About '.$label"><p>{{ $description ?? $label }}</p></x-ui.info-popover>
+  @endif
 </div>

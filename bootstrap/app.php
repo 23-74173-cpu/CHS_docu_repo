@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureActiveSession;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RestoreFormContext;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\RecoveryDiagnostics;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,17 +38,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [RestoreFormContext::class, AuditProtectedDenials::class]);
 
-        // Trusted reverse proxies. Laravel's default (`*`) is kept when
-        // TRUSTED_PROXIES is unset so the single-edge deployment keeps working,
-        // but production should set it to the platform edge IPs/CIDRs so a
-        // directly reachable origin cannot spoof X-Forwarded-For and weaken
-        // IP-throttles. Accepts a comma-separated list of IPs or CIDRs.
-        $trustedProxies = Env::get('TRUSTED_PROXIES');
-        $middleware->trustProxies(
-            at: is_string($trustedProxies) && trim($trustedProxies) !== ''
-                ? array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
-                : '*',
-        );
+        // Trusted reverse proxies are applied in
+        // App\Providers\ProductionConfigurationGuard::boot(), after the
+        // environment/configuration is loaded, so a cached production config
+        // and a file-based .env are both honoured. Production refuses to boot
+        // when the list is unset or "*"; non-production keeps Laravel's
+        // permissive default.
         $middleware->alias([
             'role' => EnsureRole::class,
             'active.session' => EnsureActiveSession::class,
@@ -66,17 +62,22 @@ $app = Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['actor_password']);
+        $exceptions->dontFlash(['actor_password', 'current_password', 'password', 'password_confirmation', 'token']);
+        // Reporting precedes rendering. This gate also precedes exception-owned
+        // report()/context() methods; a report callback would be too late.
+        $exceptions->dontReportWhen(fn (Throwable $e): bool => app()->bound('request')
+            && RecoveryDiagnostics::sensitive(app('request')));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
         // Branded error pages (resources/views/errors/*). In debug mode the
-        // default Whoops/verbose pages stay untouched; in production every
+        // default verbose pages stay untouched except for recovery; in production every
         // known status renders a plain-language page with a support reference
         // ID, and JSON callers get the same message + ID as JSON.
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (config('app.debug')) {
+            $sensitiveRecovery = RecoveryDiagnostics::sensitive($request);
+            if (config('app.debug') && ! $sensitiveRecovery) {
                 return null;
             }
 
@@ -123,15 +124,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 $request->is('api/*') => 'API',
                 default => 'Website',
             };
-            $process = strtoupper($request->method()).' '.$request->path();
+            $process = RecoveryDiagnostics::process($request);
             if ($code >= 500) {
                 try {
-                    Log::error("HTTP {$code} [{$section}]: ".$e->getMessage(), [
+                    Log::error("HTTP {$code} [{$section}]: ".($sensitiveRecovery ? 'Recovery request failed.' : $e->getMessage()), [
                         'ref' => $ref,
                         'section' => $section,
                         'process' => $process,
-                        'exception' => $e,
-                    ]);
+                    ] + ($sensitiveRecovery ? [] : ['exception' => $e]));
                 } catch (Throwable) {
                     // Error rendering must survive a broken log channel.
                 }
@@ -168,7 +168,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             }
 
             $intendedPreserved = false;
-            if ($code === 419 && $request->isMethod('get')) {
+            if (! $sensitiveRecovery && $code === 419 && $request->isMethod('get')) {
                 // One-click return: remember the safe relative path so the
                 // next sign-in lands back where the user was. GET only — a
                 // POST target could not be replayed after login anyway.
@@ -191,7 +191,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 'homeLabel' => $homeLabel,
                 'primaryUrl' => match ($code) {
                     401, 419 => '/login',
-                    429, 503 => $request->isMethod('get') ? $request->fullUrl() : $homeUrl,
+                    429, 503 => $sensitiveRecovery ? '/forgot-password' : ($request->isMethod('get') ? $request->fullUrl() : $homeUrl),
                     default => $homeUrl,
                 },
                 'primaryLabel' => match ($code) {

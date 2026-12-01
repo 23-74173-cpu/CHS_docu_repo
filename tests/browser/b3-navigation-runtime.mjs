@@ -7,13 +7,13 @@ const row = index => `<div data-assignment-row data-assignment-index="${index}" 
 const editor = `<form id="memberModalForm" data-member-editor><div id="memberAssignments" data-assignment-template="${Buffer.from(row('__INDEX__')).toString('base64')}">${row(0)}</div><button type="button" id="addMemberAssignment">Add assignment</button></form>`;
 const dashboard = `<details data-workload-menu><summary>Filters</summary><div class="dashboard-workload-popover"><button data-workload-close>Close</button><form data-workload-range><input type="date"></form></div></details><div data-dashboard-workload><div data-workload-view-panel="bars"><div data-workload-entry data-workload-committee="cfim" data-workload-open="true">Active CFIM</div><div data-workload-entry data-workload-committee="chear" data-workload-open="false">CHEAR 0</div><div data-workload-entry data-workload-committee="cads" data-workload-open="false">CADS 0</div></div></div>`;
 const analytics = `<div data-analytics-workload><button data-workload-show-all>All</button><div data-workload-row data-workload-active="true">Active</div><div data-workload-row data-workload-active="false" hidden>Inactive</div></div>`;
-const dossier = `<button data-open-modal="dossier">Open dossier</button><div id="dossier" class="uim-modal" data-request-details-modal hidden><div class="uim-modal-panel cr-modal-body"><button data-close-modal>Close</button><div data-doc-tabs><div role="tablist"><button data-doc-tab="overview" aria-selected="true">Overview</button><button data-doc-tab="attachments" aria-selected="false">Attachments</button></div><div data-doc-panel="overview">Overview</div><div data-doc-panel="attachments" hidden><div data-request-viewer><div role="tablist"><button id="fileA" role="tab" data-request-file-tab data-file-url="/file-a" data-file-mime="image/png" data-file-name="A" data-file-size="1 KB">A</button><button id="fileB" role="tab" data-request-file-tab data-file-url="/file-b" data-file-mime="image/png" data-file-name="B" data-file-size="1 KB">B</button></div><p data-file-caption></p><a data-file-open>Open</a><a data-file-download>Download</a><div data-file-scroll><div role="tabpanel"><p data-file-message></p><div data-file-content></div></div></div><button data-file-zoom="out">Out</button><input data-file-zoom-label><button data-file-zoom="in">In</button><button data-file-zoom="reset">Reset</button></div></div></div></div></div>`;
-const pages = { start: '<p>Start</p>', editor, dashboard, analytics, dossier };
+const requestWorkspace = `<main class="cr-workspace"><section data-request-viewer><div role="tablist"><button id="fileA" role="tab" data-request-file-tab data-file-url="/file-a" data-file-mime="image/png" data-file-name="A" data-file-size="1 KB">A</button><button id="fileB" role="tab" data-request-file-tab data-file-url="/file-b" data-file-mime="image/png" data-file-name="B" data-file-size="1 KB">B</button></div><p data-file-caption></p><a data-file-open>Open</a><a data-file-download>Download</a><div data-file-scroll><div role="tabpanel"><p data-file-message></p><div data-file-content></div></div></div><button data-file-zoom="out">Out</button><input data-file-zoom-label><button data-file-zoom="in">In</button><button data-file-zoom="reset">Reset</button></section></main>`;
+const pages = { start: '<p>Start</p>', editor, dashboard, analytics, requestWorkspace };
 const html = (name, scripts = false) => `<!doctype html><html data-uim-shell="portal"><head><title>${name}</title></head><body><nav>${Object.keys(pages).map(key => `<a href="/${key}" data-nav="${key}">${key}</a>`).join('')}</nav><main class="main"><div class="wrap">${pages[name]}${!scripts ? '<script>window.parsedScriptRan = true;</script>' : ''}</div></main>${scripts ? '<script src="/js/uim-confirm.js" defer></script><script src="/js/portal-nav.js" defer></script><script type="module" src="/js/ui.js"></script>' : ''}</body></html>`;
 const browser = await chromium.launch({ headless: true });
 try {
   // Fresh entry to each module, then two away/back rounds using actual portal swaps.
-  for (const target of ['editor', 'dashboard', 'analytics', 'dossier']) {
+  for (const target of ['editor', 'dashboard', 'analytics', 'requestWorkspace']) {
     const page = await browser.newPage();
     if (target === 'dashboard') {
       await page.addInitScript(() => localStorage.setItem('uim-dashboard-workload', JSON.stringify({ view: 'table', showAll: false, hidden: ['cfim', 'chear', 'cads'] })));
@@ -74,16 +74,16 @@ try {
           await page.click('[data-workload-show-all]');
           assert.equal(await page.locator('[data-workload-active="false"]').isVisible(), true);
         } else {
-          await page.waitForFunction(() => !!window.UIMCommitteeRequestDetails && !!window.UIMEditorTabs);
-          await page.click('[data-open-modal="dossier"]');
-          await page.click('[data-doc-tab="attachments"]');
+          await page.waitForFunction(() => !!window.UIMCommitteeRequestDetails);
+          await page.click('#fileA');
           await page.waitForFunction(() => !!document.querySelector('[data-file-content] img'));
           assert.equal(fileReads.at(-1), '/file-a');
           const before = fileReads.length;
           await page.click('#fileB');
           await page.waitForFunction(() => document.querySelector('[data-file-caption]').textContent.startsWith('B') && !!document.querySelector('[data-file-content] img'));
           assert.equal(fileReads.length, before + 1, 'one viewer listener per click');
-          await page.click('[data-close-modal]');
+          await page.click('[data-nav="start"]');
+          await page.waitForFunction(() => !document.querySelector('[data-request-viewer]'));
           assert.equal(await page.locator('[data-file-content] img').count(), 0);
         }
         if (round < 2) {

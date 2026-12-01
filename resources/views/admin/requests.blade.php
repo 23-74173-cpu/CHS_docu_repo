@@ -14,6 +14,7 @@
   if (request()->filled('status')) $chips[] = ['label' => ucfirst(request('status')), 'url' => $baseQuery('status')];
   if (request()->filled('kind')) $chips[] = ['label' => ucfirst(request('kind')), 'url' => $baseQuery('kind')];
   if (request()->filled('committee')) $chips[] = ['label' => explode(' — ', $committees[request('committee')] ?? request('committee'))[0], 'url' => $baseQuery('committee')];
+  if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
   if (request()->filled('date_from') || request()->filled('date_to')) $chips[] = ['label' => trim((request('date_from') ?? '…').' – '.(request('date_to') ?? '…')), 'url' => route('admin.requests', collect(request()->query())->except(['date_from', 'date_to'])->all())];
   $hasFilters = $chips !== [];
 @endphp
@@ -24,6 +25,7 @@
 <div class="results-panel">
 <div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('admin.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
+      @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'status', 'kind', 'committee', 'date_from', 'date_to', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="admin-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="admin-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>

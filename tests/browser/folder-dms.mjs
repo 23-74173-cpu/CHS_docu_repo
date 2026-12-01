@@ -7,11 +7,13 @@
 // Run against the isolated browser database:
 //   BROWSER_DB_USERNAME=chs_test node tests/browser/folder-dms.mjs
 
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
 
 const { finish, ok } = checkCollector();
+const tag = randomBytes(4).toString('hex');
 const shots = process.env.UIM_QA_EVIDENCE_DIR
   ? path.join(path.resolve(process.env.UIM_QA_EVIDENCE_DIR), 'folder-dms')
   : path.join(REPO, 'qa-audit', 'implementation', 'phase-02-03', 'screenshots');
@@ -20,9 +22,9 @@ mkdirSync(shots, { recursive: true });
 const chromium = await importPlaywright();
 const { base, stop } = await bootApp({
   seeds: [
-    { name: 'Folder CFIM Member', email: 'browser.folder.cfim@example.test', password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Member' }] },
-    { name: 'Folder CHEAR Member', email: 'browser.folder.chear@example.test', password: 'pw123456', role: 'member', committee: 'chear', assignments: [{ committee_key: 'chear', position: 'Member' }] },
-    { name: 'Folder Admin', email: 'browser.folder.admin@example.test', password: 'pw123456', role: 'admin', admin_role: 'adviser' },
+    { name: 'Folder CFIM Member', email: `browser.folder.cfim.${tag}@example.test`, password: 'pw123456', role: 'member', committee: 'cfim', assignments: [{ committee_key: 'cfim', position: 'Member' }] },
+    { name: 'Folder CHEAR Member', email: `browser.folder.chear.${tag}@example.test`, password: 'pw123456', role: 'member', committee: 'chear', assignments: [{ committee_key: 'chear', position: 'Member' }] },
+    { name: 'Folder Admin', email: `browser.folder.admin.${tag}@example.test`, password: 'pw123456', role: 'admin', admin_role: 'adviser' },
   ],
 });
 
@@ -57,9 +59,11 @@ async function createFolder(page, name) {
   await action.click();
   await page.locator('#folderCreateModal.is-open').waitFor();
   await page.fill('#folder-name', name);
-  // Creating a folder is non-destructive and unconfirmed in the redesigned file manager
-  // (rename and move still confirm).
   await page.getByRole('button', { name: 'Create folder' }).click();
+  await page.waitForFunction(() => {
+    const el = document.getElementById('folderCreateModal');
+    return !el || !el.classList.contains('is-open');
+  }, { timeout: 10000 });
   await page.locator('.docs-card--folder', { hasText: name }).first().waitFor({ timeout: 10000 });
 }
 

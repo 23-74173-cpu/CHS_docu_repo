@@ -17,7 +17,6 @@
   @endforeach
 </nav>
 <div class="sidebar-bottom">
-  <button type="button" class="btn btn-quiet side-link" data-open-modal="uimHelpCenter" aria-haspopup="dialog" title="Help center" aria-label="Help center"><x-icon name="info" /><span class="side-label">Help center</span></button>
   @php($shellUser = auth()->user())
   @if($shellUser)
     <div class="sidebar-profile" title="{{ $shellUser->name }}">

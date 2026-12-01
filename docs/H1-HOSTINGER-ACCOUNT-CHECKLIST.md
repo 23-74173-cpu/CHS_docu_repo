@@ -7,6 +7,8 @@ pending the owner's account evidence. No account access, credential read, provis
 live operation, deployment, database creation, SMTP sending, recurring cron setup,
 or live Artisan execution is performed during H1.
 
+**Status (24 November 2026): H1 BLOCKED — no account access or account-level evidence; written document-storage permission absent. See [H1_HOSTINGER_CAPABILITY_REPORT.md](production-readiness/H1_HOSTINGER_CAPABILITY_REPORT.md). This checklist remains the preparation record; the report is the current assessment.**
+
 ## Required evidence and status
 
 | ID | Capability to confirm | Status |

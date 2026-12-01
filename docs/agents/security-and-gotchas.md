@@ -6,6 +6,43 @@ Part of the [agent guide](../../AGENTS.md) (§11 Security and Data Handling,
 
 ## Security and data handling
 
+### Phase 2 — private storage, ZIPs and recovery diagnostics
+
+- `documents:prune-orphans` and `system:storage-housekeeping` refuse apply with
+  exit 1 before DB/storage access. `--dry-run` reports only: unreferenced does
+  not prove orphanhood while another transaction or ambiguous write may own bytes.
+  Age, empty reference results and operator flags never authorize deletion.
+  Temporary-tree and log pruning are suspended; no global/private-tree sweep.
+- `DocumentOrphanInspection` includes all current/archived document paths,
+  versions, guest attachments and both single/multiple CR attachment payloads.
+  Missing references/schema, malformed payloads and interrupted scans fail closed;
+  unknown modification times are excluded. Shared paths are retained regardless
+  of status, expiry or number of references. New private-file owners require
+  matching scanner coverage before any future pruning can be considered.
+- ZIP generation requires the actor's `download` policy and
+  `DocumentVersions::downloadVersionFor()` per entry. Preserve the exact pinned
+  version; current or newer-approved bytes are not a substitute. Folder grants
+  still do not grant documents. Personal ZIP now adds only the owner's
+  `folder_placements` set and deduplicates; HTTP/ZIP acceptance remains gated.
+- `RecoveryDiagnostics` protects recovery routes before routing: suppress raw
+  exception reporting, use allowlisted redacted metadata and nonverbose errors,
+  and avoid token-bearing reload/intended URLs. Keep actual request proofs intact
+  for the existing recovery flow; host access logs/APM remain separate concerns.
+- Guards: `DocumentOrphanInspectionTest`, `StorageCleanupCommandTest`,
+  `FolderZipAuthorizationTest`, `RecoveryExceptionRedactionTest` (pure Unit,
+  vendor-autoload/`--no-configuration`) and `critical-storage-source.test.mjs`.
+  DB/HTTP Feature acceptance is separately gated. Exact results/limitations:
+  [Phase 2 report](../PHASE_2_CRITICAL_REMEDIATION_REPORT.md).
+
+Member email changes must follow [the implementation record](../EMAIL_NOTIFICATION_IMPLEMENTATION.md).
+`MemberEmails::queue()` writes a deduplicated intent row inside the owning transaction;
+`SendMemberEmail` delivers only after commit on the database `notifications` queue, with
+bounded queue retries and a `sent_at` idempotency check. The global flag is false by
+default and the job refuses live mailers outside production. Existing notification
+classes remain database-only; there are no guests and no preference screens. Revision
+candidate cleanup still requires a confirmed same-PDO rollback; uncertain outcomes
+preserve bytes. Source/pure guards do not close runtime or existing H0–H7 gates.
+
 Production planning now targets Hostinger Premium; consult the
 [consolidated plan](../HOSTINGER_IMPLEMENTATION_PLAN.md) before compatibility,
 deployment or remaining-phase work. File-cache proof counters and existing policies,
@@ -100,9 +137,11 @@ review/acceptance gates, not execution permission or newly passing tests.
   database-only. Database `queue.connections.database.retry_after` (180 s) must
   stay greater than the worker `--timeout` (120 s); both are guarded by
   `DeploymentConfigTest` and `NotificationPrivacyTest`.
-- `TRUSTED_PROXIES` (comma-separated IP/CIDR) configures proxy trust and keeps
-  Laravel's default when unset; real forwarded-header identity is NOT VERIFIED
-  without a proxy in front of the app (`TrustedProxyTest`).
+- `TRUSTED_PROXIES` (comma-separated IP/CIDR) configures proxy trust via
+  `config/app.php` so cached configuration still sees it. Production refuses to
+  boot when it is unset, blank or `*`; non-production keeps Laravel's permissive
+  default. Real forwarded-header identity is NOT VERIFIED without a proxy in
+  front of the app (`TrustedProxyTest`).
 
 ## Known sharp edges and project-specific gotchas
 
@@ -117,10 +156,16 @@ review/acceptance gates, not execution permission or newly passing tests.
   (archived names are reusable); restoring against an active same-name sibling
   surfaces `ValidationException`, and two live same-name siblings stay
   impossible.
-- PHPUnit uses MySQL `chs_uim_test`. The Playwright harness is **not** SQLite: its
-  `bootApp()` targets MySQL `chs_uim_test` and runs a destructive `migrate:fresh`,
-  so run browser scripts only against an isolated MySQL (the MySQL 8.0 container
-  via `BROWSER_DB_*`), never the shared `chs_uim_test` used by the PHP suite.
+- PHPUnit uses MySQL `chs_uim_test`. The Playwright harness is **not** SQLite and
+  has no legacy destructive path: `bootApp()` refuses unless the guarded Unified
+  QA target (`UIM_UNIFIED_QA=1` via `scripts/qa/test-browser.sh`) or the exact
+  authorized Phase 2 target is configured, and it only serves an already-migrated
+  schema. Destructive artisan commands accept only disposable `test_uim_*`
+  schemas; `chs_uim` and `chs_uim_test` stay protected regardless of credentials,
+  ports or reset flags. Never point browser scripts at the shared `chs_uim_test`
+  used by the PHP suite.
+  Unified QA resets are never dispatched by the JavaScript helper, even with
+  manually supplied flags; use only the separately authorized preparation runner.
 - UAT safety depends on `scripts/uat.php`; `UatEnvironment` refuses unsafe DB,
   session, cache, storage, or credential settings.
 - Demo committee keys (`demo-*`) are synthetic and load only when

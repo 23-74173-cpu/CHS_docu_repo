@@ -77,7 +77,7 @@
         <span class="search-wrap"><x-icon name="search" /><input id="member-shared-document-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search documents" /></span>
       </form>
     </div>
-    <x-ui.lazy-section label="Document list" minHeight="12rem">
+    <x-ui.lazy-section label="Document list" loadingLabel="Loading documents" minHeight="12rem">
       @fragment('document-results')
         @include('documents._results', [
           'prefix' => 'member',

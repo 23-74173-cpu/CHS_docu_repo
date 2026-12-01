@@ -5,9 +5,9 @@
  * manifest. OFFLINE ONLY. It never connects to a database, Docker or the application and it
  * never approves itself.
  *
- * The manifest contains the expected (action, outcome, count) set for the cases whose
- * acceptance criteria require event completeness. Cases without a manifest entry have no
- * contract and must be recorded as `event_completeness: NOT VERIFIED` by the witness.
+ * The manifest contains the expected event set for cases whose acceptance criteria require
+ * completeness. A closed empty event list explicitly means no event is expected. Cases
+ * without a manifest entry remain `event_completeness: NOT VERIFIED`.
  *
  * Usage:
  *   php -n scripts/qa/qa3316-batch-d-contract.php \

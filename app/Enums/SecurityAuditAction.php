@@ -21,6 +21,7 @@ enum SecurityAuditAction: string
     case GuestDeliveryRevoked = 'guest_delivery.revoked';
     case IdentityEmailChanged = 'identity.email_changed';
     case CredentialPasswordChanged = 'credential.password_changed';
+    case CredentialPasswordReset = 'credential.password_reset';
     case ProfileMediaChanged = 'profile_media.changed';
     case EffectCompleted = 'effect.completed';
     case EffectFailed = 'effect.failed';
@@ -39,7 +40,7 @@ enum SecurityAuditAction: string
         return match ($this) {
             self::AccountCreated, self::AccountDeleted, self::MembershipChanged,
             self::AdministratorScopeChanged, self::IdentityEmailChanged,
-            self::CredentialPasswordChanged, self::ProfileMediaChanged => ['user'],
+            self::CredentialPasswordChanged, self::CredentialPasswordReset, self::ProfileMediaChanged => ['user'],
             self::WorkflowAuthorityChanged => ['authority_set'],
             self::RosterDeactivated => ['roster_entry'],
             self::FolderDeleted, self::FolderArchived => ['folder'],
@@ -67,7 +68,7 @@ enum SecurityAuditAction: string
             self::FolderGrantChanged, self::FolderGrantRevoked => ['folder_id' => 'id', 'subject_type' => 'recipient_type', 'subject_key' => 'recipient_key', 'can_view' => 'bool', 'can_manage' => 'bool', 'expires_at' => '?time', 'revoked' => 'bool'],
             self::GuestDeliveryRevoked => ['revoked' => 'bool', 'receipt_invalidated' => 'bool'],
             self::IdentityEmailChanged => ['changed' => 'true'],
-            self::CredentialPasswordChanged => ['changed' => 'true', 'credential_kind' => 'credential_kind'],
+            self::CredentialPasswordChanged, self::CredentialPasswordReset => ['changed' => 'true', 'credential_kind' => 'credential_kind'],
             self::ProfileMediaChanged => ['removed' => 'bool', 'replaced' => 'bool', 'cleanup_pending' => 'bool'],
             self::EffectCompleted, self::EffectFailed, self::EffectObserved => ['effect_code' => 'effect_code', 'absent' => 'bool'],
             self::AuditAnnotation => ['annotation_code' => 'annotation_code'],

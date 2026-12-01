@@ -355,24 +355,19 @@ async function run() {
           check(await targetForm.locator('input[name="q"]').inputValue() === 'UAT', `[${vp.name}] member query syncs into section filters`);
         }
         if (path === '/member/guest-requests') {
-          const opener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
-          if (await opener.count()) {
-            const before = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar').getBoundingClientRect().width, topbar: document.querySelector('.topbar-main').getBoundingClientRect().width, main: document.querySelector('.main').getBoundingClientRect().width }));
-            await opener.click();
-            const dialog = page.locator('.guest-request-modal');
-            await dialog.waitFor();
-            if (vp.name === 'mobile-390') await capture(page, 'cads-member', vp.name, path, 'guest-dialog');
-            const bounds = await dialog.evaluate(el => ({ height: el.clientHeight, max: getComputedStyle(el).maxHeight, viewport: innerHeight }));
-            check(bounds.height <= bounds.viewport && bounds.max !== 'none', `[${vp.name}] guest dialog bounded to viewport`);
-            const after = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar').getBoundingClientRect().width, topbar: document.querySelector('.topbar-main').getBoundingClientRect().width, main: document.querySelector('.main').getBoundingClientRect().width }));
-            check(Math.abs(before.client-after.client)<=1 && Math.abs(before.sidebar-after.sidebar)<=1 && Math.abs(before.topbar-after.topbar)<=1 && Math.abs(before.main-after.main)<=1, `[${vp.name}] guest dialog does not shift shell`);
-            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.contains(document.activeElement) === true);
-            check(await page.locator('.guest-request-modal').evaluate(el => el.contains(document.activeElement)), `[${vp.name}] guest dialog receives initial focus`);
-            await page.keyboard.press('Escape');
-            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
-            check(await page.locator('.guest-request-modal').isHidden(), `[${vp.name}] Escape closes guest dialog`);
-            await page.waitForFunction(() => document.activeElement?.matches('[data-guest-request-grid] [data-open-modal]'));
-            check(await opener.evaluate(el => document.activeElement === el), `[${vp.name}] guest dialog restores opener focus`);
+          const detail = page.locator('[data-guest-request-grid] a.request-card-detail').first();
+          if (await detail.count()) {
+            const destination = new URL(await detail.getAttribute('href'), base);
+            check(destination.pathname.startsWith('/member/guest-requests/'), `[${vp.name}] guest View details targets its dedicated page`);
+            await detail.click();
+            await page.waitForURL(url => url.pathname === destination.pathname);
+            const workspace = page.locator('.guest-request-workspace');
+            await workspace.waitFor();
+            if (vp.name === 'mobile-390') await capture(page, 'cads-member', vp.name, destination.pathname, 'guest-workspace');
+            check(await workspace.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `[${vp.name}] guest workspace fits viewport`);
+            check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `[${vp.name}] guest workspace has no page overflow`);
+            await page.goBack();
+            await page.waitForURL(url => url.pathname === '/member/guest-requests');
           }
         }
         if (path === '/member/documents') {
@@ -418,21 +413,7 @@ async function run() {
         }
         if (path === '/member/guest-requests') {
           check(await page.locator('#guest-request-search').count() === 1, `[${vp.name}] guest search remains in page header`);
-          const modalOpener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
-          if (await modalOpener.count()) {
-            const beforeShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
-            await modalOpener.click();
-            const dialog = page.locator('.guest-request-modal');
-            await dialog.waitFor();
-            check(await dialog.evaluate(el => el.clientHeight <= innerHeight && getComputedStyle(el).maxHeight !== 'none'), `[${vp.name}] guest modal is viewport bounded`);
-            const afterShell = await page.evaluate(() => ({ client: document.documentElement.clientWidth, sidebar: document.querySelector('.sidebar')?.getBoundingClientRect().width, topbar: document.querySelector('.topbar-main')?.getBoundingClientRect().width, main: document.querySelector('.main')?.getBoundingClientRect().width }));
-            check(Math.abs(beforeShell.client-afterShell.client)<=1 && Math.abs(beforeShell.sidebar-afterShell.sidebar)<=1 && Math.abs(beforeShell.topbar-afterShell.topbar)<=1 && Math.abs(beforeShell.main-afterShell.main)<=1, `[${vp.name}] guest modal does not shift shell geometry`);
-            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.contains(document.activeElement) === true);
-            check(await dialog.evaluate(el => el.contains(document.activeElement)), `[${vp.name}] guest modal receives initial focus`);
-            await page.keyboard.press('Escape');
-            await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
-            check(await modalOpener.evaluate(el => document.activeElement === el), `[${vp.name}] guest modal restores opener focus`);
-          }
+          check(await page.locator('.guest-request-card a.request-card-detail').count() === await page.locator('.guest-request-card').count(), `[${vp.name}] guest cards keep one direct detail link each`);
         }
         if (vp.name === 'mobile-390' && ['/member/requests', '/member/committee-requests', '/member/guest-requests'].includes(path)) {
           const search = page.locator('.header-search input[type="search"]').first();

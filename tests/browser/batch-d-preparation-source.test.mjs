@@ -4,15 +4,53 @@ import { readFileSync } from 'node:fs';
 
 const source = path => readFileSync(path, 'utf8');
 
-test('armed Batch D class boots only through the reviewed 3316 arming path, without an environment bypass', () => {
+test('legacy Batch D remains armed-only by default; functional acceptance has a separate exact gate', () => {
   const text = source('tests/Feature/BatchDProtectedActionsTest.php');
-  const gate = text.match(/public function createApplication\(\): Application\s*\{([^}]+)\}/)?.[1];
-  assert.ok(gate);
+  const start = text.indexOf('public function createApplication(): Application');
+  const end = text.indexOf('\n    protected function setUp', start);
+  const gate = text.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(gate, /return \\Qa3316BatchDArming::application\(\);/);
-  assert.doesNotMatch(gate, /parent::|getenv|env\(|LocalQa|local-qa/);
-  assert.match(source('scripts/qa/qa3316-batch-d-arming.php'), /public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/);
+  assert.match(gate, /UIM_QA_BATCHD_FUNCTIONAL/);
+  assert.match(gate, /assertFunctionalAcceptanceRunner/);
+  assert.match(gate, /parent::createApplication\(\)/);
+  assert.match(text, /UIM_QA_BATCHD_FUNCTIONAL/);
+  assert.match(text, /test_uim_qa3316_phpunit/);
+  assert.match(text, /DatabaseTruncation/);
+  for (const required of ['UIM_QA_ROLE', 'UIM_QA_ALLOW_MIGRATIONS', 'UIM_QA_ALLOW_TESTS',
+    'UIM_QA_LOCK_FD', 'UIM_QA_INSTANCE_LOCK_FD', 'UIM_QA_SERVER_UUID', 'MAIL_MAILER',
+    'UIM_EMAIL_NOTIFICATIONS_ENABLED']) {
+    assert.ok(text.includes(required), `functional mode must require ${required}`);
+  }
+  assert.match(text, /\$auditNonReset !== false && \$auditNonReset !== ''/,
+    'allow an unset or empty non-reset mode exactly as the locked QA preflight does');
   assert.doesNotMatch(text, /use (RefreshDatabase|DatabaseTransactions|DatabaseMigrations);/);
+  assert.match(source('scripts/qa/qa3316-batch-d-arming.php'), /public static function application\(\): Application\s*\{\s*self::require\(self::ARMED\);/);
   assert.match(text, /protected function runningUnitTests\(\): bool\s*\{\s*return false;/);
+});
+
+test('the standard PHPUnit runner issues functional mode only after locks and preflight for the exact file', () => {
+  const runner = source('scripts/qa/test-phpunit.sh');
+  assert.match(runner, /UIM_QA_BATCHD_FUNCTIONAL.*issued only by the locked exact-file selection/);
+  assert.match(runner, /tests\/Feature\/BatchDProtectedActionsTest\.php/);
+  assert.match(runner, /UIM_QA_ALLOW_MIGRATIONS/);
+  assert.match(runner, /UIM_QA_ALLOW_TESTS/);
+  assert.ok(runner.indexOf('flock --exclusive --nonblock') < runner.indexOf('UIM_QA_BATCHD_FUNCTIONAL=1'));
+  assert.ok(runner.indexOf('scripts/qa/preflight.sh') < runner.indexOf('UIM_QA_BATCHD_FUNCTIONAL=1'));
+  assert.ok(runner.indexOf('php artisan migrate:fresh') < runner.indexOf('UIM_QA_BATCHD_FUNCTIONAL=1'));
+  assert.match(runner, /phpunit --no-configuration --bootstrap vendor\/autoload\.php "\$@"/);
+  assert.match(runner, /export SESSION_DRIVER=array CACHE_STORE=array/);
+  assert.match(runner, /UIM_QA_BATCHD_FUNCTIONAL:-.*fail/);
+});
+
+test('runner context diagnostics use the exact offline test after preflight and skip migrations', () => {
+  const runner = source('scripts/qa/test-phpunit.sh');
+  assert.match(runner, /tests\/Unit\/BatchDFunctionalAcceptanceContextTest\.php/);
+  assert.match(runner, /UIM_QA_BATCHD_CONTEXT_DIAGNOSTIC.*BatchDFunctionalAcceptanceContextTest\.php/);
+  const contextOnly = runner.slice(runner.indexOf('tests/Unit/BatchDFunctionalAcceptanceContextTest.php'), runner.indexOf('UIM_QA_UAT_STORAGE_PATH'));
+  assert.match(contextOnly, /scripts\/qa\/preflight\.sh/);
+  assert.match(contextOnly, /vendor\/bin\/phpunit/);
+  assert.doesNotMatch(contextOnly, /migrate:fresh|artisan/);
 });
 
 test('prepared guest matrix has one dataset row for each of the 22 existing protected routes', () => {

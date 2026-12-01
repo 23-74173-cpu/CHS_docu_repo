@@ -7,8 +7,11 @@
   ][$guest->eligibility_status] ?? 'Unverified';
   $attachmentCount = $guest->attachments->count();
   $attachmentLabel = $attachmentCount ? $attachmentCount.' '.\Illuminate\Support\Str::plural('attachment', $attachmentCount) : 'No attachments';
+  $detailQuery = collect(request()->query())->except('page')->all();
+  $detailsUrl = route('guest-requests.show', $guest);
+  if ($detailQuery !== []) $detailsUrl .= '?'.http_build_query($detailQuery);
 @endphp
-<article class="document-card guest-request-card request-workspace-card request-structured-card request-structured-card-legacy" aria-labelledby="{{ $modalId }}-card-title">
+<article class="document-card guest-request-card request-workspace-card request-structured-card request-structured-card-legacy" data-request-card="{{ $modalId }}" aria-labelledby="{{ $modalId }}-card-title">
   <header class="request-card-header">
     <div class="request-card-type"><span class="request-type-icon" aria-hidden="true"><x-icon name="inbox" /></span>Legacy request</div>
     <div class="request-row-state">
@@ -18,7 +21,7 @@
   </header>
 
   <div class="request-row-main">
-    <h2 class="document-title request-card-title" id="{{ $modalId }}-card-title">{{ $guest->request_type }}</h2>
+    <h2 class="document-title request-card-title" id="{{ $modalId }}-card-title"><button type="button" class="request-overview-trigger" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Quick overview for {{ $guest->reference }}">{{ $guest->request_type }}</button></h2>
 
   <dl class="document-meta request-row-meta">
     <div><dt>Requester</dt><dd>{{ $guest->requester_name }}</dd></div>
@@ -35,6 +38,6 @@
 
   <footer class="request-card-footer">
     <span class="request-card-note">Eligibility: {{ $eligibility }}</span>
-    <x-ui.button size="sm" class="request-card-detail" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Review details for {{ $guest->reference }}">Review details<x-icon name="chevron-right" /></x-ui.button>
+    <a class="btn btn-small request-card-detail" href="{{ $detailsUrl }}" aria-label="View details for {{ $guest->reference }}">View details<x-icon name="chevron-right" /></a>
   </footer>
 </article>

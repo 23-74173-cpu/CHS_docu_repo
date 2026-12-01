@@ -1,0 +1,11 @@
+CHS SC · UIM PixelFX backgrounds
+
+The animated contour and pixel-grain PNGs were rendered from custom effects
+authored for this landing page with the PixelFX renderer:
+https://github.com/patch-gg/pixelfx
+
+PixelFX source is available under the MIT License. The landing page loads only
+the rendered local PNG assets. It does not load the PixelFX runtime. The hero
+sequence uses four still frames from a 1.8-second effect, cross-faded by CSS
+opacity over 2.4 seconds. The paper-grain images are still frames from a second
+seeded effect.

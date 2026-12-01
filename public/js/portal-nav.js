@@ -23,6 +23,7 @@
   var sequence = 0;
   var activeController = null;
   var pendingUrl = null;
+  var lastUrl = window.location.href;
   var SCROLL_STATE_KEY = 'uimPortalScroll';
 
   function contentRoot() {
@@ -235,6 +236,7 @@
         if (options.history === 'push' && normalizedUrl(url) !== normalizedUrl(window.location.href)) {
           window.history.pushState({ uimPortalNav: true }, '', url);
         }
+        lastUrl = normalizedUrl(window.location.href);
 
         closeDrawer();
         if (window.UIMPage) window.UIMPage.init(next);
@@ -290,6 +292,17 @@
   window.addEventListener('popstate', function () {
     var state = window.history.state || {};
     if (state.uimFolder || state.uimDocuments) return;
+    if (dirtyForm()) {
+      // The history entry already moved. Restore the committed URL while the
+      // shared confirmation asks; approval performs a full navigation to the
+      // intended entry and discards the edits.
+      var target = window.location.href;
+      try {
+        window.history.pushState({ uimPortalNav: true }, '', lastUrl);
+      } catch (err) { /* history can be unavailable in constrained documents */ }
+      confirmDiscard({ href: target });
+      return;
+    }
     swapContent(window.location.href, { history: 'none', force: true, restoreScroll: true });
   });
 })();

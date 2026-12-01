@@ -50,6 +50,156 @@
         {"action": "account.deleted", "outcome": "denied", "count": 1}
       ]
     },
+    "7": {
+      "method": "test_missing_csrf_rejects_before_a_protected_account_mutation",
+      "closed": true,
+      "basis": "Real CSRF middleware rejects before the protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "8": {
+      "method": "test_required_audit_failure_rolls_back_member_and_preserves_both_prior_access_and_photo",
+      "closed": true,
+      "basis": "The required audit sink is unavailable; all protected writes roll back and no event is persisted.",
+      "events": []
+    },
+    "14": {
+      "method": "test_revoked_session_does_not_resume_when_a_stale_cached_session_id_exists",
+      "closed": true,
+      "basis": "The revoked session is rejected by middleware before any protected event is recorded.",
+      "events": []
+    },
+    "16": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-folder delete request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "17": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated admin-folder delete request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "18": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-folder archive request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "19": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated admin-folder archive request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "20": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-document archive request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "21": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated admin-document archive request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "22": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated committee-share revoke request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "23": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated direct-share revoke request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "24": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated share-expiry request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "25": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated request-grant request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "26": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated folder-grant revoke request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "27": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated guest-grant revoke request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "28": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated administrator-member edit request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "29": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated account-delete request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "30": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated administrator-scope request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "31": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated workflow-authority request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "32": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated roster request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "33": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated folder-grant create/change request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "34": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-identity request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "35": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-password request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "36": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-photo replacement request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
+    "37": {
+      "method": "test_guest_submission_cannot_enter_any_protected_handler",
+      "closed": true,
+      "basis": "Unauthenticated member-photo removal request is redirected before a protected handler; no audit event is persisted.",
+      "events": []
+    },
     "9": {
       "method": "test_successful_photo_replacement_commits_pointer_before_cleanup_and_records_causation",
       "closed": true,
@@ -178,6 +328,14 @@
         {"action": "document_grant.revoked", "outcome": "success", "count": 1}
       ]
     },
+    "46": {
+      "method": "test_request_grant_extend_refuses_missing_approved_binary_without_mutation",
+      "closed": true,
+      "basis": "Proof passes, then unavailable approved bytes abort the change; rollback records one result_unknown observation and no success.",
+      "events": [
+        {"action": "document_grant.changed", "outcome": "failure", "count": 1, "reason_code": "result_unknown"}
+      ]
+    },
     "47": {
       "method": "test_guest_delivery_grant_revocation_is_bound_to_its_request_and_requires_eligible_authority",
       "closed": true,
@@ -185,6 +343,33 @@
       "events": [
         {"action": "guest_delivery.revoked", "outcome": "denied", "count": 2},
         {"action": "guest_delivery.revoked", "outcome": "success", "count": 1}
+      ]
+    },
+    "48": {
+      "method": "test_cross_committee_member_cannot_observe_or_mutate_other_committee_resources",
+      "closed": true,
+      "basis": "Three cross-committee requests are concealed before protected handlers; resource rows stay unchanged and no audit event is persisted.",
+      "events": []
+    },
+    "49": {
+      "method": "test_nested_owning_transaction_is_refused_before_any_scope_mutation",
+      "closed": true,
+      "basis": "The nested transaction is refused before actor scope or audit context creation; no audit event is persisted.",
+      "events": []
+    },
+    "50": {
+      "method": "test_workflow_authority_change_rolls_back_when_the_audit_sink_is_unavailable",
+      "closed": true,
+      "basis": "The unavailable audit sink prevents both mutation and event persistence.",
+      "events": []
+    },
+    "51": {
+      "method": "test_actor_failure_history_is_shared_across_protected_routes_and_survives_rollbacks",
+      "closed": true,
+      "basis": "Five invalid identity proofs are denied, then the shared limiter denies photo removal; no mutation succeeds.",
+      "events": [
+        {"action": "identity.email_changed", "outcome": "denied", "count": 5, "reason_code": "proof_invalid"},
+        {"action": "profile_media.changed", "outcome": "denied", "count": 1, "reason_code": "throttled"}
       ]
     }
   }

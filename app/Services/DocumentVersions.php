@@ -10,12 +10,15 @@ use App\Models\DocumentStatusHistory;
 use App\Models\DocumentVersion;
 use App\Models\User;
 use App\Notifications\DocumentWorkflowUpdated;
+use App\Support\CommittedEffect;
+use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * Immutable document versions, controlled revisions, and recoverable archives.
@@ -85,10 +88,15 @@ final class DocumentVersions
      */
     public static function createRevision(User $actor, Document $document, UploadedFile $file, ?string $note = null): Document
     {
+        $connection = $document->getConnection();
+        if ($connection !== DB::connection()) {
+            throw new \LogicException('Revision must use its owning database connection.');
+        }
+        $pdo = $connection->getPdo();
         $stored = null;
 
         try {
-            return DB::transaction(function () use ($actor, $document, $file, $note, &$stored): Document {
+            return $connection->transaction(function () use ($actor, $document, $file, $note, $connection, &$stored): Document {
                 $locked = Document::query()->lockForUpdate()->findOrFail($document->id);
                 Gate::forUser($actor)->authorize('revise', $locked);
 
@@ -99,7 +107,10 @@ final class DocumentVersions
 
                 self::ensureInitial($locked);
 
-                $stored = $file->storeAs('', (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'documents');
+                $stored = (string) Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
+                if ($file->storeAs('', $stored, 'documents') !== $stored) {
+                    throw new \RuntimeException('Revision upload could not be stored.');
+                }
                 $next = (int) $locked->versions()->max('version_number') + 1;
                 $version = DocumentVersion::create([
                     'document_id' => $locked->id,
@@ -153,21 +164,42 @@ final class DocumentVersions
                 ]);
 
                 if ((int) $locked->uploaded_by !== (int) $actor->id && $locked->uploader) {
-                    $locked->uploader->notify(new DocumentWorkflowUpdated(
+                    CommittedEffect::defer($connection, fn () => $locked->uploader->notify(new DocumentWorkflowUpdated(
                         $locked->id,
                         $locked->title,
                         'revision_uploaded',
                         'Version '.$next.' was uploaded and must be submitted for review.'
-                    ));
+                    )));
                 }
 
                 return $locked->fresh();
-            });
+            }, 1);
         } catch (\Throwable $exception) {
-            if ($stored !== null) {
-                Storage::disk('documents')->delete($stored);
+            if ($stored !== null && self::rollbackConfirmed($connection, $pdo)) {
+                try {
+                    if (! Storage::disk('documents')->delete($stored)) {
+                        throw new \RuntimeException('Revision candidate cleanup failed.');
+                    }
+                } catch (\Throwable) {
+                    throw new ServiceUnavailableHttpException(null,
+                        'Revision cleanup needs attention. Reload Documents before trying again.');
+                }
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * The transaction body threw, so the same PDO must show a completed
+     * rollback before the stored candidate can be deleted. Any uncertainty
+     * preserves the bytes for operator reconciliation.
+     */
+    private static function rollbackConfirmed(Connection $connection, \PDO $pdo): bool
+    {
+        try {
+            return $connection->transactionLevel() === 0 && $connection->getRawPdo() === $pdo && ! $pdo->inTransaction();
+        } catch (\Throwable) {
+            return false;
         }
     }
 

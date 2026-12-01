@@ -103,11 +103,14 @@ class GuestTrackingNumberTest extends TestCase
 
         $this->actingAs($member)->get(route('guest-requests.index'))
             ->assertOk()
+            ->assertSee('data-request-overview-modal', false)
+            ->assertSee(route('guest-requests.show', $request), false);
+        $this->get(route('guest-requests.show', $request))->assertOk()
             ->assertSee('Position category', false)
             ->assertSee('Minutes of the Meeting', false)
             ->assertSee('Open Document', false)
             ->assertSee('https://docs.google.com/document/d/cads-document/edit', false)
-            ->assertSee('data-open-modal="guest-request-'.$request->id.'"', false);
+            ->assertSee('Tracking number');
     }
 
     public function test_guest_request_dates_display_in_philippine_time_without_changing_utc_storage(): void

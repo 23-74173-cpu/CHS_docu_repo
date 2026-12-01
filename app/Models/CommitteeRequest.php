@@ -203,6 +203,21 @@ class CommitteeRequest extends Model
         return $this->status === self::STATUS_PENDING;
     }
 
+    public function isEditableDraft(): bool
+    {
+        return $this->source === self::SOURCE_INTERNAL
+            && $this->isInStage(self::STAGE_DRAFT)
+            && $this->assigned_to === null
+            && $this->reviewed_by === null
+            && $this->reviewed_at === null
+            && $this->approval_assignee_id === null
+            && $this->approval_assignment_id === null
+            && $this->approval_assigned_at === null
+            && $this->decided_by === null
+            && $this->decided_at === null
+            && $this->completed_at === null;
+    }
+
     public function isInStage(string $stage): bool
     {
         return $this->isPending() && $this->workflow_stage === $stage;

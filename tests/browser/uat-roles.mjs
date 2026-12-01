@@ -1,12 +1,12 @@
 // Full local UAT smoke checks against the guarded unified browser database.
-// Run with: node tests/browser/uat-roles.mjs
+// Separately authorized runs only: scripts/qa/test-browser.sh tests/browser/uat-roles.mjs
 
 import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { bootApp, checkCollector, importPlaywright, launchBrowser } from './lib/app-server.mjs';
-import { memberDecideEndpoint, requestDialogLocators } from './lib/request-dialog.mjs';
+import { memberDecideEndpoint } from './lib/request-dialog.mjs';
 
 const { finish, ok } = checkCollector();
 const chromium = await importPlaywright();
@@ -146,21 +146,25 @@ try {
   const cads = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await login(cads, roles.find((account) => account.key === 'cads'));
   await cads.goto(`${base}/member/committee-requests`, { waitUntil: 'networkidle' });
-  // Only the seeded CADS request card (an article named by its subject) and its own detail
-  // action; its decision field lives in the dialog that this action opens.
+  // Follow only the seeded card's own authorized A1 detail-page link.
   const seededCard = cads.getByRole('article', { name: 'UAT document tracking request', exact: true });
   ok(await seededCard.count() === 1, 'CADS member sees exactly one seeded CADS request card');
-  const openDetails = seededCard.getByRole('button', { name: /^Open details for / });
-  const detailDialog = await openDetails.getAttribute('data-open-modal');
+  const openDetails = seededCard.getByRole('link', { name: /^View details for / });
+  const detailDialog = await seededCard.getAttribute('data-request-card');
+  const expectedDecidePath = memberDecideEndpoint(detailDialog);
+  const detailUrl = new URL(await openDetails.getAttribute('href'), base);
+  if (!expectedDecidePath || detailUrl.origin !== new URL(base).origin
+    || detailUrl.pathname !== expectedDecidePath.replace(/\/decide$/, '')) {
+    throw new Error('Seeded CADS detail link does not match its request identity.');
+  }
   await openDetails.click();
-  // The dialog opens on its Overview tab; review actions live in its Workflow tab panel.
-  const { dialog, workflowTab, workflowPanel, decision, decisionForm } = requestDialogLocators(cads, detailDialog);
-  await dialog.waitFor({ state: 'visible' });
-  await workflowTab.click();
-  await workflowPanel.waitFor({ state: 'visible' });
-  ok(await workflowTab.getAttribute('aria-selected') === 'true', 'seeded request dialog selects its Workflow tab');
+  await cads.waitForURL(detailUrl.href);
+  const workspace = cads.locator('.cr-workspace');
+  ok(await workspace.count() === 1 && await workspace.isVisible(), 'seeded request opens its continuous A1 workspace');
+  const decision = workspace.locator(`[id="${detailDialog}-decision"]`);
+  const decisionForm = decision.locator('xpath=ancestor::form[1]');
   await decision.waitFor({ state: 'visible' });
-  ok(await cads.locator(`label[for="${detailDialog}-decision"]`).textContent() === 'Final decision', 'seeded request dialog exposes its Final decision control');
+  ok(await workspace.locator(`label[for="${detailDialog}-decision"]`).textContent() === 'Final decision', 'seeded request workspace exposes its Final decision control');
   ok(await decisionForm.count() === 1, 'seeded request decision field has exactly one containing form');
   const decidePath = new URL(await decisionForm.getAttribute('action'), base).pathname;
   ok(decidePath === memberDecideEndpoint(detailDialog), `seeded request decision form posts to its own decide endpoint (${decidePath})`);
@@ -184,7 +188,9 @@ try {
   const decideResponse = await decided;
   ok(decideResponse?.status() === 302, `seeded CADS decision POST is accepted (actual: ${decideResponse?.status() ?? 'no response'})`);
   await cads.waitForLoadState('networkidle');
-  // Rendered from the saved request after the redirect: is-pending (stage label) before, is-approved after.
+  // The POST returns back to the detail page. Read the saved list badge only after
+  // that response and a fresh list GET; static workspace prose is never success evidence.
+  await cads.goto(`${base}/member/committee-requests`, { waitUntil: 'networkidle' });
   const decidedBadge = cads.getByRole('article', { name: 'UAT document tracking request', exact: true })
     .locator('.request-row-state .status-badge.is-approved');
   ok(await decidedBadge.count() === 1 && (await decidedBadge.textContent()).trim() === 'Approved', 'CADS member can record the seeded CADS final decision');

@@ -233,4 +233,151 @@ refused, pause for the consequential storage/budget decision—no automatic paid
 owner retirement acceptance → H0 selective source reconciliation/freeze plus H1
 account evidence. The first later implementation batch is **H2 MariaDB schema/driver
 compatibility with focused regressions**, only after H0/H1 and separate authorization.
+
+## 6. Current H0 worktree inventory — 30 November 2026
+
+**Targeted path/hunk reconciliation only; no candidate release tree was assembled,
+staged, committed, deployed, or cleaned.**
+The November 20 counts in §3 are historical. This checkout is `/home/joed/docu_repo`,
+branch `main`, HEAD `f69316a64ae5096599c83a59be43a869008fc7bf`, tree
+`4899ddea18490530455b7d0e6742daebf84b2c74`. It is a descendant of
+`integration/hostinger-h0-20261120` at `7da2f634`; current `main` is 26 commits ahead of
+that integration ref and 2 commits ahead of `origin/main`. The designated
+`/home/joed/docu_repo_main` worktree remains at `b80c5df` and
+`/home/joed/docu_repo_hostinger` remains at `7da2f63`. These are ancestry facts, not a
+selection or equivalence review of the dirty files.
+
+At inventory snapshot: **178 tracked paths changed (5 deletions), 172 untracked paths**.
+Untracked root counts were
+66 tests, 44 docs, 17 views/resources, 15 public assets/source files, 11 app files,
+11 QA scripts, 2 config files, 2 migrations, and four root one-off files (task brief,
+two HTML design artifacts, and a personal PDF). No claim is made that these are all
+release-intended; ownership and hunk-level review are still required.
+The candidate path/hash manifest added afterward is one additional untracked document
+under `docs/reports`; its 350 rows are the pre-manifest snapshot. It records
+HEAD/worktree SHA-256 values for candidate source/assets and base hashes for deleted
+files. Rows marked `HUNK_RECONCILE` identify full-file snapshots, not hashes of an
+assembled release hunk; excluded docs/tests/private/generated files are not payload
+hash inputs. The snapshot is stale historical evidence, is intentionally not part of
+this commit, and remains untracked outside Git. Its base anchor is the historical H0
+candidate identity, not the current source identity.
+Tracked path counts are 51 tests, 39 resources/views, 28 app, 20 docs, 13 public, 5
+artifacts, 5 scripts, 4 config, 3 docs_dev, 2 bootstrap, and eight singleton
+root/deploy/database/route files. This is a path-area tally; mixed-file purpose still
+requires the hunk-level review below.
+
+| Work family | Current inventory / disposition for baseline review |
+|---|---|
+| Product candidates | Committee Request/request workspace controllers, services, routes, views, CSS/JS and tests are mixed across tracked and untracked paths. Review as one functional set; retain existing workflow/security behavior. |
+| Account recovery / email | Native member email and the new password-recovery implementation/config/migration/tests/docs are candidates. Owner-reported local recovery acceptance is 7 tests / 38 assertions, zero failures/errors; the additive audit migration passed MySQL 8.0.45. Do not infer MariaDB/Hostinger acceptance; keep production recovery and member email disabled. |
+| Migrations/config/dependencies | Two untracked additive migrations cover `notification_emails` and the password-reset audit constraint. Existing MariaDB ledger compatibility is a base dependency. `composer.json`/lock change only PHP platform requirements (`^8.4.1`, Composer platform 8.5.0); no package was added. `.env.example` and app/session/audit config select MariaDB and default mail flags off. Host PHP/CLI and MariaDB acceptance remain H1/H6 gates. |
+| Shared-host operation | Production configuration guard, MariaDB compatibility, cron/deploy templates, and PHP/session/cache settings are mixed with the product diff. Keep only the Hostinger-targeted runtime pieces after source review; Railway examples are not the production target. No provider behavior is accepted by these source changes. |
+| Guest-related changes | Guest controllers/views/tests have pending modifications and replacements, while routes/data/capabilities remain active. Keep them out of any retirement patch until the client confirms each capability in `LEGACY_GUEST_FUNCTIONALITY_AUDIT.md` and an approved cutover is defined. Preserve all records and applied migrations. |
+| Guest email overlap | `CommitteeRequests` replaces the external imported-request decision Mailable with registered-member email; the old Mailable/view and their test expectations are deleted/changed. This is separate from private document delivery. The current guest-preservation instruction controls H0: retain the baseline Mailable/view/call and select the registered-member `MemberEmails` additions separately. Do not select the removal hunk; any later LG-10 retirement requires explicit client approval. |
+| QA / acceptance | `scripts/qa/**`, `tests/**`, H5/Batch D contracts and feature fixtures include guarded QA work. Preserve accepted evidence and source controls; never ship QA runners/private evidence in the production artifact. Batch D was not rerun for this inventory. |
+| Landing/design/presentation | Owner has directed preserving the latest frozen landing files without redesign. The dirty `uim-alternative.blade.php` and `landing-reference.css` reference untracked `chs-pixelfx-contours-static.png`, `chs-pixelfx-contour-{a,b,c,d}.png`, `chs-pixelfx-grain-{cfim,forest,leadership}.png` and `chs-topography.svg`; include those plus both attribution text files together. Exclude separate HTML previews, screenshots and unreferenced assets from the production artifact. |
+| Docs and planning | `docs/**`, `docs_dev/**`, `AGENTS.md` and `CURRENT_CHECKPOINT.md` contain overlapping status, QA and planning updates. Reconcile authoritative current docs and preserve historical records; do not merge planning files wholesale. |
+| Unrelated/private candidates | The personal PDF and one-off HTML/task artifacts are not application dependencies. Preserve in the worktree but exclude from the application release and integration commit unless their owners explicitly select them. |
+
+### Immediate ownership classification
+
+- **Intended by the 30 November request:** account-recovery source/tests/docs and audit
+  migration; the supplied MySQL 8.0.45 local acceptance record; the guest-retirement
+  decision addendum (proposal only); the council handover procedure; the synthetic
+  recovery result; this H0 inventory; and correction of the dashboard's stale reference
+  to the deleted Committee Request detail partial. These remain uncommitted.
+- **Existing candidate product work, not yet release-selected:** committee/request
+  workspace routes, controllers, services, views, CSS/JS and their Feature/browser
+  tests; member/email/notification changes; H4 responsive/layout changes. Review each
+  as a coherent set against the H0 source and its own acceptance evidence. Do not
+  assume that being on `main` or passing a source test makes it Hostinger-ready.
+- **Hold for explicit disposition:** guest UI/handler edits and deleted detail partials;
+  the final client choice on external delivery/receipt is still required. Keep routes,
+  capabilities, records and migrations intact in the meantime.
+- **Exclude from the production artifact:** `scripts/qa/**`, `tests/**`, `artifacts/**`,
+  private QA evidence, `docs_dev/**`, personal/one-off PDF/HTML files, generated
+  presentation screenshots, and unused design previews. For the landing only, include
+  the exact owner-approved frozen Blade/CSS/asset dependency set; do not overwrite the
+  current worktree to obtain it.
+
+Five already-deleted tracked files remain in the dirty tree, including the old
+committee-decision email/view and three legacy detail partials. They were not deleted
+in this inventory. Review their replacements and references before selecting source;
+do not treat those pending deletions as permission to retire guest routes, external
+delivery, or historical behavior.
+
+### Candidate release file closure (not yet selected)
+
+- **Auth, protected actions, email:** include `routes/web.php`, account-recovery and
+  email controllers/services/jobs/notifications, `User`, protected administration and
+  audit changes, both email/recovery config files, and `.env.example`. Keep both
+  `UIM_EMAIL_NOTIFICATIONS_ENABLED=false` and `UIM_PASSWORD_RECOVERY_ENABLED=false`.
+- **Schema/dependencies:** include the two new additive migrations (`notification_emails`
+  and reset-audit constraints), all earlier selected migrations including the MariaDB
+  ledger variant, plus `composer.json`/`composer.lock`. The Composer change only raises
+  PHP/platform requirements (no package addition); Hostinger web/CLI PHP 8.5 is not
+  yet account-verified. MySQL 8.0.45 local acceptance does not replace MariaDB testing.
+- **Views and browser assets:** include the selected login/recovery/admin account views,
+  committee/request workspace views and shared components with their CSS/JS closure.
+  `layouts/base.blade.php` requires `ui.css`, `sidebar.css`, `selected-reworks.css`,
+  `workspace-reference.css`, `modal-reference.css`, `mobile-bottom-sheets.css` and
+  `scroll-discovery.css`, plus route-conditional V26/Documents V2 and the two request
+  workspace styles. It loads `public/js/ui.js`, which lazy-loads `request-overview.js`.
+  Missing linked files can break rendering (`filemtime` is evaluated), so include the
+  full selected dependency closure. Regenerate the Vite artifact from the exact reviewed
+  source rather than reusing a stale `public/build` directory.
+- **Preserve but exclude from the production artifact:** `tests/**`, `scripts/qa/**`,
+  `artifacts/**`, private QA evidence, `docs_dev/**`, presentation/history audits,
+  one-off HTML/PDF files, and unreferenced landing previews. Keep the current frozen
+  landing Blade/CSS and referenced artwork/attribution files together; no new design
+  changes are in scope.
+- **Guest delivery:** do not remove guest models, routes, jobs, notifications, public
+  signed delivery/receipt endpoints, their migrations, or their data until the client
+  selects the LG-04/LG-06/LG-07/LG-09/LG-12/LG-21 decisions in
+  `LEGACY_GUEST_FUNCTIONALITY_AUDIT.md`.
+
+This is the **candidate release manifest at path-family level**, not the final per-file
+allowlist. Hunk-level ownership, full route/test coverage, MariaDB migration acceptance,
+and client approval remain required before producing a frozen release tree.
+
+**H0 disposition:** the owner approved current `main` HEAD
+`f69316a64ae5096599c83a59be43a869008fc7bf` as the candidate anchor, **not** the final
+release baseline. The working tree mixes unrelated work and has no reviewed
+production-file allowlist. Next, record an owner for each change family, review diffs
+against the candidate, select an exact commit/tree and production artifact exclusions,
+then obtain the separately required integration/release approval. Keep the frozen landing
+page and all prior work untouched while doing so.
 Do not expand MySQL QA infrastructure, perform E4/A-8 disposal, start H2–H7, push or deploy.
+
+### Exact safe reconciliation procedure (prepared, not executed)
+
+1. **Freeze the inventory:** record `HEAD`, tree hash, `git status --porcelain` path/status
+   list and current H0 anchor. Do not read or include `.env`, credentials, private evidence,
+   or personal-file contents. Keep the current `main`, `docu_repo_main`, H0, audit, and
+   A1-readonly worktrees untouched.
+2. **Disposition every path/hunk:** annotate the 178 changed and 172 untracked paths as
+   `include`, `hold`, or `exclude`; name an owner and purpose. For mixed files
+   (`routes/web.php`, `app/Services/CommitteeRequests.php`,
+   `app/Services/MemberAccountChanges.php`, `app/Http/Controllers/GuestRequestController.php`,
+   `resources/views/guest-requests/**`, `resources/views/layouts/base.blade.php`,
+   `resources/views/uim-alternative.blade.php`, shared CSS, Composer/config, QA runners,
+   `AGENTS.md`, and project/checkpoint docs), review individual hunks, not whole-file
+   replacement. Resolve each of the five deletions against its replacement and source/test references.
+3. **Assemble a fresh candidate only after source-scope approval:** the owner has approved
+   `main` `f69316a64ae5096599c83a59be43a869008fc7bf` as the candidate anchor, not the final
+   baseline. Verify a new worktree path does not exist before creating one from that commit;
+   do not reuse or overwrite a listed worktree. Leave original edits intact as source material.
+4. **Apply only `include` hunks/files:** carry complete dependency groups from the manifest
+   above. The approved frozen landing is the current Blade/CSS pair plus its 9 referenced
+   PNG/SVG files and both attribution files; carry them unchanged, never partially.
+   Keep email and recovery flags false. Preserve guest history and external delivery until
+   client disposition.
+5. **Validate the candidate, not this dirty tree:** check Composer platform requirements,
+   migration order, route/view/CSS/JS asset closure, and focused source/unit tests. Run
+   database Feature/migration tests only through the separately approved exact-target
+   runner/preflight. Do not rerun Batch D/H5 or expand QA infrastructure. Build to an
+   isolated output directory; exclude tests, QA scripts, private evidence and other
+   non-runtime artifacts only from the deployment package, not from repository history.
+6. **Close H0 only on evidence:** review the final candidate diff and file manifest against
+   the dispositions, verify the original worktrees remain untouched, then obtain approval
+   for the exact final commit/tree. This does not authorize H1/H6/H7 or deployment.

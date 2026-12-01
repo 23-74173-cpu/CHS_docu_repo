@@ -13,7 +13,7 @@ assert.match(crCard, /<span class="cr-reference cr-token">\{\{ \$req->reference\
 assert.match(crCard, /class="document-title cr-card-title"[\s\S]*<p class="request-card-kind">\{\{ ucfirst\(\$req->kind\) \}\} request · /, 'kind line under the title');
 assert.doesNotMatch(crCard, /<dt>(Committee|Category|Source)<\/dt>/, 'boxed duplicate cells removed');
 for (const label of ['Requester', "'Draft saved' : 'Submitted'", 'Waiting on', 'Assignment', 'Assigned to']) assert.ok(crCard.includes(label), `card keeps ${label}`);
-assert.match(crCard, /@can\('view', \$req\)[\s\S]*Open details/, 'Open details stays permission-gated');
+assert.match(crCard, /@can\('view', \$req\)[\s\S]*View details/, 'View details stays permission-gated');
 const drCard = read('resources/views/requests/_card.blade.php');
 assert.match(drCard, /DR-\{\{ \$req->id \}\}<\/span>\s*<span class="request-card-committee">\{\{ \$direction \}\}<\/span>/);
 assert.doesNotMatch(drCard, /<dt>(Direction|Category)<\/dt>/);

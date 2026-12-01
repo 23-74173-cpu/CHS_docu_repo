@@ -159,11 +159,41 @@ export function copySeededDocuments(secretDir, runtimeRoot) {
   return files;
 }
 
+// Destructive schema commands. They may only run against an explicitly authorized,
+// disposable QA schema. The historical `chs_uim_test` browser path is permanently
+// disabled, so supplying credentials or reset flags can never re-enable it.
+const DESTRUCTIVE_COMMANDS = [
+  'migrate', 'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'migrate:rollback', 'migrate:install', 'db:wipe',
+];
+// Only schemas in this namespace may be reset by the browser harness. `chs_uim`,
+// `chs_uim_test`, and every other shared or production schema stay protected
+// regardless of environment flags, ports, usernames or passwords.
+const DISPOSABLE_BROWSER_SCHEMA = /^test_uim_[a-z0-9_]{1,48}$/;
+const PROTECTED_SCHEMAS = new Set(['chs_uim', 'chs_uim_test']);
+
+const isDestructive = (args) => DESTRUCTIVE_COMMANDS.some((command) => args.includes(command));
+
+function assertDisposableDestructiveTarget(database) {
+  if (!DISPOSABLE_BROWSER_SCHEMA.test(database) || PROTECTED_SCHEMAS.has(database)) {
+    throw new Error(`Refusing destructive browser setup: ${database || '(unset)'} is not an allowlisted disposable test_uim_* schema.`);
+  }
+}
+
 export function artisan(args, env, capture = false) {
-  const database = env.DB_DATABASE || process.env.DB_DATABASE || '';
-  const destructive = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
-  const appEnvironment = env.APP_ENV || process.env.APP_ENV || '';
-  const username = env.DB_USERNAME || process.env.BROWSER_DB_USERNAME || process.env.DB_USERNAME || '';
+  env = { ...process.env, ...env };
+  const database = env.DB_DATABASE ?? '';
+  const destructive = isDestructive(args);
+  if (destructive) {
+    assertDisposableDestructiveTarget(database);
+    if (args.some((arg) => /^--?(database|env)(=|$)/.test(arg))) {
+      throw new Error('Refusing destructive browser setup with command-line database or environment overrides.');
+    }
+    if (env.UIM_PHASE2_BROWSER !== '1') {
+      throw new Error('Refusing destructive browser setup. Legacy resets are permanently disabled; Unified QA resets belong only to scripts/qa/prepare-browser-write.sh with its authorization, lock and preflight safeguards.');
+    }
+  }
+  const appEnvironment = env.APP_ENV ?? '';
+  const username = env.DB_USERNAME ?? '';
   if (env.UIM_PHASE2_BROWSER === '1' || process.env.UIM_PHASE2_BROWSER === '1') {
     const phase2 = (env.UIM_ALLOW_PHASE2_QA || process.env.UIM_ALLOW_PHASE2_QA) === '1'
       && (env.UIM_ALLOW_PHASE2_BROWSER_RESET || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET) === '1'
@@ -171,10 +201,10 @@ export function artisan(args, env, capture = false) {
       && (env.UIM_TEST_DISPOSABLE_DB || process.env.UIM_TEST_DISPOSABLE_DB) === database
       && appEnvironment === 'testing'
       && (env.DB_CONNECTION || process.env.DB_CONNECTION) === 'mysql'
-      && (env.DB_HOST || process.env.BROWSER_DB_HOST) === '127.0.0.1'
-      && String(env.DB_PORT || process.env.BROWSER_DB_PORT) === '3312'
+      && env.DB_HOST === '127.0.0.1'
+      && String(env.DB_PORT) === '3312'
       && username === 'uim_phase2_qa'
-      && Boolean(env.DB_PASSWORD || process.env.BROWSER_DB_PASSWORD)
+      && Boolean(env.DB_PASSWORD)
       && (env.DB_URL ?? process.env.DB_URL) === ''
       && (env.DB_SOCKET ?? process.env.DB_SOCKET) === ''
       && (env.DATABASE_URL ?? process.env.DATABASE_URL) === ''
@@ -186,20 +216,14 @@ export function artisan(args, env, capture = false) {
     }
     const preflight = spawnSync('bash', ['scripts/test-documents-phase2-disposable.sh', '--preflight'], {
       cwd: REPO,
-      env: { ...process.env, ...env, DB_HOST: env.DB_HOST || process.env.BROWSER_DB_HOST, DB_PORT: env.DB_PORT || process.env.BROWSER_DB_PORT, DB_DATABASE: database, DB_USERNAME: username, DB_PASSWORD: env.DB_PASSWORD || process.env.BROWSER_DB_PASSWORD, UIM_TEST_DISPOSABLE_DB: database, UIM_ALLOW_PHASE2_QA: '1', APP_ENV: 'testing', DB_CONNECTION: 'mysql', DB_URL: '', DB_SOCKET: '', DATABASE_URL: '', UIM_PHASE2_SERVER_UUID: process.env.UIM_PHASE2_SERVER_UUID },
+      env,
       encoding: 'utf8',
     });
     if (preflight.status !== 0) throw new Error(`Refusing Phase 2 browser artisan command: database preflight failed. ${preflight.stderr || preflight.stdout}`);
-    if (destructive.some((command) => args.includes(command))
+    if (destructive
       && (env.UIM_ALLOW_PHASE2_BROWSER_RESET || process.env.UIM_ALLOW_PHASE2_BROWSER_RESET) !== '1') {
       throw new Error('Refusing Phase 2 destructive browser command without explicit reset authorization.');
     }
-  }
-  if (destructive.some((command) => args.includes(command))
-    && !((env.UIM_PHASE2_BROWSER === '1' || process.env.UIM_PHASE2_BROWSER === '1')
-      && database === 'test_uim_workspace_phase2_20261031' && appEnvironment === 'testing' && username === 'uim_phase2_qa')
-    && (database !== 'chs_uim_test' || appEnvironment !== 'testing' || username !== 'chs_test')) {
-    throw new Error('Refusing destructive browser setup unless APP_ENV=testing, DB_DATABASE=chs_uim_test, and the test-only chs_test account is configured.');
   }
   const res = spawnSync('php', ['artisan', ...args], {
     cwd: REPO,
@@ -309,13 +333,18 @@ const phpSingleQuote = (s) => String(s).replace(/'/g, "\\'");
 
 // seeds: [{ name, email, password, role, committee?, position?, assignments? }]
 export async function bootApp({ seeds = [], workflowAuthorities = [], uatPassword = null } = {}) {
-  const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   const phase2 = process.env.UIM_PHASE2_BROWSER === '1';
   const unifiedQa = process.env.UIM_UNIFIED_QA === '1';
+  // The legacy path used to run `migrate:fresh` on chs_uim_test after identity checks
+  // alone. It is permanently disabled: direct `node tests/browser/<script>.mjs`
+  // execution fails here, before any scratch setup, artisan command or DB connection.
+  if (!phase2 && !unifiedQa) {
+    throw new Error('Refusing legacy browser harness setup: destructive database setup on chs_uim_test is permanently disabled. Use scripts/qa/test-browser.sh with UIM_UNIFIED_QA=1 and the verified browser or browser-write target, or the authorized Phase 2 target.');
+  }
   const unifiedFixtureWrites = unifiedQa
     && process.env.UIM_QA_ROLE === 'browser-write'
     && process.env.UIM_QA_ALLOW_BROWSER_FIXTURES === '1';
-  const database = phase2 || unifiedQa ? process.env.BROWSER_DB_DATABASE : process.env.BROWSER_DB_DATABASE || 'chs_uim_test';
+  const database = process.env.BROWSER_DB_DATABASE;
   if (phase2 && (database !== 'test_uim_workspace_phase2_20261031'
     || process.env.UIM_TEST_DISPOSABLE_DB !== database
     || process.env.UIM_ALLOW_PHASE2_QA !== '1'
@@ -329,6 +358,7 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   }
   if (unifiedQa && (!database?.match(/^test_uim_[a-z0-9_]{1,48}$/)
     || process.env.UIM_TEST_DISPOSABLE_DB !== database
+    || process.env.DB_DATABASE !== database
     || !['browser', 'browser-write'].includes(process.env.UIM_QA_ROLE)
     || process.env.UIM_QA_ALLOW_BROWSER_RESET !== '1'
     || process.env.BROWSER_DB_HOST !== '127.0.0.1'
@@ -341,9 +371,7 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
   if (unifiedQa && seeds.length > 0 && !unifiedFixtureWrites) {
     throw new Error('Unified persistent browser fixtures are read-only; use the explicit disposable browser-write target for fixture writes.');
   }
-  if (!phase2 && !unifiedQa && database !== 'chs_uim_test') {
-    throw new Error('BROWSER_DB_DATABASE must be chs_uim_test. Refusing browser test setup.');
-  }
+  const scratch = mkdtempSync(path.join(tmpdir(), 'uim-browser-'));
   let server = null;
 
   // Stops the whole owned server process group (artisan parent and its php -S worker).
@@ -440,22 +468,19 @@ export async function bootApp({ seeds = [], workflowAuthorities = [], uatPasswor
     Object.assign(serveEnv, runtime.env);
   }
 
-  if (!phase2 && !unifiedQa) {
-    artisan(['migrate:fresh', '--force', '--no-interaction'], serveEnv);
-  } else {
-    const migrationCheck = spawnSync('php', ['-r', `try {$pdo=new PDO('mysql:host='.getenv('BROWSER_DB_HOST').';port='.getenv('BROWSER_DB_PORT').';dbname='.getenv('BROWSER_DB_DATABASE'),getenv('BROWSER_DB_USERNAME'),getenv('BROWSER_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$id=$pdo->query("SELECT DATABASE(),CURRENT_USER(),VERSION(),@@server_uuid")->fetch(PDO::FETCH_NUM);$tables=$pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='migrations'")->fetchColumn();if($id[0]!==getenv('BROWSER_DB_DATABASE') || $id[1]!==getenv('UIM_QA_EXPECTED_CURRENT_USER') || strpos($id[2],"8.0.")!==0 || $id[3]!==getenv('UIM_QA_SERVER_UUID') || (int)$tables!==1){exit(3);} echo 'ready';}catch(Throwable $e){exit(4);}`], {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        UIM_QA_EXPECTED_CURRENT_USER: phase2 ? 'uim_phase2_qa@%' : process.env.UIM_QA_EXPECTED_CURRENT_USER,
-        UIM_QA_SERVER_UUID: phase2 ? process.env.UIM_PHASE2_SERVER_UUID : process.env.UIM_QA_SERVER_UUID,
-      },
-    });
-    if (migrationCheck.status !== 0 || migrationCheck.stdout.trim() !== 'ready') {
-      throw new Error(`${phase2 ? 'Phase 2' : 'Unified UIM QA'} browser run requires an already-migrated target; it will not reset the schema.`);
-    }
+  // Both remaining boot modes require an already-migrated disposable target. The harness
+  // never resets a schema itself; no legacy destructive branch exists.
+  const migrationCheck = spawnSync('php', ['-r', `try {$pdo=new PDO('mysql:host='.getenv('BROWSER_DB_HOST').';port='.getenv('BROWSER_DB_PORT').';dbname='.getenv('BROWSER_DB_DATABASE'),getenv('BROWSER_DB_USERNAME'),getenv('BROWSER_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$id=$pdo->query("SELECT DATABASE(),CURRENT_USER(),VERSION(),@@server_uuid")->fetch(PDO::FETCH_NUM);$tables=$pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='migrations'")->fetchColumn();if($id[0]!==getenv('BROWSER_DB_DATABASE') || $id[1]!==getenv('UIM_QA_EXPECTED_CURRENT_USER') || strpos($id[2],"8.0.")!==0 || $id[3]!==getenv('UIM_QA_SERVER_UUID') || (int)$tables!==1){exit(3);} echo 'ready';}catch(Throwable $e){exit(4);}`], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      UIM_QA_EXPECTED_CURRENT_USER: phase2 ? 'uim_phase2_qa@%' : process.env.UIM_QA_EXPECTED_CURRENT_USER,
+      UIM_QA_SERVER_UUID: phase2 ? process.env.UIM_PHASE2_SERVER_UUID : process.env.UIM_QA_SERVER_UUID,
+    },
+  });
+  if (migrationCheck.status !== 0 || migrationCheck.stdout.trim() !== 'ready') {
+    throw new Error(`${phase2 ? 'Phase 2' : 'Unified UIM QA'} browser run requires an already-migrated target; it will not reset the schema.`);
   }
-  if (!phase2 && !unifiedQa) artisan(['db:seed', '--class=SiteContentSeeder', '--no-interaction'], serveEnv);
   for (const s of phase2 || (unifiedQa && !unifiedFixtureWrites) ? [] : seeds) {
     const seedAssignments = s.assignments || (s.committee ? [{ committee_key: s.committee, position: s.position || 'Member' }] : []);
     const assignments = seedAssignments.map((assignment) => `App\\Models\\UserCommitteeAssignment::create(['user_id'=>$u->id,'committee_key'=>'${phpSingleQuote(assignment.committee_key)}','position'=>'${phpSingleQuote(assignment.position)}','active'=>true]);`).join('');

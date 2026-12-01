@@ -76,6 +76,20 @@ class SecurityAuditEventDataTest extends TestCase
         self::assertSame($row, $event->toRow($time));
     }
 
+    public function test_password_reset_has_a_distinct_audit_action(): void
+    {
+        self::assertTrue(defined(SecurityAuditAction::class.'::CredentialPasswordReset'));
+
+        $event = $this->event([
+            'action' => SecurityAuditAction::CredentialPasswordReset,
+            'verificationMethod' => 'email_reset_token',
+            'afterState' => ['changed' => true, 'credential_kind' => 'local'],
+        ]);
+
+        self::assertSame('credential.password_reset', $event->toRow(new DateTimeImmutable)['action']);
+        self::assertSame('email_reset_token', $event->toRow(new DateTimeImmutable)['verification_method']);
+    }
+
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function invalidEvents(): iterable
     {
@@ -95,6 +109,11 @@ class SecurityAuditEventDataTest extends TestCase
         yield 'relabelled mutation' => [['phase' => 'external_effect']];
         yield 'no proof on success' => [['verification' => 'not_required', 'verificationMethod' => 'none']];
         yield 'google not proof' => [['verificationMethod' => 'google']];
+        yield 'email token cannot prove ordinary password change' => [[
+            'action' => SecurityAuditAction::CredentialPasswordChanged,
+            'verificationMethod' => 'email_reset_token',
+            'afterState' => ['changed' => true, 'credential_kind' => 'local'],
+        ]];
         yield 'unknown schema' => [['schemaVersion' => 2]];
         yield 'secret field' => [['afterState' => ['changed' => true, 'actor_password' => 'DO_NOT_LOG']]];
         yield 'raw email' => [['afterState' => ['changed' => true, 'email' => 'DO_NOT_LOG']]];
@@ -172,7 +191,7 @@ class SecurityAuditEventDataTest extends TestCase
 
     public function test_event_registry_covers_every_approved_taxonomy_with_no_mutation_phase_escape(): void
     {
-        self::assertCount(23, SecurityAuditAction::cases());
+        self::assertCount(24, SecurityAuditAction::cases());
         foreach (SecurityAuditAction::cases() as $action) {
             self::assertNotEmpty($action->resourceTypes());
             self::assertNotEmpty($action->stateFields());
@@ -506,7 +525,7 @@ class SecurityAuditEventDataTest extends TestCase
                 SecurityAuditAction::FolderGrantRevoked => [$folderGrant, ['revoked' => true]],
                 SecurityAuditAction::GuestDeliveryRevoked => [null, ['revoked' => true, 'receipt_invalidated' => false]],
                 SecurityAuditAction::IdentityEmailChanged => [null, ['changed' => true]],
-                SecurityAuditAction::CredentialPasswordChanged => [null, ['changed' => true, 'credential_kind' => 'local']],
+                SecurityAuditAction::CredentialPasswordChanged, SecurityAuditAction::CredentialPasswordReset => [null, ['changed' => true, 'credential_kind' => 'local']],
                 SecurityAuditAction::ProfileMediaChanged => [null, ['removed' => true, 'replaced' => false, 'cleanup_pending' => true]],
                 SecurityAuditAction::EffectCompleted, SecurityAuditAction::EffectFailed, SecurityAuditAction::EffectObserved => [null, ['effect_code' => 'profile_media_cleanup']],
                 SecurityAuditAction::AuditAnnotation => [null, ['annotation_code' => 'result_reconciled']],

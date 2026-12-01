@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DocumentStatus;
 use App\Exceptions\DocumentTransitionException;
+use App\Jobs\SendMemberEmail;
 use App\Models\Document;
 use App\Models\DocumentActivity;
 use App\Models\DocumentRequest;
@@ -16,6 +17,8 @@ use App\Services\DocumentWorkflow;
 use App\Services\FolderService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\ProtectedActionFixtures;
@@ -171,13 +174,19 @@ class DocumentWorkflowTest extends TestCase
         Notification::assertSentTo($uploader, DocumentWorkflowUpdated::class);
     }
 
-    public function test_full_path_works_for_chear_and_cads(): void
+    public function test_full_path_works_for_all_committees_and_emails_only_authorized_recipients(): void
     {
-        foreach (['chear', 'cads'] as $committee) {
+        Bus::fake();
+        config(['email-notifications.enabled' => true, 'mail.default' => 'array']);
+
+        foreach (['cfim', 'chear', 'cads'] as $committee) {
             $uploader = $this->member("up-{$committee}@x.test", $committee);
             $projectHead = $this->member("ph-{$committee}@x.test", $committee, 'Project Head');
             $reviewer = $this->member("cm-{$committee}@x.test", $committee);
             $approver = $this->member("fo-{$committee}@x.test", $committee, 'Facilitating Officer');
+            foreach ([$uploader, $projectHead, $reviewer, $approver] as $member) {
+                $member->forceFill(['email_verified_at' => now()])->save();
+            }
             $this->configure($committee, $projectHead, $approver);
 
             $doc = $this->uploadAs($uploader, "Doc {$committee}");
@@ -185,7 +194,13 @@ class DocumentWorkflowTest extends TestCase
             $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();
             $this->transitionAs($approver, $doc, 'approved')->assertRedirect();
             $this->assertSame('approved', $doc->refresh()->status);
+
+            $this->assertSame(1, DB::table('notification_emails')->where('user_id', $reviewer->id)->count());
+            $this->assertSame(1, DB::table('notification_emails')->where('user_id', $uploader->id)->count());
+            $this->assertSame(0, DB::table('notification_emails')->whereIn('user_id', [$projectHead->id, $approver->id])->count());
         }
+
+        Bus::assertDispatchedTimes(SendMemberEmail::class, 6);
     }
 
     public function test_return_and_reject_paths_with_resubmission(): void

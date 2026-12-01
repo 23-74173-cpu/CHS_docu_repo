@@ -16,6 +16,7 @@
   if (request()->filled('committee')) $chips[] = ['label' => $committeeAbbr[request('committee')] ?? request('committee'), 'url' => $baseQuery('committee')];
   if (request()->filled('date_from') || request()->filled('date_to')) $chips[] = ['label' => trim((request('date_from') ?? '…').' – '.(request('date_to') ?? '…')), 'url' => route('member.requests', collect(request()->query())->except(['date_from', 'date_to'])->all())];
   if (request()->boolean('mine')) $chips[] = ['label' => 'Mine only', 'url' => $baseQuery('mine')];
+  if (request()->boolean('overdue')) $chips[] = ['label' => 'Overdue', 'url' => $baseQuery('overdue')];
   $hasFilters = $chips !== [];
 @endphp
 <div class="stack ui-stack">
@@ -38,6 +39,7 @@
 <div class="page-search-source" data-page-search-source>
     <form method="GET" action="{{ route('member.requests') }}" class="header-search" role="search" aria-label="Search document requests" data-page-search data-header-search data-sync-target="[data-async-filter]">
       <input type="hidden" name="tab" value="{{ $tab }}" />
+      @if(request()->boolean('overdue'))<input type="hidden" name="overdue" value="1" />@endif
       @foreach(request()->query() as $key => $value)@if(!in_array($key, ['q', 'page', 'tab', 'status', 'committee', 'date_from', 'date_to', 'mine', 'overdue'], true) && is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}" />@endif @endforeach
       <label class="visually-hidden" for="member-request-search">Search document requests</label>
       <span class="search-wrap"><x-icon name="search" /><input id="member-request-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search document requests" /></span>

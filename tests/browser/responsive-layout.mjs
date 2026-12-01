@@ -343,15 +343,15 @@ try {
         check(hasRows || emptyState, `[admin ${width}px] roster renders rows or its authorized empty state`);
       }
       if (route === '/member/guest-requests') {
-        const opener = page.locator('[data-guest-request-grid] [data-open-modal]').first();
-        if (await opener.count()) {
-          await opener.click();
-          const modal = page.locator('.guest-request-modal');
-          await modal.waitFor();
-          const bounds = await modal.evaluate(el => ({ height: el.clientHeight, max: getComputedStyle(el).maxHeight, viewport: innerHeight }));
-          check(bounds.height <= bounds.viewport && bounds.max !== 'none', `[member ${width}px] guest detail modal is viewport bounded`);
-          await page.keyboard.press('Escape');
-          await page.waitForFunction(() => document.querySelector('.guest-request-modal')?.hidden === true || document.querySelector('.guest-request-modal')?.getAttribute('aria-hidden') === 'true');
+        const detail = page.locator('.guest-request-card a.request-card-detail').first();
+        if (await detail.count()) {
+          const destination = new URL(await detail.getAttribute('href'), base);
+          await detail.click();
+          await page.waitForURL(url => url.pathname === destination.pathname);
+          const workspace = page.locator('.guest-request-workspace');
+          await workspace.waitFor();
+          check(await workspace.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `[member ${width}px] guest workspace fits viewport`);
+          check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `[member ${width}px] guest workspace has no horizontal page overflow`);
         }
       }
       }

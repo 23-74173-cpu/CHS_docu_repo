@@ -6,9 +6,6 @@
 <div class="stack ui-stack">
   <x-page-header title="Submission workflow authorities" subtitle="Readiness and authority configuration for every operational committee. DEMO / UNVERIFIED slots are synthetic UAT mappings, not official council identities." />
 
-  @if(session('status'))
-    <div class="alert alert-success" role="status">{{ session('status') }}</div>
-  @endif
   @if($errors->any())
     <div class="alert alert-danger" role="alert">
       <strong>Authority configuration was not saved.</strong>

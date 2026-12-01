@@ -35,6 +35,21 @@ final class DatabaseCompatibility
         return in_array($driver, self::$supported, true);
     }
 
+    /**
+     * A MariaDB server must run through the `mariadb` driver: the MySQL-only
+     * ledger migration throws on MariaDB and the MariaDB variant only runs for
+     * the `mariadb` driver (audit C-2). The inverse (MySQL behind the mariadb
+     * driver) is not detectable from VERSION() and is out of scope here.
+     */
+    public static function driverMatchesServer(string $driver, ?string $serverVersion): bool
+    {
+        if ($serverVersion === null || stripos($serverVersion, 'mariadb') === false) {
+            return true;
+        }
+
+        return $driver === 'mariadb';
+    }
+
     /** Whether the connection driver meets minimum version/engine requirements. */
     public static function isValidEngine(string $driver, ?string $serverVersion = null): bool
     {
@@ -43,6 +58,9 @@ final class DatabaseCompatibility
         }
         if ($serverVersion === null) {
             return true;
+        }
+        if (! self::driverMatchesServer($driver, $serverVersion)) {
+            return false;
         }
         $minimum = self::$minimumVersion[$driver] ?? '0.0.0';
 

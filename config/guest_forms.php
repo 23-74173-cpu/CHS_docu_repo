@@ -1,6 +1,17 @@
 <?php
 
 return [
+    // Owner-confirmed no-guest policy: close new anonymous intake by default.
+    // Historical guest records, attachments and tracking remain readable; this
+    // only refuses new imported submissions before any write. Reversible via
+    // environment configuration during a reviewed transition window.
+    'accept_new_intake' => (bool) env('GUEST_FORMS_ACCEPT_NEW_INTAKE', false),
+    // Retirement is staged: new anonymous intake is already closed, while
+    // existing guest cases keep their already-granted downloads, tracking and
+    // decision delivery. Turning this off stops new delivery/receipt grants
+    // only; queued and active obligations still complete. Default stays true
+    // because revoking legacy delivery is an explicit owner decision.
+    'legacy_delivery_enabled' => (bool) env('GUEST_FORMS_LEGACY_DELIVERY_ENABLED', true),
     'timestamp_tolerance' => 300,
     'max_body_bytes' => 8 * 1024 * 1024,
     'attachment_max_bytes' => 5 * 1024 * 1024,

@@ -96,18 +96,18 @@ test('the arming patch is the only route: exactly three switches, additions othe
         for (const name of ['qa3316-a5-baseline.php', 'qa3316-a5-launch.sh', 'security-audit-bootstrap.php', 'security-audit-php.sh', 'test-security-audit.sh', 'test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh', 'provision.sh']) {
             cpSync(`${root}scripts/qa/${name}`, `${directory}/scripts/qa/${name}`);
         }
+        const lockPatchPath = `${root}docs/patches/phase8-10-instance-lock-runners.patch`;
+        const lockAlreadyApplied = source('scripts/qa/test-phpunit.sh').includes('qa-instance-lock.py');
         if (armed) {
             // The checkout is activated: reconstruct the reviewed pre-activation copy.
             execFileSync('/usr/bin/git', ['-C', directory, 'apply', '--reverse', `${root}${arming}`]);
-            const lockPatch = source('docs/patches/phase8-10-instance-lock-runners.patch');
-            const auditSection = lockPatch.slice(lockPatch.indexOf('diff -ruN a/scripts/qa/test-security-audit.sh'),
-                lockPatch.indexOf('diff -ruN a/scripts/qa/provision.sh'));
-            writeFileSync(`${directory}/audit.patch`, auditSection);
-            execFileSync('/usr/bin/patch', ['-R', '-s', '-p1', '-d', directory, '-i', `${directory}/audit.patch`]);
+        }
+        if (lockAlreadyApplied) {
+            execFileSync('/usr/bin/patch', ['-R', '-s', '-p1', '-d', directory, '-i', lockPatchPath]);
         }
         execFileSync('/usr/bin/git', ['-C', directory, 'apply', `${root}${arming}`]);
-        // Independent of the reviewed instance-lock patch: both apply to the same copy.
-        execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', `${root}docs/patches/phase8-10-instance-lock-runners.patch`]);
+        // Reapply the reviewed lock patch after reconstructing its pre-patch state.
+        execFileSync('/usr/bin/patch', ['-s', '-p1', '-d', directory, '-i', lockPatchPath]);
         execFileSync('/bin/bash', ['-n', `${directory}/scripts/qa/qa3316-a5-launch.sh`]);
         execFileSync('/bin/bash', ['-n', `${directory}/scripts/qa/security-audit-php.sh`]);
         execFileSync('/usr/bin/php', ['-l', `${directory}/scripts/qa/security-audit-bootstrap.php`], { stdio: 'ignore' });

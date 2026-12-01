@@ -49,6 +49,16 @@ final class DatabaseCompatibilityTest extends TestCase
         $this->assertFalse(DatabaseCompatibility::isValidEngine('mariadb', '10.5'));
     }
 
+    public function test_mysql_driver_is_rejected_when_the_server_reports_mariadb(): void
+    {
+        $this->assertTrue(DatabaseCompatibility::driverMatchesServer('mariadb', '10.11.6-MariaDB-ubu24.04'));
+        $this->assertFalse(DatabaseCompatibility::driverMatchesServer('mysql', '10.11.6-MariaDB-ubu24.04'));
+        $this->assertFalse(DatabaseCompatibility::isValidEngine('mysql', '10.11.6-MariaDB-ubu24.04'));
+        // MariaDB releases that omit the suffix are handled by the version floor.
+        $this->assertTrue(DatabaseCompatibility::driverMatchesServer('mariadb', '10.11.6'));
+        $this->assertTrue(DatabaseCompatibility::driverMatchesServer('mysql', '8.0.36'));
+    }
+
     public function test_json_size_function_mysql(): void
     {
         $this->assertSame('JSON_STORAGE_SIZE', DatabaseCompatibility::jsonSizeFunction('mysql'));

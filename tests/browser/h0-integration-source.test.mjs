@@ -63,7 +63,9 @@ test('landing drawer has a distinct close control while keeping inert and focus-
 });
 
 test('newer dashboard and unpinned-share audit fixes survive selection', () => {
-    assert.match(source('app/Http/Controllers/Member/DashboardController.php'), /'committeeMemberReviewerOptions' => CommitteeRequests::eligibleCommitteeMemberReviewersByCommittee/);
+    const dashboard = source('app/Http/Controllers/Member/DashboardController.php');
+    assert.match(dashboard, /read-only request overview/);
+    assert.doesNotMatch(dashboard, /committeeMemberReviewerOptions/);
     assert.match(source('app/Support/ProtectedGrantState.php'), /\$share->document_version_id === null \? null : \(string\) \$share->document_version_id/);
     assert.match(source('app/Enums/SecurityAuditAction.php'), /'version_id' => '\?id'/);
 });

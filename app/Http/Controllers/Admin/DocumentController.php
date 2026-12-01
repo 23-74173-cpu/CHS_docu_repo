@@ -492,6 +492,13 @@ class DocumentController extends MemberDocumentController
             $query->where('uploaded_by', $request->query('uploader'));
         }
 
+        if ($request->boolean('expiring')) {
+            $query->whereHas('shares', fn (Builder $shares) => $shares
+                ->active()
+                ->whereNotNull('expires_at')
+                ->whereBetween('expires_at', [now(), now()->addDays(7)]));
+        }
+
         if ($request->filled('q')) {
             $q = '%'.str_replace(['%', '_'], '', (string) $request->query('q')).'%';
             $query->where(fn ($w) => $w

@@ -1,15 +1,25 @@
 // Nondestructive rendered-fixture checks. Generate synthetic HTML with:
-// UIM_TEST_EXISTING_SCHEMA=1 UIM_UI_SNAPSHOTS=1 php artisan test --compact tests/Feature/FulfillmentUiTest.php
+// After the separately authorized existing-schema Feature render, point
+// UIM_UI_SNAPSHOT_DIR at the same private directory before running this check.
+// No database setup belongs in this browser script.
 // No live app, migrations, credentials or external requests are used here.
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve('public');
-const artifacts = '/tmp/opencode/uim-integration-ui';
+const snapshotDir = process.env.UIM_UI_SNAPSHOT_DIR || '/tmp/opencode';
+const artifacts = process.env.UIM_UI_ARTIFACT_DIR || '/tmp/opencode/uim-integration-ui';
 const names = ['member', 'admin', 'guest', 'guest-review', 'guest-delivery', 'executive', 'cfim', 'cads', 'unassigned', 'multi',
   'documents-member', 'documents-admin', 'documents-adviser', 'committee', 'committee-admin', 'cms', 'roster', 'requests-member'];
 await fs.mkdir(artifacts, { recursive: true });
+const missing = [];
+for (const name of names) {
+  try { await fs.access(path.join(snapshotDir, `uim-ui-${name}.html`)); } catch { missing.push(name); }
+}
+if (missing.length) {
+  throw new Error(`Missing rendered fulfillment fixtures (${missing.join(', ')}). Generate them with the approved FulfillmentUiTest path using UIM_UI_SNAPSHOT_DIR=${snapshotDir}; this browser check will not seed, migrate, reset, or repair fixtures.`);
+}
 const browser = await chromium.launch({ headless: true });
 const findings = [];
 let checks = 0;
@@ -102,49 +112,8 @@ try {
           return rect.left >= -2 && rect.right <= innerWidth + 2 && body.scrollWidth <= body.clientWidth + 2;
         }), name, width, 'modal overflow');
         check(await modal.locator('.uim-modal-title, .document-modal-title').evaluate(el => el.scrollWidth <= el.clientWidth + 2), name, width, 'clipped modal title');
-        if (name === 'guest-review' || name === 'guest-delivery') {
-          const labels = name === 'guest-review'
-            ? ['Request summary', 'Imported request information', 'Review and approval', 'Verification and recipient confirmation', 'Activity and history']
-            : ['Request summary', 'Imported request information', 'Fulfillment and delivery', 'Activity and history'];
-          for (const label of labels) {
-            check(await modal.getByText(label, { exact: true }).count() > 0, name, width, `guest modal section ${label}`);
-          }
-          // A tab must never open empty: the review tab exists only when the
-          // signed-in officer has something to act on, the delivery tab only for
-          // the authorized approver. Assert the whole set, not just presence.
-          const tabSet = await modal.locator('.guest-request-modal-tabs [data-doc-tab]').evaluateAll(els => els.map(el => el.dataset.docTab));
-          const coreTabs = ['summary', 'request', 'files', 'activity'];
-          check(coreTabs.every(tab => tabSet.includes(tab)), name, width, 'guest modal always shows its core tabs');
-          check(tabSet.includes('review') === (name === 'guest-review'), name, width, 'review tab appears only when a review action exists');
-          check(tabSet.includes('delivery') === (name === 'guest-delivery'), name, width, 'delivery tab appears only for the authorized approver');
-          check(await modal.locator('.guest-request-modal-panel[hidden]').count() === tabSet.length - 1, name, width, 'guest modal keeps exactly one panel visible');
-          check(await modal.locator('.guest-summary-grid').count() === 1, name, width, 'guest summary grid');
-          if (name === 'guest-delivery') {
-            // The delivery controls live in a tab panel; select the tab the way
-            // an approver would, then assert the authorized control is exposed.
-            await page.waitForFunction(() => Boolean(window.UIMEditorTabs), null, { timeout: 5000 }).catch(() => {});
-            const deliveryTab = modal.getByRole('tab', { name: 'Fulfillment & delivery', exact: true });
-            check(await deliveryTab.count() === 1, name, width, 'guest delivery tab present');
-            if (await deliveryTab.count()) await deliveryTab.click();
-            check(await modal.getByRole('button', { name: 'Queue delivery', exact: true }).count() === 1, name, width, 'approved verified request exposes authorized delivery control');
-            check(await modal.locator('select[name="document_id"] option').count() > 1, name, width, 'approved document choices populated');
-          }
-          const panel = modal.locator('.guest-request-modal');
-          const measured = await panel.evaluate(el => ({ max: getComputedStyle(el).maxHeight, height: el.clientHeight, scroll: el.scrollHeight }));
-          check(measured.max !== 'none' && measured.height <= 1000, name, width, 'guest modal bounded to viewport');
-          const visiblePanel = modal.locator('.guest-request-modal-panel:not([hidden])').first();
-          const panelBox = await visiblePanel.evaluate(el => ({ x: getComputedStyle(el).overflowX, y: getComputedStyle(el).overflowY, scrollW: el.scrollWidth, clientW: el.clientWidth }));
-          check(panelBox.y === 'auto' && panelBox.x === 'hidden', name, width, 'guest panel is the vertical-only scroller');
-          check(panelBox.scrollW <= panelBox.clientW + 2, name, width, 'guest panel has no horizontal scrollbar');
-          if (measured.scroll > measured.height + 1) {
-            await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            check(await panel.evaluate(el => el.scrollTop > 0), name, width, 'guest modal internal scroll');
-          }
-        }
-        // Tabbed dialogs (guest, document) keep inactive panels [hidden] and
-        // browser visibility actions cannot reach them, so clear the value
-        // directly before checking constraint validation — same control, same
-        // assertion, independent of which tab is active.
+        // Clear a required field only in this synthetic rendering fixture before
+        // checking native constraint validation; no submit is dispatched.
         const emptyRequired = modal.locator('input[required]:not([type="hidden"]), textarea[required]').first();
         if (await emptyRequired.count()) {
           await emptyRequired.evaluate(el => { el.value = ''; });
@@ -156,6 +125,21 @@ try {
         await page.keyboard.press('Escape');
         check(!(await modal.isVisible()), name, width, 'Escape closes modal');
         check(await opener.evaluate(el => document.activeElement === el), name, width, 'focus restoration');
+      }
+      // Guest detail and workflow content moved from the list modal to the full workspace.
+      if (name === 'guest' || name === 'guest-review' || name === 'guest-delivery') {
+        const workspace = page.locator('.guest-request-workspace');
+        check(await workspace.count() === 1, name, width, 'guest full-detail workspace renders');
+        check(await workspace.locator('[data-doc-tabs]').count() === 0, name, width, 'guest detail is not a tabbed dialog');
+        for (const label of ['Request overview', 'Submitted files', 'Activity history']) {
+          check(await workspace.getByText(label, { exact: true }).count() > 0, name, width, `guest workspace section ${label}`);
+        }
+        if (name === 'guest-review') check(await workspace.getByRole('button', { name: 'Claim review', exact: true }).count() === 1, name, width, 'authorized reviewer can claim');
+        if (name === 'guest-delivery') {
+          check(await workspace.getByRole('button', { name: 'Queue delivery', exact: true }).count() === 1, name, width, 'approved verified request exposes authorized delivery control');
+          check(await workspace.locator('select[name="document_id"] option').count() > 1, name, width, 'approved document choices populated');
+        }
+        check(await workspace.evaluate(el => el.scrollWidth <= el.clientWidth + 2), name, width, 'guest workspace has no horizontal overflow');
       }
       if (name === 'roster') {
         check(await page.locator('.roster-directory-card').count() > 0, name, width, 'roster directory card rendered');

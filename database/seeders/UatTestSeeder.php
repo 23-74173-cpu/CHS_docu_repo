@@ -106,6 +106,14 @@ class UatTestSeeder extends Seeder
                     ['committee_key' => 'cads', 'position' => 'Project Head'],
                 ]],
                 'secretariat' => ['name' => 'UAT CADS Secretariat', 'email' => 'uat.cads.secretariat@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Secretary General / Facilitating Officer']]],
+                'cfim_head' => ['name' => 'UAT CFIM Project Head', 'email' => 'uat.cfim.head@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'Project Head']]],
+                'cfim_reviewer' => ['name' => 'UAT CFIM Reviewer', 'email' => 'uat.cfim.reviewer@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'Member']]],
+                'cfim_officer' => ['name' => 'UAT CFIM Facilitating Officer', 'email' => 'uat.cfim.officer@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cfim', 'position' => 'Facilitating Officer']]],
+                'chear_head' => ['name' => 'UAT CHEAR Project Head', 'email' => 'uat.chear.head@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'Project Head']]],
+                'chear_reviewer' => ['name' => 'UAT CHEAR Reviewer', 'email' => 'uat.chear.reviewer@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'Member']]],
+                'chear_officer' => ['name' => 'UAT CHEAR Facilitating Officer', 'email' => 'uat.chear.officer@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'chear', 'position' => 'Facilitating Officer']]],
+                'cads_head' => ['name' => 'UAT CADS Project Head', 'email' => 'uat.cads.head@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Project Head']]],
+                'cads_reviewer' => ['name' => 'UAT CADS Reviewer', 'email' => 'uat.cads.reviewer@example.test', 'role' => User::ROLE_MEMBER, 'assignments' => [['committee_key' => 'cads', 'position' => 'Member']]],
                 'executive' => ['name' => 'UAT Higher Executive', 'email' => 'uat.higher.executive@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_PRESIDENT, 'assignments' => []],
                 'vp_internal' => ['name' => 'UAT VP Internal', 'email' => 'uat.vp.internal@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_VP_INTERNAL, 'assignments' => []],
                 'vp_external' => ['name' => 'UAT VP External', 'email' => 'uat.vp.external@example.test', 'role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_VP_EXTERNAL, 'assignments' => []],
@@ -131,7 +139,7 @@ class UatTestSeeder extends Seeder
                 foreach ($definition['assignments'] as $assignment) {
                     UserCommitteeAssignment::updateOrCreate(
                         ['user_id' => $user->id, 'committee_key' => $assignment['committee_key'], 'position' => $assignment['position']],
-                        ['active' => true],
+                        ['active' => true, 'expires_at' => null],
                     );
                 }
                 $accounts[$key] = $user;
@@ -166,12 +174,22 @@ class UatTestSeeder extends Seeder
                 ['shared_by' => $accounts['executive']->id, 'note' => 'UAT active share', 'source' => DocumentShare::SOURCE_ADMIN, 'request_id' => null, 'expires_at' => null],
             );
 
+            foreach ([
+                'cfim' => ['head' => 'cfim_head', 'officer' => 'cfim_officer'],
+                'chear' => ['head' => 'chear_head', 'officer' => 'chear_officer'],
+                'cads' => ['head' => 'cads_head', 'officer' => 'cads'],
+            ] as $committeeKey => $authorityAccounts) {
+                CommitteeWorkflowAuthority::updateOrCreate(
+                    ['committee_key' => $committeeKey, 'stage' => CommitteeWorkflowAuthority::STAGE_REVIEW, 'user_id' => $accounts[$authorityAccounts['head']]->id],
+                    ['active' => true],
+                );
+                CommitteeWorkflowAuthority::updateOrCreate(
+                    ['committee_key' => $committeeKey, 'stage' => CommitteeWorkflowAuthority::STAGE_APPROVAL, 'user_id' => $accounts[$authorityAccounts['officer']]->id],
+                    ['active' => true],
+                );
+            }
             CommitteeWorkflowAuthority::updateOrCreate(
                 ['committee_key' => 'cads', 'stage' => CommitteeWorkflowAuthority::STAGE_REVIEW, 'user_id' => $accounts['multi']->id],
-                ['active' => true],
-            );
-            CommitteeWorkflowAuthority::updateOrCreate(
-                ['committee_key' => 'cads', 'stage' => CommitteeWorkflowAuthority::STAGE_APPROVAL, 'user_id' => $accounts['cads']->id],
                 ['active' => true],
             );
             DocumentShare::updateOrCreate(
@@ -206,8 +224,14 @@ class UatTestSeeder extends Seeder
                     'decided_at' => null,
                     'response_note' => null,
                     'secretariat_remarks' => null,
+                    'completed_at' => null,
+                    'resolution_notes' => null,
                 ],
             );
+            // Reconcile only this deterministic UAT record. A previous browser run may
+            // have advanced it; restoring its fixture state makes repeated preparation
+            // safe without truncating the schema or touching unrelated requests.
+            CommitteeRequestActivity::where('committee_request_id', $committeeRequest->id)->delete();
             CommitteeRequestActivity::firstOrCreate([
                 'committee_request_id' => $committeeRequest->id,
                 'action' => CommitteeRequest::ACTION_SUBMITTED,
@@ -234,6 +258,7 @@ class UatTestSeeder extends Seeder
                             'resolution_notes' => null,
                         ],
                     );
+                    CommitteeRequestActivity::where('committee_request_id', $assignedRequest->id)->delete();
                     CommitteeRequestActivity::firstOrCreate([
                         'committee_request_id' => $assignedRequest->id,
                         'action' => CommitteeRequest::ACTION_SUBMITTED,

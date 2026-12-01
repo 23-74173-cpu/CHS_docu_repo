@@ -324,7 +324,7 @@ class RequestsTest extends TestCase
             ->assertDontSee('Reset filters', false);
     }
 
-    public function test_requester_detail_includes_identifier_lifecycle_and_receipt_state(): void
+    public function test_request_overview_and_full_detail_navigation_are_distinct(): void
     {
         $requester = $this->member('cfim');
         $request = $this->fileRequest($requester, 'chear');
@@ -334,8 +334,15 @@ class RequestsTest extends TestCase
             ->assertSee('request-card-title', false)
             ->assertSee('data-open-modal="reqModal-'.$request->id.'"', false)
             ->assertSee('request-row-meta', false)
+            ->assertSee('data-request-overview-modal', false)
+            ->assertSee(route('member.requests.show', $request), false)
             ->assertSee('Pending', false)
-            ->assertDontSee('>Details</button>', false);
+            ->assertDontSee('>Confirm receipt</button>', false);
+
+        $this->get(route('member.requests.show', $request))->assertOk()
+            ->assertSee('request-workspace-page', false)
+            ->assertSee('Quarterly review')
+            ->assertSee('Activity history');
     }
 
     public function test_approver_can_only_pick_own_committee_documents(): void

@@ -31,9 +31,12 @@ test('Option B uses reviewed source guards and synthetic scope before baseline w
     assert.ok(entry.indexOf('posix_isatty(STDERR)') < entry.indexOf('stream_get_contents(STDIN'));
 });
 
-test('Batch D original gate and assertions remain unarmed; no in-place reset masquerades as isolation', () => {
+test('Batch D stays behind its locked fixed functional runner; the legacy arming lane remains unarmed', () => {
     const feature = source('tests/Feature/BatchDProtectedActionsTest.php');
-    assert.match(feature, /public function createApplication\(\): Application\s*\{\s*throw new RuntimeException/);
+    assert.match(feature, /\$functional = getenv\('UIM_QA_BATCHD_FUNCTIONAL'\)/);
+    assert.match(feature, /\$this->assertFunctionalAcceptanceRunner\(\)/);
+    assert.match(feature, /Qa3316BatchDArming::application\(\)/);
+    assert.match(feature, /public function createApplication\(\): Application/);
     assert.doesNotMatch(feature, /LocalQa|LOCAL_QA|OPTION_B/);
     const harness = source('scripts/qa/local-qa-batch-d.php');
     assert.match(harness, /fresh-physical-schema-per-case/);

@@ -106,6 +106,9 @@ html[data-uim-shell=portal] body .layout .stat-card>.ui-info-popover { top:2px; 
 html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid {
   gap:10px; border:0; border-radius:0; background:transparent; overflow:visible;
 }
+html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid + .ui-empty {
+  margin-top:16px;
+}
 html[data-uim-shell=portal] body .layout #pending-work .ui-stat-grid>.stat-card {
   min-height:84px; padding:14px 28px 14px 12px; border:1px solid var(--workspace-line);
   border-radius:12px; box-shadow:none;
@@ -113,6 +116,13 @@ html[data-uim-shell=portal] body .layout #pending-work .ui-stat-grid>.stat-card 
 html[data-uim-shell=portal] body .layout .v26-dashboard-columns {
   grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr); gap:18px;
 }
+html[data-uim-shell=portal] body .layout .admin-dashboard .v26-dashboard-columns {
+  grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
+}
+html[data-uim-shell=portal] body .layout .admin-dashboard .v26-dashboard-columns>.dashboard-two-column { display:contents; }
+html[data-uim-shell=portal] body .layout .admin-dashboard .dashboard-expiring-shares { grid-column:1/-1; }
+html[data-uim-shell=portal] body .layout .admin-dashboard #dashboard-audit-trail { display:flex; flex-direction:column; }
+html[data-uim-shell=portal] body .layout .admin-dashboard #dashboard-audit-trail .dashboard-activity-pagination { margin-top:auto; padding-top:16px; }
 html[data-uim-shell=portal] body .layout .dashboard-workload-summary {
   margin:4px 0 18px; border:1px solid var(--workspace-line); background:transparent; border-radius:12px;
 }
@@ -164,6 +174,7 @@ html[data-uim-shell=workspace] body .layout--workspace .docs-list__name { white-
   html[data-uim-shell=portal] body .layout #pending-work>.ui-stat-grid:has(>.stat-card:nth-child(5):last-child) { --v26-kpi-columns:5; }
 }
 @media(max-width:1100px) {
+  html[data-uim-shell=portal] body .layout .admin-dashboard .v26-dashboard-columns { grid-template-columns:minmax(0,1fr); }
   html[data-uim-shell=portal] body .layout .v26-dashboard-columns { grid-template-columns:minmax(0,1fr); }
   html[data-uim-shell=portal] body .layout .member-workspace-columns { grid-template-columns:minmax(0,1fr); }
 }
@@ -465,16 +476,16 @@ html[data-uim-shell=portal] body .layout .results-panel :is(.request-results,.do
 html[data-uim-shell=portal] body .layout .results-panel>:is(.ui-card,.ui-table-card)>* { grid-column:1/-1; min-width:0; }
 html[data-uim-shell=portal] body .layout .results-panel :is(.request-results-progress,.document-results-progress) { order:-3; }
 html[data-uim-shell=portal] body .layout .results-panel .list-context { order:-2; margin:0 0 12px; }
-html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { order:-1; grid-column:1/-1; align-self:stretch; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; }
-html[data-uim-shell=portal] body .layout .results-panel>.page-search-source>.list-view-toggle { margin-left:auto; }
-html[data-uim-shell=portal] body .layout .results-panel .document-list-head { display:none; }
-html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { order:2; grid-column:1/-1; margin-top:14px; padding-top:12px; border-top:1px solid #e3e9e5; }
-html[data-uim-shell=portal] body .layout .results-panel .document-list-footer>.list-count { margin:0; white-space:nowrap; color:var(--ink-soft,#52675c); font-size:13px; }
+ html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { order:-1; grid-column:1/-1; align-self:stretch; margin:0 0 14px; padding:0 0 14px; border:0; border-bottom:1px solid #e3e9e5; border-radius:0; }
+ html[data-uim-shell=portal] body .layout .results-panel>.page-search-source>.list-view-toggle { margin-left:auto; }
+ html[data-uim-shell=portal] body .layout .results-panel .document-list-head { display:none; }
+ html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { order:2; grid-column:1/-1; margin-top:14px; padding-top:12px; border-top:1px solid #e3e9e5; }
+ html[data-uim-shell=portal] body .layout .results-panel .document-list-footer>.list-count { margin:0; white-space:nowrap; color:var(--ink-soft,#52675c); font-size:13px; }
 html[data-uim-shell=portal] body .layout .results-panel .ui-lazy-skel { order:0; }
 @media(max-width:639px) {
   html[data-uim-shell=portal] body .layout .results-panel { grid-template-columns:minmax(0,1fr); }
   html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { margin-bottom:10px; padding-bottom:0; border-bottom:0; }
-  html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { margin-top:10px; padding-top:10px; }
+   html[data-uim-shell=portal] body .layout .results-panel .document-list-footer { margin-top:10px; padding-top:10px; }
 }
 
 /* Request-type help: one compact labelled info control under the page header. */
@@ -542,9 +553,8 @@ html[data-uim-shell=portal] body .layout .results-panel :is(.document-pagination
   html[data-uim-shell=portal] body .layout .results-panel>.page-search-source { grid-column:1; grid-row:1; }
   html[data-uim-shell=portal] body .layout .results-panel .document-list-head { grid-column:1; grid-row:2; }
 }
-/* Members and roster are intentionally single-presentation directories. The
-   explicit auto-fill breakpoints keep incomplete final rows aligned instead of
-   stretching their cards across the remaining space. */
+/* Member/roster cards remain the default; the member list also retains its
+   semantic table representation behind the shared card/table control. */
 html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) {
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -560,9 +570,16 @@ html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory
   html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media(min-width:1440px) {
-  html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+html[data-uim-shell=portal] body .layout :is(.member-directory,.roster-directory) { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 html[data-uim-shell=portal] body .layout :is(.member-directory-card,.roster-directory-card) { min-width:0; }
+html[data-uim-shell=portal] body .layout [data-list-view].is-table-view .member-directory { display:none; }
+html[data-uim-shell=portal] body .layout [data-list-view].is-card-view .member-table-wrap { display:none; }
+html[data-uim-shell=portal] body .layout .member-table-wrap { max-inline-size:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+html[data-uim-shell=portal] body .layout .member-table-identity { display:flex; align-items:center; gap:10px; min-inline-size:220px; }
+html[data-uim-shell=portal] body .layout .member-table-identity>span { display:grid; min-width:0; }
+html[data-uim-shell=portal] body .layout .member-table-email { display:block; overflow-wrap:break-word; }
+html[data-uim-shell=portal] body .layout .member-table-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:170px; }
 html[data-uim-shell=portal] body .layout .member-directory-card .person-card-identity,
 html[data-uim-shell=portal] body .layout .roster-directory-card .person-card-identity { padding:14px 16px; }
 html[data-uim-shell=portal] body .layout .member-directory-card .person-card-footer,
@@ -584,6 +601,8 @@ html[data-uim-shell=portal] body .layout .roster-directory-committee .person-car
 .admin-identity-meta dt { margin:0 0 3px; color:#718078; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .admin-identity-meta dd { margin:0; color:#263d32; font-size:13px; line-height:1.4; overflow-wrap:break-word; }
 .admin-identity-meta .scope-badge { max-width:100%; white-space:normal; text-align:left; }
+.admin-identity-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.admin-identity-actions > .btn { flex:1 1 100%; min-height:44px; justify-content:center; }
 .admin-identity-action { width:100%; min-height:44px; justify-content:center; }
 @media(max-width:767px) {
   .admin-identity-card { display:block; }
@@ -674,3 +693,32 @@ html.qa-on[data-uim-shell=portal] body .layout .wrap { padding-bottom:calc(40px 
 .admin-administrators .admin-identities-table td:nth-child(3) { overflow-wrap:break-word; }
 .admin-administrators .admin-identities-table td:last-child { white-space:nowrap; }
 .admin-administrators .admin-identities-table .btn { min-height:44px; }
+
+/* Committee directory: use the aligned admin canvas instead of introducing a
+   narrow centered island on wide screens. */
+.admin-committees>.card { width:100%; max-width:none; margin:0; }
+.admin-committees .committee-directory-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #dce5de}
+.admin-committees .committee-directory-heading h2{margin:2px 0 4px;color:#173f31;font-size:20px;line-height:1.3}
+.admin-committees .committee-directory-heading p{margin:0;color:#53665c;font-size:14px;line-height:1.45}
+.admin-committees .committee-directory-kicker{color:#5b7667;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.admin-committees .committee-directory-count{flex:none;padding:7px 10px;border:1px solid #c5d1c1;border-radius:999px;background:#f3f7ef;color:#24553d;font-size:13px;font-weight:700;white-space:nowrap}
+.admin-committees .committee-table { table-layout:fixed; font-size:14px; }
+.admin-committees .committee-table th,
+.admin-committees .committee-table td { padding:12px 10px; vertical-align:middle; }
+.admin-committees .committee-table th:nth-child(1) { width:7%; }
+.admin-committees .committee-table th:nth-child(2) { width:11%; }
+.admin-committees .committee-table th:nth-child(3) { width:32%; }
+.admin-committees .committee-table th:nth-child(4) { width:16%; }
+.admin-committees .committee-table th:nth-child(5) { width:10%; }
+.admin-committees .committee-table th:nth-child(6) { width:16%; }
+.admin-committees .committee-table th:nth-child(7) { width:8%; }
+.admin-committees .committee-table td{font-size:14px;line-height:1.45}
+.admin-committees .committee-table .committee-table-description{font-size:12px;line-height:1.45}
+.admin-committees .committee-table .committee-table-logo,
+.admin-committees .committee-table .ui-img,
+.admin-committees .committee-table .committee-logo-fallback{width:44px;height:44px}
+.admin-committees .committee-table .committee-type-badge{font-size:12px;line-height:1.25;white-space:normal;text-align:center}
+.admin-committees .committee-table td[data-label="Status"]{vertical-align:middle}
+.admin-committees .committee-table td[data-label="Action"] .btn{min-width:44px;min-height:44px;padding-inline:12px}
+@media(max-width:1023px){.admin-committees .committee-directory-heading{align-items:flex-start;flex-direction:column;gap:8px}.admin-committees .committee-directory-count{align-self:flex-start}}
+@media(max-width:1023px){.admin-committees .committee-table tbody,.admin-committees .committee-table tr,.admin-committees .committee-table td{min-width:0;max-width:100%}.admin-committees .committee-table td>*{min-width:0;max-width:100%;overflow-wrap:break-word}.admin-committees .committee-table td[data-label="Action"]::before{display:none}.admin-committees .committee-table td[data-label="Action"] .btn{margin-left:0}}

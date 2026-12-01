@@ -10,7 +10,7 @@
   ])->filter(fn ($value): bool => $value !== null && $value !== '')->all();
   $contextSort = (request('sort', 'created_at') === 'subject' ? 'Subject' : 'Date').' · '.(strtolower((string) request('dir', 'desc')) === 'asc' ? 'oldest first' : 'newest first');
 @endphp
-<section class="request-results is-card-view" id="requestResults" data-request-results data-list-view data-list-view-key="{{ $prefix }}-requests" data-list-view-default="cards" aria-busy="false" tabindex="-1" @if(($errors->has('document_ids') || $errors->has('response_note')) && old('request_id')) data-open-request-modal="reqModal-{{ (int) old('request_id') }}" @endif>
+<section class="request-results is-card-view" id="requestResults" data-request-results data-list-view data-list-view-key="{{ $prefix }}-requests" data-list-view-default="cards" aria-busy="false" tabindex="-1">
   <div class="request-results-progress" data-request-progress aria-hidden="true"><span></span></div>
 
   <x-ui.list-context :filters="$contextFilters" :sort="$contextSort" />
@@ -21,11 +21,12 @@
         <div class="topbar-sort-menu" data-topbar-control aria-label="Sort requests">
           <label class="topbar-sort-label" for="request-sort-{{ $prefix }}">Sort by</label>
           <select id="request-sort-{{ $prefix }}" data-topbar-sort aria-label="Sort requests">
-            <option value="{{ $sortUrl('subject') }}" @selected($sort === 'subject')>Subject{{ $sort === 'subject' ? $arrow('subject') : '' }}</option>
-            <option value="{{ $sortUrl('created_at') }}" @selected($sort === 'created_at')>Date{{ $sort === 'created_at' ? $arrow('created_at') : '' }}</option>
+            <option value="{{ request()->fullUrlWithQuery(['sort' => 'subject', 'dir' => 'asc']) }}" @selected($sort === 'subject' && $dir === 'asc')>Subject · A–Z</option>
+            <option value="{{ request()->fullUrlWithQuery(['sort' => 'subject', 'dir' => 'desc']) }}" @selected($sort === 'subject' && $dir === 'desc')>Subject · Z–A</option>
+            <option value="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'dir' => 'desc']) }}" @selected($sort === 'created_at' && $dir === 'desc')>Date · newest first</option>
+            <option value="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'dir' => 'asc']) }}" @selected($sort === 'created_at' && $dir === 'asc')>Date · oldest first</option>
           </select>
         </div>
-        <x-ui.list-view-toggle label="Request view" />
       </div>
     </div>
 
@@ -46,11 +47,16 @@
           <tbody>
             @foreach($requests as $req)
               <tr>
-                <td data-label="Request"><span class="list-table-ref">DR-{{ $req->id }}</span><span class="list-table-title"><button type="button" data-open-modal="reqModal-{{ $req->id }}" aria-haspopup="dialog">{{ $req->subject }}</button></span></td>
+                @php
+                  $detailQuery = collect(request()->query())->except('page')->all();
+                  $detailUrl = route($prefix.'.requests.show', $req);
+                  if ($detailQuery !== []) $detailUrl .= '?'.http_build_query($detailQuery);
+                @endphp
+                <td data-label="Request"><span class="list-table-ref">DR-{{ $req->id }}</span><span class="list-table-title"><a href="{{ $detailUrl }}">{{ $req->subject }}</a></span></td>
                 <td data-label="Requester">{{ $req->creator?->name ?? 'Former member' }}</td>
                 <td data-label="Submitted">{{ $req->created_at->diffForHumans() }}</td>
                 <td data-label="Status"><x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />@if($req->isOverdue())<x-ui.status-badge status="overdue" label="Overdue" />@endif</td>
-                <td class="list-table-actions" data-label="Action"><button type="button" class="btn btn-small btn-quiet" data-open-modal="reqModal-{{ $req->id }}">Open</button></td>
+                <td class="list-table-actions" data-label="Action"><a class="btn btn-small btn-quiet" href="{{ $detailUrl }}">View details</a></td>
               </tr>
             @endforeach
           </tbody>
@@ -92,12 +98,6 @@
   </div>
 
   @foreach($requests as $req)
-    @include('requests._detail-modal', [
-      'req' => $req,
-      'prefix' => $prefix,
-      'canDecide' => auth()->user()->can('decide', $req),
-      'approveDocs' => $prefix === 'admin' ? ($docsByCommittee[$req->to_committee_key] ?? collect()) : $ownDocs,
-      'committeeAbbr' => $committeeAbbr,
-    ])
+    @include('requests._overview', ['req' => $req, 'prefix' => $prefix, 'committeeAbbr' => $committeeAbbr])
   @endforeach
 </section>

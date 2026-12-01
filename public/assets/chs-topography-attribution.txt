@@ -1,0 +1,12 @@
+CHS UIM topography background
+
+Source artwork: "Topography" from Hero Patterns
+Original: https://github.com/sschoger/hero-patterns/blob/master/svg/topography.svg
+Creator: Steve Schoger (https://www.heropatterns.com/)
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License text: https://creativecommons.org/licenses/by/4.0/
+
+Adaptation: the original black fill was changed to a muted sage tint for use on
+the forest-green CHS SC · UIM landing-page hero. The asset is stored locally at
+public/assets/chs-topography.svg. Hero Patterns' website identifies its patterns
+as CC BY 4.0; the GitHub repository does not include a root LICENSE file.

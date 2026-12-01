@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountRecoveryController;
 use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\CommitteeController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\RequestController as AdminRequestController;
 use App\Http\Controllers\Auth\DemoLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CouncilRosterController;
 use App\Http\Controllers\FolderController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\Member\CommitteeContextController;
 use App\Http\Controllers\Member\CommitteeRequestController as MemberCommitteeRequestController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\DocumentController as MemberDocumentController;
+use App\Http\Controllers\Member\EmailVerificationController;
 use App\Http\Controllers\Member\MyRequestsController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\RequestController as MemberRequestController;
@@ -43,6 +46,7 @@ Route::post('/guest-receipt/{guestRequest}', [GuestAcknowledgementController::cl
 
 Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/member/guest-requests', [GuestRequestController::class, 'index'])->name('guest-requests.index');
+    Route::get('/member/guest-requests/{guestRequest}', [GuestRequestController::class, 'show'])->whereNumber('guestRequest')->name('guest-requests.show');
     Route::post('/member/guest-requests/{guestRequest}/transition', [GuestRequestController::class, 'transition'])->middleware('throttle:20,1')->name('guest-requests.transition');
     Route::get('/member/guest-requests/{guestRequest}/attachments/{attachment}', [GuestRequestController::class, 'attachment'])->name('guest-requests.attachment');
     Route::post('/member/guest-requests/{guestRequest}/confirm-email', [GuestRequestController::class, 'confirmEmail'])->name('guest-requests.confirm-email');
@@ -65,6 +69,10 @@ Route::post('/contact', [ContactController::class, 'store'])->middleware('thrott
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+    Route::get('/forgot-password', [PasswordRecoveryController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password/{token}', [PasswordRecoveryController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
     // Fictional demo accounts only: the controller 404s unless the app runs
     // locally with the explicit flag, and only demo.* addresses are accepted.
     Route::post('/demo-login', [DemoLoginController::class, 'store'])->middleware('throttle:10,1')->name('demo.login');
@@ -86,6 +94,13 @@ Route::middleware(['auth', 'active.session'])->prefix('notifications')->name('no
     Route::get('/', [NotificationController::class, 'index'])->name('index');
     Route::post('/{id}/read', [NotificationController::class, 'read'])->name('read');
     Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+});
+
+Route::middleware(['auth', 'role:member', 'active.session'])->group(function () {
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware('signed', 'throttle:10,1')->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:3,60')->name('member.email.verification-notification');
 });
 
 Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->name('member.')->group(function () {
@@ -125,6 +140,7 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
     Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->middleware('throttle:20,1')->name('folders.destroy');
 
     Route::get('/requests', [MemberRequestController::class, 'index'])->name('requests');
+    Route::get('/requests/{docRequest}', [MemberRequestController::class, 'show'])->whereNumber('docRequest')->name('requests.show');
     Route::get('/my-requests', MyRequestsController::class)->name('my-requests');
     Route::post('/requests', [MemberRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
     Route::post('/documents/{document}/offers', [MemberRequestController::class, 'storeOffer'])->middleware('throttle:10,1')->name('offers.store');
@@ -139,6 +155,9 @@ Route::middleware(['auth', 'role:member', 'active.session'])->prefix('member')->
 // the policy remains the source of truth for assignment-level permissions.
 Route::middleware(['auth', 'active.session'])->prefix('member')->name('member.')->group(function () {
     Route::get('/committee-requests', [MemberCommitteeRequestController::class, 'index'])->name('committee-requests');
+    Route::get('/committee-requests/{committeeRequest}', [MemberCommitteeRequestController::class, 'show'])->name('committee-requests.show');
+    Route::get('/committee-requests/{committeeRequest}/edit', [MemberCommitteeRequestController::class, 'edit'])->whereNumber('committeeRequest')->name('committee-requests.edit');
+    Route::put('/committee-requests/{committeeRequest}/draft', [MemberCommitteeRequestController::class, 'updateDraft'])->whereNumber('committeeRequest')->middleware('throttle:20,1')->name('committee-requests.draft.update');
     Route::get('/committee-requests/{committee}/create', [MemberCommitteeRequestController::class, 'create'])->name('committee-requests.create');
     Route::post('/committee-requests/{committee}', [MemberCommitteeRequestController::class, 'store'])->middleware('throttle:10,1')->name('committee-requests.store');
     Route::post('/committee-requests/{committeeRequest}/submit', [MemberCommitteeRequestController::class, 'submitForReview'])->name('committee-requests.submit');
@@ -177,6 +196,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::get('/members/{member}/edit', [MemberAccountController::class, 'edit'])->name('members.edit');
     Route::put('/members/{member}/edit', [MemberAccountController::class, 'update'])->name('members.update');
     Route::delete('/members/{member}', [MemberAccountController::class, 'destroy'])->name('members.destroy');
+    Route::put('/accounts/{account}/password', [AccountRecoveryController::class, 'reset'])->middleware('throttle:5,1')->name('accounts.password.reset');
     Route::get('/administrators', [AdministratorController::class, 'index'])->name('administrators');
     Route::put('/administrators/{administrator}/scope', [AdministratorController::class, 'updateScope'])->name('administrators.scope.update');
     Route::get('/committee-workflow-authorities', [CommitteeWorkflowAuthorityController::class, 'index'])->name('committee-workflow-authorities');
@@ -214,10 +234,14 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::delete('/folders/{folder}/grants/{grant}', [FolderController::class, 'revokeGrant'])->middleware('throttle:10,1')->name('folders.grants.destroy');
 
     Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests');
+    Route::get('/requests/{docRequest}', [AdminRequestController::class, 'show'])->whereNumber('docRequest')->name('requests.show');
     Route::post('/requests/{docRequest}/decide', [AdminRequestController::class, 'decide'])->name('requests.decide');
     Route::post('/requests/{docRequest}/cancel', [AdminRequestController::class, 'cancel'])->name('requests.cancel');
     Route::post('/requests/{docRequest}/recover', [AdminRequestController::class, 'recover'])->middleware('throttle:10,1')->name('requests.recover');
     Route::get('/committee-requests', [AdminCommitteeRequestController::class, 'index'])->name('committee-requests');
+    Route::get('/committee-requests/{committeeRequest}', [AdminCommitteeRequestController::class, 'show'])->name('committee-requests.show');
+    Route::get('/committee-requests/{committeeRequest}/edit', [AdminCommitteeRequestController::class, 'edit'])->whereNumber('committeeRequest')->name('committee-requests.edit');
+    Route::put('/committee-requests/{committeeRequest}/draft', [AdminCommitteeRequestController::class, 'updateDraft'])->whereNumber('committeeRequest')->middleware('throttle:20,1')->name('committee-requests.draft.update');
     Route::post('/committee-requests/{committeeRequest}/claim', [AdminCommitteeRequestController::class, 'claim'])->name('committee-requests.claim');
     Route::post('/committee-requests/{committeeRequest}/review/complete', [AdminCommitteeRequestController::class, 'completeReview'])->name('committee-requests.review.complete');
     Route::post('/committee-requests/{committeeRequest}/decide', [AdminCommitteeRequestController::class, 'decide'])->name('committee-requests.decide');
@@ -227,6 +251,7 @@ Route::middleware(['auth', 'role:admin', 'active.session'])->prefix('admin')->na
     Route::put('/committee-requests/{committeeRequest}/deadline', [AdminCommitteeRequestController::class, 'updateDeadline'])->name('committee-requests.deadline.update');
     Route::post('/committee-requests/{committeeRequest}/comments', [AdminCommitteeRequestController::class, 'storeComment'])->name('committee-requests.comments.store');
     Route::post('/committee-requests/{committeeRequest}/complete', [AdminCommitteeRequestController::class, 'complete'])->name('committee-requests.complete');
+    Route::post('/committee-requests/{committeeRequest}/fulfillment', [AdminCommitteeRequestController::class, 'linkFulfillment'])->middleware('throttle:10,1')->name('committee-requests.fulfillment');
     Route::get('/committee-requests/{committeeRequest}/attachment', [AdminCommitteeRequestController::class, 'download'])->name('committee-requests.attachment');
     Route::get('/committee-requests/{committeeRequest}/attachments/{attachment}', [AdminCommitteeRequestController::class, 'attachment'])->whereNumber('attachment')->name('committee-requests.attachments.show');
     Route::put('/committee-requests/{committeeRequest}/remarks', [AdminCommitteeRequestController::class, 'updateRemarks'])->name('committee-requests.remarks.update');

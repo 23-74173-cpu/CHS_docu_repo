@@ -1,8 +1,16 @@
 # Browser checks
 
-Playwright checks that need a real rendering engine. They boot their own
-scratch environment (temporary sqlite database, seeded user, `artisan serve`
-on a loopback port), so they never touch your dev database or `.env`.
+Playwright checks that need a real rendering engine. Boot scripts use the shared
+`bootApp()` helper only through the guarded Unified QA runner
+(`scripts/qa/test-browser.sh`, `UIM_UNIFIED_QA=1`) or the explicitly authorized
+Phase 2 target. The legacy direct `node tests/browser/<script>.mjs` path is
+permanently refused before any database work; it must never reset `chs_uim_test`.
+Read-only audits that never call `bootApp()` may still be run directly.
+
+Unified QA resets are refused by the JavaScript helper even with manually
+supplied flags; separately approved resets use `scripts/qa/prepare-browser-write.sh`
+and its existing lock/preflight safeguards. Offline guard (no database/browser):
+`node --test tests/browser/harness-safety-source.test.mjs`.
 
 ## sidebar-breakpoint.mjs
 
@@ -24,9 +32,9 @@ load.
 - One collapsed-rail run asserts the 72px rail via the pre-paint
   localStorage preference path.
 
-Prerequisites: PHP 8.5 with **pdo_sqlite** (the checks migrate and seed a
-scratch sqlite database — without the driver they cannot boot) and node 18+.
-The scripts install what's missing on first run — the `playwright` npm
+Prerequisites: PHP 8.5, a separately prepared and already-migrated MySQL 8.0
+Unified QA target (loopback, private handoff), and node 18+. The scripts install
+what's missing on first run — the `playwright` npm
 package (pinned exact in `package.json`, never auto-saved elsewhere) and
 then the chromium binaries — and reuse them afterwards, so a fresh machine
 just works. To pre-install manually:
@@ -34,8 +42,12 @@ just works. To pre-install manually:
 ```sh
 npm i --no-save playwright
 npx playwright install chromium
-npm run test:browser
+# Boot scripts must then go through the guarded runner with a private Unified QA handoff:
+scripts/qa/test-browser.sh tests/browser/<script>.mjs
 ```
+
+The legacy `npm run test:browser*` scripts invoke boot scripts directly and now
+refuse before any database work; use the guarded runner instead.
 
 ## folder-dms.mjs
 
@@ -47,15 +59,15 @@ layouts at 320/390/768/1440 px. It writes evidence screenshots under
 `qa-audit/implementation/phase-02-03/screenshots/`.
 
 ```sh
-BROWSER_DB_USERNAME=chs_test BROWSER_DB_PASSWORD=... npm run test:browser:folders
+scripts/qa/test-browser.sh tests/browser/folder-dms.mjs
 ```
 
-The script boots the guarded `chs_uim_test` fixture and must not be pointed
-at a real database.
+The script boots an already-migrated disposable Unified QA target. It never
+resets a schema, and `chs_uim_test` is permanently protected.
 
 ## Running inside Docker
 
-`Dockerfile.browser` bundles the PHP test env (including pdo_sqlite) with
+`Dockerfile.browser` bundles the PHP test env with
 Node, Playwright, and Chromium, so the suite runs identically anywhere with
 only Docker installed:
 

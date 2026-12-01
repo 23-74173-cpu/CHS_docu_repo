@@ -53,6 +53,26 @@ final class ProtectedActionEventsTest extends TestCase
         }
     }
 
+    public function test_workflow_authority_rejection_accepts_its_known_committee_resource_key(): void
+    {
+        $events = new ProtectedActionEvents(new Repository(['security-audit' => ['origin_uuid' => '019a4567-1234-7123-8123-123456789abc']]));
+        $actor = new User;
+        $actor->setRawAttributes(['id' => 12, 'role' => 'admin', 'admin_role' => 'adviser', 'admin_position' => null]);
+        $context = $events->context($actor);
+
+        $event = $events->rejected(
+            $context,
+            SecurityAuditAction::WorkflowAuthorityChanged,
+            'authority_set',
+            'cads',
+            'proof_missing',
+            false,
+            ['cfim', 'chear', 'cads'],
+        );
+
+        $this->assertSame('cads', $event->toRow(new \DateTimeImmutable('now'))['resource_key']);
+    }
+
     public function test_unauthenticated_member_command_refuses_before_resolving_a_database(): void
     {
         $request = Request::create('/admin/members', 'PUT');

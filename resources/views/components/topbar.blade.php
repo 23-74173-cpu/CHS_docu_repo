@@ -105,6 +105,7 @@
       @if($liveSiteUrl)
         <a href="{{ $liveSiteUrl }}" role="menuitem" class="menu-item" target="_blank" rel="noopener"><x-icon name="live" />View published site</a>
       @endif
+      <button type="button" role="menuitem" class="menu-item" data-open-modal="uimHelpCenter" aria-haspopup="dialog"><x-icon name="info" />Help center</button>
       <form method="POST" action="{{ $logoutAction }}"
         data-confirm
         data-confirm-title="Log out?"

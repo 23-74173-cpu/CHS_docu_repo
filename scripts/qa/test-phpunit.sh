@@ -8,6 +8,8 @@ fail() { printf 'Refusing UIM PHPUnit operation: %s\n' "$1" >&2; exit 2; }
 [[ "${UIM_QA_ROLE:-}" == phpunit ]] || fail 'UIM_QA_ROLE=phpunit is required'
 [[ "${UIM_QA_ALLOW_MIGRATIONS:-}" == 1 ]] || fail 'UIM_QA_ALLOW_MIGRATIONS=1 is required'
 [[ "${UIM_QA_ALLOW_TESTS:-}" == 1 ]] || fail 'UIM_QA_ALLOW_TESTS=1 is required'
+[[ -z "${UIM_QA_BATCHD_FUNCTIONAL:-}" ]] || fail 'Batch D functional mode is issued only by the locked exact-file selection'
+[[ -z "${UIM_QA_BATCHD_CONTEXT_DIAGNOSTIC:-}" || ( "${UIM_QA_BATCHD_CONTEXT_DIAGNOSTIC}" == 1 && $# -eq 1 && "$1" == tests/Unit/BatchDFunctionalAcceptanceContextTest.php ) ]] || fail 'Batch D context diagnostic accepts only its exact offline test selection'
 [[ -n "${UIM_QA_PHPUNIT_DB:-}" && "${DB_DATABASE:-}" == "$UIM_QA_PHPUNIT_DB" ]] || fail 'DB_DATABASE must match the approved PHPUnit schema'
 [[ -n "${UIM_QA_PHPUNIT_USERNAME:-}" && "${DB_USERNAME:-}" == "$UIM_QA_PHPUNIT_USERNAME" ]] || fail 'DB_USERNAME must match the approved PHPUnit account'
 [[ "${UIM_TEST_DISPOSABLE_DB:-}" == "$UIM_QA_PHPUNIT_DB" ]] || fail 'UIM_TEST_DISPOSABLE_DB must match the approved PHPUnit schema'
@@ -40,6 +42,11 @@ flock --exclusive --nonblock "$UIM_QA_LOCK_FD" || fail 'QA schema is locked or l
 
 "$ROOT/scripts/qa/preflight.sh"
 
+if [[ "${UIM_QA_BATCHD_CONTEXT_DIAGNOSTIC:-}" == 1 ]]; then
+    vendor/bin/phpunit tests/Unit/BatchDFunctionalAcceptanceContextTest.php
+    exit $?
+fi
+
 export UIM_QA_ALLOW_UAT_FIXTURES=1
 export UIM_QA_ALLOW_DEMO_FIXTURES=1
 export UIM_QA_UAT_STORAGE_PATH="$(mktemp -d /tmp/uim-qa-uat.XXXXXXXXXX)"
@@ -70,7 +77,25 @@ php artisan tinker --execute='App\Services\FolderProvisioner::ensureAll();' >/de
 if [[ $# -eq 0 ]]; then
     set -- tests/Feature
 fi
-vendor/bin/phpunit "$@"
+if [[ $# -eq 1 && "$1" == tests/Feature/BatchDProtectedActionsTest.php ]]; then
+    # Issued only after the existing instance/schema locks, identity preflight and
+    # disposable-only migrate:fresh; the test class still validates its exact target.
+    export UIM_QA_BATCHD_FUNCTIONAL=1
+    # phpunit.xml writes its generic DB_PORT/DB_DATABASE/DB_USERNAME values into
+    # $_SERVER even when runner-provided getenv() values exist. Laravel's immutable
+    # Env repository prefers $_SERVER, so this exact QA file must not load that config.
+    # Preserve its non-database test session/cache settings explicitly.
+    export SESSION_DRIVER=array CACHE_STORE=array
+    vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php "$@"
+elif [[ $# -eq 3 && "$1" == tests/Feature/BatchDProtectedActionsTest.php && "$2" == --filter \
+    && "$3" == '/(test_revoked_session_does_not_resume_when_a_stale_cached_session_id_exists|test_personal_folder_deletion_is_policy_checked_password_checked_and_audited)/' ]]; then
+    # Fixed two-test session diagnostic selection; caller cannot widen it or issue the marker.
+    export UIM_QA_BATCHD_FUNCTIONAL=1
+    export SESSION_DRIVER=array CACHE_STORE=array
+    vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php "$@"
+else
+    vendor/bin/phpunit "$@"
+fi
 }
 
 # Do not accept a caller-selected directory, filename, or descriptor. Open via

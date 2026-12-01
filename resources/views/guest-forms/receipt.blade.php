@@ -7,4 +7,5 @@
 <h1>Confirm receipt</h1><p>Confirm only after you have received the requested document or tracking number. Opening this page does not confirm receipt.</p>
 <form method="POST" action="{{ request()->fullUrl() }}">@csrf<button class="btn btn-primary" type="submit">Confirm receipt</button></form>
 @endif
-</main></body></html>
+</main></body>
+</html>

@@ -126,8 +126,8 @@ test('bootApp serves through the owned group and removes storage only after stop
   assert.match(harness, /process\.on\('exit', \(\) => \{\n\s+server\?\.stopSync\(\);\n\s+scrub\(\);/);
   assert.match(harness, /for \(const \[name, code\] of \[\['SIGINT', 130\], \['SIGTERM', 143\]\]\) \{\n\s+process\.once\(name, \(\) => \{\n\s+server\?\.stopSync\(\);\n\s+scrub\(\);\n\s+process\.exit\(code\);/);
   // Database, loopback, role and schema guards are unchanged.
-  for (const guard of ["process.env.BROWSER_DB_HOST !== '127.0.0.1'", "!['browser', 'browser-write'].includes(process.env.UIM_QA_ROLE)",
-    'requires an already-migrated target; it will not reset the schema.', "BROWSER_DB_PORT !== '3312'", 'BROWSER_DB_DATABASE must be chs_uim_test']) {
+  for (const guard of ["process.env.BROWSER_DB_HOST !== '127.0.0.1'", "process.env.DB_DATABASE !== database", "!['browser', 'browser-write'].includes(process.env.UIM_QA_ROLE)",
+    'requires an already-migrated target; it will not reset the schema.', "BROWSER_DB_PORT !== '3312'", 'Refusing legacy browser harness setup']) {
     assert.ok(harness.includes(guard), guard);
   }
 });
@@ -141,16 +141,18 @@ test('uat-roles matches the current dashboard heading and the seeded CADS reques
   const subject = 'UAT document tracking request';
   assert.ok(source('database/seeders/UatTestSeeder.php').includes(`'subject' => '${subject}'`));
   assert.match(roles, /cads\.getByRole\('article', \{ name: 'UAT document tracking request', exact: true \}\)/);
-  assert.match(roles, /seededCard\.getByRole\('button', \{ name: \/\^Open details for \/ \}\)/);
-  assert.doesNotMatch(roles, /view details/i, 'outdated locator removed');
+  assert.ok(roles.includes("seededCard.getByRole('link', { name: /^View details for / })"));
   const card = source('resources/views/committee-requests/_card.blade.php');
   assert.match(card, /^<article class="[^"\n]*" data-request-card="\{\{ \$modalId \}\}" aria-labelledby="\{\{ \$modalId \}\}-card-title">$/m);
-  assert.match(card, /<h2 [^>]*id="\{\{ \$modalId \}\}-card-title">\{\{ \$req->subject \}\}<\/h2>/);
-  assert.match(card, /data-open-modal="\{\{ \$modalId \}\}" aria-haspopup="dialog" aria-label="Open details for \{\{ \$req->reference\(\) \}\}"/);
-  // The decision control is the one inside the dialog that this card opens.
+  assert.match(card, /<h2 [^>]*id="\{\{ \$modalId \}\}-card-title">@can\('view', \$req\)<button[^>]*data-open-modal="\{\{ \$modalId \}\}"[\s\S]*?>\{\{ \$req->subject \}\}<\/button>@else\{\{ \$req->subject \}\}@endcan<\/h2>/);
+  assert.match(card, /<a [^>]*href="\{\{ \$showUrl \}\}" aria-label="View details for \{\{ \$req->reference\(\) \}\}"/);
+  assert.match(card, /@can\('view', \$req\)[\s\S]*?<a /);
+  assert.match(card, /route\(\$showRoute, \$req\)/);
+  assert.match(card, /http_build_query\(\$listQuery\)/);
+  // A1 follows the detail anchor to the policy-authorized full workspace.
   assert.match(source('resources/views/committee-requests/_actions.blade.php'), /<label for="\{\{ \$modalId \}\}-decision">Final decision<\/label>/);
   const dialogLib = source('tests/browser/lib/request-dialog.mjs');
-  assert.match(dialogLib, /workflowPanel\.locator\(`\[id="\$\{dialogId\}-decision"\]`\)/);
+  assert.match(dialogLib, /workspace\.locator\(`\[id="committee-request-member-\$\{requestId\}-decision"\]`\)/);
   // The form is the decision field's own closest ancestor, never a has: filter.
   assert.match(dialogLib, /const decisionForm = decision\.locator\('xpath=ancestor::form\[1\]'\);/);
   assert.doesNotMatch(dialogLib + roles, /has: decision/);
@@ -160,27 +162,28 @@ test('uat-roles matches the current dashboard heading and the seeded CADS reques
   assert.match(roles, /#uimConfirmModal\.is-open/);
 });
 
-test('uat-roles selects the seeded dialog\'s Workflow tab before using its decision field', () => {
+test('A1 UAT follows the seeded workspace; list overview stays compact and workspace actions stay on show', () => {
   const roles = source('tests/browser/uat-roles.mjs');
-  // Current markup: the dialog root carries the id; Workflow is an unselected tab whose hidden
-  // panel contains the review actions, including the Final decision field.
+  const results = source('resources/views/committee-requests/_results.blade.php');
+  const overview = source('resources/views/committee-requests/_overview.blade.php');
+  const workspace = source('resources/views/member/committee-requests/show.blade.php');
   assert.match(source('resources/views/components/modal.blade.php'), /'id' => \$id, 'role' => 'dialog'/);
-  const details = source('resources/views/committee-requests/_details.blade.php');
-  assert.match(details, /<x-modal :id="\$modalId"/);
-  assert.match(details, /<button type="button" role="tab" id="\{\{ \$modalId \}\}-tab-workflow" aria-selected="false" aria-controls="\{\{ \$modalId \}\}-workflow-panel"/);
-  const panelStart = details.indexOf('<div id="{{ $modalId }}-workflow-panel" role="tabpanel"');
-  const panelEnd = details.indexOf('<div id="{{ $modalId }}-activity-panel"');
-  const actions = details.indexOf("@include('committee-requests._actions')");
-  assert.ok(panelStart > 0 && panelStart < actions && actions < panelEnd, 'actions are inside the Workflow panel');
-  assert.match(details.slice(panelStart, panelStart + 200), /data-doc-panel="workflow" tabindex="0" hidden>/);
-  // Every step is scoped to the seeded request's own dialog, in user order.
+  assert.match(results, /@include\('committee-requests\._overview'/);
+  assert.doesNotMatch(overview, /<form|data-doc-tabs|role="tablist"/);
+  assert.match(workspace, /\$modalId = 'committee-request-member-'\.\$req->id/);
+  assert.match(workspace, /@include\('committee-requests\._actions', \['workspaceActions' => true\]\)/);
+  assert.match(workspace, /cr-workspace-sidebar/);
+  assert.doesNotMatch(workspace, /role="tab(?:list|panel)?"|data-doc-tabs|data-request-details-modal/);
+  assert.match(roles, /const detailDialog = await seededCard\.getAttribute\('data-request-card'\)/);
+  assert.match(roles, /detailUrl\.origin !== new URL\(base\)\.origin/);
+  assert.match(roles, /detailUrl\.pathname !== expectedDecidePath\.replace/);
+  // Every step is scoped to the seeded request's own workspace, in user order.
   const steps = [
     "await openDetails.click();",
-    'const { dialog, workflowTab, workflowPanel, decision, decisionForm } = requestDialogLocators(cads, detailDialog);',
-    "await dialog.waitFor({ state: 'visible' });",
-    'await workflowTab.click();',
-    "await workflowPanel.waitFor({ state: 'visible' });",
-    "ok(await workflowTab.getAttribute('aria-selected') === 'true', 'seeded request dialog selects its Workflow tab');",
+    'await cads.waitForURL(detailUrl.href);',
+    "const workspace = cads.locator('.cr-workspace');",
+    'const decision = workspace.locator(`[id="${detailDialog}-decision"]`);',
+    "const decisionForm = decision.locator('xpath=ancestor::form[1]');",
     "await decision.waitFor({ state: 'visible' });",
     "ok(await decisionForm.count() === 1, 'seeded request decision field has exactly one containing form');",
     "const decidePath = new URL(await decisionForm.getAttribute('action'), base).pathname;",
@@ -202,8 +205,9 @@ test('uat-roles selects the seeded dialog\'s Workflow tab before using its decis
 test('the CADS approval can only pass on the saved request, after its own decide response', () => {
   const roles = source('tests/browser/uat-roles.mjs');
   // Static explanatory text contains "Approved" whatever the request state, so page text proves nothing.
-  const details = source('resources/views/committee-requests/_details.blade.php');
-  assert.ok(details.includes('Approved work is completed separately.') && details.includes('Approved work remains open until it is marked complete.'));
+  const workspace = source('resources/views/member/committee-requests/show.blade.php');
+  assert.ok(workspace.includes('Approved work remains open until it is marked complete.'));
+  assert.ok(workspace.includes('Completion is still required after approval.'));
   assert.doesNotMatch(roles, /textContent\.includes\('Approved'\)|textContent\(\)\)\.includes\('Approved'\)|getByText\('Approved'/, 'no page-wide "Approved" search');
   // The success check reads the seeded card's server-rendered status badge after the redirect.
   const badge = source('resources/views/components/ui/status-badge.blade.php');
@@ -223,12 +227,13 @@ test('the CADS approval can only pass on the saved request, after its own decide
     'const decideResponse = await decided;',
     "ok(decideResponse?.status() === 302,",
     "await cads.waitForLoadState('networkidle');",
+    "await cads.goto(`${base}/member/committee-requests`, { waitUntil: 'networkidle' });",
     "const decidedBadge = cads.getByRole('article'",
     "'CADS member can record the seeded CADS final decision');",
   ];
   let at = -1;
   for (const step of order) {
-    const next = roles.indexOf(step);
+    const next = roles.indexOf(step, at + 1);
     assert.ok(next > at, `in order: ${step}`);
     at = next;
   }

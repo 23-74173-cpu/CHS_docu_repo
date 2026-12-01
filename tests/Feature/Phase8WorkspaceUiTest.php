@@ -102,7 +102,7 @@ class Phase8WorkspaceUiTest extends TestCase
             ->assertSee('data-password-toggle', false)->assertDontSee('name="admin_role"', false);
     }
 
-    public function test_committee_details_use_scoped_tabs_and_retain_imported_evidence_and_unavailable_files(): void
+    public function test_committee_overview_and_workspace_retain_imported_evidence_and_unavailable_files(): void
     {
         $member = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
         $record = CommitteeRequest::factory()->create([
@@ -111,22 +111,24 @@ class Phase8WorkspaceUiTest extends TestCase
         ]);
         $record->activities()->create(['action' => 'submitted']);
         $this->actingAs($member)->get('/member/committee-requests')->assertOk()
-            ->assertSee('data-doc-tabs', false)->assertSee('data-doc-tab="attachments"', false)
-            ->assertSee('data-doc-tab="workflow"', false)->assertSee('data-doc-tab="activity"', false)
-            ->assertSee('Original synthetic consent evidence')->assertSee('Imported submission')
-            ->assertSee('Missing.pdf')->assertSee('Unavailable')->assertDontSee('storage/app/private', false);
+            ->assertSee('data-request-overview-modal', false)->assertSee($record->reference())
+            ->assertDontSee('data-doc-tabs', false)->assertDontSee('Original synthetic consent evidence');
+        $this->get(route('member.committee-requests.show', $record))->assertOk()
+            ->assertSee('cr-workspace', false)->assertSee('Original synthetic consent evidence')
+            ->assertSee('Imported submission')->assertSee('Missing.pdf')->assertSee('Unavailable')
+            ->assertDontSee('storage/app/private', false);
     }
 
-    public function test_document_request_tabs_preserve_real_workflow_actions(): void
+    public function test_document_request_workspace_preserves_authorized_actions(): void
     {
         $member = User::factory()->create(['role' => User::ROLE_MEMBER, 'committee_key' => 'cfim']);
         $record = DocumentRequest::create([
             'created_by' => $member->id, 'kind' => 'request', 'type' => 'document_access', 'status' => 'pending',
             'from_committee_key' => 'cfim', 'to_committee_key' => 'chear', 'subject' => 'Synthetic tabbed request', 'purpose' => 'Testing scoped dialog anatomy',
         ]);
-        $this->actingAs($member)->get('/member/requests?tab=outgoing')->assertOk()
-            ->assertSee('data-doc-tabs', false)->assertSee('data-doc-tab="overview"', false)
-            ->assertSee('data-doc-tab="workflow"', false)->assertSee(route('member.requests.cancel', $record), false)
-            ->assertSee('Testing scoped dialog anatomy');
+        $this->actingAs($member)->get(route('member.requests.show', $record))->assertOk()
+            ->assertSee('request-workspace-page', false)->assertSee('Request overview')
+            ->assertSee('Testing scoped dialog anatomy')->assertSee(route('member.requests.cancel', $record), false)
+            ->assertSee('Cancel request')->assertDontSee('role="tablist"', false);
     }
 }

@@ -19,6 +19,7 @@ use App\Services\ProtectedDocumentShares;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class RequestController extends Controller
@@ -32,7 +33,7 @@ class RequestController extends Controller
         $tab = in_array($request->query('tab'), ['incoming', 'outgoing', 'offers'], true)
             ? $request->query('tab') : 'incoming';
 
-        $query = DocumentRequest::visibleTo($user)->with(['creator', 'decider']);
+        $query = DocumentRequest::visibleTo($user)->with('creator');
         if ($request->boolean('overdue')) {
             $query->overdue();
         }
@@ -74,8 +75,6 @@ class RequestController extends Controller
         }
 
         $requests = $query->orderBy(...$this->sortOrder($request))->paginate(10)->withQueryString();
-        $requests->load('shares.document');
-        DocumentRequests::loadHistory($requests);
 
         return view('member.requests', [
             'requests' => $requests,
@@ -85,13 +84,32 @@ class RequestController extends Controller
             'requestTypes' => collect($this->committeeOptions($user->committeeKeys()))
                 ->mapWithKeys(fn ($label, $key): array => [$key => UimContent::requestTypeOptions($key)])
                 ->all(),
-            // Reviewers can only select approved documents owned by their own
-            // committee; drafts and rejected files are never pickable.
-            'ownDocs' => Document::visibleTo($user)->whereIn('committee_key', $keys)
-                ->where('restricted', false)->where('status', DocumentStatus::Approved->value)->orderBy('title')->limit(200)->get(['id', 'title']),
             'committeeAbbr' => $this->committeeAbbr(),
             'knownDocuments' => DocumentRequests::knownTargets($user, CommitteeContext::current($request, $user))->orderBy('title')->limit(100)->get(['id', 'title', 'committee_key']),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
+    }
+
+    public function show(Request $request, int $docRequest): View
+    {
+        $user = $request->user();
+        $record = DocumentRequest::visibleTo($user)
+            ->with(['creator', 'decider', 'shares.document'])
+            ->findOrFail($docRequest);
+        $this->authorize('view', $record);
+
+        DocumentRequests::loadHistory(new LengthAwarePaginator(collect([$record]), 1, 1, 1));
+
+        $ownDocs = Document::visibleTo($user)->whereIn('committee_key', $user->committeeKeys())
+            ->where('restricted', false)->where('status', DocumentStatus::Approved->value)
+            ->orderBy('title')->limit(200)->get(['id', 'title']);
+
+        return view('requests.show', [
+            'request' => $record,
+            'prefix' => 'member',
+            'canDecide' => $user->can('decide', $record),
+            'approveDocs' => $ownDocs,
+            'committeeAbbr' => CommitteeRegistry::abbrMap(),
+        ]);
     }
 
     /** File an access request from the member's own committee. */

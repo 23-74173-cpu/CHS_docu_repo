@@ -133,6 +133,10 @@
     // Escape closes and returns focus; arrows move between mini-actions.
     root.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
+        // A modal opened by a dial item temporarily hides the dial. During the
+        // modal's initial-focus delay, the opener can still be active; let the
+        // modal owner consume Escape rather than swallowing it here.
+        if (overlaysOpen()) return;
         event.preventDefault();
         close(true);
         return;

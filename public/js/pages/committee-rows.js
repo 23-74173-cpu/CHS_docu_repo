@@ -38,6 +38,14 @@
 
     function markDirty() {
       var form = grid.closest('form[data-track-dirty]');
+      if (!form) {
+        // The editor form is intentionally empty and external; controls join it
+        // through their form="" attribute, so an ancestor lookup misses it.
+        var control = grid.querySelector('[form]');
+        var formId = grid.getAttribute('form') || (control && control.getAttribute('form'));
+        form = formId ? document.getElementById(formId) : null;
+        if (form && !form.hasAttribute('data-track-dirty')) form = null;
+      }
       if (form) form.dispatchEvent(new Event('uim:dirty', { bubbles: true }));
     }
 

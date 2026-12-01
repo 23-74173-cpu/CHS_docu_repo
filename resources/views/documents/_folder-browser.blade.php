@@ -4,7 +4,7 @@
   $canManage = $currentFolder ? auth()->user()->can('manage', $currentFolder) : false;
   $canGrant = $currentFolder ? auth()->user()->can('grant', $currentFolder) : false;
   $activeCommittee = $activeCommittee ?? null;
-  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'sort' => request('sort'), 'dir' => request('dir')]);
+  $folderState = array_filter(['q' => request('q'), 'committee' => request('committee'), 'type' => request('type'), 'uploader' => request('uploader'), 'status' => request('status'), 'archived' => request('archived'), 'expiring' => request('expiring'), 'sort' => request('sort'), 'dir' => request('dir')]);
   $view = request()->query('view', 'grid') === 'grid' ? 'grid' : 'list';
   $viewChoices = ['grid' => 'Grid', 'list' => 'List'];
   $sort = request()->query('sort', 'created_at');
@@ -92,6 +92,7 @@
           @if(request()->filled('committee'))<input type="hidden" name="committee" value="{{ request('committee') }}" />@endif
           @if(request()->filled('uploader'))<input type="hidden" name="uploader" value="{{ request('uploader') }}" />@endif
           @if(request()->filled('status'))<input type="hidden" name="status" value="{{ request('status') }}" />@endif
+          @if(request()->boolean('expiring'))<input type="hidden" name="expiring" value="1" />@endif
           @if(request()->filled('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}" />@endif
           @if(request()->filled('dir'))<input type="hidden" name="dir" value="{{ request('dir') }}" />@endif
           @if(!empty($archived))<input type="hidden" name="archived" value="1" />@endif

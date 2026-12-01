@@ -40,6 +40,7 @@
             @if($i === 0) aria-current="true" @endif></button>
         @endforeach
       </div>
+      <button type="button" class="logo-autoplay-toggle" data-logo-toggle aria-label="Pause logo rotation">Pause</button>
     </div>
   @endif
 </section>

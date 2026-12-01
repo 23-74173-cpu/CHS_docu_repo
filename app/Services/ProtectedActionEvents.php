@@ -32,8 +32,15 @@ final class ProtectedActionEvents
         );
     }
 
-    public function rejected(SecurityAuditContext $context, SecurityAuditAction $action, string $type, ?string $key, string $reason, bool $passed): SecurityAuditEventData
-    {
+    public function rejected(
+        SecurityAuditContext $context,
+        SecurityAuditAction $action,
+        string $type,
+        ?string $key,
+        string $reason,
+        bool $passed,
+        array $committeeKeys = [],
+    ): SecurityAuditEventData {
         $admission = in_array($reason, ['proof_invalid', 'proof_missing', 'local_proof_unavailable', 'throttled', 'policy_denied'], true)
             || ($reason === 'validation_failed' && ! $passed);
         $verification = match ($reason) {
@@ -48,6 +55,7 @@ final class ProtectedActionEvents
             $admission ? SecurityAuditOutcome::Denied : SecurityAuditOutcome::Failure,
             $type, $reason === 'policy_denied' ? null : $key, $admission ? 'admission' : 'observation', $verification,
             $verification === 'not_attempted' ? 'none' : 'local_password', reasonCode: $reason,
+            committeeKeys: $committeeKeys,
         );
     }
 

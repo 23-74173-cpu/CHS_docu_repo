@@ -40,6 +40,17 @@
 
 /* ---- shared helpers ---------------------------------------------------- */
 .ui-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.cr-overview-trigger{display:inline;text-align:left;border:0;padding:0;background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:break-word}
+.cr-overview-trigger:hover{text-decoration:underline;text-underline-offset:3px}
+.cr-overview-trigger:focus-visible{outline:2px solid var(--pine);outline-offset:3px}
+.request-management-withdraw{display:inline-flex;margin:0;max-width:100%}
+.cr-draft-editor{max-width:840px;margin-inline:auto}
+.cr-draft-edit-form{display:grid;gap:16px;margin-top:16px}
+.cr-draft-edit-form .field{display:grid;gap:6px;margin:0;min-width:0}
+.cr-draft-edit-form :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.cr-draft-edit-form textarea{min-height:104px;resize:vertical}
+.cr-draft-edit-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px}
+@media(max-width:639px){.cr-draft-edit-actions{flex-direction:column}.cr-draft-edit-actions .btn{width:100%}}
 
 /* ---- global top progress bar ------------------------------------------- */
 .ui-progress{position:fixed;top:0;left:0;right:0;z-index:300;height:3px;pointer-events:none;background:transparent}
@@ -142,16 +153,13 @@ body .uim-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:cen
 body .uim-modal[hidden]{display:none}
 body .uim-modal-backdrop{position:absolute;inset:0;opacity:0;transition:opacity .18s ease}
 body .uim-modal-panel{position:relative;display:flex;flex-direction:column;width:min(100%,44rem);max-height:min(90svh,56rem);overflow:hidden;overscroll-behavior:contain;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-md);opacity:0;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease;min-width:0;isolation:isolate}
-body .uim-modal-panel.uim-modal-size-small{width:min(100%,26rem);max-width:26rem}
-body .uim-modal-panel.uim-modal-size-default{width:min(100%,44rem);max-width:44rem}
-body .uim-modal-panel.uim-modal-size-large{width:min(100%,72rem);max-width:72rem;max-height:min(92svh,60rem)}
+body .uim-modal-panel.uim-modal-size-small{width:min(100%,27.5rem);max-width:27.5rem}
+body .uim-modal-panel.uim-modal-size-default{width:min(100%,37.5rem);max-width:37.5rem}
+body .uim-modal-panel.uim-modal-size-large{width:min(100%,52.5rem);max-width:52.5rem;max-height:calc(100dvh - 2rem)}
 body .uim-modal-panel.uim-modal-narrow{width:min(100%,26rem);max-width:26rem}
-body .uim-modal-panel.uim-modal-wide{width:min(100%,72rem);max-width:72rem}
-/* Panel-class shell sizing: intentional narrower bounds preserved from the
-   pre-refactor dialogs. Content layout for these panels stays in base.blade.php. */
+body .uim-modal-panel.uim-modal-wide{width:min(100%,52.5rem);max-width:52.5rem}
+/* Panel-class shell sizing: content layout stays with each feature owner. */
 body .uim-modal-panel.document-modal-panel{width:min(100%,54rem);max-width:54rem}
-body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}
-@media(max-width:639px){body .uim-modal-panel.guest-request-modal{max-height:calc(100dvh - 1rem)}}
 body .uim-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);background:var(--card);flex:none;min-width:0}
 body .uim-modal-title{font-family:var(--font-display);font-weight:500;font-size:1.3rem;line-height:1.25;margin:0}
 body .uim-modal-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink-soft);cursor:pointer}
@@ -181,7 +189,6 @@ body .cr-modal .cr-modal-panel{height:calc(100dvh - 2rem);max-height:min(92svh,5
 body .cr-modal .cr-modal-head{padding:1.1rem 1.5rem;border-bottom:1px solid var(--line);flex:none;gap:1rem;background:var(--card)}
 .cr-modal-head>div{min-width:0}
 body .cr-modal .uim-modal-title{font-family:var(--font-body);font-size:1.15rem;font-weight:650;line-height:1.4;margin-top:.3rem;overflow-wrap:break-word}
-body .guest-request-modal .uim-modal-title{min-width:0;overflow-wrap:break-word}
 .cr-head-status{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:.5rem 0 0}
 body .cr-close{flex:none;min-width:44px;min-height:44px}
 body .cr-modal .cr-modal-body{margin:0;padding:0 1.5rem;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior-y:contain;overscroll-behavior-x:auto;background:var(--card)}
@@ -230,8 +237,47 @@ body .cr-modal .cr-modal-body{margin:0;padding:0 1.5rem;overflow-y:auto;overflow
 .cr-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 body .cr-modal .request-workflow-form.cr-comment-wide{grid-column:1/-1;background:transparent;border:0;border-radius:0;box-shadow:none;padding:1rem 0 .25rem}
 body .cr-modal .request-workflow-form.cr-comment-wide textarea{box-shadow:none}
-.committee-picker{display:grid;gap:.6rem;margin-top:1rem}
-.committee-picker .btn{width:100%}
+/* ---- Committee chooser (member committee-requests) ------------------------
+   Replaces stacked outlined buttons with a card grid. Operational committees
+   are primary; demo/unverified slots live in a collapsible secondary section.
+   Cards are keyboard-focusable anchors that navigate to the existing create
+   route, so all existing authorization/routing is unchanged. */
+.operational-committees{display:grid;gap:.55rem;margin:1.25rem 0 0}
+.operational-committees .section-kicker{display:block;color:#3f5c4c;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.operational-committees .section-subtext{margin:0;color:var(--ink-soft);font-size:.82rem;line-height:1.5}
+.committee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.committee-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;column-gap:.85rem;row-gap:.15rem;min-width:0;min-height:64px;padding:.8rem .9rem;border:1px solid var(--line,#c5d1c1);border-radius:12px;background:var(--card,#fff);color:var(--ink,#102f2a);text-decoration:none;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.committee-card:hover{border-color:var(--pine,#0d5134);box-shadow:0 6px 16px #0d201c14}
+.committee-card:focus-visible{outline:2px solid var(--pine,#0d5134);outline-offset:2px;box-shadow:none}
+.committee-card:active{transform:translateY(1px)}
+.committee-card[aria-current=page]{border-color:var(--pine,#0d5134);box-shadow:inset 0 0 0 1px var(--pine,#0d5134)}
+.committee-card .committee-logo{grid-row:1/3;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;background:#eef3ea;overflow:hidden}
+.committee-card .committee-logo .ui-img{width:40px;height:40px;border-radius:8px;overflow:hidden}
+.committee-card .committee-logo .ui-img-el{width:100%;height:100%;object-fit:cover}
+.committee-card .committee-logo .committee-logo-fallback{width:44px;height:44px;border-radius:10px;font-size:.72rem}
+.committee-info{display:grid;gap:.1rem;min-width:0}
+.committee-acronym{font-weight:800;font-size:1.02rem;line-height:1.25;letter-spacing:.005em;color:var(--ink,#102f2a);overflow-wrap:break-word}
+.committee-name{font-size:.8rem;line-height:1.4;color:var(--ink-soft,#53605b);overflow-wrap:break-word}
+.committee-name.compact{font-size:.76rem}
+.committee-card .committee-keyboard-nav{grid-column:2;grid-row:2;justify-self:start;margin:0;padding:0;border:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:.72rem}
+.demo-committees{margin:1.1rem 0 0;padding:.9rem 1rem;border:1px dashed #b9c7bb;border-radius:12px;background:var(--paper-2,#f4f6f1)}
+.demo-committees>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;margin:0;padding:.15rem 0;color:var(--ink);font-size:.85rem;font-weight:700;cursor:pointer;overflow-wrap:break-word}
+.demo-committees[open]>summary{margin-bottom:.35rem}
+.demo-committees .section-subtext.compact{margin:0 0 .6rem;font-size:.76rem;line-height:1.45}
+.demo-committees .committee-grid{gap:.55rem}
+.demo-committees .committee-card{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;min-height:56px;padding:.6rem .7rem;border-style:dashed;background:#fff}
+.demo-committees .committee-card .committee-logo{grid-row:1/3;width:36px;height:36px;border-radius:9px}
+.demo-committees .committee-card .committee-logo .committee-logo-fallback{width:36px;height:36px;border-radius:9px;font-size:.64rem}
+.demo-committees .committee-acronym{font-size:.92rem}
+.demo-committees .committee-card .demo-badge{grid-column:2;grid-row:2;justify-self:start;display:inline-block;margin-top:.2rem;padding:.08rem .4rem;border:1px solid #b0863b;border-radius:999px;color:#7a5c17;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.committee-card:focus-visible .committee-logo-fallback{outline:2px solid var(--pine,#0d5134);outline-offset:2px}
+@media(max-width:560px){
+  .committee-grid{grid-template-columns:minmax(0,1fr)}
+  .committee-card{min-height:60px}
+}
+@media(prefers-reduced-motion:reduce){
+  .committee-card{transition:none}
+}
 body .cr-modal .request-workflow-form{display:grid;align-content:start;gap:.55rem;padding:1rem;background:var(--paper-2);border:1px solid var(--line-soft);border-radius:var(--radius-sm);margin:0;min-width:0}
 body .cr-modal .request-workflow-form label{font-size:.8rem;color:var(--ink);line-height:1.5}
 body .cr-modal .request-workflow-form textarea,body .cr-modal .request-workflow-form select,body .cr-modal .request-workflow-form input:not([type=checkbox]){width:100%;min-width:0;font-size:.85rem;margin:0}
@@ -613,6 +659,9 @@ html[data-uim-shell=portal] body .layout .stat-card-number{font-size:1.6rem;lett
 html[data-uim-shell=portal] body .layout .document-card.request-workspace-card.request-structured-card{border:1.5px solid var(--line);border-radius:12px;background:#fff}
 html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-header{background:#f7faf8;border-bottom-color:var(--line-soft)}
 html[data-uim-shell=portal] body .layout .request-structured-card.request-workspace-card .request-card-footer{background:#fff}
+html[data-uim-shell=portal] body .layout .request-overview-trigger{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+html[data-uim-shell=portal] body .layout .request-overview-trigger:hover{text-decoration:underline;text-decoration-color:var(--pine);text-underline-offset:3px}
+html[data-uim-shell=portal] body .layout .request-overview-trigger:focus-visible{outline:2px solid var(--pine);outline-offset:3px;border-radius:2px}
 html[data-uim-shell=portal] body .layout .dashboard-workload-menu .dashboard-workload-popover{position:fixed;right:auto;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - var(--topbar-height) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:1rem;border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow-md)}
 html[data-uim-shell=portal] body .layout .dashboard-workload-popover fieldset{max-height:none;overflow:visible}
 html[data-uim-shell=portal] body .layout .dashboard-workload-popover .filter-panel-heading{margin:0}
@@ -632,7 +681,7 @@ html[data-uim-shell=portal] body .layout .member-profile-role-chip{border-radius
 
 html[data-uim-shell=portal] body .layout .uim-modal-panel{background:#fff;border:1.5px solid var(--line);border-radius:16px}
 html[data-uim-shell=portal] body .layout .uim-modal-head{gap:1rem;padding:1.25rem 1.5rem;border-bottom:1px solid var(--line-soft);background:#fff}
-html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body):not(.guest-request-modal-body){padding:1.5rem}
+html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body){padding:1.5rem}
 html[data-uim-shell=portal] body .layout .uim-modal-foot{padding:1rem 1.5rem;border-top:1px solid var(--line-soft);background:#fff}
 html[data-uim-shell=portal] body .layout .uim-modal-close{width:44px;min-height:44px;flex:none;border:1px solid var(--line);border-radius:9px}
 @media(max-width:767px){
@@ -643,6 +692,6 @@ html[data-uim-shell=portal] body .layout .uim-modal-close{width:44px;min-height:
   html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within{position:absolute;left:3.5rem;right:8.5rem;max-width:none;width:auto;z-index:2}
   html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within input[type=search]{width:100%;color:var(--ink);padding-right:.5rem;cursor:text}
   html[data-uim-shell=portal] body .layout .topbar-contextual>.page-search-source:focus-within input[type=search]::placeholder{color:var(--ink-soft)}
-  html[data-uim-shell=portal] body .layout .uim-modal-head,html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body):not(.guest-request-modal-body){padding:1rem}
+  html[data-uim-shell=portal] body .layout .uim-modal-head,html[data-uim-shell=portal] body .layout .uim-modal-body:not(.document-modal-body):not(.workspace-nav-body){padding:1rem}
   html[data-uim-shell=portal] body .layout .uim-modal-foot{padding:.85rem 1rem}
 }

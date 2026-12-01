@@ -13,6 +13,7 @@ use App\Services\UimContent;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -109,20 +110,29 @@ class MemberAccountController extends Controller
         ]);
 
         $assignments = $this->validatedAssignments($request, $data);
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role' => User::ROLE_MEMBER,
-            'committee_key' => $assignments[0]['committee_key'] ?? null,
-            'position' => $assignments[0]['position'] ?? null,
-        ]);
-        $this->syncAssignments($user, $assignments, $request->user());
+        $storedPhoto = $request->hasFile('photo')
+            ? $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public')
+            : null;
 
-        if ($request->hasFile('photo')) {
-            $stored = $request->file('photo')->store(UimContent::IMAGE_DIR.'/profiles', 'public');
-            $user->photo_path = Storage::disk('public')->url($stored);
-            $user->save();
+        try {
+            DB::transaction(function () use ($data, $assignments, $request, $storedPhoto): void {
+                $user = User::create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => Hash::make($data['password']),
+                    'role' => User::ROLE_MEMBER,
+                    'committee_key' => $assignments[0]['committee_key'] ?? null,
+                    'position' => $assignments[0]['position'] ?? null,
+                    'photo_path' => $storedPhoto !== null ? Storage::disk('public')->url($storedPhoto) : null,
+                ]);
+                $this->syncAssignments($user, $assignments, $request->user());
+            });
+        } catch (\Throwable $e) {
+            if ($storedPhoto !== null) {
+                Storage::disk('public')->delete($storedPhoto);
+            }
+
+            throw $e;
         }
 
         return redirect()->route('admin.members')->with('status', 'Member account created.');
@@ -144,8 +154,11 @@ class MemberAccountController extends Controller
         $data = $request->validated();
         $assignments = $this->validatedAssignments($request, $data);
         $pending = app(MemberAccountChanges::class)->update($request, $member, $data, $assignments);
+        $passwordChanged = is_string($data['password'] ?? null) && $data['password'] !== '';
 
-        return redirect()->route('admin.members')->with('status', $pending ? 'Member account updated. Photo cleanup or its outcome logging needs attention; do not repeat the save.' : 'Member account updated.')
+        return redirect()->route('admin.members')->with('status', $pending
+            ? 'Member account updated. Session/media cleanup or outcome logging needs attention; do not repeat the save.'
+            : ($passwordChanged ? 'Member account updated. The member must sign in again with the new password.' : 'Member account updated.'))
             ->with('status_outcome', $pending ? 'committed_pending' : 'saved');
     }
 

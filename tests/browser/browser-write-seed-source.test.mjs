@@ -20,6 +20,9 @@ function sandbox() {
   mkdirSync(path.join(root, 'scripts/qa'), { recursive: true });
   mkdirSync(path.join(root, 'bin'));
   copyFileSync(path.join(REPO, 'scripts/qa/prepare-browser-write.sh'), path.join(root, 'scripts/qa/prepare-browser-write.sh'));
+  // Exercise the real acquire/re-exec/inherited-descriptor verification, on a
+  // synthetic port only. Never set a fake lock FD or replace the lock verifier.
+  copyFileSync(path.join(REPO, 'scripts/qa/qa-instance-lock.py'), path.join(root, 'scripts/qa/qa-instance-lock.py'));
   const log = path.join(root, 'calls.log');
   writeFileSync(path.join(root, 'scripts/qa/preflight.sh'), `#!/bin/bash\necho preflight >> "${log}"\n`, { mode: 0o700 });
   // Records argv and only non-secret facts about the seeding environment.
@@ -98,6 +101,32 @@ test('authorized seeding resets, then seeds UatTestSeeder into the private brows
   assert.doesNotMatch(r.stdout + r.stderr, new RegExp(SYNTH_PASSWORD), 'password never echoed');
 });
 
+test('a forged inherited lock descriptor refuses before preflight or fake PHP', () => {
+  const box = sandbox();
+  const r = run(box, env(box, { UIM_QA_INSTANCE_LOCK_FD: '9999' }));
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /instance-wide QA lock/);
+  assert.deepEqual(r.calls, []);
+});
+
+test('an exclusive sandbox window cannot be downgraded to browser preparation', () => {
+  const box = sandbox();
+  const r = spawnSync('/usr/bin/python3', ['-I', path.join(box.root, 'scripts/qa/qa-instance-lock.py'),
+    'acquire', 'exclusive', '43160', '--', '/bin/bash', path.join(box.root, 'scripts/qa/prepare-browser-write.sh')],
+  { env: env(box), encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /instance-wide QA lock/);
+  assert.equal(existsSync(box.log), false, 'no preflight or fake PHP dispatch inside an exclusive window');
+});
+
+test('failed sandbox preflight stops before fake migrations or seeding', () => {
+  const box = sandbox();
+  writeFileSync(path.join(box.root, 'scripts/qa/preflight.sh'), '#!/bin/bash\nexit 2\n', { mode: 0o700 });
+  const r = run(box, seedEnv(box));
+  assert.equal(r.status, 2);
+  assert.deepEqual(r.calls, []);
+});
+
 test('seeding refuses before preflight when any prerequisite is missing or unsafe', () => {
   const cases = {
     'without reset': [{ UIM_QA_ALLOW_BROWSER_WRITE_RESET: undefined }, 'requires UIM_QA_ALLOW_BROWSER_WRITE_RESET=1'],
@@ -165,7 +194,9 @@ test('only the existing UatTestSeeder is used, and ordinary browser runs never s
   assert.match(seeder, /'browser-write-storage'/);
   assert.doesNotMatch(source('scripts/qa/test-browser.sh'), /db:seed|Seeder/);
   const harness = source('tests/browser/lib/app-server.mjs');
-  assert.match(harness, /if \(!phase2 && !unifiedQa\) artisan\(\['db:seed', '--class=SiteContentSeeder'/);
+  assert.doesNotMatch(harness, /SiteContentSeeder/, 'the legacy unconditional seed call is gone');
+  assert.doesNotMatch(harness, /artisan\(\['db:seed'/);
+  assert.match(harness, /Refusing legacy browser harness setup/);
   assert.match(harness, /Unified persistent browser fixtures are read-only/);
   assert.match(source('tests/browser/uat-roles.mjs'), /if \(process\.env\.UIM_UNIFIED_QA !== '1'\) \{\n\s+artisan\(\['db:seed', '--class=UatTestSeeder'/);
 });

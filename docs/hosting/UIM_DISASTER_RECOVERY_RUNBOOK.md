@@ -2,10 +2,12 @@
 
 ## Status
 
-**PREPARATION ONLY — NOT PRODUCTION-VERIFIED**
+**PREPARATION ONLY — NOT HOSTINGER/PRODUCTION-VERIFIED**
 
-Application: CHS SC Unified Internal Mechanism  
-Stack: Laravel, PHP, MySQL, Docker Compose  
+Application: CHS SC Unified Internal Mechanism
+Production target: Laravel 13 / PHP 8.5 / MariaDB on Hostinger Premium.
+Local synthetic recovery uses isolated MySQL 8 containers and is not Hostinger
+or MariaDB acceptance.
 Scope: Complete loss or replacement of the application server
 
 This document describes the intended recovery procedure.
@@ -25,6 +27,33 @@ Backup storage owner: **TBD**
 
 No recovery-time or maximum-data-loss guarantee can be
 claimed until remote backups and timed restores are tested.
+
+## Local synthetic rehearsal boundary
+
+`scripts/backup/test-synthetic-recovery.sh` is the existing isolated rehearsal:
+it generates fictional SQL/files, uses network-disabled disposable MySQL containers
+and a local encrypted Restic repository, verifies a manifest and restored document
+reference, then removes only its identity-checked synthetic containers and temporary
+workspace. It does not use Laravel's real schema, project storage, Hostinger, or
+production credentials. Its cleanup is destructive only to those generated temporary
+resources; execution still requires explicit scoped authorization. Retain sanitized
+results outside Git and do not infer Hostinger acceptance.
+
+## Local synthetic rehearsal result — 30 November 2026
+
+Executed the existing script once after confirming Docker, the already-present `mysql:8.0`
+image, and no name collisions. **PASS:** both disposable containers passed network-none,
+tmpfs-only, no-bind/no-port/no-mount checks; the manifest verified all 3 payload files;
+Restic `check --read-data` found no errors; restored filesystem and manifest matched;
+the independent MySQL restore returned the expected fictional document row and its file
+reference resolved. Restored 13 files/directories (2.716 KiB). The script reported cleanup
+complete; a post-run Docker check found no `uim-c2i` containers. Sanitized command output:
+`/tmp/opencode/chs-uim-synthetic-recovery-20261130.log`.
+
+This is only a local synthetic mechanics rehearsal using MySQL 8 and a local Restic
+repository. It does **not** verify Laravel's production schema, MariaDB compatibility,
+Hostinger, off-host transfer, concurrent-write coordination, approved RPO/RTO, or
+production recovery.
 
 ## 2. Incident declaration
 

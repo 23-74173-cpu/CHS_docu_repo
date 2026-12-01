@@ -1,8 +1,8 @@
 @extends('layouts.admin')
-@section('title', 'Guest request oversight')
+@section('title', 'Legacy request oversight')
 @section('content')
 <div class="stack ui-stack">
-<x-page-header title="Guest request oversight" subtitle="Read-only queue metadata. Requester details, attachments and delivery links are not available.">
+<x-page-header title="Legacy request oversight" subtitle="Read-only queue metadata. Requester details, attachments and delivery links are not available.">
   <x-slot:titleAside><x-request-workflow-help /></x-slot:titleAside>
 </x-page-header>
 <div class="document-list">
@@ -16,7 +16,7 @@
   <dl class="document-meta"><div><dt>Submitted</dt><dd>{{ $guest->submitted_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</dd></div></dl>
   </article>
 @empty
-  <x-ui.empty-state icon="inbox" title="No guest requests" description="Guest and CADS requests appear here once submitted." />
+  <x-ui.empty-state icon="inbox" title="No legacy requests" description="Legacy and CADS requests appear here once submitted." />
 @endforelse
 </div>
 {{ $requests->links() }}

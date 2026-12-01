@@ -105,6 +105,8 @@ class GoogleController extends Controller
         if ($user->google_id === null) {
             $user->google_id = $googleId;
         }
+        // googleIdentityIsValid has confirmed ownership of this exact current address.
+        $user->email_verified_at = now();
         if ($user->avatar === null && ! $user->photo_path) {
             $user->avatar = $google->getAvatar();
         }

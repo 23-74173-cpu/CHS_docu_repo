@@ -238,8 +238,7 @@ class DocumentWorkflow
         ?string $feedback,
         bool $isOverride,
         array $workflowMeta = [],
-    ): Document
-    {
+    ): Document {
         $documentId = $document->getKey();
         $feedback = $feedback !== null && trim($feedback) !== '' ? trim($feedback) : null;
 
@@ -273,7 +272,7 @@ class DocumentWorkflow
             // Ownership is immutable: workflow never changes committee or uploader.
             $doc->update(['status' => $to->value]);
 
-            DocumentStatusHistory::create([
+            $history = DocumentStatusHistory::create([
                 'document_id' => $doc->id,
                 'from_status' => $from->value,
                 'to_status' => $to->value,
@@ -297,7 +296,7 @@ class DocumentWorkflow
                 ]),
             ]);
 
-            self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride, $workflowMeta);
+            self::notifyForTransition($doc->fresh(), $actor, $from, $to, $feedback, $isOverride, $workflowMeta, (int) $history->id);
             if ($to === DocumentStatus::Approved) {
                 DocumentVersions::markCurrentApproved($doc, $actor);
                 DocumentRequests::deliverPreparedDocument($actor, $doc);
@@ -314,8 +313,7 @@ class DocumentWorkflow
         DocumentStatus $to,
         ?string $feedback,
         array $workflowMeta,
-    ): void
-    {
+    ): void {
         if (! in_array($to->value, self::allowedTargets($from), true)) {
             throw new DocumentTransitionException('This document cannot move from '.$from->label().' to '.$to->label().'.');
         }
@@ -470,8 +468,8 @@ class DocumentWorkflow
         ?string $feedback,
         bool $isOverride,
         array $workflowMeta,
-    ): void
-    {
+        int $historyId,
+    ): void {
         $isThreeStageWorkflow = ($workflowMeta['workflow'] ?? null) === self::THREE_STAGE_WORKFLOW;
         $event = $isOverride ? 'override' : match (true) {
             $isThreeStageWorkflow && in_array($from, [DocumentStatus::Draft, DocumentStatus::RevisionRequired], true) && $to === DocumentStatus::PendingReview => 'committee_member_review_assigned',
@@ -500,6 +498,26 @@ class DocumentWorkflow
 
         foreach ($recipients as $recipient) {
             $recipient->notify(clone $notification);
+        }
+
+        $email = match ($to) {
+            DocumentStatus::PendingReview => ['Document submitted', 'A document was submitted for review.'],
+            DocumentStatus::Approved => ['Document approved', 'A document was approved.'],
+            DocumentStatus::Rejected => ['Document rejected', 'A document was rejected.'],
+            default => null,
+        };
+        if ($email !== null && ($to !== DocumentStatus::PendingReview
+            || in_array($from, [DocumentStatus::Draft, DocumentStatus::RevisionRequired], true))) {
+            foreach ($recipients as $recipient) {
+                MemberEmails::queue(
+                    $recipient,
+                    "document:{$doc->id}:history:{$historyId}",
+                    $email[0],
+                    [$email[1]],
+                    route('member.documents'),
+                    'Open documents',
+                );
+            }
         }
 
         // Separation-of-duties routing: if the uploader is the only holder of

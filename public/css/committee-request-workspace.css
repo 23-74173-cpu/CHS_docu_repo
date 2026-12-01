@@ -1,0 +1,498 @@
+/* Committee request workspace — Option A: Command Center
+   Centered operational workspace with horizontal workflow progress,
+   content-sized information cards, organized answers, a compact activity
+   timeline, a discussion composer and a contextual action sidebar.
+   Preserves all existing routes, policies, confirmation hooks and audit
+   behavior. Loaded only on member/admin committee-request show routes. */
+
+/* ---- Centered workspace shell ------------------------------------------- */
+html[data-uim-shell=portal] body .cr-page-shell {
+  --cr-surface:#fff; --cr-line:#dfe8e1;
+  width:100%; max-width:1340px; margin-inline:auto; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-header-layout {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:start;
+  margin:16px 0 25px;
+}
+html[data-uim-shell=portal] body .cr-page-shell .cr-header-layout .page-title-row {
+  display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center;
+}
+html[data-uim-shell=portal] body .cr-page-shell .cr-header-layout .page-title {
+  font-size:clamp(23px,2.5vw,33px); font-weight:800; line-height:1.17; letter-spacing:-.035em;
+}
+html[data-uim-shell=portal] body .cr-page-shell .cr-header-layout .page-subtitle {
+  margin-top:8px; font-size:12px; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-page-shell .page-head.page-head-editorial {
+  min-height:0; padding:0 0 16px; background:transparent; border:0; box-shadow:none;
+}
+/* Replace the generic portal eyebrow with the request-specific kicker. */
+html[data-uim-shell=portal] body .cr-page-shell .editorial-header-copy::before,
+html[data-uim-shell=portal] body .cr-page-shell .editorial-header-copy::after { content:none; }
+html[data-uim-shell=portal] body .cr-page-shell .page-header-actions {
+  margin:0 0 18px; justify-content:flex-end;
+}
+html[data-uim-shell=portal] body .cr-kicker {
+  display:flex; align-items:center; gap:7px; margin:0 0 10px;
+  color:#718379; font-size:12px; font-weight:700; line-height:1.4; flex-wrap:wrap;
+}
+html[data-uim-shell=portal] body .cr-kicker a { color:#2b7759; text-decoration:none; }
+html[data-uim-shell=portal] body .cr-kicker a:hover { text-decoration:underline; }
+html[data-uim-shell=portal] body .cr-kicker [aria-current=page] { color:#718379; }
+html[data-uim-shell=portal] body .cr-eyebrow {
+  margin:0 0 6px; color:#27785e; font-size:10px; font-weight:800;
+  letter-spacing:.14em; text-transform:uppercase; line-height:1.4;
+}
+
+/* ---- Shell grid ---------------------------------------------------------- */
+html[data-uim-shell=portal] body .cr-workspace {
+  display:grid; grid-template-columns:minmax(0,1fr) 288px;
+  gap:20px; align-items:start; margin:0; padding:0;
+}
+html[data-uim-shell=portal] body .cr-workspace-body {
+  display:flex; flex-direction:column; gap:18px; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar {
+  position:sticky; top:calc(var(--topbar-height) + 12px);
+  display:flex; flex-direction:column; gap:16px; min-width:0;
+}
+
+/* Quiet the decorative council-mark watermark on this dense record page only. */
+html[data-uim-shell=portal] body:has(.cr-workspace) .layout>.main::before { content:none; }
+
+/* ---- Section cards (Option A) ------------------------------------------- */
+html[data-uim-shell=portal] body .cr-a-section {
+  background:var(--cr-surface); border:1px solid var(--cr-line);
+  border-radius:15px; padding:22px 24px; box-shadow:0 7px 30px rgba(20,50,38,.055);
+  min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-section + .cr-a-section { margin-top:0; }
+
+html[data-uim-shell=portal] body .cr-a-section-head {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
+  margin:0 0 18px; padding:0; border:0;
+}
+html[data-uim-shell=portal] body .cr-a-section-head .head-left {
+  display:flex; flex-direction:column; gap:4px; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-section-head .head-left h3 {
+  margin:0; font-size:15px; font-weight:800; color:var(--ink,#182d28);
+  line-height:1.3; letter-spacing:-.01em;
+}
+html[data-uim-shell=portal] body .cr-a-section-head .head-left p {
+  margin:0; font-size:11px; color:var(--ink-soft,#86938a); line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-a-section-head .head-right {
+  flex:none; display:flex; align-items:center; gap:8px;
+  font-size:11px; color:#819085; font-weight:700; white-space:nowrap;
+}
+html[data-uim-shell=portal] body .cr-a-iconbox {
+  width:34px; height:34px; display:grid; place-items:center;
+  border-radius:10px; background:#edf5ee; color:#256b50; flex:none;
+}
+html[data-uim-shell=portal] body .cr-a-iconbox .icon { width:16px; height:16px; }
+
+html[data-uim-shell=portal] body .cr-section-kicker,
+html[data-uim-shell=portal] body .cr-tab-panel-kicker {
+  display:block; margin-bottom:3px; color:#5b7667; font-size:10px; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase;
+}
+
+/* ---- Workflow stepper (Option A: horizontal top-border progress) -------- */
+html[data-uim-shell=portal] body .cr-workflow-stage {
+  padding:5px 10px; border:1px solid #b8c9ba; border-radius:999px; color:#41594b;
+  font-size:10px; font-weight:800; white-space:nowrap; background:#f4f7f2;
+}
+html[data-uim-shell=portal] body .cr-a-stepper {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:18px 0 0;
+  padding:0; list-style:none;
+}
+html[data-uim-shell=portal] body .cr-a-step {
+  display:block; border-left:0; border-top:4px solid #dfe9df;
+  padding:12px 4px 3px; border-radius:0 0 6px 6px; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-step:is(.done,.is-done) { border-color:#237154; }
+html[data-uim-shell=portal] body .cr-a-step:is(.current,.is-current) { border-color:#d09c4e; }
+html[data-uim-shell=portal] body .cr-a-step:is(.declined,.is-declined) { border-color:#b04b3f; }
+html[data-uim-shell=portal] body .cr-a-step .stepname {
+  font-size:11px; font-weight:800; display:block; color:var(--ink,#182d28); line-height:1.3;
+}
+html[data-uim-shell=portal] body .cr-a-step small {
+  font-size:10px; color:#819085; display:block; margin-top:4px; line-height:1.4;
+}
+
+/* ---- Overview (Option A: 3-stat grid + kv grid) ----------------------- */
+html[data-uim-shell=portal] body .cr-a-overview {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 0;
+}
+html[data-uim-shell=portal] body .cr-a-stat {
+  padding:15px 16px; background:#f7f9f5; border:1px solid #e9eee7; border-radius:10px; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-stat small {
+  display:block; color:#78897d; font-weight:700; font-size:10px; line-height:1.4;
+}
+html[data-uim-shell=portal] body .cr-a-stat b {
+  font-size:12px; display:block; margin-top:7px; color:var(--ink,#182d28);
+  font-weight:700; line-height:1.35; overflow-wrap:break-word;
+}
+
+html[data-uim-shell=portal] body .cr-a-kv-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; margin:6px 0 0;
+}
+html[data-uim-shell=portal] body .cr-a-kv {
+  padding:12px 0; border-top:1px solid #ecf0eb; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-kv .kv-label {
+  display:block; font-size:10px; color:#819187; margin-bottom:5px; font-weight:700;
+}
+html[data-uim-shell=portal] body .cr-a-kv .kv-value {
+  font-size:12px; color:var(--ink,#182d28); font-weight:700; line-height:1.4;
+  overflow-wrap:break-word;
+}
+
+/* Grouped summary cards inside Request overview. */
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:18px;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups>section {
+  min-width:0; padding:15px 16px; background:#fbfcfa;
+  border:1px solid #e9eee7; border-radius:10px;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups h4 {
+  display:flex; align-items:center; gap:8px; margin:0 0 10px;
+  color:#15472f; font-size:12px; font-weight:800; line-height:1.35;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups h4 .icon {
+  width:16px; height:16px; flex:none; color:#256b50;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups .cr-info-grid {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups dt {
+  font-size:10px; color:#809085; font-weight:700; margin:0 0 2px;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-overview-groups dd {
+  margin:0; font-size:12px; color:var(--ink,#182d28); font-weight:600;
+  overflow-wrap:break-word;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-consent-evidence {
+  margin-top:16px; padding-top:12px; border-top:1px solid #ecf0eb;
+}
+html[data-uim-shell=portal] body .cr-workspace .request-consent-evidence summary {
+  font-size:11px; color:#31654a; font-weight:800; cursor:pointer;
+}
+
+/* ---- Answer grid (Option A: 2-column) --------------------------------- */
+html[data-uim-shell=portal] body .cr-a-answer-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:0 24px; margin:6px 0 0;
+}
+html[data-uim-shell=portal] body .cr-a-answer {
+  padding:13px 0; border-top:1px solid #ecf0eb; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-answer .ans-label {
+  display:block; font-size:10px; color:#809085; margin-bottom:5px; font-weight:700;
+}
+html[data-uim-shell=portal] body .cr-a-answer .ans-value {
+  font-size:12px; color:var(--ink,#182d28); font-weight:700; line-height:1.45;
+  overflow-wrap:break-word;
+}
+html[data-uim-shell=portal] body .cr-a-note {
+  margin-top:14px; padding:13px 15px; border:1px solid #e9eee7;
+  border-radius:10px; background:#fbfcfa;
+}
+html[data-uim-shell=portal] body .cr-a-note h4 { margin:0 0 5px; font-size:11px; color:#15472f; }
+html[data-uim-shell=portal] body .cr-a-note p { margin:0; font-size:12px; color:#566b62; line-height:1.5; }
+
+/* ---- Callout (Option A) ----------------------------------------------- */
+html[data-uim-shell=portal] body .cr-a-callout {
+  border:1px solid #b8d8c6; background:#eef6ef; border-radius:12px;
+  padding:15px; display:flex; align-items:flex-start; gap:12px; margin:16px 0 0;
+}
+html[data-uim-shell=portal] body .cr-a-callout .callout-icon {
+  flex:none; width:34px; height:34px; display:grid; place-items:center;
+  border-radius:10px; background:#d4e9df; color:#145b45; font-size:16px;
+}
+html[data-uim-shell=portal] body .cr-a-callout .callout-icon .icon { width:17px; height:17px; }
+html[data-uim-shell=portal] body .cr-a-callout .callout-body { flex:1; min-width:0; }
+html[data-uim-shell=portal] body .cr-a-callout .callout-body b {
+  font-size:12px; color:var(--ink,#182d28); display:block; margin-bottom:4px;
+}
+html[data-uim-shell=portal] body .cr-a-callout .callout-body p {
+  font-size:11px; color:#5c7766; margin:0; line-height:1.5;
+}
+
+/* ---- Discussion composer ---------------------------------------------- */
+html[data-uim-shell=portal] body .cr-a-comment-form {
+  display:grid; gap:10px; margin:16px 0 0;
+}
+html[data-uim-shell=portal] body .cr-a-comment-form>label {
+  display:block; font-size:11px; color:#627567; font-weight:800;
+}
+html[data-uim-shell=portal] body .cr-a-comment-form textarea {
+  width:100%; min-height:82px; padding:12px 13px; border:1px solid #dfe7de;
+  border-radius:9px; background:#fff; font:inherit; font-size:12px;
+  line-height:1.5; resize:vertical;
+}
+html[data-uim-shell=portal] body .cr-a-comment-form textarea:focus {
+  outline:0; border-color:#2a7658; box-shadow:0 0 0 3px #2a76581a;
+}
+html[data-uim-shell=portal] body .cr-a-comment-form .form-actions {
+  display:flex; justify-content:flex-end; align-items:center; gap:8px;
+  flex-wrap:wrap; margin:0;
+}
+html[data-uim-shell=portal] body .cr-a-comment-form .form-actions .btn { margin:0; }
+
+/* ---- Activity timeline ------------------------------------------------- */
+html[data-uim-shell=portal] body .cr-a-activity-list {
+  list-style:none; margin:16px 0 0; padding:0; display:grid; gap:0;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item {
+  display:flex; align-items:flex-start; gap:12px; padding:12px 0;
+  position:relative; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item + .cr-a-activity-item {
+  border-top:1px solid #f0f2ee;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item .act-dot {
+  flex:none; width:27px; height:27px; border-radius:50%;
+  background:#e6f0e8; color:#1e674d; display:grid; place-items:center;
+  font-size:12px; font-weight:900; line-height:1;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item .act-body { flex:1; min-width:0; }
+html[data-uim-shell=portal] body .cr-a-activity-item .act-title {
+  display:block; font-size:11px; font-weight:800; color:#182d28; line-height:1.4;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item .act-meta {
+  margin:3px 0 0; font-size:11px; color:#748279; line-height:1.45;
+}
+html[data-uim-shell=portal] body .cr-a-activity-item .act-time {
+  flex:none; font-size:10px; color:#86958a; white-space:nowrap; line-height:1.5;
+}
+
+/* ---- Sidebar cards (Option A) ----------------------------------------- */
+html[data-uim-shell=portal] body .cr-a-side-card {
+  background:var(--cr-surface); border:1px solid var(--cr-line);
+  border-radius:15px; padding:19px; box-shadow:0 7px 30px rgba(20,50,38,.055);
+  min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-side-card .side-eyebrow {
+  font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+  color:#5b7667; margin-bottom:8px; display:block;
+}
+html[data-uim-shell=portal] body .cr-a-side-card .side-title {
+  font-size:18px; font-weight:800; color:var(--ink,#182d28); margin:0 0 6px; line-height:1.25;
+}
+html[data-uim-shell=portal] body .cr-a-side-card .side-status {
+  font-size:11px; color:var(--ink-soft,#566b62); margin:0 0 10px; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-a-side-card .sec-sub {
+  margin:0; font-size:11px; color:#86938a; line-height:1.5;
+}
+
+html[data-uim-shell=portal] body .cr-a-action-detail {
+  margin:14px 0; padding:15px; border:1px solid #c9e2cf; background:#f2f8f3; border-radius:10px;
+}
+html[data-uim-shell=portal] body .cr-a-action-detail .ad-title {
+  display:block; font-size:12px; font-weight:800; color:#182d28; margin-bottom:6px;
+}
+html[data-uim-shell=portal] body .cr-a-action-detail .ad-desc {
+  margin:0 0 12px; font-size:11px; color:#66806c; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-a-action-detail .btn { width:100%; }
+html[data-uim-shell=portal] body .cr-a-await {
+  margin:0; font-size:11px; color:#667c6e; line-height:1.5;
+}
+
+html[data-uim-shell=portal] body .cr-a-officers {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:10px 12px;
+  margin:12px 0 0; padding-top:12px; border-top:1px solid #ecf0eb;
+}
+html[data-uim-shell=portal] body .cr-a-officers .officer-label {
+  font-size:11px; color:#8b998f; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-officers .officer-value {
+  font-size:11px; font-weight:700; color:#182d28; text-align:right;
+  overflow-wrap:break-word; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-a-actions-row {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  flex-wrap:wrap;
+}
+html[data-uim-shell=portal] body .cr-a-actions-row .btn { flex:0 1 auto; }
+html[data-uim-shell=portal] body .cr-a-side-card .a-actions-panel {
+  display:grid; gap:8px; margin-top:14px;
+}
+html[data-uim-shell=portal] body .cr-a-side-card .a-actions-panel .btn { width:100%; }
+html[data-uim-shell=portal] body .cr-a-warning {
+  margin:12px 0 0; font-size:10px; color:#9a6e32; line-height:1.5;
+}
+
+/* ---- Authorized workflow actions integrated into the sidebar ----------- */
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-section.cr-actions {
+  padding:0; margin-top:16px; background:transparent;
+  border:0; border-radius:0; box-shadow:none; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-actions>.cr-section-heading { margin:0 0 12px; }
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-actions>.cr-section-heading h3 {
+  margin:0; font-size:15px; font-weight:800; color:var(--ink,#182d28); line-height:1.3;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-actions>.cr-section-heading p {
+  margin:4px 0 0; font-size:11px; color:#86938a; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-action-grid {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:12px;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form {
+  display:grid; gap:7px; margin:0; padding:12px;
+  border:1px solid #e9eee7; border-radius:10px; background:#fbfcfa; min-width:0;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form>label {
+  font-size:10px; font-weight:800; color:#627567; line-height:1.4;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form :is(input:not([type=checkbox]),select,textarea) {
+  width:100%; min-width:0; padding:8px 9px; border:1px solid #dfe7de;
+  border-radius:8px; background:#fff; font:inherit; font-size:11px; line-height:1.4;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form textarea { min-height:64px; resize:vertical; }
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form .btn { width:100%; margin:0; }
+html[data-uim-shell=portal] body .cr-workspace-sidebar .request-workflow-form p {
+  margin:0; font-size:11px; color:#667c6e; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-readonly {
+  margin:0; padding:11px 12px; border:1px dashed #d6ddd4; border-radius:10px;
+  background:#fbfcfa; color:#667c6e; font-size:11px; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-sidebar-safety {
+  margin-top:14px; padding-top:12px; border-top:1px solid #ecf0eb;
+  font-size:11px;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-sidebar-stage {
+  margin:0; font-size:11px; font-weight:700; color:#24553d;
+}
+html[data-uim-shell=portal] body .cr-workspace .btn { min-height:44px; }
+html[data-uim-shell=portal] body .cr-workspace :is(select,input:not([type=checkbox])) { min-height:44px; }
+html[data-uim-shell=portal] body .cr-workspace .cr-section-kicker { display:none; }
+html[data-uim-shell=portal] body .cr-workspace :is(.cr-token,.cr-contact) { overflow-wrap:anywhere; }
+
+/* Related document request sits in More actions, not as a legacy body card. */
+html[data-uim-shell=portal] body .cr-sidebar-related {
+  margin-top:14px; padding-top:12px; border-top:1px solid #ecf0eb;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related>summary {
+  font-size:11px; font-weight:800; color:#31654a; cursor:pointer;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related p {
+  margin:8px 0 0; font-size:11px; color:#6a7971; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related .cr-related-current {
+  color:#182d28; font-weight:600;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related form {
+  display:grid; gap:8px; margin-top:10px;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related .field { display:grid; gap:5px; }
+html[data-uim-shell=portal] body .cr-sidebar-related label { font-size:10px; font-weight:800; color:#627567; }
+html[data-uim-shell=portal] body .cr-sidebar-related input {
+  width:100%; min-width:0; padding:8px 9px; border:1px solid #dfe7de;
+  border-radius:8px; font:inherit; font-size:11px; background:#fff;
+}
+html[data-uim-shell=portal] body .cr-sidebar-related .btn { width:100%; }
+
+/* ---- Existing partial restyling ---------------------------------------- */
+html[data-uim-shell=portal] body .cr-workspace .cr-section {
+  padding:18px 20px; background:var(--workspace-surface,#fdfcf9);
+  border:1px solid var(--workspace-line,#dfe8e1); border-radius:15px;
+  box-shadow:0 7px 30px rgba(20,50,38,.055);
+}
+html[data-uim-shell=portal] body .cr-workspace .cr-section + .cr-section { border-top:0; margin-top:0; }
+html[data-uim-shell=portal] body .cr-workspace .cr-section-heading { margin:0 0 12px; }
+html[data-uim-shell=portal] body .cr-workspace .cr-section-heading h3 {
+  margin:0; color:var(--ink,#182d28); font-size:15px; font-weight:800; line-height:1.35;
+}
+html[data-uim-shell=portal] body .cr-workspace .cr-section-heading p {
+  margin:3px 0 0; color:var(--ink-soft,#566b62); font-size:11px; line-height:1.5;
+}
+html[data-uim-shell=portal] body .cr-workspace .cr-actions>.cr-section-heading { margin:0 0 12px; }
+
+/* Compact next-step card only; retain natural height and accessible targets. */
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step {
+  display:grid; gap:8px; padding:18px;
+}
+html[data-uim-shell=portal] body .cr-next-step .side-eyebrow { margin:0; }
+html[data-uim-shell=portal] body .cr-next-step .side-title {
+  margin:0; font-size:16px; line-height:1.3;
+}
+html[data-uim-shell=portal] body .cr-next-step .cr-a-action-detail {
+  margin:0; padding:10px 12px;
+}
+html[data-uim-shell=portal] body .cr-next-step .ad-title { margin-bottom:4px; }
+html[data-uim-shell=portal] body .cr-next-step .ad-desc {
+  margin:0 0 8px; font-size:12px; line-height:1.45;
+}
+html[data-uim-shell=portal] body .cr-next-step .btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; padding:8px 10px; font-size:13px; line-height:1.35;
+  white-space:normal;
+}
+html[data-uim-shell=portal] body .cr-next-step .btn .icon {
+  width:16px; height:16px; flex:none;
+}
+html[data-uim-shell=portal] body .cr-next-step .cr-a-action-detail .btn .icon { transform:rotate(45deg); }
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step .cr-actions { margin:0; }
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step .cr-section-heading { margin:0 0 8px; }
+html[data-uim-shell=portal] body .cr-next-step .cr-actions>.cr-section-heading p {
+  font-size:12px; line-height:1.45;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step .cr-action-grid {
+  gap:8px; margin-top:8px;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step .request-workflow-form {
+  gap:8px; padding:10px;
+}
+html[data-uim-shell=portal] body .cr-next-step .request-workflow-form>label { font-size:12px; }
+html[data-uim-shell=portal] body .cr-next-step .request-workflow-form :is(input:not([type=checkbox]),select,textarea) {
+  font-size:13px;
+}
+html[data-uim-shell=portal] body .cr-workspace-sidebar .cr-next-step .request-workflow-form textarea {
+  box-sizing:border-box; height:80px; min-height:80px; resize:vertical;
+}
+
+/* ---- Responsive ------------------------------------------------------- */
+@media(max-width:1180px) {
+  html[data-uim-shell=portal] body .cr-workspace { grid-template-columns:minmax(0,1fr) 280px; gap:16px; }
+  html[data-uim-shell=portal] body .cr-a-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:1023px) {
+  html[data-uim-shell=portal] body .cr-workspace { grid-template-columns:minmax(0,1fr); gap:16px; }
+  html[data-uim-shell=portal] body .cr-workspace-sidebar { position:static; flex-direction:column; }
+}
+@media (max-width: 950px) {
+  html[data-uim-shell=portal] body .cr-workspace { grid-template-columns:minmax(0,1fr); gap:16px; }
+  html[data-uim-shell=portal] body .cr-workspace-sidebar { position:static; flex-direction:column; }
+  html[data-uim-shell=portal] body .cr-a-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html[data-uim-shell=portal] body .cr-a-kv-grid { grid-template-columns:1fr; gap:0; }
+  html[data-uim-shell=portal] body .cr-workspace .request-overview-groups { grid-template-columns:1fr; }
+}
+@media (max-width: 767px) {
+  html[data-uim-shell=portal] body .cr-a-answer-grid { grid-template-columns:1fr; }
+}
+@media (max-width: 620px) {
+  html[data-uim-shell=portal] body .cr-header-layout { grid-template-columns:minmax(0,1fr); gap:0; }
+  html[data-uim-shell=portal] body .cr-a-section-head .head-right { white-space:normal; max-width:45%; }
+  html[data-uim-shell=portal] body .cr-workflow-stage { white-space:normal; }
+  html[data-uim-shell=portal] body .cr-page-shell .page-head.page-head-editorial { padding-bottom:10px; }
+  html[data-uim-shell=portal] body .cr-workspace-body { gap:14px; }
+  html[data-uim-shell=portal] body .cr-a-section { padding:18px 16px; }
+  html[data-uim-shell=portal] body .cr-a-section-head { gap:10px; }
+  html[data-uim-shell=portal] body .cr-a-overview { grid-template-columns:1fr; }
+  html[data-uim-shell=portal] body .cr-a-stat { padding:12px 14px; }
+  html[data-uim-shell=portal] body .cr-a-stepper { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  html[data-uim-shell=portal] body .cr-a-kv-grid { grid-template-columns:1fr; gap:0; }
+  html[data-uim-shell=portal] body .cr-workspace .request-overview-groups { grid-template-columns:1fr; }
+  html[data-uim-shell=portal] body .cr-a-actions-row { flex-direction:column; align-items:stretch; }
+  html[data-uim-shell=portal] body .cr-a-actions-row .btn { width:100%; flex:1 1 auto; }
+  html[data-uim-shell=portal] body .cr-a-comment-form .form-actions { flex-direction:column-reverse; align-items:stretch; }
+  html[data-uim-shell=portal] body .cr-a-comment-form .form-actions .btn { width:100%; }
+  html[data-uim-shell=portal] body .cr-a-activity-item { flex-wrap:wrap; }
+  html[data-uim-shell=portal] body .cr-a-activity-item .act-time { width:100%; padding-left:39px; }
+}

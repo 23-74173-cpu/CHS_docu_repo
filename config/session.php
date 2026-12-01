@@ -171,7 +171,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Secure by default in production: a deployed .env that omits the key must
+    // not downgrade the session cookie to plain HTTP (audit M-1). Local and
+    // testing keep the opt-in behaviour so the HTTP dev server still works.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

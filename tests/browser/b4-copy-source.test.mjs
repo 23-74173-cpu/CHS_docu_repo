@@ -53,7 +53,7 @@ test('pending labels and decision targets stay explicit', () => {
   assert.match(read('resources/views/admin/administrators.blade.php'), /data-confirm-pending="Saving scope…"/);
   const actions = read('resources/views/committee-requests/_actions.blade.php');
   assert.equal((actions.match(/data-confirm-review="decision"/g) || []).length, 2);
-  const guest = read('resources/views/guest-requests/_details.blade.php');
+  const guest = read('resources/views/guest-requests/_workspace-actions.blade.php');
   assert.match(guest, /not approved or delivered by this action/);
   assert.match(guest, /Queuing is not delivery or receipt confirmation/);
   assert.match(guest, /this is not a retry of an uncertain submission/);

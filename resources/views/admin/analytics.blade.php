@@ -101,9 +101,9 @@
   </form>
   <nav class="analytics-period-presets" aria-label="Date range presets">
     <span>Quick range</span>
-    <a href="{{ $periodPresetUrl(7) }}">Last 7 days</a>
-    <a href="{{ $periodPresetUrl(30) }}">Last 30 days</a>
-      <a href="{{ $periodPresetUrl(90) }}">Last 90 days</a>
+    <a href="{{ $periodPresetUrl(7) }}" data-tab-sync>Last 7 days</a>
+    <a href="{{ $periodPresetUrl(30) }}" data-tab-sync>Last 30 days</a>
+      <a href="{{ $periodPresetUrl(90) }}" data-tab-sync>Last 90 days</a>
     </nav>
 </x-ui.filter-card>
 

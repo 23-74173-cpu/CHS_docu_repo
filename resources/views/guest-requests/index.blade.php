@@ -1,12 +1,12 @@
 @extends(auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member')
-@section('title', 'Guest Requests')
+@section('title', 'Legacy Requests')
 @section('content')
 <div class="stack ui-stack admin-redesign">
-<x-page-header title="Guest Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery.">
+<x-page-header title="Legacy Requests" subtitle="Google Forms / Guest · Private committee queue. Unverified requester email must be confirmed before document delivery.">
   <x-slot:titleAside><x-request-workflow-help /></x-slot:titleAside>
 </x-page-header>
 @push('quick-actions')
-  <button type="button" class="qa-item" data-qa-info-title="Guest request handling" data-qa-info-message="Review and approve first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery."><x-icon name="info" /><span>Guest request handling</span></button>
+  <button type="button" class="qa-item" data-qa-info-title="Legacy request handling" data-qa-info-message="Review and approve first. For eligible non-CADS requests, confirm the recipient email before queuing delivery; the guest confirms receipt separately. CADS tracking remains separate from document delivery."><x-icon name="info" /><span>Legacy request handling</span></button>
 @endpush
 <div class="results-panel">
 <div class="page-search-source" data-page-search-source>
@@ -17,7 +17,7 @@
     </form>
     <x-ui.list-view-toggle label="Legacy request view" controls="guest-requests" />
 </div>
-<x-ui.filter-card label="Guest request filters" label-id="guest-filter-label" data-topbar-control>
+<x-ui.filter-card label="Legacy request filters" label-id="guest-filter-label" data-topbar-control>
 <form method="GET" action="{{ route('guest-requests.index') }}" class="filter-grid" aria-labelledby="guest-filter-label" data-guest-filters>
 <input type="hidden" name="q" value="{{ request('q') }}" />
 <div class="field"><label for="guest-status">Status</label><select id="guest-status" name="status"><option value="">All statuses</option>@foreach(['pending_review','pending_approval','approved','corrections_requested','rejected'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>@endforeach</select></div>

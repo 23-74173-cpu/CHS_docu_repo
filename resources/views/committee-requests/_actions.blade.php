@@ -17,7 +17,7 @@
     ->values();
 @endphp
 <section class="cr-section cr-actions" aria-labelledby="{{ $modalId }}-actions">
-  <div class="cr-section-heading"><h3 id="{{ $modalId }}-actions">Review actions</h3><p>Actions reflect your current permissions. Every change is checked again on the server.</p></div>
+  <div class="cr-section-heading"><h3 id="{{ $modalId }}-actions">{{ ($workspaceActions ?? false) ? 'Workflow actions' : 'Review actions' }}</h3><p>Actions reflect your current permissions. Every change is checked again on the server.</p></div>
   <div class="cr-action-grid">
     @if($canSubmitForReview)
       @if($reviewerChoices->isEmpty())
@@ -75,10 +75,10 @@
         <button class="btn btn-primary" type="submit">Record final decision</button>
       </form>
     @endif
-    @if(!$canSubmitForReview && !$canStartReview && !$canCompleteReview && !$canApprove && !$canDecline)
+    @if(!($workspaceActions ?? false) && !$canSubmitForReview && !$canStartReview && !$canCompleteReview && !$canApprove && !$canDecline)
       <p class="cr-readonly">{{ $req->isPending() ? ($req->isInStage(\App\Models\CommitteeRequest::STAGE_DRAFT) ? 'This draft is waiting for an authorized Project Head to submit it for Committee Member review.' : 'No review or final-decision action is assigned to you at this stage.') : 'A final status has been recorded. Review the history below for details.' }}</p>
     @endif
-    @if($canAssignReviewer)
+    @if($canAssignReviewer && !$req->isInStage(\App\Models\CommitteeRequest::STAGE_APPROVAL))
       <form method="POST" action="{{ route($prefix.'.committee-requests.assignment.update', $req) }}" class="request-workflow-form" data-confirm data-confirm-title="Update responsible officer?" data-confirm-message="This changes the responsible officer recorded on this request." data-confirm-action="Save officer">
         @csrf @method('PUT')
         <label for="{{ $modalId }}-assignee">{{ $req->isInStage(\App\Models\CommitteeRequest::STAGE_COMMITTEE_REVIEW) ? 'Committee Member reviewer' : 'Responsible officer' }}</label>
@@ -97,14 +97,6 @@
         <button class="btn btn-outline" type="submit">Save due date</button>
       </form>
     @endif
-    @can('comment', $req)
-      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form cr-comment-wide">
-        @csrf <input type="hidden" name="kind" value="comment" />
-        <label for="{{ $modalId }}-comment">Add comment</label>
-        <textarea id="{{ $modalId }}-comment" name="body" rows="3" maxlength="5000" required placeholder="Add a relevant update"></textarea>
-        <button class="btn btn-outline" type="submit">Post comment</button>
-      </form>
-    @endcan
     @if($canClarify)
       <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form">
         @csrf <input type="hidden" name="kind" value="clarification" />
@@ -147,7 +139,7 @@
         <button class="btn btn-danger" type="submit">Record emergency override</button>
       </form>
     @endcan
-    @if($prefix === 'admin' && auth()->user()->can('updateRemarks', $req))
+    @if(auth()->user()->can('updateRemarks', $req))
       <form method="POST" action="{{ route($prefix.'.committee-requests.remarks.update', $req) }}" class="request-workflow-form">
         @csrf @method('PUT')
         <label for="{{ $modalId }}-remarks">Secretariat-only remarks</label>
@@ -156,4 +148,17 @@
       </form>
     @endif
   </div>
+  @unless($workspaceActions ?? false)
+  @can('comment', $req)
+    <section class="cr-comment-section" aria-labelledby="{{ $modalId }}-comments-heading">
+      <div class="cr-section-heading"><h4 id="{{ $modalId }}-comments-heading">Comments</h4><p>Share a relevant update without changing the workflow.</p></div>
+      <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="request-workflow-form cr-comment-form">
+        @csrf <input type="hidden" name="kind" value="comment" />
+        <label for="{{ $modalId }}-comment">Comment</label>
+        <textarea id="{{ $modalId }}-comment" name="body" rows="3" maxlength="5000" required placeholder="Add a relevant update"></textarea>
+        <button class="btn btn-outline" type="submit">Post comment</button>
+      </form>
+    </section>
+  @endcan
+  @endunless
 </section>

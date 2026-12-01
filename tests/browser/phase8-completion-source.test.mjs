@@ -28,10 +28,17 @@ test('Member assignment UI uses monotonic indices and explicit undoable persiste
   assert.match(row, /data-assignment-removal-status[^>]*role="status"/);
 });
 
-test('Committee request dialogs live outside the card-only grid and remain shared with table actions', () => {
+test('Committee request overview dialogs live outside the card-only grid and remain shared with table actions', () => {
   const results = source('resources/views/committee-requests/_results.blade.php');
   assert.match(results, /'renderDetails' => false/);
-  assert.match(results, /<\/table>[\s\S]*@include\('committee-requests\._details', \['req' => \$request\]\)/);
+  assert.match(results, /<\/table>[\s\S]*@include\('committee-requests\._overview', \['req' => \$request\]\)/);
   assert.match(source('resources/views/committee-requests/_card.blade.php'), /@if\(\$renderDetails \?\? true\)/);
-  assert.match(source('resources/views/committee-requests/_details.blade.php'), /\$modalId = 'committee-request-'\.\$prefix/);
+  assert.match(source('resources/views/committee-requests/_card.blade.php'), /@include\('committee-requests\._overview'\)/);
+  // Overview stays read-only while authorized actions remain on the full workspace.
+  assert.doesNotMatch(source('resources/views/committee-requests/_overview.blade.php'), /role="tab(?:list|panel)?"|@include\('committee-requests\._actions'\)/);
+  for (const portal of ['member', 'admin']) {
+    const workspace = source(`resources/views/${portal}/committee-requests/show.blade.php`);
+    assert.match(workspace, /cr-workspace/);
+    assert.match(workspace, /@include\('committee-requests\._actions', \['workspaceActions' => true\]\)/);
+  }
 });

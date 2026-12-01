@@ -18,6 +18,7 @@ class GuestImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['guest_forms.accept_new_intake' => true]);
         Storage::fake('documents');
         config(['guest_forms.forms.cfim' => ['id' => 'simulated-cfim', 'secret' => str_repeat('f', 32), 'verified_email' => true]]);
         config(['guest_forms.forms.cads' => ['id' => 'simulated-cads', 'secret' => str_repeat('c', 32), 'verified_email' => false, 'source' => 'Google Forms / CADS Document Tracking']]);
@@ -211,5 +212,15 @@ class GuestImportTest extends TestCase
         $this->import($payload, form: 'simulated-cads', secret: str_repeat('c', 32))
             ->assertUnprocessable()->assertJsonValidationErrors('cads.document_url');
         $this->assertDatabaseCount('guest_requests', 0);
+    }
+
+    public function test_new_anonymous_intake_is_closed_by_default_before_any_write(): void
+    {
+        config(['guest_forms.accept_new_intake' => false]);
+
+        $this->import($this->payload())->assertStatus(410);
+        $this->assertDatabaseCount('guest_requests', 0);
+        $this->assertDatabaseCount('guest_import_receipts', 0);
+        $this->assertDatabaseCount('committee_requests', 0);
     }
 }

@@ -151,7 +151,8 @@
     const tab = event.target.closest('[data-request-file-tab]');
     if (tab) { selectFile(tab); return; }
     const card = event.target.closest('[data-request-card]');
-    if (card && !event.target.closest('button, a, input, select, textarea') && !window.getSelection()?.toString()) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (card && !event.target.closest('button, a, input, select, textarea, label, summary, form, [role="button"], [contenteditable]') && !window.getSelection()?.toString()) {
       const opener = card.querySelector('[data-open-modal]');
       window.UIMModal?.open(card.dataset.requestCard, { trigger: opener, focus: '[data-close-modal].cr-close' });
     }

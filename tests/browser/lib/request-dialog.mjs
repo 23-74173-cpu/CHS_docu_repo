@@ -1,16 +1,10 @@
-// Locators for one committee-request details dialog (resources/views/committee-requests/
-// _details.blade.php), every one scoped to that dialog. Shared by uat-roles.mjs and its offline
-// locator fixture so both exercise the same locator code.
+// Portal-local route helper and locator for a single Committee Request workspace.
 
-export function requestDialogLocators(page, dialogId) {
-  const dialog = page.locator(`[id="${dialogId}"]`);
-  const workflowTab = dialog.locator(`[id="${dialogId}-tab-workflow"][role="tab"]`);
-  const workflowPanel = dialog.locator(`[id="${dialogId}-workflow-panel"][role="tabpanel"]`);
-  const decision = workflowPanel.locator(`[id="${dialogId}-decision"]`);
-  // The closest form around this request's own decision field; a `has:` filter would resolve
-  // the already-scoped field inside each candidate form and never match.
+export function requestWorkspaceLocators(page, requestId) {
+  const workspace = page.locator(`.cr-workspace[data-request-id="${requestId}"]`);
+  const decision = workspace.locator(`[id="committee-request-member-${requestId}-decision"]`);
   const decisionForm = decision.locator('xpath=ancestor::form[1]');
-  return { dialog, workflowTab, workflowPanel, decision, decisionForm };
+  return { workspace, decision, decisionForm };
 }
 
 // Member-portal dialog ids are `committee-request-member-{id}` (committee-requests/_card.blade.php).

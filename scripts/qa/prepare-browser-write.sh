@@ -5,6 +5,11 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 fail() { printf 'Refusing UIM browser-write preparation: %s\n' "$1" >&2; exit 2; }
 
+[[ $# -eq 0 || ( $# -eq 1 && "${1:-}" == --a1-noop-migration ) ]] || fail 'unknown preparation selection'
+if [[ "${UIM_QA_ALLOW_A1_NOOP_MIGRATION:-0}" != 0 ]]; then
+    [[ "${1:-}" == --a1-noop-migration ]] || fail 'A1 approval flag requires the bounded selection'
+fi
+
 [[ "${UIM_QA_ROLE:-}" == browser-write ]] || fail 'UIM_QA_ROLE=browser-write is required'
 [[ "${UIM_QA_ALLOW_BROWSER_FIXTURES:-}" == 1 ]] || fail 'explicit fixture authorization is required'
 [[ "${UIM_QA_ALLOW_BROWSER_WRITE_MIGRATION:-}" == 1 ]] || fail 'explicit browser-write migration authorization is required'
@@ -16,6 +21,28 @@ fail() { printf 'Refusing UIM browser-write preparation: %s\n' "$1" >&2; exit 2;
 [[ "${DB_PASSWORD:-}" == "${BROWSER_DB_PASSWORD}" ]] || fail 'DB password mismatch'
 [[ "${BROWSER_DB_HOST:-}" == 127.0.0.1 ]] || fail 'browser-write host must be loopback'
 [[ "${DB_HOST:-}" == 127.0.0.1 && "${DB_PORT:-}" == "${UIM_QA_EXPECTED_PORT:-}" ]] || fail 'database endpoint mismatch'
+
+# Bounded A1 reconciliation is a separate operation, not a lock conversion or a
+# modifier to the legacy shared/reset/seed path. Its child inherits this same lock.
+if [[ "${1:-}" == --a1-noop-migration ]]; then
+    [[ "${UIM_QA_ALLOW_A1_NOOP_MIGRATION:-}" == 1 ]] || fail 'explicit A1 no-op migration approval flag is required'
+    [[ "${UIM_QA_ALLOW_BROWSER_WRITE_RESET:-0}" == 0 && "${UIM_QA_ALLOW_BROWSER_WRITE_SEED:-0}" == 0 ]] || fail 'A1 no-op mode forbids reset and seeding'
+    [[ "${UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET:-0}" == 0 ]] || fail 'A1 requires the standard preflight branch'
+    [[ "${APP_ENV:-}" == testing && "${DB_CONNECTION:-}" == mysql ]] || fail 'A1 requires testing and the MySQL driver'
+    [[ "$DB_PORT" == 3316 && "${BROWSER_DB_PORT:-}" == 3316 && "${UIM_QA_PORT:-}" == 3316 ]] || fail 'A1 requires exact port 3316'
+    [[ "$DB_DATABASE" == test_uim_qa3316_browser_write && "${UIM_TEST_DISPOSABLE_DB:-}" == "$DB_DATABASE" ]] || fail 'A1 requires the exact disposable browser-write schema'
+    [[ "$DB_USERNAME" == uim_qa_browser_write && -n "${DB_PASSWORD:-}" ]] || fail 'A1 requires the exact browser-write account'
+    [[ "${UIM_QA_MYSQL_VERSION:-}" == 8.0.45 && "${UIM_QA_SERVER_UUID:-}" == ce0ac410-ddaf-11f1-b0a3-d6b545af897c ]] || fail 'A1 server identity settings mismatch'
+    [[ "${UIM_QA_EXPECTED_CURRENT_USER:-}" == 'uim_qa_browser_write@%' ]] || fail 'A1 current-account expectation mismatch'
+    [[ "${DB_URL+x}" == x && -z "$DB_URL" && "${DB_SOCKET+x}" == x && -z "$DB_SOCKET" && -z "${DATABASE_URL:-}" ]] || fail 'A1 URL/socket overrides must be empty'
+    [[ ! -e "$ROOT/bootstrap/cache/config.php" && ! -e "${APP_CONFIG_CACHE:-$ROOT/bootstrap/cache/config.php}" ]] || fail 'cached Laravel configuration exists'
+    if [[ -z "${UIM_QA_INSTANCE_LOCK_FD:-}" ]]; then
+        exec /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" acquire exclusive "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/prepare-browser-write.sh" "$@"
+    fi
+    /usr/bin/python3 -I "$ROOT/scripts/qa/qa-instance-lock.py" verify exclusive "$DB_PORT" || fail 'A1 requires an already-exclusive instance lock'
+    "$ROOT/scripts/qa/preflight.sh"
+    exec php "$ROOT/scripts/qa/a1-noop-migration.php"
+fi
 
 # Optional synthetic UAT seeding (UatTestSeeder), off unless explicitly authorized. The seeder
 # upserts its own rows but cannot remove state a browser run created, so seeding always starts

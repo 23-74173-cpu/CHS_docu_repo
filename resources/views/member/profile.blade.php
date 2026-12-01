@@ -44,6 +44,17 @@
       <button class="btn btn-primary" type="submit">Save changes</button>
     </x-ui.toolbar>
   </form>
+  @if($member->hasVerifiedEmail())
+    <p class="muted" role="status">Your current email address is verified.</p>
+  @else
+    <div class="ui-stack" aria-live="polite">
+      <p class="muted">Verify your current email address to receive workflow notifications.</p>
+      <form method="POST" action="{{ route('member.email.verification-notification') }}">
+        @csrf
+        <button class="btn btn-secondary" type="submit">Send verification link</button>
+      </form>
+    </div>
+  @endif
 </x-ui.card>
 <div class="profile-secondary-grid">
 <x-ui.card title="Roles and committee assignments">

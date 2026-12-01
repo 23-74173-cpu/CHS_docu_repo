@@ -1,0 +1,30 @@
+diff --git a/tests/TestCase.php b/tests/TestCase.php
+--- a/tests/TestCase.php
++++ b/tests/TestCase.php
+@@ -41,6 +41,12 @@ abstract class TestCase extends BaseTestCase
+ 
+     public function createApplication(): Application
+     {
++        if (class_exists('SimpleMariaDbQa', false)) {
++            $this->traitsUsedByTest = class_uses_recursive(static::class);
++
++            return \SimpleMariaDbQa::application(static::class);
++        }
++
+         if (getenv('UIM_H5_MARIADB') !== false || getenv('DB_CONNECTION') === 'mariadb' || getenv('DB_PORT') === '3317') {
+             throw new RuntimeException('H5 MariaDB execution is disabled before application boot.');
+         }
+@@ -141,6 +147,13 @@ abstract class TestCase extends BaseTestCase
+     {
+         parent::setUp();
+ 
++        if (class_exists('SimpleMariaDbQa', false)) {
++            \SimpleMariaDbQa::assertConnection($this->app['db']->connection());
++            FolderProvisioner::ensureAll();
++
++            return;
++        }
++
+         $expected = self::disposableDatabase();
+         if ($expected === null) {
+             throw new RuntimeException('Tests require an explicit disposable MySQL schema through UIM_TEST_DISPOSABLE_DB.');

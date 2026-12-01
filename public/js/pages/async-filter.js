@@ -64,7 +64,10 @@
     function syncForm(url) {
       var params = new URL(url, window.location.href).searchParams;
       Array.prototype.forEach.call(form.elements, function (control) {
-        if (!control.name || control.type === 'hidden') return;
+        if (!control.name) return;
+        // Hidden query controls (q, tab, overdue) must follow the URL too.
+        // Only framework/proof controls are preserved.
+        if (control.type === 'hidden' && (control.name.charAt(0) === '_' || control.hasAttribute('data-preserve'))) return;
         var value = params.get(control.name) || '';
         if (control.type === 'checkbox' || control.type === 'radio') {
           control.checked = params.getAll(control.name).includes(control.value);
@@ -146,6 +149,14 @@
         })
         .then(function (html) {
           if (sequence !== requestSequence) return;
+          // A portal swap or filter teardown may have detached this form and
+          // its region while the request was in flight. Never push a stale URL.
+          if (!form.isConnected || !region.isConnected || !document.contains(region)) return;
+          try {
+            if (new URL(form.action, window.location.href).pathname !== new URL(window.location.href).pathname) return;
+          } catch (err) {
+            return;
+          }
           var parsed = new DOMParser().parseFromString(html, 'text/html');
           var nextRegion = parsed.getElementById(region.id);
           if (!nextRegion) throw new Error('Missing results fragment');
@@ -174,28 +185,31 @@
         });
     }
 
-    form.addEventListener('submit', function (event) {
+    var onSubmit = function (event) {
       event.preventDefault();
       window.clearTimeout(debounceTimer);
       requestResults(urlFromForm(), { history: 'push', focus: false });
-    });
+    };
+    form.addEventListener('submit', onSubmit);
 
-    form.addEventListener('change', function (event) {
+    var onChange = function (event) {
       if (!event.target.matches('select, input[type="date"], input[type="checkbox"]')) return;
       window.clearTimeout(debounceTimer);
       requestResults(urlFromForm(), { history: 'push', focus: false });
-    });
+    };
+    form.addEventListener('change', onChange);
 
     if (search) {
-      search.addEventListener('input', function () {
+      var onSearchInput = function () {
         window.clearTimeout(debounceTimer);
         debounceTimer = window.setTimeout(function () {
           requestResults(urlFromForm(), { history: 'push', focus: false });
         }, 320);
-      });
+      };
+      search.addEventListener('input', onSearchInput);
     }
 
-    document.addEventListener('click', function (event) {
+    var onDocumentClick = function (event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var link = event.target.closest('[data-async-reset], ' + resultsSelector + ' a[href]');
       if (!link || !form.isConnected) return;
@@ -207,20 +221,51 @@
       event.preventDefault();
       window.clearTimeout(debounceTimer);
       requestResults(url.href, { history: 'push', focus: region.contains(link) });
-    });
+    };
+    document.addEventListener('click', onDocumentClick);
 
-    window.addEventListener('popstate', function () {
+    var onPopState = function () {
       if (!form.isConnected) return;
       window.clearTimeout(debounceTimer);
       syncForm(window.location.href);
       requestResults(window.location.href, { history: 'none', focus: false, force: true });
-    });
+    };
+    window.addEventListener('popstate', onPopState);
+
+    var instance = {
+      form: form,
+      region: function () { return region; },
+      cleanup: function () {
+        window.clearTimeout(debounceTimer);
+        if (activeController) activeController.abort();
+        form.removeEventListener('submit', onSubmit);
+        form.removeEventListener('change', onChange);
+        if (search && onSearchInput) search.removeEventListener('input', onSearchInput);
+        document.removeEventListener('click', onDocumentClick);
+        window.removeEventListener('popstate', onPopState);
+        delete form.dataset.asyncReady;
+        delete form.__uimAsyncFilterReady;
+      },
+    };
+    form.__uimAsyncFilterReady = instance;
+    instances.push(instance);
   }
+
+  var instances = [];
 
   function init(scope) {
     (scope || document).querySelectorAll('[data-async-filter]').forEach(initForm);
   }
 
+  function destroy(scope) {
+    instances = instances.filter(function (instance) {
+      var region = instance.region();
+      if (scope !== instance.form && !scope.contains(instance.form) && !(region && scope.contains(region))) return true;
+      instance.cleanup();
+      return false;
+    });
+  }
+
   init(document);
-  window.UIMAsyncFilter = { init: init };
+  window.UIMAsyncFilter = { init: init, destroy: destroy };
 })();
