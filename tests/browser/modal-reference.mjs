@@ -16,16 +16,19 @@ function modal(id, panel, heading, body, extra = '', mode = 'create') {
     header = icons(source.slice(source.indexOf('<x-slot:header>') + '<x-slot:header>'.length, source.indexOf('</x-slot:header>')))
       .replaceAll("{{ $modalMode === 'edit' ? 'Edit member' : 'New member' }}", mode === 'edit' ? 'Edit member' : 'New member');
   }
-  if (id === 'document-request') {
-    const source = read('resources/views/requests/_detail-modal.blade.php');
+  if (id === 'document-request' || id === 'committee-overview') {
+    const source = read('resources/views/components/request/overview.blade.php');
     header = icons(source.slice(source.indexOf('<x-slot:header>') + '<x-slot:header>'.length, source.indexOf('</x-slot:header>')))
-      .replaceAll("{{ ucfirst($req->kind) }}", 'Request')
-      .replaceAll('{{ $req->subject }}', heading)
-      .replaceAll('reqModal-{{ $req->id }}-title', 'document-request-title')
-      .replaceAll('<x-ui.status-badge :status="$req->status" :label="$req->lifecycleLabel()" />', `<span class="status-badge is-danger">${icon('x-circle')}Declined</span>`);
+      .replaceAll('{{ $eyebrow }}', 'Document request')
+      .replaceAll('{{ $reference }}', 'DR-42')
+      .replaceAll('{{ $title }}', heading)
+      .replaceAll('{{ $id }}-title', `${id}-title`)
+      .replace('<x-ui.status-badge :status="$status" :label="$statusLabel" />', `<span class="status-badge is-danger">${icon('x-circle')}Declined</span>`);
   }
   assert.doesNotMatch(header, /\{\{|<x-/);
-  return `<div class="uim-modal ${extra}" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id === 'folder' ? 'folderInfoModal-title' : `${id}-title`}" hidden><div class="uim-modal-backdrop" data-close-modal></div><div class="uim-modal-panel uim-modal-size-large ${panel}" role="document">${id === 'folder' ? '' : `<header class="uim-modal-head ${extra ? 'cr-modal-head' : ''}">${header}</header>`}<div class="uim-modal-body ${id === 'folder' ? 'folder-info-modal-body' : ''}">${body}</div></div></div>`;
+  const size = ['document-request', 'committee-overview'].includes(id) ? 'default' : 'large';
+  const marker = ['document-request', 'committee-overview'].includes(id) ? ' data-request-overview-modal' : '';
+  return `<div class="uim-modal ${extra}" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id === 'folder' ? 'folderInfoModal-title' : `${id}-title`}"${marker} hidden><div class="uim-modal-backdrop" data-close-modal></div><div class="uim-modal-panel uim-modal-size-${size} ${panel}" role="document">${id === 'folder' ? '' : `<header class="uim-modal-head ${extra ? 'cr-modal-head' : ''}">${header}</header>`}<div class="uim-modal-body ${id === 'folder' ? 'folder-info-modal-body' : ''}">${body}</div></div></div>`;
 }
 // Create-mode markup mirrors resources/views/admin/member-modal.blade.php and
 // _assignment-row / image-picker so the approved composition is measured as authored.
@@ -37,10 +40,9 @@ const sections = [
   ['lock', 'Password', 'Passwords are stored hashed.', `<div class="grid2"><div class="field"><label for="mm-password">Password${required}</label><div class="modal-password-field"><input id="mm-password" type="password" name="password" required autocomplete="new-password"><button type="button" data-password-toggle data-password-target="mm-password" aria-label="Show new password" aria-controls="mm-password" aria-pressed="false">Show</button></div></div><div class="field"><label for="mm-password-confirmation">Confirm password${required}</label><div class="modal-password-field"><input id="mm-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password"><button type="button" data-password-toggle data-password-target="mm-password-confirmation" aria-label="Show password confirmation" aria-controls="mm-password-confirmation" aria-pressed="false">Show</button></div></div></div>`],
 ];
 const memberBody = `<p class="muted modal-reference-intro">Create a new account for the member portal. Passwords are stored hashed. If the response is lost, refresh Members before retrying; the account may already exist.</p><form id="memberModalForm" data-member-editor>${sections.map(([symbol, title, note, fields]) => `<div class="member-form-section"><div class="member-form-section-head"><span class="member-form-icon">${icon(symbol)}</span><div><h3>${title}</h3></div><p class="muted">${note}</p></div>${fields}</div>`).join('')}<div class="uim-modal-foot"><button class="btn btn-quiet" type="button" data-close-modal>Cancel</button><button class="btn btn-primary" type="submit">${icon('user-plus')}Create member</button></div></form>`;
-const tabs = ['Overview', 'Attachments', 'Workflow', 'Activity'];
-const dossierBody = `<div class="request-detail-tabs" data-doc-tabs><div class="document-modal-tabs" role="tablist" aria-label="Request information">${tabs.map((tab, index) => `<button type="button" role="tab" id="tab-${index}" aria-selected="${index === 0}" aria-controls="panel-${index}" data-doc-tab="${index}" ${index ? 'tabindex="-1"' : ''}>${icon(['file-text', 'paperclip', 'network', 'activity'][index])}${tab}</button>`).join('')}</div>${tabs.map((tab, index) => `<div id="panel-${index}" role="tabpanel" data-doc-panel="${index}" aria-labelledby="tab-${index}" ${index ? 'hidden' : ''}>${index ? `${tab} — synthetic content` : `<section class="cr-section"><div class="cr-section-heading"><h3>${icon('layers')}Request summary</h3></div><p>What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p><div class="request-overview-groups">${['Requester and contact', 'Submission and deadline', 'Committee and responsible officers', 'Decision and completion'].map((title, i) => `<section><h4>${icon(['members', 'calendar', 'committees', 'layers'][i])}${title}</h4><dl class="cr-info-grid"><div><dt>${['Requester', 'Submitted', 'Committee / category', 'Decision recorded'][i]}</dt><dd>${['Synthetic member', 'Nov 7, 2026 · 3:02 PM', 'CFIM / Funds', 'Awaiting decision'][i]}</dd></div><div><dt>Additional information</dt><dd>Retained authorized record details</dd></div></dl></section>`).join('')}</div><details class="request-consent-evidence"><summary>Source and historical import metadata</summary><dl><dt>Source</dt><dd>Synthetic record</dd></dl></details></section>`}</div>`).join('')}</div>`;
 const dataCards = entries => entries.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-const documentRequestBody = `<div class="request-detail-tabs" data-doc-tabs><div class="document-modal-tabs" role="tablist" aria-label="Document request information"><button type="button" role="tab" id="doc-overview-tab" data-doc-tab="overview" aria-controls="doc-overview" aria-selected="true">${icon('file-text')}Overview</button><button type="button" role="tab" id="doc-workflow-tab" data-doc-tab="workflow" aria-controls="doc-workflow" aria-selected="false" tabindex="-1">${icon('network')}Workflow</button></div><div id="doc-overview" role="tabpanel" aria-labelledby="doc-overview-tab" data-doc-panel="overview"><p class="muted">The receiving committee reviews the request. Document approval and receipt confirmation remain separate.</p><section class="request-summary-section" aria-label="Request summary"><h3>${icon('layers')}Request summary</h3><dl class="document-detail-grid">${dataCards([['Direction', 'CFIM → CHEAR'], ['Filed by', 'Synthetic member'], ['Submitted', 'Nov 7, 2026 · 3 weeks ago'], ['Requested item', 'General document access'], ['Decided by', 'Administrator · 3 weeks ago']])}</dl></section><div class="document-description-block"><span>Purpose</span><p>Synthetic request purpose retained in full.</p></div></div><div id="doc-workflow" role="tabpanel" aria-labelledby="doc-workflow-tab" data-doc-panel="workflow" hidden>Workflow content</div></div>`;
+const committeeOverviewBody = `<dl class="request-overview-facts">${dataCards([['Requester', 'Synthetic member'], ['Submitted', 'Nov 7, 2026 · 3:02 PM'], ['Committee', 'CFIM · Funds'], ['Workflow', 'Awaiting review']])}</dl><p class="request-overview-summary">What happens next: the configured Project Head review comes first; the assigned Facilitating Officer then makes the final decision. Approved requests remain open until the work is marked complete.</p><footer class="uim-modal-foot"><button class="btn btn-outline" type="button" data-close-modal>Close</button><a class="btn btn-primary" href="#committee-request-detail">View full details</a></footer>`;
+const documentRequestBody = `<dl class="request-overview-facts">${dataCards([['Requester', 'Synthetic member'], ['Submitted', 'Nov 7, 2026'], ['Direction', 'CFIM → CHEAR'], ['Requested item', 'General document access'], ['Reference number', 'SYNTHETIC-42']])}</dl><p class="request-overview-summary">Synthetic request purpose retained in full.</p><footer class="uim-modal-foot"><button class="btn btn-outline" type="button" data-close-modal>Close</button><a class="btn btn-primary" href="#document-request-detail">View full details</a></footer>`;
 const folderSource = read('resources/views/documents/_folder-info-modal.blade.php');
 const folderBody = icons(folderSource.slice(folderSource.indexOf('  <div class="folder-info-modal"'), folderSource.lastIndexOf('</x-modal>')))
   .replace(/@csrf|@method\('DELETE'\)/g, '')
@@ -59,8 +61,6 @@ try {
   let forbiddenRequests = 0;
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => {
-    const asset = { 'http://modal.test/assets/modal-corners.svg': 'public/assets/modal-corners.svg', 'http://modal.test/assets/new-member-corners.svg': 'public/assets/new-member-corners.svg' }[route.request().url()];
-    if (asset && route.request().method() === 'GET') return route.fulfill({ body: read(asset), contentType: 'image/svg+xml' });
     forbiddenRequests++;
     return route.abort();
   });
@@ -68,15 +68,15 @@ try {
   const base = read('resources/views/layouts/base.blade.php');
   const scriptEnabledBase = base.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
   const styles = Array.from(scriptEnabledBase.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g), match => match[1]).join('\n');
-  await page.setContent(`<html data-uim-shell="portal"><head><base href="http://modal.test/"><style>*{box-sizing:border-box}body{margin:0}${read('public/css/ui.css')}${styles}${read('public/css/v26.css')}${read('public/css/selected-reworks.css')}${read('public/css/documents-workspace-v2.css')}${read('public/css/modal-reference.css')}</style></head><body><div class="layout"><button id="opener" type="button">Open</button>${modal('memberModal', 'member-editor-modal member-create-reference', 'New member', memberBody)}${modal('dossier', 'cr-modal-panel', 'Budget request / reimbursement', dossierBody, 'cr-modal')}${modal('document-request', 'request-detail-modal', 'Document access request', documentRequestBody)}${modal('folder', 'folder-info-modal-panel', 'Folder information', folderBody)}</div>${confirm}</body></html>`);
+  await page.setContent(`<html data-uim-shell="portal"><head><base href="http://modal.test/"><style>*{box-sizing:border-box}body{margin:0}${read('public/css/ui.css')}${styles}${read('public/css/v26.css')}${read('public/css/selected-reworks.css')}${read('public/css/documents-workspace-v2.css')}${read('public/css/modal-reference.css')}</style></head><body><div class="layout"><button id="opener" type="button">Open</button>${modal('memberModal', 'member-editor-modal member-create-reference', 'New member', memberBody)}${modal('committee-overview', 'request-overview-modal', 'Budget request / reimbursement', committeeOverviewBody)}${modal('document-request', 'request-overview-modal', 'Document access request', documentRequestBody)}${modal('folder', 'folder-info-modal-panel', 'Folder information', folderBody)}</div>${confirm}</body></html>`);
   await page.addScriptTag({ content: read('public/js/uim-confirm.js') });
   await page.addScriptTag({ content: read('public/js/pages/editor-tabs.js') });
   await page.addScriptTag({ content: read('public/js/pages/profile-password.js') });
   await page.evaluate(() => { document.dispatchEvent(new Event('DOMContentLoaded')); window.UIMEditorTabs?.init(document); });
-  for (const width of [1440, 768, 390, 320]) {
+  for (const width of [1440, 1024, 768, 390, 375, 320]) {
     const height = width === 1440 ? 1400 : 1000;
     await page.setViewportSize({ width, height });
-    for (const id of ['memberModal', 'dossier', 'document-request', 'folder']) {
+    for (const id of ['memberModal', 'committee-overview', 'document-request', 'folder']) {
       await page.evaluate(id => { document.documentElement.dataset.uimShell = id === 'folder' ? 'workspace' : 'portal'; }, id);
       await page.evaluate(id => window.UIMModal.open(id, { trigger: document.querySelector('#opener') }), id);
       await page.waitForTimeout(220);
@@ -89,29 +89,39 @@ try {
       assert.ok(bounds.left >= 0 && bounds.right <= width && bounds.height <= height);
       if (id === 'memberModal') {
         const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
-        assert.equal(Math.round(bounds.right - bounds.left), Math.min(960, availableWidth - 32), `${width}: member panel keeps the approved reference width`);
+        assert.equal(Math.round(bounds.right - bounds.left), Math.min(840, availableWidth - 32), `${width}: member panel keeps the large-dialog width`);
       }
-      // The compact dossier/help correction intentionally removes decorative
-      // corner artwork from cr-modal panels; standard dialogs retain it.
-      const expectedBackground = id === 'memberModal' ? 'new-member-corners.svg' : id === 'dossier' ? 'none' : 'modal-corners.svg';
-      assert.ok(expectedBackground === 'none' ? bounds.background === 'none' : bounds.background.includes(expectedBackground));
+      assert.equal(bounds.background, 'none', `${id}: decorative panel artwork is removed`);
       assert.equal(bounds.bodyFits, true, `${width}/${id}: dialog content fits`);
+      const focusBoundary = await page.locator(`#${id}`).evaluate(root => {
+        const nodes = [...root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
+          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.offsetParent !== null && (!el.checkVisibility || el.checkVisibility()));
+        nodes.at(-1).focus();
+        nodes[0].dataset.offlineFirst = 'true';
+        nodes.at(-1).dataset.offlineLast = 'true';
+        return nodes.length;
+      });
+      assert.ok(focusBoundary > 1);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.offlineFirst), 'true', `${id}: forward focus wraps`);
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.offlineLast), 'true', `${id}: reverse focus wraps`);
+      await page.locator(`#${id} .uim-modal-body`).evaluate(body => { body.scrollTop = 0; });
       assert.equal(await page.locator(`#${id} [hidden]`).evaluateAll(nodes => nodes.every(node => getComputedStyle(node).display === 'none')), true, `${id}: styled controls never expose hidden forms or inactive content`);
-      if (id === 'folder' || id === 'document-request') {
-        const typography = await page.locator(`#${id} .document-detail-grid`).evaluate(grid => ({
+      if (id === 'folder' || id === 'document-request' || id === 'committee-overview') {
+        const gridSelector = id === 'folder' ? '.document-detail-grid' : '.request-overview-facts';
+        const typography = await page.locator(`#${id} ${gridSelector}`).evaluate(grid => ({
           label: parseFloat(getComputedStyle(grid.querySelector('dt')).fontSize),
           value: parseFloat(getComputedStyle(grid.querySelector('dd')).fontSize),
           cards: Array.from(grid.children, node => getComputedStyle(node).borderRadius),
         }));
-        assert.ok(typography.label >= 15 && typography.value >= 17, `${id}: readable metadata, not the legacy tiny uppercase table`);
-        assert.ok(typography.cards.every(radius => parseFloat(radius) >= 12));
+        assert.ok(typography.label >= 13 && typography.value >= 14, `${id}: readable compact metadata`);
+        assert.ok(typography.cards.every(radius => parseFloat(radius) >= 10));
       }
-      if (id === 'dossier') {
-        await page.locator('#tab-1').click();
-        assert.equal(await page.locator('#panel-1').isVisible(), true);
-        assert.equal(await page.locator('#panel-0').isVisible(), false);
-        await page.locator('#tab-0').click();
-        assert.equal(await page.locator('#panel-1').isVisible(), false);
+      if (id === 'document-request' || id === 'committee-overview') {
+        const summary = page.locator(`#${id} .request-overview-summary`);
+        assert.equal(await summary.isVisible(), true, `${width}: overview summary is visible`);
+        assert.equal(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, `${width}: summary has no horizontal overflow`);
       }
       if (width === 1440 || width === 390) await page.screenshot({ path: `/tmp/opencode/modal-reference-${id}-${width}.png` });
       if (id === 'memberModal') {
@@ -138,16 +148,14 @@ try {
             controlHeight: parseFloat(getComputedStyle(modal.querySelector('#mm-name')).height),
           };
         });
-        assert.equal(reference.direction, 'column', `${width}: member heading stacks icon above title`);
-        assert.ok(reference.titleSize >= 30);
-        assert.ok(reference.sectionRadius >= 16, 'sections are rounded cards');
-        assert.equal(reference.iconSize, width > 640 ? 54 : 46);
-        if (width > 640) assert.deepEqual(reference.preview.map(Math.round), [148, 134], 'photo preview keeps the reference proportion');
-        if (width > 640) assert.deepEqual(reference.removeSize.map(Math.round), [44, 44], 'remove control is the reference icon button');
-        assert.equal(reference.removeFontSize, 0, 'remove control shows only the authored icon');
-        assert.equal(reference.justify, 'center');
-        assert.ok(reference.groupOffset <= 2, 'footer actions stay as a centered group');
-        if (width > 640) assert.deepEqual(reference.buttonWidths, [158, 260], 'reference footer proportions');
+        assert.equal(reference.direction, 'row', `${width}: member heading is compact and left-aligned`);
+        assert.equal(reference.titleSize, 20);
+        assert.equal(reference.sectionRadius, 12, 'sections share a restrained radius');
+        assert.equal(reference.iconSize, 36);
+        assert.equal(Math.round(reference.preview[0]), 120, 'photo preview stays compact');
+        assert.ok(reference.removeSize.every(size => size >= 44), 'remove action remains a touch target');
+        assert.ok(reference.removeFontSize >= 14, 'remove action keeps a readable text label');
+        assert.equal(reference.justify, 'flex-end');
         assert.equal(reference.required, 4, 'create-only required markers present');
         assert.ok(reference.controlHeight >= 44, 'controls stay at the reference height');
         await page.locator('#memberModal .uim-modal-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
@@ -160,6 +168,7 @@ try {
       }
       await page.keyboard.press('Escape');
       await page.waitForFunction(id => document.querySelector(`#${id}`).hidden, id);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'opener', `${id}: Escape restores the opener`);
     }
     for (const danger of [false, true]) {
       await page.evaluate(danger => window.UIMConfirm.open(document.querySelector('#opener'), { title: danger ? 'Delete member account permanently?' : 'Log out?', message: danger ? 'Permanently delete this account and revoke its active session. This cannot be undone; committee document files are not deleted.' : 'You will need to sign in again to continue.', action: danger ? 'Delete account' : 'Log out', variant: danger ? 'danger' : 'default', icon: danger ? 'delete' : 'logout', risk: danger ? 'high' : 'normal' }, () => { throw new Error('Must never confirm in presentation QA'); }), danger);
@@ -178,8 +187,6 @@ try {
   const editErrors = [];
   editPage.on('pageerror', error => editErrors.push(error.message));
   await editPage.route('**/*', route => {
-    const asset = { 'http://modal.test/assets/modal-corners.svg': 'public/assets/modal-corners.svg', 'http://modal.test/assets/new-member-corners.svg': 'public/assets/new-member-corners.svg' }[route.request().url()];
-    if (asset && route.request().method() === 'GET') return route.fulfill({ body: read(asset), contentType: 'image/svg+xml' });
     forbiddenRequests++;
     return route.abort();
   });
@@ -187,7 +194,7 @@ try {
   await editPage.addScriptTag({ content: read('public/js/uim-confirm.js') });
   await editPage.addScriptTag({ content: read('public/js/pages/profile-password.js') });
   await editPage.evaluate(() => { document.dispatchEvent(new Event('DOMContentLoaded')); });
-  for (const width of [1440, 768, 390, 320]) {
+  for (const width of [1440, 1024, 768, 390, 375, 320]) {
     const height = width === 1440 ? 1400 : 1000;
     await editPage.setViewportSize({ width, height });
     await editPage.evaluate(() => window.UIMModal.open('memberModal', { trigger: document.querySelector('#opener') }));
@@ -215,9 +222,9 @@ try {
       };
     });
     const editAvailableWidth = await editPage.evaluate(() => document.documentElement.clientWidth);
-    assert.equal(edit.panelWidth, Math.min(600, editAvailableWidth - 32), `${width}: edit panel keeps the compact editor width`);
+    assert.equal(edit.panelWidth, Math.min(840, editAvailableWidth - 32), `${width}: edit panel keeps the shared large-dialog width`);
     assert.equal(edit.headDisplay, 'grid', `${width}: edit sections put the icon beside the heading`);
-    assert.equal(edit.iconWidth, width > 600 ? 48 : 46);
+    assert.equal(edit.iconWidth, 36);
     assert.equal(edit.required, 0, `${width}: required markers stay create-only`);
     assert.equal(edit.dangerDisplay, 'grid', `${width}: danger zone is a two-column card`);
     assert.equal(edit.overlap, false, `${width}: the delete form never squeezes the danger copy`);
@@ -235,5 +242,5 @@ try {
   assert.deepEqual(editErrors, []);
   assert.deepEqual(errors, []);
   assert.equal(forbiddenRequests, 0);
-  console.log('PASS: create and edit member layouts, document-request/folder metadata cards, dossier tabs, logout and high-risk confirmation at 1440/768/390/320px; password visibility, readable typography, danger-zone columns, Cancel focus, scrollable bounded panels, local artwork only, no submissions.');
+   console.log('PASS: clean create/edit member, compact Committee/Document Request overviews, folder, logout and high-risk dialogs at 1440/1024/768/390/375/320px; no artwork, password visibility, overview forms/tabs, Cancel focus, bounded panels, no network or submissions.');
 } finally { await browser.close(); }

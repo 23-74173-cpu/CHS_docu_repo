@@ -1,5 +1,31 @@
 # CHS SC · UIM — Authoritative Project Status
 
+**30 November 2026 — Account recovery local acceptance (owner-reported):** the focused
+password-recovery selection passed **7 tests / 38 assertions, 0 failures/errors**, and
+the additive password-reset audit migration passed on **MySQL 8.0.45**. This is local
+acceptance only; MariaDB/Hostinger SMTP acceptance remains open. Keep
+`UIM_PASSWORD_RECOVERY_ENABLED=false` in production pending Hostinger SMTP validation
+and explicit approval. Batch D acceptance/evidence is unchanged and was not rerun.
+
+**29 November 2026 — Phase 8.11 local implementation and focused database acceptance complete:**
+[Implementation record](EMAIL_NOTIFICATION_IMPLEMENTATION.md): the earlier foundation
+stack was simplified to native Laravel Notifications/Mail on the database
+`notifications` queue — a deduplicated intent row, one after-commit job with bounded
+retries, and a mail-only notification. In-app notifications remain database-only.
+Approved committee-request, document-workflow, access-request, offer and decision
+producers are wired to existing recipient sets. Email is disabled by default. The
+owner verified that QA migrations passed and `MemberEmailWorkflowTest` passed 5/5
+tests (29 assertions). One owner-authorized Gmail SMTP test was accepted. Hostinger
+runtime validation and production email activation are deployment-dependent and open;
+notifications remain disabled. H0–H7, prior findings/evidence and production **NO-GO**
+remain unchanged. No commit, push or deployment.
+
+**Historical 29 November 2026 — original 8.11.1 audit snapshot:**
+[Audit and findings](EMAIL_NOTIFICATION_AUDIT.md) preserve the initial documentation-only
+scope. The subsequent source implementation and approved event wiring are recorded in
+the current implementation record above. Earlier acceptance claims and H0–H7/H1/H6
+obligations remain unchanged; **production remains NO-GO**.
+
 **22 November 2026 — H5 named automated acceptance CLOSED:** U01–U18 **18 PASS /
 0 FAIL**; selected MariaDB batch **59 tests / 379 assertions PASS**. Final retained
 evidence: `/tmp/opencode/h5-uat-contpijjatx0`; see [H5 results](h5-authenticated-uat-results.md).
@@ -9,13 +35,22 @@ H6 Hostinger staging is next, separately authorized. Manual/device/provider/host
 operations and release approval remain open; **production remains NO-GO**.
 Older baseline and H5-pending entries below are dated history, not current status.
 
+**30 November 2026 — H6 local preparation only:** local Composer validation/platform
+checks, MariaDB/production-configuration unit tests (**22 tests / 91 assertions**),
+  Vite production build, Hostinger cron syntax checks and synthetic encrypted backup/restore
+  exercise passed. The production boot guard now also refuses `APP_DEBUG=true`. The build
+  reports an optional `fontaine` fallback-optimization warning; no dependency was added.
+  No Hostinger account or remote service was accessed. H1 remains blocked, including the
+  mandatory written DMS-storage permission; no staging work is authorized or performed.
+
 **Assessment date:** 21 November 2026 (bounded H4 usability audit; H5 acceptance still pending)
 
 **H4 Batch E final offline verification (21 November 2026):** Completed the full
 offline Batch E suite: **36/36 PASS** (previously 34/36). Both failures were fixture
 defects rather than application regressions: the help renderer lacked Blade loop
 state and retained the superseded `<details>` interaction/heading; the results-panel
-fixture still expected the retired roster table. Scoped axe also found a real `aria-required-children` defect in the help topic grid, now `role="group"`. The three
+fixture still expected the retired roster table. Scoped axe also found a real
+`aria-required-children` defect in the help topic grid, now `role="group"`. The three
 live UAT fixtures now use the established `.roster-directory-card` contract instead
 of `.roster-table`; they were not executed without the authorized UAT database and
 session. `npm run build`, PHP/JS syntax and `git diff --check` pass. See
@@ -28,7 +63,7 @@ state presentation was retained. Added only explicit folder-versus-document acce
 and unsupported-preview guidance plus authoritative pending duration on request cards.
 The disposition is recorded in [`h4-batch-d-disposition.md`](h4-batch-d-disposition.md).
 Authenticated permission rendering and manual AT remain unverified; no security Batch
-D runner, Batch E, H5, database, push or deploy work was performed.
+D runner, H5, database, push or deploy work was performed.
 
 **H4 Batch C interactive baseline (21 November 2026):** Confirmed existing search,
 filter, pagination, tab, loading, retry, stale-response, reduced-motion and safe form
@@ -47,6 +82,22 @@ specific override and superseded fixture assumptions are now corrected. The full
 modal fixture passes at 1440/768/390/320px. No Batch C work, backend change, push or
 deploy was performed.
 
+**Latest bounded H4 A/B integration correction (21 November 2026):** Administrator
+scope editing now uses compact shared `<x-modal>` dialogs instead of inline table-row
+forms; the existing PUT/CSRF/actor-password/confirmation route contract is unchanged.
+Administrative identities and committee directory tables have bounded responsive
+presentation. Async-filter now has scoped destroy/reinitialize cleanup, preventing
+duplicate document/popstate listeners during portal replacement. Evidence is limited
+to source, zero-network fixtures and static checks; authenticated protected scope,
+session revocation, slow-network and manual AT acceptance remain H5. See
+[`h4-ab-integration-report.md`](h4-ab-integration-report.md).
+
+**Committee directory follow-up (21 November 2026):** Removed the centered 1280px
+card cap that caused excessive desktop margins. The committee directory now fills the
+aligned admin canvas, uses readable 14px values, a flexible full-name column, 44px
+logos, an authoritative count heading and explicit mobile overflow fixes. Source and
+zero-network seven-width axe fixture passed; authenticated rendering remains pending.
+
 **Expanded H4 Batch A/B follow-up:** Original audit claims overstated help, print,
 handover and Caps Lock capabilities; the watermark already existed. Bounded frontend
 corrections now provide a shared help center with role guides/glossary/printable
@@ -59,6 +110,8 @@ acceptance. Exact fresh checks, failures corrected and deferred scope:
 recovery expansion, live DB work, push or deploy; H5 and production NO-GO unchanged.
 The owner separately authorized a selective local A/B checkpoint; unrelated dashboard
 parity work remains outside it. See the disposition register's consolidation section.
+
+**Latest dashboard correction:** Workload and operational Audit trail now have equal desktop widths/heights; mobile remains naturally stacked. The owner requested one consolidated dashboard-wide info icon, so role-aware KPI/workload/activity explanations now share header help; other pages retain their individual metric help. Focused offline parity/help/source checks and Blade syntax passed. Authenticated visual acceptance remains pending; no backend or pagination changes.
 
 **Targeted H4 refinement:** Owner-accepted H4-U01–U05 (`173fd28`) retained. H4-U06 is now source/fixture-resolved by adopting mobile filters/help into the existing shared overlay inert/focus stack, including nested overlays and desktop resize cleanup. Overflow-only scroll cues extend to bounded workload help, workflow previews and desktop Files without overlaying controls or changing ordinary page flow. Targeted zero-network/axe fixtures and external/no-dotenv asset build passed. Manual AT and authenticated H5 acceptance remain pending; no database operations, H5, push or deploy. Exact evidence and remaining gates: [H4-USABILITY-AUDIT.md](H4-USABILITY-AUDIT.md#targeted-u06--placement-refinement-evidence).
 **Repository baseline:** `b80c5df64e55a0295b709b87a9d15a2ce4131243` (`docu_repo_main` `dev/continue`); `docu_repo` (`ui/request-workspace-batch`, HEAD `2604112`) preserved separately
@@ -107,7 +160,17 @@ documentation-cleanup archive. H1 provider-level findings recorded (PHP 8.5 web,
 
 ## Remaining limitations (all NOT VERIFIED)
 
-- `deployment_append_only` and the 30 contract-free event-completeness cases.
+- **Batch D narrow functional lane (30 November 2026):** after fixing test authentication
+  to send the same session ID persisted as `active_session_id`, the focused authenticated
+  and revoked-session selection passed (2 tests / 7 assertions). The complete selection
+  passed 51 tests / 334 assertions, with 1 PHPUnit notice and no failures or errors.
+  The notice is at progress slot 11, `test_old_photo_cleanup_failure_keeps_committed_replacement_and_records_failed_effect`;
+  this runner output did not include its detail, so its cause remains unverified.
+  This is application-functional acceptance only; witness, custody, grant-revocation and
+  `deployment_append_only` acceptance remain **NOT VERIFIED**. Earlier launcher attempts
+  stopped at handoff parsing before DB effects; no credentials were exposed.
+- Deployment-dependent: `deployment_append_only`, MariaDB/Hostinger grants, bounded cron/
+  queue execution, SMTP/OAuth, capacity, recovery, and private-storage runtime validation.
 - MariaDB migration/driver compatibility, effective host privileges, **cron/queue worker bounded execution and nonblocking lock contention**, SMTP/OAuth acceptance, capacity and recovery time.
 - Bounded folder ZIP generation, private temp cleanup and storage housekeeping safeguards are implemented but not runtime-verified on Hostinger.
 - Rendered authenticated portal/UAT, BFCache, manual accessibility and real council rosters.

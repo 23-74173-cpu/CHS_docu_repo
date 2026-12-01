@@ -10,10 +10,12 @@ use App\Models\Document;
 use App\Models\DocumentRequest;
 use App\Models\DocumentShare;
 use App\Models\User;
+use App\Services\CommitteeRegistry;
 use App\Services\DocumentRequests;
 use App\Services\UimContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /**
@@ -27,7 +29,7 @@ class RequestController extends Controller
     {
         $this->authorize('viewAny', DocumentRequest::class);
 
-        $query = DocumentRequest::visibleTo($request->user())->with(['creator', 'decider']);
+        $query = DocumentRequest::visibleTo($request->user())->with('creator');
         if ($request->boolean('overdue')) {
             $query->overdue();
         }
@@ -60,18 +62,37 @@ class RequestController extends Controller
         $direction = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $requests = $query->orderBy($column, $direction)->paginate(15)->withQueryString();
-        $requests->load('shares.document');
-        DocumentRequests::loadHistory($requests);
 
         return view('admin.requests', [
             'requests' => $requests,
             'committees' => $this->committeeOptions(),
             'activeShares' => DocumentShare::active()->whereNotNull('committee_key')->whereHas('document')->latest('id')->paginate(15, ['id', 'document_id', 'committee_key', 'source', 'expires_at'], 'shares_page'),
-            'docsByCommittee' => $request->user()->isExecutiveAdmin() ? collect() : Document::where('restricted', false)
-                ->where('status', DocumentStatus::Approved->value)
-                ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key'])
-                ->groupBy('committee_key'),
         ])->fragmentIf($request->hasHeader('X-UIM-Fragment'), 'request-results');
+    }
+
+    public function show(Request $request, int $docRequest): View
+    {
+        $user = $request->user();
+        $record = DocumentRequest::visibleTo($user)
+            ->with(['creator', 'decider', 'shares.document'])
+            ->findOrFail($docRequest);
+        $this->authorize('view', $record);
+
+        DocumentRequests::loadHistory(new LengthAwarePaginator(collect([$record]), 1, 1, 1));
+
+        $approveDocs = $user->isExecutiveAdmin()
+            ? collect()
+            : Document::where('restricted', false)->where('status', DocumentStatus::Approved->value)
+                ->where('committee_key', $record->to_committee_key)
+                ->orderBy('title')->limit(500)->get(['id', 'title', 'committee_key']);
+
+        return view('requests.show', [
+            'request' => $record,
+            'prefix' => 'admin',
+            'canDecide' => $user->can('decide', $record),
+            'approveDocs' => $approveDocs,
+            'committeeAbbr' => CommitteeRegistry::abbrMap(),
+        ]);
     }
 
     public function decide(DecideAccessRequest $request, int $docRequest): RedirectResponse

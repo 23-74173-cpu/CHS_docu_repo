@@ -9,7 +9,6 @@ use App\Http\Requests\Folder\MoveFolderRequest;
 use App\Http\Requests\Folder\StoreFolderRequest;
 use App\Http\Requests\Folder\UpdateFolderRequest;
 use App\Models\Document;
-use App\Models\DocumentVersion;
 use App\Models\Folder;
 use App\Models\FolderGrant;
 use App\Models\UserPinnedFolder;
@@ -18,12 +17,11 @@ use App\Services\FolderAccess;
 use App\Services\FolderService;
 use App\Services\ProtectedAccessChanges;
 use App\Services\ProtectedAction;
-use App\Support\ProtectedGrantState;
 use App\Services\ZipService;
+use App\Support\ProtectedGrantState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -40,22 +38,35 @@ class FolderController extends Controller
         $folderIds = FolderService::descendants($folder)->pluck('id')->push($folder->id);
         $documents = Document::visibleTo($request->user())
             ->whereIn('folder_id', $folderIds)
-            ->with('currentVersion')
-            ->get()
-            ->filter(fn (Document $document): bool => $document->currentVersion !== null && $request->user()->can('download', $document));
+            ->get();
+
+        // Personal folders organize documents through folder_placements, not
+        // documents.folder_id. Include the owner's placed files so the archive
+        // matches what the personal browser displays.
+        if ($folder->isPersonal() && (int) $folder->owner_id === (int) $request->user()->id) {
+            $documents = $documents
+                ->concat(FolderService::personalDocuments($request->user(), $folder, true)->get())
+                ->unique('id')
+                ->values();
+        }
 
         $zipService = app(ZipService::class);
 
-        $temporaryPath = $zipService->create(
-            $documents,
-            Str::ascii($folder->name) . '.zip',
-            [
-                'max_files' => (int) config('documents.max_zip_files', 500),
-                'max_bytes' => (int) config('documents.max_zip_bytes', 524288000),
-            ]
-        );
+        try {
+            $temporaryPath = $zipService->create(
+                $documents,
+                Str::ascii($folder->name).'.zip',
+                $request->user(),
+                [
+                    'max_files' => (int) config('documents.max_zip_files', 500),
+                    'max_bytes' => (int) config('documents.max_zip_bytes', 524288000),
+                ]
+            );
+        } catch (\OverflowException|\UnderflowException $exception) {
+            abort(422, $exception->getMessage());
+        }
 
-        return response()->download($temporaryPath, Str::ascii($folder->name) . '.zip', [
+        return response()->download($temporaryPath, Str::ascii($folder->name).'.zip', [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ])->deleteFileAfterSend(true);

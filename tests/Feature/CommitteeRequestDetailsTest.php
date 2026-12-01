@@ -99,25 +99,32 @@ class CommitteeRequestDetailsTest extends TestCase
         }
     }
 
-    public function test_compact_cards_render_complete_accessible_details_and_all_file_tabs(): void
+    public function test_list_overview_is_compact_and_full_request_details_live_on_the_workspace(): void
     {
         $submission = $this->submission();
         if (getenv('UIM_REQUEST_UI_VISUAL_HISTORY') === '1') {
             $this->addVisualHistory($submission);
         }
-        $response = $this->actingAs($this->viewer())->get(route('member.committee-requests'));
-        $response->assertOk()->assertSee('data-request-details-modal', false)
+        $viewer = $this->viewer();
+        $response = $this->actingAs($viewer)->get(route('member.committee-requests'));
+        $response->assertOk()->assertSee('data-request-overview-modal', false)
             ->assertSee('cr-card-title', false)->assertSee($submission->subject)->assertSee($submission->reference())
-            ->assertSee('Submitted')->assertSee('Unassigned')
-            ->assertSee('Fixture Project')->assertSee('Additional remarks without a label')
+            ->assertSee('Fixture Requester')->assertSee('View details')
+            ->assertDontSee('role="tablist"', false)->assertDontSee('data-request-file-tab', false)
+            ->assertDontSee('Resolution.pdf')->assertDontSee('committee-requests/fixture', false);
+        $this->assertSame(1, substr_count($response->getContent(), 'data-request-overview-modal'));
+
+        $workspace = $this->get(route('member.committee-requests.show', $submission));
+        $workspace->assertOk()->assertSee('cr-workspace', false)
+            ->assertSee('Submitted details')->assertSee('Fixture Project')->assertSee('Additional remarks without a label')
             ->assertSee('1,234.50')->assertSee('Resolution.pdf')->assertSee('Receipts.txt')->assertSee('Missing.pdf')
-            ->assertSee('file-c')->assertSee('role="tablist"', false)
-            ->assertSee('Project Head review')->assertSee('Facilitating Officer')
+            ->assertSee('file-c')->assertSee('CM Review')->assertSee('FO Decision')
             ->assertDontSee('committee-requests/fixture', false);
-        // The only disclosure is the source/consent evidence; request content stays fully expanded.
-        $this->assertSame(substr_count($response->getContent(), '<details'), substr_count($response->getContent(), '<details class="request-consent-evidence"'));
-        $this->assertSame(3, substr_count($response->getContent(), 'data-request-file-tab'));
-        $this->assertStringNotContainsString('<iframe', $response->getContent());
+        $this->assertSame(
+            substr_count($workspace->getContent(), '<details class="request-consent-evidence"') + 1,
+            substr_count($workspace->getContent(), '<details'),
+        );
+        $this->assertStringNotContainsString('<iframe', $workspace->getContent());
     }
 
     public function test_each_file_is_independently_authorized_and_downloadable(): void
@@ -142,7 +149,8 @@ class CommitteeRequestDetailsTest extends TestCase
     {
         $submission = $this->submission();
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_ADVISER]);
-        $this->actingAs($admin)->get(route('admin.committee-requests'))->assertOk()->assertSee('data-request-details-modal', false);
+        $this->actingAs($admin)->get(route('admin.committee-requests.show', $submission))
+            ->assertOk()->assertSee('cr-workspace', false)->assertSee('Supporting files');
         $this->get(route('admin.committee-requests.attachments.show', [$submission, 1]))->assertOk()->assertDownload('Receipts.txt');
         $executive = User::factory()->create(['role' => User::ROLE_ADMIN, 'admin_role' => User::ADMIN_ROLE_EXECUTIVE, 'admin_position' => User::ADMIN_POSITION_PRESIDENT]);
         $this->actingAs($executive)->get(route('admin.committee-requests.attachments.show', [$submission, 0]))->assertNotFound();
@@ -173,8 +181,8 @@ class CommitteeRequestDetailsTest extends TestCase
     {
         $submission = $this->submission();
         $submission->update(['status' => 'declined', 'workflow_stage' => 'declined', 'decided_at' => now(), 'response_note' => 'Emergency fixture decision.']);
-        $this->actingAs($this->viewer())->get(route('member.committee-requests'))->assertOk()
-            ->assertSee('Declined')->assertSee('No recorded review')->assertSee('Emergency fixture decision.');
+        $this->actingAs($this->viewer())->get(route('member.committee-requests.show', $submission))->assertOk()
+            ->assertSee('Declined')->assertSee('Not reached')->assertSee('Emergency fixture decision.');
     }
 
     public function test_preview_does_not_trust_a_pdf_filename_or_declared_mime(): void
@@ -191,8 +199,8 @@ class CommitteeRequestDetailsTest extends TestCase
         $this->get(route('member.committee-requests.attachments.show', [$submission, 0]))->assertRedirect(route('login'));
         $this->get(route('admin.committee-requests.attachments.show', [$submission, 0]))->assertRedirect(route('login'));
         $submission->update(['payload' => ['description' => '<script>not executable</script>', 'event_date' => 'Unknown date']]);
-        $this->actingAs($this->viewer())->get(route('member.committee-requests'))->assertOk()
-            ->assertSee('No supporting documents were submitted.')->assertSee('<script>not executable</script>')
+        $this->actingAs($this->viewer())->get(route('member.committee-requests.show', $submission))->assertOk()
+            ->assertSee('No documents attached')->assertSee('<script>not executable</script>')
             ->assertDontSee('<script>not executable</script>', false)->assertSee('Unknown date');
     }
 
@@ -212,8 +220,8 @@ class CommitteeRequestDetailsTest extends TestCase
     {
         $submission = $this->submission();
         $submission->update(['status' => 'cancelled', 'workflow_stage' => 'cancelled', 'decided_at' => now()]);
-        $this->actingAs($this->viewer())->get(route('member.committee-requests'))->assertOk()
-            ->assertSee('Request cancelled.')->assertSee('No recorded final decision')->assertSee('Not reached');
+        $this->actingAs($this->viewer())->get(route('member.committee-requests.show', $submission))->assertOk()
+            ->assertSee('Request cancelled.')->assertSee('Not reached')->assertDontSee('Record final decision');
     }
 
     public function test_browser_fixture_pages_keep_real_blade_and_permission_gates(): void
@@ -244,13 +252,20 @@ class CommitteeRequestDetailsTest extends TestCase
             if ($role === 'approver') {
                 $submission->update(['workflow_stage' => 'approval', 'assigned_to' => $reviewer->id, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now(), 'approval_assignee_id' => $approver->id, 'approval_assignment_id' => $approver->activeCommitteeAssignments()->sole()->id, 'approval_assigned_at' => now()]);
             }
-            $response = $this->actingAs($user)->get(route(($role === 'admin' ? 'admin' : 'member').'.committee-requests'));
-            $response->assertOk()->assertSee('cr-card-title', false)->assertSee($submission->subject);
+            $prefix = $role === 'admin' ? 'admin' : 'member';
+            $list = $this->actingAs($user)->get(route($prefix.'.committee-requests'));
+            $list->assertOk()->assertSee('cr-card-title', false)->assertSee('data-request-overview-modal', false)
+                ->assertSee($submission->subject)->assertDontSee('Claim and start review')->assertDontSee('Record final decision');
+            if ($directory !== false) {
+                file_put_contents($directory.'/'.$role.'-list.html', $list->getContent());
+            }
+            $response = $this->get(route($prefix.'.committee-requests.show', $submission));
+            $response->assertOk()->assertSee('cr-workspace', false)->assertSee($submission->subject);
             if ($role === 'member') {
                 $response->assertDontSee('Claim and start review')->assertDontSee('Record final decision');
             }
             if ($role === 'reviewer') {
-                $response->assertSee('Claim and start review')->assertSee('cr-comment-wide', false);
+                $response->assertSee('Claim and start review')->assertSee('cr-a-comment-form', false);
             }
             if ($role === 'approver') {
                 $response->assertSee('Record final decision');

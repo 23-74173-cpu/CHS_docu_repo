@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 
 final class ProtectedAdministration
 {
@@ -105,6 +106,43 @@ final class ProtectedAdministration
                 return true;
             };
             $scope->afterCommit($event === null ? $cleanup : fn (): bool => $scope->effect($administrator, $event, 'session_revocation', $cleanup));
+        });
+
+        return $result['effects_pending'];
+    }
+
+    public function resetPassword(#[SensitiveParameter] Request $request, User $target, #[SensitiveParameter] string $password): bool
+    {
+        $result = $this->commands->run($request, function (ProtectedCommandScope $scope) use ($target, $password): void {
+            Gate::forUser($scope->actor)->authorize('manageMembers', User::class);
+            if ($target->getConnection() !== $scope->connection) {
+                throw new \LogicException('Account recovery target must use the owning connection.');
+            }
+
+            $account = $target->newQuery()->lockForUpdate()->findOrFail($target->getKey());
+            abort_unless(in_array($account->role, [User::ROLE_MEMBER, User::ROLE_ADMIN], true), 404);
+            abort_unless($account->email_verified_at === null, 404);
+            abort_if($account->is($scope->actor), 403);
+
+            $scope->protect(SecurityAuditAction::CredentialPasswordReset, (string) $account->id);
+            $account->password = $password;
+            AccountSession::markRevoked($account);
+            $event = $scope->record(
+                SecurityAuditAction::CredentialPasswordReset,
+                $account,
+                null,
+                ['changed' => true, 'credential_kind' => 'local'],
+            );
+            $scope->afterCommit(fn (): bool => $scope->effect(
+                $account,
+                $event,
+                'session_revocation',
+                function () use ($account): bool {
+                    AccountSession::forget($account);
+
+                    return true;
+                },
+            ));
         });
 
         return $result['effects_pending'];

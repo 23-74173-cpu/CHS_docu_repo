@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendMemberEmail;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
@@ -105,6 +108,53 @@ class Phase3BWorkflowTest extends TestCase
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(CommitteeRequest::STATUS_APPROVED, $request->refresh()->status);
         $this->assertNotNull($request->completed_at);
+    }
+
+    public function test_committee_lifecycle_email_intents_use_only_the_existing_participants(): void
+    {
+        Bus::fake();
+        config(['email-notifications.enabled' => true, 'mail.default' => 'array']);
+
+        foreach (['cfim', 'chear', 'cads'] as $committee) {
+            $requester = $this->member("email-{$committee}-requester@example.test", $committee, 'Member');
+            $projectHead = $this->member("email-{$committee}-head@example.test", $committee, 'Project Head');
+            $reviewer = $this->member("email-{$committee}-reviewer@example.test", $committee, 'Member');
+            $approver = $this->member("email-{$committee}-officer@example.test", $committee, 'Facilitating Officer');
+
+            foreach ([$requester, $projectHead, $reviewer, $approver] as $member) {
+                $member->forceFill(['email_verified_at' => now()])->save();
+            }
+            $this->configure($committee, $projectHead, $approver);
+
+            $this->actingAs($requester)
+                ->post(route('member.committee-requests.store', $committee), $this->submissionData($committee))
+                ->assertRedirect();
+            $request = CommitteeRequest::query()->where('created_by', $requester->id)->latest('id')->firstOrFail();
+
+            $this->actingAs($projectHead)
+                ->post(route('member.committee-requests.submit', $request), ['assigned_reviewer_id' => $reviewer->id])
+                ->assertRedirect();
+            $this->actingAs($reviewer)
+                ->post(route('member.committee-requests.review.complete', $request), [
+                    'approval_assignee_id' => $approver->id,
+                    'review_note' => 'Verified synthetic review.',
+                ])
+                ->assertRedirect();
+            $this->actingAs($approver)
+                ->post(route('member.committee-requests.decide', $request), ['status' => 'approved'])
+                ->assertRedirect();
+            $this->actingAs($requester)
+                ->post(route('member.committee-requests.complete', $request), ['resolution_notes' => 'Verified synthetic completion.'])
+                ->assertRedirect();
+
+            $this->assertSame(3, DB::table('notification_emails')->where('user_id', $requester->id)->count());
+            $this->assertSame(0, DB::table('notification_emails')->where('user_id', $projectHead->id)->count());
+            $this->assertSame(3, DB::table('notification_emails')->where('user_id', $reviewer->id)->count());
+            $this->assertSame(1, DB::table('notification_emails')->where('user_id', $approver->id)->count());
+            $this->assertNotNull($request->fresh()->completed_at);
+        }
+
+        Bus::assertDispatchedTimes(SendMemberEmail::class, 21);
     }
 
     public function test_facilitating_officer_clarification_returns_new_internal_request_to_its_assigned_committee_member(): void

@@ -402,7 +402,8 @@ All components remain under `resources/views/components/` at their current paths
 | `topbar` (1) | app-shell; account/bell controls and persistent menu wiring | Retain; only two native toggles adopt the new icon primitive |
 | `page-header` (22) | member/admin collection, profile, task and notification pages | Retain title/subtitle/crumbs/actions/info interface |
 | `avatar` (11), `brand-logo` (5) | shell, profile, roster, request/CMS/login/error views | Retain existing photo source and fallback behavior |
-| `modal` (14), `confirm-modal` (2) | document/request/account dialogs; base/landing confirmation host | Retain sizing, slots, IDs and shared runtime; no extraction now |
+| `modal`, `confirm-modal` | document/account dialogs, shared request overviews, base/landing confirmation host | Retain sizing, slots, IDs and shared runtime; request overview stays read-only |
+| `request.overview`, `request.progress` | Document Request/Offer, Guest Request, and Committee Request list/workspace presentation | Presentation-only inputs; callers supply authorized data, routes, labels, and family-specific steps |
 | `icon` (197) | 55 templates, including actions, badges and navigation | Retain decorative inline SVG owner |
 | `toast` (1), `notifications` (1) | app-shell/base flash and notify host | Retain; these are transient feedback, not notification history |
 | `quick-actions` (not mounted) | legacy component/source stacks remain unused | V26 excludes launcher/FAB; retain natural page actions |
@@ -413,9 +414,9 @@ All components remain under `resources/views/components/` at their current paths
 | `ui.empty-state` (44) | 25 templates; lists, tables, dialogs | Reuse section/modal/table and sm/md contracts |
 | `ui.status-badge` (21) | 13 document/request/guest/task templates | Reuse status mapping and caller-derived escaped label |
 | `ui.badge` (3) | member dashboard | Retain; generic badge is not a workflow-status replacement |
-| `ui.connected` (8), `ui.tabs` (8), `ui.tab` (20), `ui.tab-panels` (7), `ui.tab-panel` (10) | CMS, analytics, request/document lists and history | Retain link-vs-panel semantics and tab engine markers |
+| `ui.connected` (8), `ui.tabs` (8), `ui.tab` (20), `ui.tab-panels` (7), `ui.tab-panel` (10) | CMS, analytics, My Requests and document/file panels | Retain link-vs-panel semantics and tab engine markers; request workspaces use page sections |
 | `ui.filter-card` (10), `ui.explorer-toolbar` (1) | portal filter forms; explorer-toolbar owned by filter-card | Retain single Options interaction and labelled filter count |
-| `ui.list-context` (6), `ui.list-view-toggle` (6) | request/member/roster results | Retain stored view preference and fragment hooks |
+| `ui.list-context` (6), `ui.list-view-toggle` (6) | request/member/roster results | Retain stored view preference and fragment hooks; request lists mount the toggle in the search row via `controls`/`data-list-view-control` |
 | `ui.history-entry` (8) | request, guest and document timelines | Retain authorized caller-supplied events |
 | `ui.info-popover` (11) | headers, cards, KPI cards and CMS | Retain Escape/outside-click/focus behavior; card/stat consumers pass descriptions |
 | `ui.img` (6), `ui.lazy-section` (9), `ui.skeleton` (3) | public/CMS/dashboard/document lists | Retain dimensions, reserved space and optional enhancement |
@@ -435,11 +436,34 @@ All components remain under `resources/views/components/` at their current paths
 | Root shell/header/avatar/menu files | Keep existing paths/names; no `layout/*` duplicates | Priority 2 only after approval |
 | Existing modal/confirm/tab owners | Keep existing paths/names; no `ui/modal` or `feedback/confirm-dialog` duplicate | Priority 3 only after approval |
 | Raw form fields, filters, validation | Retain current feature views and existing filter-card | Priority 4: first design an explicit field/error interface |
-| Committee/document/legacy cards and metadata | Keep feature partials and shared CSS; migrate only leaf detail controls | Priority 5: presentation composition, never a merged business workflow |
+| Committee/document/legacy cards and metadata | Keep feature-owned cards, detail bodies and actions; share only overview/progress presentation | Workflows, fields, routes and permissions stay family-specific; never merge business workflows |
 | Document/folder tiles, action menus and navigation | Keep real `documents/_*.blade.php` owners | Priority 5 after private-file/folder scope and action interfaces are proven |
 
-No files, CSS or JS are moved. No backend, authentication, notification-state,
-storage, role or committee-policy logic changes in this batch.
+The earlier primitive extraction did not move files or change backend,
+authentication, notification-state, storage, role or committee-policy logic.
+
+### Request overview and workspace contract (23 November)
+
+- Committee, Document Request/Offer and committee-scoped Guest Request lists mount
+  one `x-request.overview` per visible record. The overview contains escaped summary
+  facts and a plain “View full details” anchor; it contains no forms, workflow tabs,
+  attachment previews or history.
+- Cards use `data-request-card` plus one `data-open-modal` button. The marker-loaded
+  `request-overview.js` delegates background clicks and ignores nested controls,
+  modifiers, cancelled events and non-primary clicks. Anchors navigate directly.
+- Dedicated show routes use the existing `visibleTo` scope and `view` ability. The
+  generic overview/progress components receive caller-prepared values; they do not
+  query models, select routes or decide permissions.
+- Keep workflow forms and data feature-owned. Document Request/Offer actions remain
+  under `DocumentRequestPolicy`; Guest Request review/delivery remains under
+  `GuestRequestPolicy`; Committee Request uses its existing staged workflow. No new
+  Edit/Cancel/Delete controls, policies, states or retention rules are implied.
+- Guest executive oversight remains identity-free and has no full-detail link.
+  Public intake, signed receipt and delivery-capability routes remain separate from
+  the authenticated request workspaces.
+- Source contract: `tests/browser/request-sections-unified-source.test.mjs`;
+  zero-network overview runtime fixture: `tests/browser/request-overview-offline.mjs`.
+  Neither establishes authenticated or rendered application acceptance.
 
 ### New primitive contracts
 
@@ -502,8 +526,9 @@ invented CSS or silent fallbacks. Neither primitive decides authorization; keep
 - CSS remains in `public/css/ui.css` plus the existing base-layout overrides.
   Tokens/scales overlap in these historical layers. Moving/consolidating them is
   not part of primitive extraction and requires visual comparison first.
-- No new listener or initializer: `public/js/ui.js` owns marker-based modules and
-  `UIMPage.init(scope)` after swaps; module ready flags prevent duplicate binding.
+- `public/js/ui.js` owns marker-based modules and `UIMPage.init(scope)` after swaps;
+  module ready flags prevent duplicate binding. Request overview uses one
+  marker-loaded delegated listener, not per-card handlers.
   `portal-nav.js` keeps the persistent shell and refreshes existing bell/menu DOM;
   full navigation is required across shell boundaries. `uim-confirm.js` owns all
   modal stacks/focus/inert/scroll cleanup; `editor-tabs.js` owns tab keyboard state;

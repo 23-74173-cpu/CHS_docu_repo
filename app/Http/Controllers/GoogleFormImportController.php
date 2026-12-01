@@ -11,6 +11,12 @@ class GoogleFormImportController extends Controller
 {
     public function __invoke(ImportGuestRequest $request, GuestImports $guestImports, CommitteeImports $committeeImports): JsonResponse
     {
+        if (! config('guest_forms.accept_new_intake', false)) {
+            return response()->json([
+                'message' => 'Anonymous request intake is closed. Please use the authenticated member portal.',
+            ], 410);
+        }
+
         $identity = $request->attributes->get('guest_form');
 
         if (($identity['pipeline'] ?? 'guest') === 'committee') {

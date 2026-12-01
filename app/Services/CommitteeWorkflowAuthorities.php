@@ -67,6 +67,17 @@ class CommitteeWorkflowAuthorities
                 ->exists();
     }
 
+    /** An internal submission also needs a distinct Committee Member reviewer. */
+    public static function hasEligibleCommitteeMember(string $committeeKey): bool
+    {
+        return User::query()
+            ->where('role', User::ROLE_MEMBER)
+            ->whereHas('activeCommitteeAssignments', fn (Builder $query): Builder => $query
+                ->where('committee_key', $committeeKey)
+                ->whereRaw('LOWER(TRIM(position)) = ?', ['member']))
+            ->exists();
+    }
+
     public static function hasConfiguredAuthorities(string $committeeKey): bool
     {
         return CommitteeWorkflowAuthority::query()

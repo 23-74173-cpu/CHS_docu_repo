@@ -6,6 +6,20 @@
 Those findings were not comprehensively re-audited. U06 is now source/fixture-resolved
 through the existing shared overlay stack; manual/authenticated H5 acceptance remains pending.
 
+**Latest owner visual correction:** equal desktop workload/audit card widths and heights,
+natural mobile stacking and a separate full-width expiring-shares row. One dashboard-wide
+header info icon now consolidates role-aware KPI, workload/date and activity explanations;
+this supersedes the workload-only help placement below without changing other pages.
+Focused parity and nine-width help fixtures passed offline; authenticated rendering remains pending.
+
+**Batch E final offline verification:** the full offline suite now passes 36/36
+(previously 34/36). Both original failures were fixture defects (Blade loop
+environment and superseded help interaction; retired roster-table assertion), not
+application regressions. Scoped axe exposed one real help-topic `role="list"` defect,
+corrected to `role="group"`. The live UAT roster fixtures now use the established
+card contract but were not executed. Exact evidence and remaining H5 gates are in
+[h4-batch-e-disposition.md](h4-batch-e-disposition.md).
+
 ## Plan and design
 
 1. Inspect shared owners first, then representative public/member/admin forms and workflows.

@@ -137,28 +137,30 @@ class FrontendConventionsTest extends TestCase
         $this->assertStringContainsString('body .uim-modal-panel.uim-modal-size-default{width:min(100%,44rem);max-width:44rem}', $css);
         $this->assertStringContainsString('body .uim-modal-panel.uim-modal-size-large{width:min(100%,72rem);max-width:72rem;', $css);
         $this->assertStringContainsString('body .uim-modal-panel.document-modal-panel{width:min(100%,54rem);max-width:54rem}', $css);
-        $this->assertStringContainsString('body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}', $css);
+        $referenceCss = file_get_contents(public_path('css/modal-reference.css'));
+        $this->assertStringContainsString('request-overview-modal{width:min(100%,600px);max-width:600px}', $referenceCss);
         $this->assertStringContainsString('body .uim-modal-body{margin:0;padding:1.25rem;overflow:auto;overscroll-behavior:contain', $css);
         $base = file_get_contents(resource_path('views/layouts/base.blade.php'));
-        $this->assertDoesNotMatchRegularExpression('/\.guest-request-modal\{[^}]*\b(?:width|max-width):/', $base);
+        $this->assertDoesNotMatchRegularExpression('/\.request-overview-modal\{[^}]*\b(?:width|max-width):/', $base);
         $this->assertStringNotContainsString('body .cr-modal .cr-modal-panel{width:', $css);
         $documents = file_get_contents(resource_path('views/documents/_detail-modal.blade.php'));
-        $committeeRequests = file_get_contents(resource_path('views/committee-requests/_details.blade.php'));
+        $overview = file_get_contents(resource_path('views/components/request/overview.blade.php'));
         $this->assertStringContainsString('<x-modal', $documents);
-        $this->assertStringContainsString('<x-modal', $committeeRequests);
-        $this->assertStringContainsString('size="large"', $documents);
-        $this->assertStringContainsString('size="large"', $committeeRequests);
+        $this->assertStringContainsString('data-request-overview-modal', $overview);
+        $this->assertStringContainsString('<x-modal', $overview);
+        $this->assertStringNotContainsString('<form', $overview);
+        $this->assertStringNotContainsString('data-doc-tabs', $overview);
         $this->assertStringNotContainsString('<div class="uim-modal"', $documents);
-        $this->assertStringNotContainsString('<div class="uim-modal cr-modal"', $committeeRequests);
     }
 
     public function test_modal_histories_use_the_shared_history_entry_component(): void
     {
         foreach ([
             'documents/_detail-modal.blade.php',
-            'committee-requests/_details.blade.php',
-            'guest-requests/_details.blade.php',
-            'requests/_detail-modal.blade.php',
+            'member/committee-requests/show.blade.php',
+            'admin/committee-requests/show.blade.php',
+            'requests/show.blade.php',
+            'guest-requests/_workspace-main.blade.php',
         ] as $view) {
             $source = file_get_contents(resource_path('views/'.$view));
             $this->assertStringContainsString('<x-ui.history-entry', $source, $view);
@@ -529,48 +531,28 @@ class FrontendConventionsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<divclass="filter-actions">\s*<labelclass="filter-check"/', $requestFilters);
     }
 
-    public function test_guest_request_dialog_remains_bounded_scrollable_and_closeable(): void
+    public function test_guest_request_overview_is_compact_and_workspace_keeps_authorized_actions(): void
     {
         $view = file_get_contents(resource_path('views/guest-requests/_results.blade.php'));
-        $details = file_get_contents(resource_path('views/guest-requests/_details.blade.php'));
-        $style = file_get_contents(resource_path('views/layouts/base.blade.php'));
-        $css = file_get_contents(public_path('css/ui.css'));
+        $overview = file_get_contents(resource_path('views/guest-requests/_overview.blade.php'));
+        $main = file_get_contents(resource_path('views/guest-requests/_workspace-main.blade.php'));
+        $actions = file_get_contents(resource_path('views/guest-requests/_workspace-actions.blade.php'));
+        $show = file_get_contents(resource_path('views/guest-requests/show.blade.php'));
 
-        $this->assertStringContainsString('panel-class="guest-request-modal"', $view);
-        $this->assertStringContainsString('<x-modal id="guest-request-', $view);
+        $this->assertStringContainsString('guest-requests._overview', str_replace("'", '', $view));
+        $this->assertStringContainsString('data-request-overview-modal', $overview);
+        $this->assertStringNotContainsString('<form', $overview);
+        $this->assertStringNotContainsString('data-doc-tabs', $overview);
+        $this->assertStringContainsString('request-workspace-page', $show);
+        $this->assertStringContainsString('guest-requests._workspace-actions', $show);
+        $this->assertStringContainsString('route(\'guest-requests.attachment\'', $main);
+        $this->assertStringContainsString('<x-actor-password />', $actions);
         $this->assertStringContainsString('data-close-modal', file_get_contents(resource_path('views/components/modal.blade.php')));
-        $this->assertStringContainsString('body .uim-modal-panel.guest-request-modal{width:min(100%,58rem);max-width:58rem}', $css);
-        $this->assertStringContainsString('.guest-detail-layout{display:grid;gap:.8rem;min-width:0}', $style);
-
-        // The dialog is tabbed on the shared modal-tab contract, and only the
-        // active panel scrolls vertically, so the shell never shifts or gains a
-        // horizontal scrollbar (see docs/agents/frontend.md).
-        $this->assertStringContainsString('data-doc-tabs', $details);
-        $this->assertStringContainsString('data-doc-panel="summary"', $details);
-        $this->assertStringContainsString('.guest-request-modal-panel{', $style);
-        $this->assertStringContainsString('overflow-y:auto;overflow-x:hidden', $style);
-        $this->assertStringContainsString('.guest-request-modal-panel[hidden]{display:none}', $style);
-
-        // Unbreakable requester emails/reference tokens must wrap inside their
-        // cell instead of sizing it to max-content (the overflow root cause).
-        $this->assertStringContainsString('.guest-summary-grid>div{display:grid;grid-template-columns:minmax(0,1fr)', $style);
-        $this->assertStringContainsString('.guest-summary-grid>div>*{min-width:0;overflow-wrap:break-word}', $style);
-
-        // A tab is only rendered when it has something to show (same rule as the
-        // document dialog), so an approved/verified request never opens a blank
-        // "Review & approval" tab. The guard must name every ability the panel
-        // renders; adding an action to the panel without extending the guard
-        // reintroduces the empty tab.
-        $guardStart = strpos($details, '$reviewActions = ');
-        $this->assertNotFalse($guardStart, 'review action list is declared');
-        $guardBlock = substr($details, $guardStart, (int) strpos($details, '@endphp', $guardStart) - $guardStart);
-        $this->assertStringContainsString('$canReview = ', $guardBlock, 'review guard is computed next to the action list');
-        foreach (['claim', 'forward', 'approve', 'corrections', 'reject', 'assignTrackingNumber', 'confirmEmail'] as $ability) {
-            $this->assertStringContainsString("'{$ability}'", $guardBlock, "review guard covers {$ability}");
+        foreach (['claim', 'forward', 'approve', 'corrections', 'reject'] as $action) {
+            $this->assertStringContainsString("'{$action}' =>", $actions, "workspace preserves {$action} review action");
         }
-        $this->assertStringContainsString('collect(array_keys($reviewActions))', $guardBlock, 'guard reuses the rendered action list');
-        $this->assertSame(2, substr_count($details, '@if($canReview)'), 'review tab and panel are both guarded');
-        $this->assertGreaterThan($guardStart, strpos($details, 'data-doc-tab="review"'));
-        $this->assertGreaterThan($guardStart, strpos($details, 'data-doc-panel="review"'));
+        foreach (['assignTrackingNumber', 'confirmEmail', 'deliver', 'revoke', 'inviteReceipt', 'recover'] as $ability) {
+            $this->assertStringContainsString("@can('{$ability}'", $actions, "workspace preserves {$ability} policy gate");
+        }
     }
 }

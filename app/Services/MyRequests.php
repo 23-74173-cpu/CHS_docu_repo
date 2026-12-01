@@ -38,15 +38,9 @@ class MyRequests
 
         $committeeIds = $page->getCollection()->where('request_type', 'committee')->pluck('id');
         $documentIds = $page->getCollection()->where('request_type', 'document')->pluck('id');
-        $committeeModels = (clone $committees)->whereIn('id', $committeeIds)->with([
-            'creator', 'decider', 'assignee', 'reviewedBy', 'approvalAssignee', 'approvalReassignedBy', 'activities.user',
-            'documentFulfillment' => fn ($query) => $query->visibleTo($user),
-        ])->get()->keyBy('id');
-        $documentModels = (clone $documents)->whereIn('id', $documentIds)->with(['creator', 'decider', 'shares.document'])->get()->keyBy('id');
-
-        if ($documentModels->isNotEmpty()) {
-            DocumentRequests::loadHistory(new LengthAwarePaginator($documentModels->values(), $documentModels->count(), 12));
-        }
+        $committeeModels = (clone $committees)->whereIn('id', $committeeIds)
+            ->with(['creator', 'assignee', 'approvalAssignee'])->get()->keyBy('id');
+        $documentModels = (clone $documents)->whereIn('id', $documentIds)->with('creator')->get()->keyBy('id');
 
         $models = $page->getCollection()->map(fn ($row) => $row->request_type === 'committee'
             ? $committeeModels->get($row->id) : $documentModels->get($row->id))->filter()->values();

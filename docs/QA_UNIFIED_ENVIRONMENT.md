@@ -126,11 +126,24 @@ replace them with a protected, persistent-browser, or browser-write target.
 ## Browser harness boundary
 
 `tests/browser/lib/app-server.mjs` retains the historical Phase 2 checks and
-now has a separate `UIM_UNIFIED_QA=1` branch. The unified branch requires the browser or browser-write role, exact
-disposable-schema naming, loopback binding, a supplied server UUID, and an
+the separate `UIM_UNIFIED_QA=1` branch. The legacy `chs_uim_test` destructive
+path has been removed permanently: `bootApp()` refuses before any database work
+unless Unified QA or the exact Phase 2 target is configured, and neither branch
+resets the schema (both require an already-migrated target). Destructive artisan
+commands are additionally limited to disposable `test_uim_*` schemas; supplying
+credentials, ports, usernames or reset flags cannot re-enable `chs_uim` or
+`chs_uim_test`. The unified branch requires the browser or browser-write role,
+exact disposable-schema naming, loopback binding, a supplied server UUID, and an
 explicit browser-reset flag. Persistent browser runs never reset the schema;
 write-heavy runs use only the disposable browser-write account. Existing Phase
 2 behavior remains unchanged.
+
+The JavaScript `artisan()` helper refuses Unified QA schema resets even when
+credentials and all QA flags are supplied manually. Use the existing
+`prepare-browser-write.sh` authorization/lock/preflight path for separately
+approved resets; `test-browser.sh` only serves prepared fixtures. Phase 2
+commands retain their existing exact-target preflight. This is an offline source
+correction, not permission to execute either runner.
 
 The current browser package still depends on the repository's existing browser
 command and fixture setup. Browser-write preparation/reset is permitted only

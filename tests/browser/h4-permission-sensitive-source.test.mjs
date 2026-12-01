@@ -18,19 +18,19 @@ test('request cards expose authoritative pending duration without changing actio
     const view = read(path);
     assert.match(view, /@if\(\$req->isPending\(\)\).*Pending for/s);
     assert.match(view, /created_at->diffForHumans\(null, true\)/);
-    assert.match(view, /Open details/);
+    assert.match(view, /View details/);
   }
 });
 
 test('notification and responsibility presentation remains read-only and scoped', () => {
   const notifications = read('resources/views/notifications/index.blade.php');
-  const requestDetails = read('resources/views/committee-requests/_details.blade.php');
+  const requestDetails = read('resources/views/member/committee-requests/show.blade.php');
   assert.match(notifications, /notification-state/);
   assert.match(notifications, /Mark as read/);
   assert.match(notifications, /NotificationLinks::local/);
-  assert.match(requestDetails, /Read-only at this stage/);
-  assert.match(requestDetails, /Responsible officer/);
-  assert.match(requestDetails, /Approval does not mean completion/);
+  assert.match(requestDetails, /Responsible officers/);
+  assert.match(requestDetails, /@include\('committee-requests\._actions'/);
+  assert.match(requestDetails, /Approved work remains open until it is marked complete/);
 });
 
 console.log('PASS H4 permission-sensitive source contracts: access boundaries, pending duration, responsibilities and notification state');

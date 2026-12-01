@@ -3,10 +3,13 @@
 ## Expanded H4 A/B conveniences (21 November)
 
 The single authenticated `x-help-center` is mounted in the base layout and opened
-from shared navigation through the existing modal owner; preserve compact geometry,
+from the shared topbar profile dropdown (not the sidebar) through the existing modal owner; preserve compact geometry,
 inert/focus/Escape, scroll rails and role-specific guidance. It is documentation,
-not an assignment transfer or new permission. `h4-help-center.mjs` renders its Blade
-body with stub roles, not authenticated app data.
+not an assignment transfer or new permission. The topic directory uses progressive
+disclosure: the grid is a labelled `role="group"` of native buttons (not
+`role="list"`), and topic panels stay `hidden` until opened. `h4-help-center.mjs`
+renders its Blade body with stub roles, not authenticated app data; its vendor-only
+renderer supplies a minimal `ManagesLoops` view environment for `@foreach`.
 
 `convenience.js` participates in `UIMPage.init/destroy`. Opt-in
 `data-convenience-form` containers cover limited text fields/notes; explicit
@@ -23,6 +26,14 @@ Guards: `h4-batch-ab-source.test.mjs`, `h4-convenience.mjs`,
 Vite success does not validate them. Full evidence: `docs/H4-BATCH-AB-DISPOSITION.md`.
 
 ## H4 scroll discovery and keyboard refinements (21 November)
+
+Latest owner correction consolidates **all admin-dashboard help** into one named header
+info button (KPI definitions, workload/date caveats and operational audit pagination),
+superseding the workload-only placement below. Admin dashboard stat cards opt out through
+`showInfo=false`; the shared default stays true for every other page. Desktop workload
+and audit cards use equal grid columns/stretch, with natural stacked mobile heights;
+optional expiring-share content occupies its own full-width row. Guards:
+`dashboard-card-parity.mjs` and `dashboard-refinements-source.test.mjs`.
 
 The dashboard screenshot follow-up supersedes inline help **only for Committee workload**:
 its existing info-popover contains explanation and selected period. Other card guidance
@@ -106,14 +117,16 @@ in both shells, not authenticated page acceptance.
 ## Public landing reference treatment
 `resources/views/uim-alternative.blade.php` loads the page-only, filemtime-versioned
 `public/css/landing-reference.css` after its original styles. The client reference
-uses pale neutral surfaces, green wave accents, framed leadership cards and featured
-committee panels. Published identities/photos and recipient hooks remain authoritative.
-Featured panels show the complete roster in responsive member cards, with the head
-and existing request action above it; do not hide the primary roster in a disclosure
-or duplicate it as a preview. The separate committee directory and Get started
-request disclosure retain their existing owners. Contact overlay submission/focus/
-retry ownership is unchanged. This is presentation source work, not rendered-browser
-or runtime acceptance.
+uses an asymmetric civic field-guide composition: compact display typography, a
+council-seal hero, portrait-led adviser/executive hierarchy, alternating committee
+chapters, and complete open rosters. Sparse pixel flecks belong only to the seal
+composition; do not restore repeated dot grids or generic decorative gradients.
+Published identities/photos and recipient hooks remain authoritative. Featured
+panels show the complete roster and existing request action; do not hide the primary
+roster in a disclosure or duplicate it as a preview. The separate committee directory
+and Get started request disclosure retain their existing owners. Contact overlay
+submission/focus/retry ownership is unchanged. Layout changes require local browser
+checks at desktop, tablet, and phone widths, including reduced motion and overflow.
 
 The 7 November screenshot-fidelity correction uses the shared local
 `public/assets/committee-{canvas,portrait-frame,request-art}.svg` artwork for all
@@ -149,18 +162,30 @@ network writes. Do not change recipient routing, async submission or request-ove
 presentation when editing this visual treatment.
 
 ## B4 confirmation risk policy
-The 7 November modal reference adds filemtime-versioned
+The shared modal redesign (23 November) supersedes the 7 November decorative
+reference and the later oversized member composition below: no green/gold corner
+art, waves, ornamental backgrounds or button gradients. Shared panels use white
+surfaces, forest-green controls, 16px corners, 20px headings and compact 14px body
+text. Size tiers are 440/600/840px; short intake/admin forms use 560px, committee
+selection 600px, member create/edit 840px. Document Request keeps title/status,
+compact summary cards and content-sized Purpose. `public/css/modal-reference.css`
+owns the skin; `ui.css` provides matching size fallbacks. Workspace navigation and
+public contact/request overlays retain their geometry/owners. Sheet structure,
+functional password icons and file-tab scroll affordances remain intact.
+
+The filemtime-versioned
 `public/css/modal-reference.css` after shell/Document styles and on the public
-landing page. Shared UIM dialogs use ivory surfaces, green/gold corner art,
-sage icons and bordered member/request sections. Workspace navigation geometry
-is excluded. This supersedes the older plain-white/Focused-logout-only visual
-treatment, not the B4 risk policy: native submission, proof, accurate outcome/
+landing page. This changes visual treatment, not the B4 risk policy: native
+submission, proof, accurate outcome/
 retry copy, H-risk Cancel-first focus/order and logout-only primary-first order
 remain owned by the existing runtime. Do not convert toasts to success/error
 dialogs or infer successful writes from the reference. Custom public contact/
 request overlay owners remain unchanged. `modal-reference-source.test.mjs` and
 `modal-reference.mjs` guard source contracts and offline dialog/tab/scroll/focus
 presentation; rendered authenticated/security acceptance remains separate.
+The current consumer inventory, offline results and remaining manual checks are in
+`docs/reports/shared-modal-option-a-redesign.md`. Historical member dimensions and
+artwork instructions below are references, not the current shared visual contract.
 
 Mobile system dialogs use `public/css/mobile-bottom-sheets.css` below 640px:
 90dvh capped by the visual viewport, a 44×28px grab-to-dismiss control with a
@@ -191,6 +216,12 @@ because Chromium applies media-dependent styles one frame late.
 
 On the same phone breakpoint the portal result toolbar (`.document-list-head`)
 is one wrapping flex line with `align-items:center` and `justify-content:flex-end`.
+Request/member list pages now put Grid/List in the search row instead of this
+toolbar: the toggle follows the `.header-search` form inside `.page-search-source`,
+carries `data-list-view-control="<key>"` from the `controls` prop, and
+`public/js/pages/list-view.js` resolves the matching `[data-list-view-key]` root at
+click time (one delegated listener survives fragment swaps). The search field keeps
+at least half the row on phones; the remaining count/sort stays in `.document-list-head`.
 `.document-list-tools` is `display:contents`, so the count (`flex:1 1 auto`,
 natural width) and the `x-ui.list-view-toggle` (`order:0`) are items of the same
 line and centre on each other exactly; a sort select or primary action is
@@ -204,18 +235,45 @@ offline guard's toggle fixture is icon-only `<svg class="icon">` buttons like th
 real component, and asserts centre alignment (<2px), first-row placement and no
 horizontal overflow for the roster, requests, members and my-requests shapes.
 
-The subsequent client correction supersedes the first skin's compact geometry:
-member create/edit uses a centered 68px icon and large title, centered caution,
-980px maximum panel, 56px section icons, 48px controls and centered footer actions.
-Document Request (`requests/_detail-modal`) is distinct from Committee Request:
-its title/status now live once in the header, with large icon tabs and individual
-metadata cards. Folder Information keeps its own dynamic `data-folder-info-*`
-owner but uses a centered header and the same readable cards. Both metadata
-families use 15px labels/17px values, not inherited tiny uppercase tables. Keep
-hidden controls/forms hidden even when applying flex/grid display. Member
-visibility buttons reuse `profile-password.js`; never render/restore password
-values. The expanded offline modal fixture loads actual legacy/workspace rules
-and checks all four dialog families, hidden state, typography and scrolling.
+The 23 November request-section unification supersedes the request-detail modal
+contracts below. Committee Request pages keep the approved Option A Command Center
+reference in `chs-uim-committee-request-redesign (1).html`: 1340px centered shell,
+288px desktop action rail, white cards, and Progress → Overview → Submitted details →
+Supporting files → Discussion → Activity history. Member/Admin workflows remain in
+their shared `_actions` partial, including the separate clarification form and every
+existing policy/confirmation. Creator draft edit and cancellation retain their current
+routes and gates; no request type gains delete or an unsupported state action.
+
+Committee, Document Request/Offer, and committee-scoped Guest Request lists use the
+presentation-only `x-request.overview` component. Its card click/title trigger opens a
+compact, read-only modal; its plain “View full details” link navigates directly. The
+overview never contains workflow forms, tabs, attachment preview, or history. The
+shared `request-overview.js` owner ignores nested controls, modifiers and non-primary
+clicks, then opens through `UIMModal`; keyboard users use the title button.
+
+Document Request/Offer workspaces use `requests/show` and family-owned `_workspace-actions`.
+The page preserves existing decision, receipt, cancellation, grant, preparation,
+comment and administrator-recovery gates. Member My Requests remains owner-intersected;
+it excludes offers and guest records. Guest Requests use a committee-scoped show route
+and retain the existing review, verification, CADS tracking, private attachment,
+delivery, revocation and recovery rules. Executive Guest Request oversight remains an
+identity-free read-only list with no detail link. Public guest intake, signed receipt,
+and private delivery URLs remain separate capability flows and were not restyled as
+authenticated workspaces.
+
+Shared primitives are presentation-only: `x-request.overview`, `x-request.progress`,
+`x-ui.status-badge`, `x-ui.history-entry`, `x-modal`, and the existing confirmation
+runtime. Feature callers still select routes, data, and `@can`/policy abilities; no
+shared request component queries models or infers permissions. Source guard:
+`request-sections-unified-source.test.mjs`; synthetic overview interaction:
+`request-overview-offline.mjs`. These checks do not establish rendered/authenticated
+acceptance. Committee-specific details and management evidence remains in
+`docs/reports/committee-request-option-a-parity.md` and
+`docs/reports/request-management-overview-draft-edit.md`.
+
+Folder Information keeps its own dynamic `data-folder-info-*` owner but uses the shared
+modal skin. Member visibility buttons reuse `profile-password.js`; never render or
+restore password values.
 
 The approved New-Member composition is a separate create-only layer: `panel-class`
 adds `member-create-reference` in create mode only, with a 960px/32px-radius ivory
@@ -410,8 +468,11 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   remembers the choice per list and re-initializes after `uim:results-updated` fragment
   swaps. Pair it with `x-ui.list-context` so active filters, dates, and the current sort
   remain visible. Table alternatives must not force a `min-width` that creates horizontal
-  scrolling at mobile widths. Below 640px the toolbar keeps the toggle on the count's
-  line (see the mobile-sheet contract above); extra tools wrap beneath it.
+  scrolling at mobile widths. The toggle may live outside the root (request lists place it
+  after the search field): pass the root key via `:controls` so the component emits
+  `data-list-view-control`; never duplicate the control or bind it by DOM proximity. Lists
+  that keep the toggle in `.document-list-head` still follow the count-line toolbar
+  contract above; extra tools wrap beneath it.
 - The topbar account chip remains available across member/admin and workspace
   shells, with a circular avatar, first name on desktop and a compact avatar on
   mobile. Its existing menu owns Profile/Sign out; the sidebar does not duplicate
@@ -466,19 +527,13 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
 - Horizontal scrollers (`.table-scroll`, tab strips, and file tabs) may contain
   horizontal overscroll only; set `overscroll-behavior-y:auto` so vertical page
   wheel/touch motion continues. Modal vertical panels retain their own scroll.
-- The guest-request detail modal is tabbed (`.guest-request-modal` panel +
-  `.guest-request-modal-shell`, `data-doc-tabs`/`data-doc-tab`/
-  `data-doc-panel` handled by `public/js/pages/editor-tabs.js`, the same
-  contract as `documents/_detail-modal.blade.php`). On mobile, its tab strip
-  stays fixed while only the active `.guest-request-modal-panel` scrolls;
-  inactive panels are `[hidden]`, so the dialog never resizes or shifts the
-  sidebar/page shell. Retain the labeled section headings, `@can` guards,
-  private attachment routes, identity scope, and the CADS no-delivery rule.
-  Tabs are conditional like the document dialog: `Fulfillment & delivery` only
-  for the authorized non-CADS approver, `Review & approval` only when the
-  viewer has a review action (`$canReview` mirrors the panel's `@can` guards) —
-  a tab never opens empty. Do not move guest actions into the executive
-  oversight view.
+- Guest request review now uses `guest-requests.show` for a committee-scoped full
+  workspace. Keep its activity, approval, recipient verification, CADS tracking,
+  private attachment, delivery and receipt-capability actions behind their existing
+  per-record policies. The compact overview contains none of those forms or files.
+  `GuestRequest::oversightFor` remains identity-free and has no detail link; do not
+  route executive oversight into the private show view. Public signed receipt and
+  delivery URLs remain separate and unchanged.
 - The committee picker uses `CommitteeRegistry` entries. Keep the
   `DEMO / UNVERIFIED` warning and badge on demo slots; never present a demo
   slot as an official committee. The member dashboard opens the existing
@@ -518,13 +573,14 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
   intersect `visibleTo($user)` with `created_by = $user->id`. Document offers and
   guest records are excluded; never infer ownership from requester email. The
   mixed SQL index is paginated before hydration and uses the existing authorized
-  detail dialogs. Operational committee/document queues remain separate.
+  show pages. Operational committee/document queues remain separate.
   `MyRequestsTest` guards ownership, revoked visibility, tabs, filters, pagination,
   reference search, navigation gates and operational queue preservation.
 - Document and committee cards share `.request-workspace-card` anatomy (header,
   full-width title/body, metadata, footer). Keep these selectors stronger than the
   generic `.document-card` file-icon layout and retain the 767px mobile override.
-  Card and table views share modal IDs, not duplicated dialog instances.
+  Card and table views share one compact overview instance per record; full-detail
+  links are plain anchors.
 - Approved original prototype Design 2 adds `.request-structured-card` only to DR/CR
   cards (subsequently extended to Legacy Requests): type/reference/status header,
   bordered four-column DR / three-column CR and legacy metadata grid,
@@ -564,18 +620,21 @@ Rules). Read [AGENTS.md](../../AGENTS.md) first.
    not password enforcement or persistence acceptance. See
    [Phase 8 implementation results](../reports/PHASE8_IMPLEMENTATION_RESULTS.md) for B3/B4 gates.
 - Metric chart native table disclosures replace the sibling visual while open and
-  restore it on closing; shared base rules own this state. Committee Request result
+  restore it on closing; shared base rules own this state. Committee Request overview
   dialogs render once outside card-only/table-only wrappers so both representations
-  can open them; standalone cards retain their dialog by default. Source guards:
+  can open them; standalone cards retain their overview by default. Source guards:
   `tests/browser/phase8-completion-source.test.mjs`; opt-in local browser checks:
   `tests/browser/phase8-completion.mjs` (no mutation acceptance).
-- Committee and document request detail tabs reuse `data-doc-tabs`. Committee
-  attachments use the existing independently authorized viewer only when its tab
-  is opened; missing previews stay compact. Imported answers/consent evidence
-  remain verbatim escaped content in a secondary disclosure. No-JS renders every
-  request panel. Workflow validation restores the document request's Workflow tab.
+- Request queue cards use the compact read-only `x-request.overview`; their full-
+  details anchors navigate directly to policy-scoped show routes. Document Request/
+  Offer and Guest Request show pages use family-specific fields/actions in the shared
+  page rhythm, not detail tabs. Committee attachments keep the existing independently
+  authorized viewer on the full workspace; missing previews stay compact. Imported
+  answers/consent evidence remain escaped, and public guest receipt/download capability
+  routes remain separate. Do not add guest Edit/Cancel/Delete controls or details links
+  to executive identity-free oversight.
 - `Phase8WorkspaceUiTest` covers notification ownership, retention, unsafe links,
-   admin self-profile, member controls and request tabs. The post-extraction run
+   admin self-profile, member controls and request workspaces. The post-extraction run
    passed nine methods / 66 assertions; any future rerun needs new approval.
    The current handoff distinguishes completed local browser checks from remaining
    dataset, focus/stress and broader acceptance gaps; compilation alone is not proof.

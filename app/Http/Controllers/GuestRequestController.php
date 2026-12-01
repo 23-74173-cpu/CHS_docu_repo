@@ -67,6 +67,27 @@ class GuestRequestController extends Controller
         ]);
     }
 
+    public function show(Request $request, int $guestRequest): View
+    {
+        $user = $request->user();
+        $guest = GuestRequest::visibleTo($user)
+            ->with(['attachments', 'activities.actor', 'deliveryAttempts.grant', 'deliveryGrants', 'confirmer', 'rosterEntry', 'trackingAssignee'])
+            ->findOrFail($guestRequest);
+        $this->authorize('view', $guest);
+
+        $key = $guest->committee_key;
+        $keys = [$key];
+
+        return view('guest-requests.show', [
+            'guest' => $guest,
+            'approvers' => CommitteeRequests::eligibleApproversByCommittee($keys),
+            'documents' => Document::visibleTo($user)->where('committee_key', $key)
+                ->where('status', 'approved')->where('restricted', false)->orderBy('title')->limit(500)->get()->groupBy('committee_key'),
+            'committeeAbbr' => $this->committeeAbbr(),
+            'reviewers' => [$key => CommitteeWorkflowAuthorities::eligibleUsers($key, 'Project Head')],
+        ]);
+    }
+
     /**
      * Case-insensitive partial search across the guest reference, tracking
      * number, and requester identity.

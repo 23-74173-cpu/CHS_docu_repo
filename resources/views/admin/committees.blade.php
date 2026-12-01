@@ -9,6 +9,10 @@
 </x-page-header>
 
 <x-ui.card>
+  <div class="committee-directory-heading">
+    <div><span class="committee-directory-kicker">Directory</span><h2>Committee directory</h2><p>Operational and directory-only committees available to the council.</p></div>
+    <span class="committee-directory-count">{{ count($committees) }} {{ \Illuminate\Support\Str::plural('committee', count($committees)) }}</span>
+  </div>
   @if(count($committees))
     <div class="committee-table-scroll">
       <table class="committee-table">

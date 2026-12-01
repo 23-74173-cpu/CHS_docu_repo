@@ -49,6 +49,16 @@
         }
         else peer.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       });
+
+      // Keep the header term in step when filters/reset/back change the URL.
+      document.addEventListener('uim:results-updated', function () {
+        try {
+          if (new URL(peer.action, window.location.href).pathname !== new URL(window.location.href).pathname) return;
+        } catch (err) {
+          return;
+        }
+        input.value = peerInput.value;
+      });
     });
   }
 

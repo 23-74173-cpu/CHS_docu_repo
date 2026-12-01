@@ -5,7 +5,7 @@ const read = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 test('help is shared centrally and contains real guide and transition content', () => {
   const help = read('resources/views/components/help-center.blade.php');
   assert.match(read('resources/views/layouts/base.blade.php'), /@auth\s+<x-help-center/);
-  assert.match(read('resources/views/components/sidebar-content.blade.php'), /data-open-modal="uimHelpCenter"/);
+  assert.match(read('resources/views/components/topbar.blade.php'), /data-open-modal="uimHelpCenter"/);
   for (const phrase of ['Member getting started','isExecutiveAdmin','System terminology','Officer handover','transition checklist','data-print-target','Do not hand over passwords']) assert.ok(help.includes(phrase));
   assert.doesNotMatch(help, /mailto:|https?:/);
 });
@@ -29,13 +29,21 @@ test('conveniences do not persist forms, send requests or override submit owners
   assert.match(read('public/js/ui.js'), /convenience.js.*UIMConvenience/);
 });
 test('print and copy use existing authorized references and distinct receipt status', () => {
-  const guest = read('resources/views/guest-requests/_details.blade.php');
+  const guest = read('resources/views/guest-requests/_workspace-main.blade.php');
   assert.match(guest, /x-ui.copy-reference :value="\$guest->tracking_number"/);
   assert.match(guest, /\$guest->fulfilled_at \? 'Print recorded receipt' : 'Print tracking summary'/);
-  const request = read('resources/views/committee-requests/_details.blade.php');
-  assert.match(request, /x-ui.copy-reference :value="\$req->reference\(\)"/);
-  assert.match(request, /Asia\/Manila/);
-  assert.match(request, /data-print-target/);
+  for (const path of [
+    'resources/views/member/committee-requests/show.blade.php',
+    'resources/views/admin/committee-requests/show.blade.php',
+  ]) {
+    const request = read(path);
+    assert.match(request, /x-ui.copy-reference :value="\$req->reference\(\)"/);
+    assert.match(request, /Asia\/Manila/);
+    assert.match(request, /data-print-target="cr-print-summary-/);
+    const summary = request.match(/<div id="cr-print-summary-[^"]+" hidden>([\s\S]*?)<\/div>/)?.[1] || '';
+    assert.match(summary, /Reference[\s\S]*Committee[\s\S]*Status[\s\S]*Workflow stage[\s\S]*Submitted/);
+    assert.doesNotMatch(summary, /<form|href=|email|attachment|signed|token/i);
+  }
   assert.match(read('resources/views/components/ui/copy-reference.blade.php'), /data-copy-text="\{\{ \$value \}\}"/);
 });
 test('form hints align with existing limits; folder and filename help are explicit', () => {

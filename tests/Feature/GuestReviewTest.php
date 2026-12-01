@@ -143,7 +143,7 @@ class GuestReviewTest extends TestCase
         }
     }
 
-    public function test_index_filter_bar_and_scannable_cards(): void
+    public function test_index_cards_open_compact_overview_and_details_page_keeps_review_actions(): void
     {
         $reviewer = $this->officer('cfim', 'review');
         $guest = GuestRequest::factory()->create([
@@ -171,7 +171,9 @@ class GuestReviewTest extends TestCase
             ->assertSee($guest->reference, false)
             ->assertSee('assistance', false)
             ->assertSee('1 attachment', false)
-            ->assertSee('Google Forms / Guest', false);
+            ->assertSee('Google Forms / Guest', false)
+            ->assertSee('data-request-overview-modal', false)
+            ->assertSee(route('guest-requests.show', $guest), false);
 
         $document = new \DOMDocument;
         $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
@@ -182,16 +184,23 @@ class GuestReviewTest extends TestCase
         $this->assertNotNull($opener);
         $this->assertSame('button', $opener->getAttribute('type'));
         $this->assertSame('dialog', $opener->getAttribute('aria-haspopup'));
-        $this->assertSame('Review details for '.$guest->reference, $opener->getAttribute('aria-label'));
-        $this->assertSame('Review details', trim($opener->textContent));
+        $this->assertSame('Quick overview for '.$guest->reference, $opener->getAttribute('aria-label'));
+        $this->assertSame($guest->request_type, trim($opener->textContent));
 
         $dialog = $xpath->query('//*[@id="'.$opener->getAttribute('data-open-modal').'"]')->item(0);
         $this->assertNotNull($dialog);
         $this->assertSame('dialog', $dialog->getAttribute('role'));
         $this->assertTrue($dialog->hasAttribute('hidden'));
-        $this->assertSame('Guest request '.$guest->reference, $xpath->evaluate('normalize-space(.//*[@id="'.$modalId.'-title"])', $dialog));
-        $this->assertSame('Review and approval', $xpath->evaluate('normalize-space(.//*[@data-doc-panel="review"]//h3)', $dialog));
-        $this->assertSame('Activity and history', $xpath->evaluate('normalize-space(.//*[@data-doc-panel="activity"]//h3)', $dialog));
+        $this->assertSame($guest->request_type, $xpath->evaluate('normalize-space(.//*[@id="'.$modalId.'-title"])', $dialog));
+        $this->assertSame(0, $xpath->query('.//form | .//*[@role="tablist"] | .//iframe', $dialog)->length);
+        $this->assertSame(1, $xpath->query('.//*[contains(@class,"request-overview-modal")]', $dialog)->length);
+        $this->assertLessThanOrEqual(243, strlen($xpath->evaluate('normalize-space(.//*[contains(@class,"request-overview-summary")])', $dialog)));
+
+        $this->get(route('guest-requests.show', $guest))->assertOk()
+            ->assertSee('guest-request-workspace', false)
+            ->assertSee('Review and approval')
+            ->assertSee('Activity history')
+            ->assertSee('Download private attachment');
     }
 
     public function test_index_empty_state_uses_neutral_wording(): void
@@ -200,8 +209,14 @@ class GuestReviewTest extends TestCase
 
         $this->actingAs($reviewer)->get(route('guest-requests.index'))
             ->assertOk()
-            ->assertSee('No guest requests match these filters.', false)
+            ->assertSee('No guest requests yet.', false)
+            ->assertDontSee('No guest requests match these filters.', false)
             ->assertDontSee('your committee queue', false);
+
+        $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => 'nothing-matches']))
+            ->assertOk()
+            ->assertSee('No guest requests match these filters.', false)
+            ->assertSee('Clear filters', false);
     }
 
     public function test_index_renders_long_text_and_many_rows(): void

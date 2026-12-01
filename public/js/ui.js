@@ -145,6 +145,9 @@
     progressShow();
   });
   window.addEventListener('pagehide', progressHide);
+  // A completed partial swap or async filter update ends the pending load;
+  // without this the bar can linger after a successful in-page navigation.
+  document.addEventListener('uim:results-updated', progressHide);
 
   /* ---- shared form-submit loading state ------------------------------------
      Capture phase (registered after uim-confirm.js, so the confirm modal's
@@ -433,6 +436,7 @@
     ['member-editor.js', 'UIMMemberEditor', '[data-member-editor]'],
     ['dashboard-workload.js', 'UIMDashboardWorkload', '[data-dashboard-workload]'],
     ['analytics-workload.js', 'UIMAnalyticsWorkload', '[data-analytics-workload]'],
+    ['request-overview.js', 'UIMRequestOverview', '[data-request-overview-modal],[data-request-card]'],
     ['committee-request-details.js', 'UIMCommitteeRequestDetails', '[data-request-details-modal],[data-request-viewer]'],
     ['quick-actions.js', 'UIMQuickActions', '[data-qa-root]'],
     ['document-filter.js', 'UIMDocumentFilter', '[data-document-filter], html[data-uim-shell="workspace"] [data-document-results]'],
@@ -557,8 +561,9 @@
     if (document.querySelector('[data-info-popover]')) loadModule('info-popover.js');
     if (document.querySelector('[data-member-editor]')) loadModule('member-editor.js');
     if (document.querySelector('[data-dashboard-workload]')) loadModule('dashboard-workload.js');
-    if (document.querySelector('[data-analytics-workload]')) loadModule('analytics-workload.js');
-    if (document.querySelector('[data-request-details-modal],[data-request-viewer]')) loadModule('committee-request-details.js');
+     if (document.querySelector('[data-analytics-workload]')) loadModule('analytics-workload.js');
+     if (document.querySelector('[data-request-overview-modal],[data-request-card]')) loadModule('request-overview.js');
+     if (document.querySelector('[data-request-details-modal],[data-request-viewer]')) loadModule('committee-request-details.js');
     if (document.querySelector('[data-logo-carousel]')) loadModule('logo-carousel.js');
     if (document.querySelector('[data-image-picker]')) loadModule('image-picker.js');
     if (document.querySelector('[data-password-toggle]')) loadModule('profile-password.js');

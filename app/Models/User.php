@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\UimContent;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'role', 'admin_role', 'admin_position', 'committee_key', 'position', 'photo_path', 'google_id', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     public const ROLE_ADMIN = 'admin';
 
@@ -31,7 +32,7 @@ class User extends Authenticatable
     public const ADMIN_POSITION_VP_EXTERNAL = 'vp_external';
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, MustVerifyEmailTrait, Notifiable;
 
     public function isAdmin(): bool
     {
@@ -179,20 +180,39 @@ class User extends Authenticatable
 
     public function isSecretariat(): bool
     {
+        return $this->hasSecretariatPosition(null);
+    }
+
+    /**
+     * Secretariat authority is committee-scoped: a position held in another
+     * committee must not grant remarks access to this request's committee.
+     */
+    public function isSecretariatFor(string $committeeKey): bool
+    {
+        return $committeeKey !== '' && $this->hasSecretariatPosition($committeeKey);
+    }
+
+    private function hasSecretariatPosition(?string $committeeKey): bool
+    {
         $positions = [];
         try {
             $assignments = $this->relationLoaded('committeeAssignments')
                 ? $this->committeeAssignments
                 : $this->committeeAssignments()->get();
-            $positions = $assignments
+            $active = $assignments
                 ->filter(fn (UserCommitteeAssignment $assignment): bool => $assignment->active
-                    && ($assignment->expires_at === null || $assignment->expires_at->isFuture()))
-                ->pluck('position')->all();
-            if ($assignments->isEmpty()) {
+                    && ($assignment->expires_at === null || $assignment->expires_at->isFuture()));
+            if ($committeeKey !== null) {
+                $active = $active->filter(fn (UserCommitteeAssignment $assignment): bool => $assignment->committee_key === $committeeKey);
+            }
+            $positions = $active->pluck('position')->all();
+            if ($assignments->isEmpty() && ($committeeKey === null || $this->committee_key === $committeeKey)) {
                 $positions[] = $this->position;
             }
         } catch (\Throwable) {
-            $positions[] = $this->position;
+            if ($committeeKey === null || $this->committee_key === $committeeKey) {
+                $positions[] = $this->position;
+            }
         }
 
         return collect($positions)->filter()->contains(function (string $position): bool {

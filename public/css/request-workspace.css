@@ -1,0 +1,159 @@
+/* Shared page-level request detail rhythm. Workflow/action markup remains family-owned. */
+html[data-uim-shell=portal] body .request-workspace-page {
+  width: min(100%, 1340px);
+  margin: 0 auto;
+  padding: 0 var(--gutter, 24px) 32px;
+}
+
+html[data-uim-shell=portal] body .request-workspace-heading { margin-bottom: 14px; }
+
+html[data-uim-shell=portal] body .request-workspace-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 288px);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+html[data-uim-shell=portal] body .request-workspace-main,
+html[data-uim-shell=portal] body .request-workspace-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+html[data-uim-shell=portal] body .request-workspace-panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line, #dce5df);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 8px rgb(25 53 40 / 4%);
+}
+
+html[data-uim-shell=portal] body .request-workspace-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+html[data-uim-shell=portal] body .request-workspace-section-heading h2,
+html[data-uim-shell=portal] body .request-workspace-panel > h3 {
+  margin: 0;
+  color: var(--ink, #193528);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+html[data-uim-shell=portal] body .request-workspace-eyebrow {
+  margin: 0 0 3px;
+  color: var(--ink-soft, #5d6f64);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+html[data-uim-shell=portal] body .request-workspace-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+html[data-uim-shell=portal] body .request-workspace-facts > div {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--line-soft, #e4ebe6);
+  border-radius: 9px;
+  background: var(--surface-soft, #f7f9f7);
+}
+
+html[data-uim-shell=portal] body .request-workspace-facts dt {
+  margin: 0 0 4px;
+  color: var(--ink-soft, #5d6f64);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+html[data-uim-shell=portal] body .request-workspace-facts dd {
+  margin: 0;
+  color: var(--ink, #193528);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+html[data-uim-shell=portal] body .request-workspace-description {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft, #e4ebe6);
+  border-radius: 9px;
+  background: #fff;
+}
+
+html[data-uim-shell=portal] body .request-workspace-description h3 {
+  margin: 0 0 5px;
+  color: var(--ink-soft, #5d6f64);
+  font-size: 13px;
+}
+
+html[data-uim-shell=portal] body .request-workspace-description p,
+html[data-uim-shell=portal] body .request-workspace-note {
+  margin: 0;
+  color: var(--ink, #193528);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+html[data-uim-shell=portal] body .request-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-uim-shell=portal] body .request-progress-step {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft, #e4ebe6);
+  border-radius: 9px;
+  background: #fff;
+}
+
+html[data-uim-shell=portal] body .request-progress-step.is-current {
+  border-color: var(--pine, #185b43);
+  box-shadow: inset 0 0 0 1px var(--pine, #185b43);
+}
+
+html[data-uim-shell=portal] body .request-progress-step.is-done { background: var(--surface-soft, #f7f9f7); }
+html[data-uim-shell=portal] body .request-progress-name { display: block; font-size: 13px; font-weight: 700; }
+html[data-uim-shell=portal] body .request-progress-step small { display: block; margin-top: 3px; color: var(--ink-soft, #5d6f64); font-size: 12px; line-height: 1.4; }
+html[data-uim-shell=portal] body .request-workspace-actions-panel > h2 { margin: 0 0 8px; font-size: 18px; }
+html[data-uim-shell=portal] body .request-workspace-action-stack { display: grid; gap: 12px; margin-top: 14px; }
+html[data-uim-shell=portal] body .request-workspace-action-stack > * { min-width: 0; }
+html[data-uim-shell=portal] body .request-workspace-action-stack .request-workspace-panel { padding: 14px; box-shadow: none; }
+html[data-uim-shell=portal] body .request-workspace-grants-list { display: grid; gap: 8px; }
+html[data-uim-shell=portal] body .request-workspace-history { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+html[data-uim-shell=portal] body .request-workspace-panel .field + .field { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  html[data-uim-shell=portal] body .request-workspace-layout { grid-template-columns: minmax(0, 1fr); }
+  html[data-uim-shell=portal] body .request-workspace-main { order: 0; }
+  html[data-uim-shell=portal] body .request-workspace-sidebar { order: 1; }
+}
+
+@media (max-width: 639px) {
+  html[data-uim-shell=portal] body .request-workspace-page { padding-inline: 12px; }
+  html[data-uim-shell=portal] body .request-workspace-panel { padding: 14px; }
+  html[data-uim-shell=portal] body .request-workspace-facts { grid-template-columns: minmax(0, 1fr); }
+  html[data-uim-shell=portal] body .request-progress { grid-template-columns: minmax(0, 1fr); }
+  html[data-uim-shell=portal] body .request-workspace-action-stack :is(button, a.btn) { min-height: 44px; }
+}

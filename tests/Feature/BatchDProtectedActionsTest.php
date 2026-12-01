@@ -21,6 +21,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -33,15 +34,16 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * PREPARED, NOT EXECUTED. The Batch A runner does not authorize this class.
- * No reset/transaction trait: command services require a top-level transaction.
- * The preboot refusal is deliberate, not an environment-flag approval bypass.
- * A separately reviewed/authorized Batch D harness must replace this gate with
- * its attested application. Never simply delete it or run the default reset suite.
+ * Functional mode uses only the existing locked, disposable PHPUnit runner and its exact
+ * 3316 PHPUnit schema; the legacy Batch D arming path remains the default and is unchanged.
+ * This mode does not claim per-case witness, grant-revocation, custody or append-only evidence.
+ * DatabaseTruncation isolates each case without wrapping protected work in a transaction.
  */
 #[Group('batch-d-prepared')]
 final class BatchDProtectedActionsTest extends TestCase
 {
+    use DatabaseTruncation;
+
     private const ACTOR_PASSWORD = 'Synthetic Actor Verification 42!';
 
     private const TARGET_PASSWORD = 'Synthetic Target Verification 73!';
@@ -52,6 +54,16 @@ final class BatchDProtectedActionsTest extends TestCase
 
     public function createApplication(): Application
     {
+        $functional = getenv('UIM_QA_BATCHD_FUNCTIONAL');
+        if ($functional !== false) {
+            if ($functional !== '1') {
+                throw new RuntimeException('Invalid Batch D functional acceptance mode.');
+            }
+            $this->assertFunctionalAcceptanceRunner();
+
+            return parent::createApplication();
+        }
+
         // D-1: the reviewed 3316 arming path. It still refuses unless the reviewed runner supplied exactly
         // one approved, running case with its private runtime, verified ledger head and inherited locks.
         require_once dirname(__DIR__, 2).'/scripts/qa/qa3316-batch-d-arming.php';
@@ -59,15 +71,156 @@ final class BatchDProtectedActionsTest extends TestCase
         return \Qa3316BatchDArming::application();
     }
 
+    private function assertFunctionalAcceptanceRunner(): void
+    {
+        $keys = [
+            'APP_ENV', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME',
+            'DB_PASSWORD', 'DB_URL', 'DB_SOCKET', 'DATABASE_URL', 'UIM_QA_PHPUNIT_DB',
+            'UIM_QA_PHPUNIT_USERNAME', 'UIM_TEST_DISPOSABLE_DB', 'UIM_QA_ROLE', 'UIM_QA_PORT',
+            'UIM_QA_EXPECTED_PORT', 'UIM_QA_EXPECTED_CURRENT_USER', 'UIM_QA_ALLOW_MIGRATIONS',
+            'UIM_QA_ALLOW_TESTS', 'UIM_QA_SERVER_UUID', 'UIM_QA_MYSQL_VERSION', 'UIM_QA_LOCK_FD',
+            'UIM_QA_INSTANCE_LOCK_FD', 'UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET',
+            'UIM_QA_BATCHD_FUNCTIONAL', 'UIM_EMAIL_NOTIFICATIONS_ENABLED', 'MAIL_MAILER',
+            'SESSION_DRIVER', 'CACHE_STORE',
+        ];
+        $process = [];
+        foreach ($keys as $key) {
+            $value = getenv($key);
+            $process[$key] = $value === false ? false : $value;
+        }
+
+        $failures = self::functionalRunnerContextFailures(
+            $process,
+            array_intersect_key($_ENV, array_flip($keys)),
+            array_intersect_key($_SERVER, array_flip($keys)),
+            self::openDescriptorNumbers(),
+            true,
+            true,
+        );
+        if ($failures !== []) {
+            throw new RuntimeException('Batch D functional context mismatch: '.implode(', ', $failures));
+        }
+    }
+
+    /**
+     * @param  array<string, string|false>  $process
+     * @param  array<string, mixed>  $phpEnv
+     * @param  array<string, mixed>  $server
+     * @param  list<int>  $openDescriptors
+     * @return list<string> Names only; never include credentials or environment values.
+     */
+    public static function functionalRunnerContextFailures(
+        array $process,
+        array $phpEnv,
+        array $server,
+        array $openDescriptors,
+        bool $requireMigrationOptIn = true,
+        bool $requireFunctionalMode = true,
+    ): array {
+        $required = [
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '3316',
+            'DB_DATABASE' => 'test_uim_qa3316_phpunit', 'UIM_QA_PHPUNIT_DB' => 'test_uim_qa3316_phpunit',
+            'UIM_TEST_DISPOSABLE_DB' => 'test_uim_qa3316_phpunit', 'UIM_QA_ROLE' => 'phpunit', 'UIM_QA_PORT' => '3316',
+            'UIM_QA_EXPECTED_PORT' => '3316', 'UIM_QA_ALLOW_TESTS' => '1',
+            'MAIL_MAILER' => 'array', 'UIM_EMAIL_NOTIFICATIONS_ENABLED' => 'false',
+            'UIM_QA_MYSQL_VERSION' => '8.0.45', 'SESSION_DRIVER' => 'array', 'CACHE_STORE' => 'array',
+        ];
+        if ($requireFunctionalMode) {
+            $required['UIM_QA_BATCHD_FUNCTIONAL'] = '1';
+        }
+        $failures = [];
+        foreach ($required as $key => $expected) {
+            if (($process[$key] ?? false) !== $expected) {
+                $failures[] = 'getenv:'.$key;
+            }
+            foreach (['$_ENV' => $phpEnv, '$_SERVER' => $server] as $source => $values) {
+                if (array_key_exists($key, $values) && $values[$key] !== $expected) {
+                    $failures[] = $source.'.'.$key;
+                }
+            }
+        }
+        if ($requireMigrationOptIn && ($process['UIM_QA_ALLOW_MIGRATIONS'] ?? false) !== '1') {
+            $failures[] = 'getenv:UIM_QA_ALLOW_MIGRATIONS';
+        }
+
+        $username = $process['UIM_QA_PHPUNIT_USERNAME'] ?? false;
+        if (! is_string($username) || $username === '') {
+            $failures[] = 'getenv:UIM_QA_PHPUNIT_USERNAME';
+        }
+        if (($process['DB_USERNAME'] ?? false) !== $username) {
+            $failures[] = 'getenv:DB_USERNAME';
+        }
+        if (! is_string($username) || ($process['UIM_QA_EXPECTED_CURRENT_USER'] ?? false) !== $username.'@%') {
+            $failures[] = 'getenv:UIM_QA_EXPECTED_CURRENT_USER';
+        }
+        if (($process['DB_PASSWORD'] ?? false) === false || ($process['DB_PASSWORD'] ?? '') === '') {
+            $failures[] = 'getenv:DB_PASSWORD';
+        }
+        if (($process['UIM_QA_SERVER_UUID'] ?? false) === false || ($process['UIM_QA_SERVER_UUID'] ?? '') === '') {
+            $failures[] = 'getenv:UIM_QA_SERVER_UUID';
+        }
+        $emptyAllowed = ['DATABASE_URL', 'DB_URL', 'DB_SOCKET', 'UIM_TEST_EXISTING_SCHEMA', 'UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET'];
+        foreach (['$_ENV' => $phpEnv, '$_SERVER' => $server] as $source => $values) {
+            foreach ($values as $key => $value) {
+                if (in_array($key, $emptyAllowed, true) && in_array($value, [false, '', null], true)) {
+                    continue;
+                }
+                if (array_key_exists($key, $process) && $value !== $process[$key]) {
+                    $failures[] = $source.'.'.$key;
+                }
+            }
+            foreach (['UIM_QA_PHPUNIT_USERNAME', 'DB_USERNAME', 'UIM_QA_EXPECTED_CURRENT_USER', 'DB_PASSWORD',
+                'UIM_QA_SERVER_UUID', 'UIM_QA_LOCK_FD', 'UIM_QA_INSTANCE_LOCK_FD'] as $key) {
+                if (array_key_exists($key, $values) && $values[$key] !== ($process[$key] ?? false)) {
+                    $failures[] = $source.'.'.$key;
+                }
+            }
+        }
+
+        foreach (['getenv' => $process, '$_ENV' => $phpEnv, '$_SERVER' => $server] as $source => $values) {
+            $auditNonReset = $values['UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET'] ?? false;
+            if ($auditNonReset !== false && $auditNonReset !== '' && $auditNonReset !== null) {
+                $failures[] = $source.':UIM_QA_ALLOW_SECURITY_AUDIT_NON_RESET';
+            }
+            foreach (['DATABASE_URL', 'DB_URL', 'DB_SOCKET', 'UIM_TEST_EXISTING_SCHEMA'] as $key) {
+                $value = $values[$key] ?? false;
+                if ($value !== false && $value !== '' && $value !== null) {
+                    $failures[] = $source.':'.$key;
+                }
+            }
+        }
+        foreach (['UIM_QA_LOCK_FD', 'UIM_QA_INSTANCE_LOCK_FD'] as $key) {
+            $fd = $process[$key] ?? false;
+            if (! is_string($fd) || ! preg_match('/\A[1-9][0-9]*\z/', $fd)) {
+                $failures[] = 'getenv:'.$key;
+            } elseif (! in_array((int) $fd, $openDescriptors, true)) {
+                $failures[] = 'inherited-descriptor:'.$key;
+            }
+        }
+
+        return array_values(array_unique($failures));
+    }
+
+    /** @return list<int> */
+    private static function openDescriptorNumbers(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (string $path): int => (int) basename($path),
+            glob('/proc/self/fd/[0-9]*') ?: [],
+        ), static fn (int $fd): bool => $fd >= 3));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
-        // Preparation only: these statements cannot run through the gate above.
+        // Synthetic per-test fixtures for either the functional or legacy armed path.
         config(['security-audit.origin_uuid' => self::ORIGIN, 'app.debug' => false]);
         Http::preventStrayRequests();
         Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 200)]);
         Storage::fake('public');
         Storage::fake('documents');
+        FolderProvisioner::ensureAll();
+        config(['email-notifications.enabled' => false, 'mail.default' => 'array']);
         $directory = $this->app->storagePath('framework/testing/batch-d-'.bin2hex(random_bytes(8)));
         (new Filesystem)->makeDirectory($directory, 0700, true);
         $this->app->instance('cache.store', new Repository(new FileStore(new Filesystem, $directory)));
@@ -86,7 +239,7 @@ final class BatchDProtectedActionsTest extends TestCase
             $actor->forceFill(['google_id' => 'synthetic-batch-d-'.$actor->id])->save();
         }
         $this->withSession(['_token' => 'synthetic-batch-d-csrf']);
-        $actor->forceFill(['active_session_id' => $this->app['session']->driver()->getId()])->save();
+        $this->bindActorToTestSession($actor);
         $this->actingAs($actor);
 
         return $actor;
@@ -100,9 +253,17 @@ final class BatchDProtectedActionsTest extends TestCase
 
     private function signIn(User $user): void
     {
+        $this->actorKey = (string) $user->id;
         $this->withSession(['_token' => 'synthetic-batch-d-csrf']);
-        $user->forceFill(['active_session_id' => $this->app['session']->driver()->getId()])->save();
+        $this->bindActorToTestSession($user);
         $this->actingAs($user);
+    }
+
+    private function bindActorToTestSession(User $user): void
+    {
+        $sessionId = $this->app['session']->driver()->getId();
+        $this->withCookie(config('session.cookie'), $sessionId);
+        $user->forceFill(['active_session_id' => $sessionId])->save();
     }
 
     private function member(string $committee, string $position = 'Member'): User
@@ -224,6 +385,7 @@ final class BatchDProtectedActionsTest extends TestCase
         $this->delete(route('admin.members.destroy', $target), ['actor_password' => self::ACTOR_PASSWORD])->assertStatus(419);
         $this->assertNotNull($target->fresh());
         $this->assertSame(0, $this->events()->where('outcome', 'success')->count());
+        $this->assertSame(0, $this->events()->count());
     }
 
     public function test_required_audit_failure_rolls_back_member_and_preserves_both_prior_access_and_photo(): void
@@ -248,6 +410,7 @@ final class BatchDProtectedActionsTest extends TestCase
         $this->assertTrue($target->committeeAssignments()->firstOrFail()->active);
         Storage::disk('public')->assertExists('uim/profiles/before.png');
         $this->assertSame(['uim/profiles/before.png'], Storage::disk('public')->allFiles('uim/profiles'));
+        $this->assertSame(0, $this->events()->count());
     }
 
     public function test_successful_photo_replacement_commits_pointer_before_cleanup_and_records_causation(): void
@@ -335,6 +498,7 @@ final class BatchDProtectedActionsTest extends TestCase
         AccountSession::revoke($actor);
         $this->app['cache']->forever('auth.active-session:'.$actor->id, $session);
         $this->get(route('member.profile'))->assertRedirect(route('login'));
+        $this->assertSame(0, $this->events()->count());
     }
 
     public function test_personal_folder_deletion_is_policy_checked_password_checked_and_audited(): void
@@ -353,9 +517,9 @@ final class BatchDProtectedActionsTest extends TestCase
     public function test_guest_submission_cannot_enter_any_protected_handler(string $method, string $url): void
     {
         $this->withSession(['_token' => 'synthetic-batch-d-csrf']);
-        $before = SecurityAuditEvent::query()->where('outcome', 'success')->count();
+        $before = SecurityAuditEvent::query()->count();
         $this->call($method, $url, $this->csrf(['actor_password' => self::ACTOR_PASSWORD]))->assertRedirect(route('login'));
-        $this->assertSame($before, SecurityAuditEvent::query()->where('outcome', 'success')->count());
+        $this->assertSame($before, SecurityAuditEvent::query()->count());
     }
 
     public function test_council_shared_grant_create_modify_no_op_and_revoke_obey_persisted_deltas(): void
@@ -646,6 +810,17 @@ final class BatchDProtectedActionsTest extends TestCase
         $this->assertSame($expiry, $share->fresh()->expires_at->toIso8601String());
         $this->assertSame(0, SecurityAuditEvent::query()->where('actor_key', (string) $approver->id)
             ->where('action', 'document_grant.changed')->where('outcome', 'success')->count());
+        $event = $this->events()->where('action', 'document_grant.changed')->sole();
+        $this->assertSame('failure', $event->outcome->value);
+        $this->assertSame('result_unknown', $event->reason_code);
+        $this->assertSame('observation', $event->phase);
+        $this->assertSame('passed', $event->verification);
+        $this->assertSame('local_password', $event->verification_method);
+        $event = $this->events()->where('action', 'document_grant.changed')->sole();
+        $this->assertSame('failure', $event->outcome->value);
+        $this->assertSame('result_unknown', $event->reason_code);
+        $this->assertSame('observation', $event->phase);
+        $this->assertSame('passed', $event->verification);
     }
 
     public function test_guest_delivery_grant_revocation_is_bound_to_its_request_and_requires_eligible_authority(): void
@@ -707,6 +882,7 @@ final class BatchDProtectedActionsTest extends TestCase
         $this->assertSame($before, $document->fresh()->getAttributes());
         $this->assertNotNull($root->fresh());
         $this->assertSame(0, $this->events()->where('outcome', 'success')->count());
+        $this->assertSame(0, $this->events()->count());
     }
 
     public function test_nested_owning_transaction_is_refused_before_any_scope_mutation(): void
@@ -724,6 +900,7 @@ final class BatchDProtectedActionsTest extends TestCase
         }
         $this->assertNull($target->fresh()->admin_role);
         $this->assertSame(0, $this->events()->where('outcome', 'success')->count());
+        $this->assertSame(0, $this->events()->count());
     }
 
     public function test_workflow_authority_change_rolls_back_when_the_audit_sink_is_unavailable(): void
@@ -745,6 +922,7 @@ final class BatchDProtectedActionsTest extends TestCase
         ]))->assertStatus(503);
         $this->assertSame($before, CommitteeWorkflowAuthority::query()->count());
         $this->assertSame(0, $this->events()->where('outcome', 'success')->count());
+        $this->assertSame(0, $this->events()->count());
     }
 
     private function requestFor(User $requester, User $approver, string $subject): DocumentRequest
@@ -779,6 +957,18 @@ final class BatchDProtectedActionsTest extends TestCase
         $this->delete(route('member.profile.photo.destroy'), $this->csrf(['actor_password' => self::ACTOR_PASSWORD]))->assertStatus(429);
         $this->assertSame('/storage/uim/profiles/throttle.png', $actor->fresh()->photo_path);
         Storage::disk('public')->assertExists('uim/profiles/throttle.png');
+        $this->assertSame(5, $this->events()->where('action', 'identity.email_changed')->where('outcome', 'denied')
+            ->where('reason_code', 'proof_invalid')->where('phase', 'admission')->where('verification', 'failed')
+            ->where('verification_method', 'local_password')->count());
+        $this->assertSame(1, $this->events()->where('action', 'profile_media.changed')->where('outcome', 'denied')
+            ->where('reason_code', 'throttled')->where('phase', 'admission')->where('verification', 'not_attempted')
+            ->where('verification_method', 'none')->count());
+        $this->assertSame(6, $this->events()->count());
+        $this->assertSame(5, $this->events()->where('action', 'identity.email_changed')
+            ->where('outcome', 'denied')->where('reason_code', 'proof_invalid')->count());
+        $this->assertSame(1, $this->events()->where('action', 'profile_media.changed')
+            ->where('outcome', 'denied')->where('reason_code', 'throttled')->count());
+        $this->assertSame(6, $this->events()->count());
     }
 
     /** Routes only; no database work or application boot during dataset discovery. */

@@ -44,11 +44,13 @@ test('no ledger routes or global proof/error wiring are introduced', () => {
             // Permit only these exact mandatory statements; any other occurrence fails.
             for (const statement of [
                 "$middleware->trimStrings(except: ['google_form_url', 'actor_password']);",
-                "$exceptions->dontFlash(['actor_password']);",
             ]) {
                 assert.equal(contents.split(statement).length - 1, 1);
                 contents = contents.replace(statement, '');
             }
+            const secretSafeFlash = "$exceptions->dontFlash(['actor_password', 'current_password', 'password', 'password_confirmation', 'token']);";
+            assert.equal(contents.split(secretSafeFlash).length - 1, 1);
+            contents = contents.replace(secretSafeFlash, '');
         }
         assert.doesNotMatch(contents, /SecurityAudit|security_audit_events|ActorStepUp|actor_password/);
     }

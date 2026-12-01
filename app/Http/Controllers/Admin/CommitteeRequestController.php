@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CommitteeRequest\LinkDocumentFulfillment;
+use App\Http\Requests\CommitteeRequest\UpdateCommitteeRequestDraft;
 use App\Models\CommitteeRequest;
 use App\Services\CommitteeRegistry;
 use App\Services\CommitteeRequestFiles;
@@ -13,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class CommitteeRequestController extends Controller
 {
@@ -38,6 +41,14 @@ class CommitteeRequestController extends Controller
             ->when(! empty($filters['date_from']), fn ($query) => $query->whereDate('created_at', '>=', $filters['date_from']))
             ->when(! empty($filters['date_to']), fn ($query) => $query->whereDate('created_at', '<=', $filters['date_to']))
             ->when($request->boolean('overdue'), fn ($query) => $query->overdue())
+            ->when($request->query('assigned') === 'me', fn ($query) => $query
+                ->where('assigned_to', $request->user()->id)
+                ->where(fn ($open) => $open
+                    ->where('status', CommitteeRequest::STATUS_PENDING)
+                    ->orWhere(fn ($approved) => $approved->where('status', CommitteeRequest::STATUS_APPROVED)->whereNull('completed_at'))))
+            ->when($request->query('assigned') === 'none', fn ($query) => $query
+                ->whereNull('assigned_to')
+                ->where('status', CommitteeRequest::STATUS_PENDING))
             ->orderBy(...$this->sortOrder($request))
             ->paginate(20)
             ->withQueryString();
@@ -66,6 +77,27 @@ class CommitteeRequestController extends Controller
     protected function committeeAbbr(): array
     {
         return CommitteeRegistry::abbrMap();
+    }
+
+    public function show(CommitteeRequest $committeeRequest): View
+    {
+        $this->authorize('view', $committeeRequest);
+
+        return view('admin.committee-requests.show', [
+            'committeeRequest' => $committeeRequest->load([
+                'creator',
+                'assignee',
+                'reviewedBy',
+                'approvalAssignee',
+                'approvalAssignment',
+                'approvalReassignedBy',
+                'activities.user',
+                'documentFulfillment' => fn ($query) => $query->visibleTo(auth()->user()),
+            ]),
+            'assigneeOptions' => CommitteeRequests::eligibleAssigneesByCommittee(UimContent::knownCommitteeIds()),
+            'committeeMemberReviewerOptions' => CommitteeRequests::eligibleCommitteeMemberReviewersByCommittee(UimContent::knownCommitteeIds()),
+            'approverOptions' => CommitteeRequests::eligibleApproversByCommittee(UimContent::knownCommitteeIds()),
+        ]);
     }
 
     public function decide(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
@@ -173,7 +205,7 @@ class CommitteeRequestController extends Controller
 
     public function updateAssignment(Request $request, CommitteeRequest $committeeRequest): RedirectResponse
     {
-        $this->authorize('manageWorkflow', $committeeRequest);
+        $this->authorize('assignReviewer', $committeeRequest);
         $data = $request->validate(['assigned_to' => ['nullable', 'integer']]);
 
         CommitteeRequests::assign($committeeRequest, $request->user(), isset($data['assigned_to']) ? (int) $data['assigned_to'] : null);
@@ -215,6 +247,42 @@ class CommitteeRequestController extends Controller
         CommitteeRequests::complete($committeeRequest, $request->user(), $data['resolution_notes'] ?? null);
 
         return back()->with('status', 'Request marked as completed.');
+    }
+
+    public function edit(CommitteeRequest $committeeRequest): View
+    {
+        $this->authorize('editDraft', $committeeRequest);
+
+        return view('committee-requests.edit', [
+            'draft' => $committeeRequest,
+            'draftRevision' => CommitteeRequests::draftRevision($committeeRequest),
+            'committeeName' => CommitteeRegistry::label($committeeRequest->committee_key),
+            'prefix' => 'admin',
+        ]);
+    }
+
+    public function updateDraft(UpdateCommitteeRequestDraft $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        try {
+            $draft = CommitteeRequests::updateDraft($request->draft(), $request->user(), $request->validated());
+        } catch (ConflictHttpException $exception) {
+            // Stale or ineligible state: nothing was written. Reopen the current draft.
+            return redirect()->route('admin.committee-requests.edit', $committeeRequest)
+                ->withErrors(['draft_revision' => $exception->getMessage()])
+                ->withInput($request->except(['_token', '_method', 'draft_revision']));
+        }
+
+        return redirect()->route('admin.committee-requests.show', $draft)
+            ->with('status', 'Draft changes saved. The request has not been submitted.');
+    }
+
+    public function linkFulfillment(LinkDocumentFulfillment $request, CommitteeRequest $committeeRequest): RedirectResponse
+    {
+        $this->authorize('linkFulfillment', $committeeRequest);
+        $id = $request->validated('document_request_id');
+        CommitteeRequests::linkDocumentFulfillment($committeeRequest, $request->user(), $id === null ? null : (int) $id);
+
+        return back()->with('status', 'Optional document fulfillment link updated.');
     }
 
     public function download(CommitteeRequest $committeeRequest): StreamedResponse

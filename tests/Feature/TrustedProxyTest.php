@@ -79,10 +79,22 @@ class TrustedProxyTest extends TestCase
         $this->assertNotSame('evil.example.com', $request->getHost());
     }
 
-    public function test_bootstrap_reads_the_trusted_proxies_environment(): void
+    public function test_bootstrap_reads_the_trusted_proxies_configuration(): void
     {
-        $bootstrap = file_get_contents(base_path('bootstrap/app.php'));
+        // Config survives a cached production configuration; the provider
+        // applies it after boot (bootstrap/app.php runs before config is loaded).
+        $this->assertStringContainsString(
+            "'trusted_proxies' => env('TRUSTED_PROXIES')",
+            file_get_contents(base_path('config/app.php'))
+        );
 
-        $this->assertStringContainsString("Env::get('TRUSTED_PROXIES')", $bootstrap);
+        $this->assertStringContainsString(
+            "config('app.trusted_proxies')",
+            file_get_contents(base_path('app/Providers/ProductionConfigurationGuard.php'))
+        );
+        $this->assertStringContainsString(
+            'TrustProxies::at(',
+            file_get_contents(base_path('app/Providers/ProductionConfigurationGuard.php'))
+        );
     }
 }

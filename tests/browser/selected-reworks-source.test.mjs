@@ -21,13 +21,19 @@ test('portal headers omit breadcrumbs and decorative icons but retain help and D
 });
 
 test('roster and member directories share structured identity/footer and responsive presentation', () => {
-    for (const path of ['resources/views/guest-requests/roster.blade.php', 'resources/views/admin/members.blade.php']) {
-        const view = source(path);
-        assert.doesNotMatch(view, /data-list-view|list-view-toggle|person-card-header/);
+    const roster = source('resources/views/guest-requests/roster.blade.php');
+    const members = source('resources/views/admin/members.blade.php');
+    for (const view of [roster, members]) {
+        assert.doesNotMatch(view, /person-card-header/);
         assert.match(view, /person-card-identity/);
         assert.match(view, /person-card-footer/);
         assert.match(view, /<x-avatar/);
     }
+    assert.doesNotMatch(roster, /data-list-view|list-view-toggle/);
+    assert.match(members, /data-list-view-key="admin-members"/);
+    assert.match(members, /<x-ui\.list-view-toggle[^>]*controls="admin-members"/);
+    assert.match(members, /part="committees"/);
+    assert.match(members, /part="roles"/);
     const css = source('public/css/selected-reworks.css');
     assert.match(css, /:is\(\.member-directory,\.roster-directory\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
     assert.match(css, /@media\(max-width:720px\)/);
@@ -93,5 +99,5 @@ test('selected rework assets are last-loaded/versioned and never restyle the fol
     const css = source('public/css/selected-reworks.css');
     assert.doesNotMatch(css, /folder-workspace|folder-sidebar|workspace-nav|docGrid|quick-actions/);
     assert.match(css, /html\[data-uim-shell=portal\].*\.page-head\.page-head-editorial/);
-    assert.match(css, /#uimConfirmModal\[data-presentation=focused-logout\]/);
+    assert.match(source('public/css/modal-reference.css'), /#uimConfirmModal\[data-presentation=focused-logout\]/);
 });

@@ -6,6 +6,44 @@
      the bundled FALLBACK_DATA below is used (with provisional directory records).
      Forms use the same data-endpoint patterns as original:
        funds/assistance/tracking → /committees/{id}/requests, contact → /contact. --}}
+@php
+  $published = is_array($uim ?? null) ? $uim : [];
+  $publishedCouncil = is_array($published['council'] ?? null) ? $published['council'] : [];
+  $safePublicUrl = static function ($value): ?string {
+      $value = is_string($value) ? trim($value) : '';
+      if ($value === '') {
+          return null;
+      }
+      if (str_starts_with($value, '#') || preg_match('#^/(?!/)#', $value) || preg_match('#^https?://#i', $value)) {
+          return $value;
+      }
+
+      return null;
+  };
+  $navItems = collect($published['navigation'] ?? [])
+      ->filter(fn ($item): bool => is_array($item) && filled($item['label'] ?? null) && $safePublicUrl($item['href'] ?? null) !== null)
+      ->map(fn ($item): array => ['label' => (string) $item['label'], 'href' => (string) $safePublicUrl($item['href'])])
+      ->values();
+  if ($navItems->isEmpty()) {
+      $navItems = collect([
+          ['label' => 'Home', 'href' => '#top'],
+          ['label' => 'About', 'href' => '#about'],
+          ['label' => 'Committees', 'href' => config('landing.show_directory') ? '#committees' : '#mainPanels'],
+          ['label' => 'Requests', 'href' => '#contact'],
+          ['label' => 'Contact', 'href' => '#contact'],
+      ]);
+  }
+  $councilLogo = $safePublicUrl($publishedCouncil['logo'] ?? null) ?? '/assets/logos/chs-sc-logo-128.png';
+  $footerNote = is_array($published['footer'] ?? null) && is_string($published['footer']['note'] ?? null) && $published['footer']['note'] !== ''
+      ? $published['footer']['note']
+      : '© 2026 CHS Student Council · Unified Internal Mechanism. All rights reserved.';
+  $heroWelcome = is_string($publishedCouncil['welcome'] ?? null) && $publishedCouncil['welcome'] !== ''
+      ? $publishedCouncil['welcome']
+      : 'Batangas State University · Nasugbu';
+  $heroHeading = is_string($publishedCouncil['title'] ?? null) && $publishedCouncil['title'] !== ''
+      ? $publishedCouncil['title']
+      : 'Know who serves your college.';
+@endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -22,8 +60,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 {{-- Async font CSS: keeps first paint off the third-party critical path (see layouts.base). --}}
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-font-stylesheet />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-font-stylesheet />
+<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <noscript><style>.burger,.nav-backdrop{display:none!important}.nav-drawer{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;height:auto!important;border-bottom:1px solid var(--line);box-shadow:none!important}.drawer-nav a.menu-link{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}" />
 <link rel="stylesheet" href="{{ asset('css/convenience.css') }}?v={{ filemtime(public_path('css/convenience.css')) }}">
@@ -519,15 +557,13 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="#top">
-      <x-brand-logo size="md" />
+      <x-brand-logo size="md" :src="$councilLogo" />
       <span class="brand-text"><strong>CHS SC · UIM</strong><span>College of Health Sciences Student Council</span></span>
     </a>
     <nav class="nav-desktop" aria-label="Primary">
-      <a href="#top">Home</a>
-      <a href="#about">About</a>
-       <a href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Committees</a>
-      <a href="#contact">Requests</a>
-      <a href="#contact">Contact</a>
+      @foreach($navItems as $item)
+        <a href="{{ $item['href'] }}">{{ $item['label'] }}</a>
+      @endforeach
     </nav>
     <div class="header-actions">
       <button class="btn btn-primary header-contact" data-open-contact type="button"><x-icon name="send" /> Contact the Council</button>
@@ -546,16 +582,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 <aside class="nav-drawer" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true" tabindex="-1" inert>
   <div class="drawer-head">
     <a class="drawer-brand" href="#top" aria-label="CHS Student Council UIM home">
-      <x-brand-logo size="md" />
+      <x-brand-logo size="md" :src="$councilLogo" />
       <span class="brand-text"><strong>Student Council</strong><span>Unified Internal Mechanism</span></span>
     </a>
     <button class="drawer-close" id="drawerClose" type="button" aria-label="Close navigation"><x-icon name="x" /></button>
   </div>
   <nav class="drawer-nav" aria-label="Primary">
-    <a class="menu-link" href="#top">Home<span class="chev" aria-hidden="true">›</span></a>
-     <a class="menu-link" href="{{ config('landing.show_directory') ? '#committees' : '#mainPanels' }}">Committees<span class="chev" aria-hidden="true">›</span></a>
-    <a class="menu-link" href="#leadership">Leadership<span class="chev" aria-hidden="true">›</span></a>
-    <a class="menu-link" href="#contact">Contact<span class="chev" aria-hidden="true">›</span></a>
+    @foreach($navItems as $item)
+      <a class="menu-link" href="{{ $item['href'] }}">{{ $item['label'] }}<span class="chev" aria-hidden="true">›</span></a>
+    @endforeach
   </nav>
   <div class="drawer-foot">
      @if(config('site.show_login_link', false))
@@ -575,16 +610,24 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 
 <!-- Hero -->
 <section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-pixel-atmosphere" aria-hidden="true">
+    <img class="hero-pixel-still" src="{{ asset('assets/chs-pixelfx-contours-static.png') }}" width="320" height="180" alt="" decoding="async" fetchpriority="low" />
+    <img class="hero-pixel-frame hero-pixel-frame--a" src="{{ asset('assets/chs-pixelfx-contour-a.png') }}" width="320" height="180" alt="" decoding="async" fetchpriority="low" />
+    <img class="hero-pixel-frame hero-pixel-frame--b" src="{{ asset('assets/chs-pixelfx-contour-b.png') }}" width="320" height="180" alt="" decoding="async" fetchpriority="low" />
+    <img class="hero-pixel-frame hero-pixel-frame--c" src="{{ asset('assets/chs-pixelfx-contour-c.png') }}" width="320" height="180" alt="" decoding="async" fetchpriority="low" />
+    <img class="hero-pixel-frame hero-pixel-frame--d" src="{{ asset('assets/chs-pixelfx-contour-d.png') }}" width="320" height="180" alt="" decoding="async" fetchpriority="low" />
+  </div>
   <div class="wrap hero-grid">
     <div>
-      <p class="kicker" id="heroKicker">Student Council</p>
-      <h1 id="heroTitle">Unified Internal Mechanism</h1>
-      <p class="lede" id="heroLede"></p>
+       <p class="kicker" id="heroKicker">{{ $heroWelcome }}</p>
+       <h1 id="heroTitle">{{ $heroHeading }}</h1>
+       <p class="lede" id="heroLede"></p>
       <div class="hero-ctas">
         <button class="btn btn-primary" data-open-contact type="button"><x-icon name="send" /> Contact the Council</button>
         <a class="btn btn-secondary" href="#about">Learn More About UIM</a>
       </div>
-      <div class="hero-meta" aria-label="Council at a glance">
+       <p class="hero-motto" id="heroCaption">Ne Quis Post Tergum</p>
+       <div class="hero-meta" aria-label="Council at a glance">
         <div><strong id="metaCommittees">3</strong><span>Committees</span></div>
         <div><strong id="metaLeaders">3</strong><span>Adviser and executives</span></div>
         <div><strong>1</strong><span>Student Council</span></div>
@@ -592,7 +635,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
     </div>
     <figure class="hero-figure">
       <x-logo-carousel :slides="$logoSlides ?? []" />
-      <figcaption><span id="heroCaption">Ne Quis Post Tergum</span><span id="heroEmailCaption"></span></figcaption>
+      <figcaption><span id="heroEmailCaption"></span></figcaption>
     </figure>
   </div>
 </section>
@@ -602,15 +645,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
   <div class="wrap">
     <div class="about-grid">
       <div class="about-prose reveal">
-        <p class="kicker">About UIM</p><h2 id="aboutH">One place to find the<br />right committee.</h2>
+        <p class="kicker">About UIM</p><h2 id="aboutH">Find the committee for your request.</h2>
         <p id="aboutP1"></p>
         <p id="aboutP2"></p>
       </div>
       <div class="reveal">
         <ul class="purpose-list">
-          <li><span class="n" aria-hidden="true"><x-icon name="members" /></span><div><h3>Centralized representation</h3><p>A unified student council that amplifies the voices of CHS students and coordinates college-wide initiatives.</p></div></li>
-          <li><span class="n" aria-hidden="true"><x-icon name="documents" /></span><div><h3>Information and resources</h3><p>Find the right committee, learn about their programs, and get the support you need.</p></div></li>
-          <li><span class="n" aria-hidden="true"><x-icon name="send" /></span><div><h3>Requests and assistance</h3><p>Submit requests, concerns, and proposals to the appropriate committee — all in one place.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="members" /></span><div><h3>Student representation</h3><p>The CHS Student Council represents students across the College of Health Sciences.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="documents" /></span><div><h3>Committee roles</h3><p>See who leads CFIM, CHEAR, and CADS, and what each committee handles.</p></div></li>
+          <li><span class="n" aria-hidden="true"><x-icon name="send" /></span><div><h3>Requests to the right team</h3><p>Choose financial support, assistance, or document tracking and contact the responsible committee.</p></div></li>
         </ul>
       </div>
     </div>
@@ -695,7 +738,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--pine) var(--paper-2)}
 
 <footer class="site-footer" aria-label="Footer">
   <div class="wrap footer-bar">
-    <span>© 2026 CHS Student Council · Unified Internal Mechanism. All rights reserved.</span>
+    <span id="footerNote">{{ $footerNote }}</span>
     <a class="to-top" href="#top">Back to Top <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
@@ -938,8 +981,11 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
 /* Hero + about (verified copy only) */
 (function(){
   const c = DATA.council;
-  document.getElementById("heroLede").textContent = "The College of Health Sciences Student Council (CHS SC · UIM) serves as the student government of the college — representing, supporting, and empowering CHS students through leadership, service, and collaboration.";
+  const heroKicker = document.getElementById("heroKicker"); if(heroKicker && c.welcome) heroKicker.textContent = c.welcome;
+  const heroTitle = document.getElementById("heroTitle"); if(heroTitle && c.title) heroTitle.textContent = c.title;
+  document.getElementById("heroLede").textContent = "Meet the College of Health Sciences Student Council, find the committee responsible for your request, and contact the people who serve CHS.";
   document.getElementById("heroCaption").textContent = c.tagline || "";
+  const footerNote = document.getElementById("footerNote"); if(footerNote && DATA.footer && DATA.footer.note) footerNote.textContent = DATA.footer.note;
   document.getElementById("metaCommittees").textContent = DATA.committees.length;
   document.getElementById("metaLeaders").textContent = DATA.leaders.length;
   const util = document.getElementById("utilityEmail"); util.textContent = c.email; util.href = "mailto:"+c.email;
@@ -948,7 +994,7 @@ function photoOrInitial(person, cls){ return photoFrame(person, cls, false); }
   const band = document.getElementById("contactBandMail"); if(band) band.textContent = "Send a message to the CHS Student Council · UIM.";
   const dMail = document.getElementById("drawerEmail"); if(dMail){ dMail.textContent = c.email; dMail.href = "mailto:"+c.email; }
   const dAddr = document.getElementById("drawerAddress"); if(dAddr) dAddr.textContent = c.address || "Batangas State University, Nasugbu";
-  document.getElementById("aboutP1").textContent = "CHS SC · UIM brings together the college’s committees, leaders, and initiatives to better serve the CHS community. Find the right committee, connect with the right people, and access the support and opportunities you need.";
+  document.getElementById("aboutP1").textContent = "Browse the committees and officers of the College of Health Sciences. Use their published roles to decide where a request belongs.";
   document.getElementById("aboutP2").textContent = "";
 })();
 
@@ -1109,7 +1155,6 @@ renderDirectory("");
     button.setAttribute("aria-expanded", expanded ? "false" : "true");
     button.innerHTML = expanded ? 'View Members <span aria-hidden="true">↓</span>' : 'Hide Members <span aria-hidden="true">↑</span>';
     roster.hidden = expanded;
-    refreshScroll();
   });
 })();
 

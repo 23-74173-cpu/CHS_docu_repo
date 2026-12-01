@@ -56,8 +56,18 @@ Q-10 ACCEPT the separate uimqahead owner UID and /var/lib/uim-qa/batch-d-heads c
 Q-12 ACCEPT never automatically terminate lingering runner sessions; stop and preserve evidence.
 Q-14 ACCEPT the documented restricted witness grants, excluding mysql.user access.
 Q-15 ACCEPT event contracts wherever event completeness is an acceptance criterion; otherwise
-     explicitly record NOT VERIFIED.
+      explicitly record NOT VERIFIED.
 ```
+
+### 1.2 Owner approval — Batch D event-completeness contracts (29 November 2026)
+
+The owner approved source contracts and corresponding assertions for cases
+`7, 8, 14, 16–37, 46, 48–51`. This approves explicit closed zero-event contracts for
+pre-handler/rollback cases and reason-coded contracts for cases 46 and 51; it retains
+all 21 previously closed contracts and all 51 distinct case executions. It authorizes
+no Batch D arming, live database operation, witness collection, migration, grant or
+resource action. Batch D remains unarmed and runtime event completeness remains
+**NOT VERIFIED** pending independent review and separate execution authorization.
 
 ## 2. Decisions
 

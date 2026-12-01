@@ -2,9 +2,10 @@
  * Each list renders both representations; the root carries data-list-view,
  * data-list-view-key, and data-list-view-default. The choice is remembered
  * per list in localStorage. Optional controls marked data-list-view-control
- * may live outside the list; one delegated listener resolves the matching
- * root so fragment swaps do not stack handlers. Async filter fragments dispatch
- * uim:results-updated so the rebuilt region is re-initialized. */
+ * may live outside the list (for example, beside a page search field); one
+ * delegated listener resolves the matching root so fragment swaps do not
+ * stack handlers. Async filter fragments dispatch uim:results-updated so the
+ * rebuilt region is re-initialized. */
 (function () {
   'use strict';
 

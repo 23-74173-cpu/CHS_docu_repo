@@ -382,12 +382,13 @@ class DocumentFulfillmentTest extends TestCase
         $operation = CommitteeRequest::factory()->create(['committee_key' => 'chear', 'created_by' => $owner->id]);
         foreach (['adviser', null] as $role) {
             $admin = User::factory()->create(['role' => 'admin', 'admin_role' => $role]);
-            $response = $this->actingAs($admin)->get(route('admin.committee-requests'))->assertOk();
+            $response = $this->actingAs($admin)->get(route('admin.committee-requests.show', $operation))->assertOk();
             $dom = new \DOMDocument;
             @$dom->loadHTML($response->getContent());
             $xpath = new \DOMXPath($dom);
             $form = $xpath->query('//form[.//input[@id="fulfillment-'.$operation->id.'"]]')->item(0);
             $this->assertNotNull($form);
+            $this->assertSame(route('admin.committee-requests.fulfillment', $operation), $form->getAttribute('action'));
             $this->post($form->getAttribute('action'), ['document_request_id' => $docRequest->id])->assertRedirect()->assertSessionHasNoErrors();
             $this->assertSame($docRequest->id, $operation->fresh()->document_request_id);
         }

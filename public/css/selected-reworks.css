@@ -132,22 +132,8 @@ html[data-uim-shell=portal] body .layout .dashboard-workload-popover :is(button,
   html[data-uim-shell=portal] body .layout .analytics-topbar-filter .analytics-period-presets{gap:4px}
 }
 
-/* Focused logout only. The existing modal owns focus, Escape, lock and submit. */
-body #uimConfirmModal[data-presentation=focused-logout]{padding:20px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-panel{position:relative;width:min(100%,420px);max-width:420px;max-height:calc(100dvh - 40px);padding:31px 27px 27px;border:0;border-radius:20px;background:#fff;color:#1d302b;box-shadow:0 25px 100px #061b1650;text-align:center}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-heading{padding:0}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-title-row{gap:0;padding:0}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-icon:not([hidden]){display:grid;place-items:center;width:52px;height:52px;margin:0 auto 17px;border:0;border-radius:50%;background:#e4f1e8;color:#205542}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-icon .icon{width:25px;height:25px}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-modal-title{margin:0 0 5px;font-family:inherit;font-size:27px;font-weight:700;line-height:1.55;letter-spacing:-.05em}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-close{position:absolute;top:-20px;right:-13px;width:44px;height:44px;padding:0;border:0;background:transparent;color:#66786f}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-modal-body{padding:0}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-message{margin:0;color:#718077;font-size:14px;line-height:1.55}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-foot{padding:25px 0 0}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-actions{flex-direction:column;gap:9px}
-body #uimConfirmModal[data-presentation=focused-logout] .uim-confirm-actions .btn{width:100%;min-height:48px;padding:13px;border:1px solid #cbd9ce;border-radius:10px;background:#fff;color:#285944;font-family:inherit;font-size:14px;font-weight:800;line-height:1.55}
-body #uimConfirmModal[data-presentation=focused-logout] #uimConfirmGo{background:#205542;color:#fff;border-color:#205542}
-body #uimConfirmModal[data-presentation=focused-logout] button:focus-visible{outline:3px solid #75b99a;outline-offset:3px}
+/* Confirmation presentation is centralized in modal-reference.css.
+   uim-confirm.js retains logout's primary-first DOM order and focus owner. */
 @media(max-width:800px){
   body .institutional-login-stage{padding:24px;background:#eeeee6}
   body .institutional-login{grid-template-columns:minmax(0,1fr);max-width:520px;min-height:0;border-radius:28px;background:#faf8f3}

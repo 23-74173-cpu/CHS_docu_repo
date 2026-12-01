@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\CommitteeRequest;
 use App\Models\User;
 use App\Services\CommitteeContext;
+use App\Services\CommitteeRegistry;
 use App\Services\CommitteeWorkflowAuthorities;
 
 class CommitteeRequestPolicy
@@ -47,6 +48,15 @@ class CommitteeRequestPolicy
     public function update(User $user, CommitteeRequest $committeeRequest): bool
     {
         return $this->view($user, $committeeRequest) && $committeeRequest->isPending();
+    }
+
+    public function editDraft(User $user, CommitteeRequest $committeeRequest): bool
+    {
+        return ($user->isMember() || $user->isAdmin())
+            && (int) $committeeRequest->created_by === (int) $user->id
+            && $committeeRequest->isEditableDraft()
+            && CommitteeRegistry::submissionEnabled($committeeRequest->committee_key)
+            && CommitteeRegistry::kind($committeeRequest->committee_key) === $committeeRequest->kind;
     }
 
     public function delete(User $user, CommitteeRequest $committeeRequest): bool
@@ -125,7 +135,7 @@ class CommitteeRequestPolicy
     public function updateRemarks(User $user, CommitteeRequest $committeeRequest): bool
     {
         return $committeeRequest->committee_key === 'cads'
-            && ($user->canBypassCommitteeScope() || $user->isSecretariat());
+            && ($user->canBypassCommitteeScope() || $user->isSecretariatFor('cads'));
     }
 
     public function manageWorkflow(User $user, CommitteeRequest $committeeRequest): bool

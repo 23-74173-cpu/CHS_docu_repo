@@ -2,8 +2,13 @@
   $from = $committeeAbbr[$req->from_committee_key] ?? strtoupper($req->from_committee_key);
   $to = $committeeAbbr[$req->to_committee_key] ?? strtoupper($req->to_committee_key);
   $direction = $from.' → '.$to;
+  $modalId = 'reqModal-'.$req->id;
+  $detailQuery = collect(request()->query())->except('page')->all();
+  if (request()->routeIs('member.my-requests')) $detailQuery['origin'] = 'my-requests';
+  $detailsUrl = route($prefix.'.requests.show', $req);
+  if ($detailQuery !== []) $detailsUrl .= '?'.http_build_query($detailQuery);
 @endphp
-<article class="document-card request-card request-workspace-card request-structured-card request-structured-card-dr" aria-labelledby="request-card-DR-{{ $req->id }}">
+<article class="document-card request-card request-workspace-card request-structured-card request-structured-card-dr" data-request-card="{{ $modalId }}" aria-labelledby="request-card-DR-{{ $req->id }}">
   <header class="request-card-header">
     <div class="request-card-type"><span class="request-type-icon" aria-hidden="true"><x-icon name="file" /></span>{{ $req->isOffer() ? 'Document offer' : 'Document request' }}</div>
     <div class="request-row-state">
@@ -14,7 +19,9 @@
     </div>
   </header>
   <div class="request-row-main">
-    <h2 class="document-title request-card-title" id="request-card-DR-{{ $req->id }}">{{ $req->subject }}</h2>
+    <h2 class="document-title request-card-title" id="request-card-DR-{{ $req->id }}">
+      @can('view', $req)<button type="button" class="request-overview-trigger" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Quick overview for DR-{{ $req->id }}">{{ $req->subject }}</button>@else{{ $req->subject }}@endcan
+    </h2>
     @if(!$req->isOffer())<p class="request-card-kind">{{ $req->requestedItemLabel() }}</p>@endif
     @if($req->purpose)
       <div class="request-card-description"><span>Description</span><p class="document-description">{{ \Illuminate\Support\Str::limit($req->purpose, 120) }}</p></div>
@@ -31,7 +38,7 @@
       <span class="request-card-note">Requested by {{ $req->due_at->timezone('Asia/Manila')->format('M j, Y') }} PHT</span>
     @endif
     @can('view', $req)
-      <x-ui.button size="sm" class="request-card-detail" data-open-modal="reqModal-{{ $req->id }}" aria-haspopup="dialog" aria-label="Open details for DR-{{ $req->id }}">Open details<x-icon name="chevron-right" /></x-ui.button>
+      <a class="btn btn-small request-card-detail" href="{{ $detailsUrl }}" aria-label="View details for DR-{{ $req->id }}">View details<x-icon name="chevron-right" /></a>
     @endcan
   </footer>
 </article>

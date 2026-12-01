@@ -40,13 +40,13 @@ final class UnifiedSearch
         $like = '%'.str_replace(['%', '_'], '', $q).'%';
 
         if ($type === 'all' || $type === 'documents') {
-            $groups['documents'] = self::documents($user, $activeCommittee, $like);
+            $groups['documents'] = self::documents($user, $activeCommittee, $like, $q);
         }
         if ($type === 'all' || $type === 'folders') {
             $groups['folders'] = self::folders($user, $activeCommittee, $like);
         }
         if ($type === 'all' || $type === 'requests') {
-            $groups['requests'] = self::requests($user, $activeCommittee, $like);
+            $groups['requests'] = self::requests($user, $activeCommittee, $like, $q);
         }
 
         return [
@@ -59,7 +59,7 @@ final class UnifiedSearch
     }
 
     /** @return array<string, mixed> */
-    private static function documents(User $user, string $activeCommittee, string $like): array
+    private static function documents(User $user, string $activeCommittee, string $like, string $q): array
     {
         $query = Document::visibleTo($user)
             ->where(function (Builder $visible) use ($activeCommittee): void {
@@ -106,7 +106,9 @@ final class UnifiedSearch
                 ];
             });
 
-        return self::group('Documents', 'documents', $count, $items, description: 'Documents you can access.');
+        return self::group('Documents', 'documents', $count, $items, description: 'Documents you can access.', more: [
+            ['label' => 'View all matching documents', 'url' => route('member.documents', ['q' => $q])],
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -124,7 +126,7 @@ final class UnifiedSearch
             ->orderBy('name');
 
         $visible = $query->get()->filter(fn (Folder $folder): bool => FolderAccess::canView($user, $folder));
-        $items = $visible->take(8)->map(fn (Folder $folder): array => [
+        $items = $visible->map(fn (Folder $folder): array => [
             'kind' => 'folder',
             'icon' => 'folder',
             'title' => $folder->name,
@@ -139,7 +141,7 @@ final class UnifiedSearch
     }
 
     /** @return array<string, mixed> */
-    private static function requests(User $user, string $activeCommittee, string $like): array
+    private static function requests(User $user, string $activeCommittee, string $like, string $q): array
     {
         $accessQuery = DocumentRequest::visibleTo($user)
             ->where(function (Builder $scope) use ($activeCommittee): void {
@@ -205,6 +207,10 @@ final class UnifiedSearch
             $accessItems->concat($committeeItems)->sortByDesc('date')->take(8)->values(),
             ['access' => $accessCount, 'committee' => $committeeCount],
             'Document and committee requests you can access.',
+            more: [
+                ['label' => 'View all matching document requests', 'url' => route('member.requests', ['q' => $q])],
+                ['label' => 'View all matching committee requests', 'url' => route('member.committee-requests', ['q' => $q])],
+            ],
         );
     }
 
@@ -220,6 +226,7 @@ final class UnifiedSearch
         ?Collection $items = null,
         ?array $breakdown = null,
         string $description = '',
+        array $more = [],
     ): array {
         return [
             'label' => $label,
@@ -228,6 +235,7 @@ final class UnifiedSearch
             'count' => $count,
             'items' => $items ?? collect(),
             'breakdown' => $breakdown,
+            'more' => $more,
         ];
     }
 }

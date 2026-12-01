@@ -9,8 +9,10 @@ import { execFileSync } from 'node:child_process';
 const root = new URL('../../', import.meta.url).pathname;
 const manifestPath = `${root}scripts/qa/qa3316-batch-d-event-contracts.json`;
 const generatorPath = `${root}scripts/qa/qa3316-batch-d-contract.php`;
+const witnessPath = `${root}scripts/qa/qa3316-batch-d-witness.php`;
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const generator = readFileSync(generatorPath, 'utf8');
+const witness = readFileSync(witnessPath, 'utf8');
 const clean = { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' };
 const source = 'a'.repeat(64);
 const approval = 'UIM-QA-E0-TEST-01';
@@ -19,9 +21,9 @@ const generate = (args) => execFileSync('/usr/bin/php', ['-n', generatorPath, ..
     cwd: root, encoding: 'utf8', env: clean, stdio: 'pipe',
 });
 
-const expectedCases = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 15, 38, 39, 40, 41, 42, 43, 44, 45, 47];
+const expectedCases = Array.from({ length: 51 }, (_, index) => index + 1);
 
-test('the manifest covers exactly the cases with positive audit-event acceptance assertions', () => {
+test('the manifest contains an explicit closed contract for every case', () => {
     assert.equal(manifest.format, 'uim-qa3316-batchd-event-contract-manifest-v1');
     assert.deepEqual(Object.keys(manifest.cases).map(Number).sort((a, b) => a - b), expectedCases);
     for (const [caseNumber, entry] of Object.entries(manifest.cases)) {
@@ -29,21 +31,34 @@ test('the manifest covers exactly the cases with positive audit-event acceptance
         assert.equal(typeof entry.method, 'string', caseNumber);
         assert.equal(typeof entry.closed, 'boolean', caseNumber);
         assert.equal(typeof entry.basis, 'string', caseNumber);
-        assert.ok(entry.events.length > 0, caseNumber);
+        assert.ok(entry.events.length > 0 || entry.closed === true, caseNumber);
         const pairs = new Set();
         for (const event of entry.events) {
-            assert.deepEqual(Object.keys(event), ['action', 'outcome', 'count'], caseNumber);
+            assert.ok([
+                ['action', 'outcome', 'count'],
+                ['action', 'outcome', 'count', 'reason_code'],
+            ].some((keys) => JSON.stringify(Object.keys(event)) === JSON.stringify(keys)), caseNumber);
             assert.match(event.action, /^[a-z][a-z0-9_.]{0,63}$/);
             assert.ok(['success', 'denied', 'failure'].includes(event.outcome), caseNumber);
             assert.ok(Number.isInteger(event.count) && event.count >= 0 && event.count <= 1000, caseNumber);
-            const pair = `${event.action} ${event.outcome}`;
+            if (event.reason_code !== undefined) {
+                assert.ok(['result_unknown', 'proof_invalid', 'throttled'].includes(event.reason_code), caseNumber);
+            }
+            const pair = `${event.action} ${event.outcome} ${event.reason_code ?? '*'}`;
             assert.ok(!pairs.has(pair), `${caseNumber}: duplicate ${pair}`);
             pairs.add(pair);
         }
     }
-    const noContract = [];
-    for (let i = 1; i <= 51; i++) if (!manifest.cases[String(i)]) noContract.push(i);
-    assert.deepEqual(noContract, [7, 8, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 46, 48, 49, 50, 51]);
+    for (const caseNumber of [7, 8, 14, ...Array.from({ length: 22 }, (_, index) => index + 16), 48, 49, 50]) {
+        assert.deepEqual(manifest.cases[String(caseNumber)].events, [], String(caseNumber));
+    }
+    assert.deepEqual(manifest.cases['46'].events, [
+        { action: 'document_grant.changed', outcome: 'failure', count: 1, reason_code: 'result_unknown' },
+    ]);
+    assert.deepEqual(manifest.cases['51'].events, [
+        { action: 'identity.email_changed', outcome: 'denied', count: 5, reason_code: 'proof_invalid' },
+        { action: 'profile_media.changed', outcome: 'denied', count: 1, reason_code: 'throttled' },
+    ]);
 });
 
 test('the generator binds the exact case, attempt, schema, source and approval', () => {
@@ -112,11 +127,42 @@ test('case 43 keeps its pre-proof FormRequest denial and three committed changes
     ]);
 });
 
+test('cases 46 and 51 generate the owner-approved reason-coded failure contracts', () => {
+    const case46 = JSON.parse(generate([
+        '--case=46', '--attempt=c46', '--schema=test_uim_qa3316_batchd_c46',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]));
+    assert.deepEqual(case46.events, [
+        { action: 'document_grant.changed', outcome: 'failure', count: 1, reason_code: 'result_unknown' },
+    ]);
+
+    const case51 = JSON.parse(generate([
+        '--case=51', '--attempt=c51', '--schema=test_uim_qa3316_batchd_c51',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]));
+    assert.deepEqual(case51.events, [
+        { action: 'identity.email_changed', outcome: 'denied', count: 5, reason_code: 'proof_invalid' },
+        { action: 'profile_media.changed', outcome: 'denied', count: 1, reason_code: 'throttled' },
+    ]);
+});
+
 test('a case without a prepared contract refuses and names NOT VERIFIED', () => {
+    assert.match(generator, /No event contract is prepared for case .* NOT VERIFIED/);
     assert.throws(() => generate([
+        '--case=52', '--attempt=c52', '--schema=test_uim_qa3316_batchd_c52',
+        `--source-sha256=${source}`, `--approval-id=${approval}`,
+    ]), (error) => error.status === 2);
+});
+
+test('explicit empty event contracts are closed while missing entries remain refused', () => {
+    const contract = JSON.parse(generate([
         '--case=7', '--attempt=c07', '--schema=test_uim_qa3316_batchd_c07',
         `--source-sha256=${source}`, `--approval-id=${approval}`,
-    ]), (error) => error.status === 2 && /NOT VERIFIED/.test(`${error.stdout}${error.stderr}`));
+    ]));
+    assert.equal(contract.closed, true);
+    assert.deepEqual(contract.events, []);
+    assert.match(witness, /\$contract\['events'\] !== \[\] \|\| \$contract\['closed'\] === true/);
+    assert.match(witness, /assertReasonCode/);
 });
 
 test('a foreign schema or attempt refuses before writing', () => {

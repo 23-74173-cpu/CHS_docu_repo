@@ -37,6 +37,9 @@
         <x-ui.card :title="$group['label']" :subtitle="$group['description']">
           <x-slot:actions>
             <span class="muted">{{ $group['count'] }} {{ \Illuminate\Support\Str::plural('match', $group['count']) }}@if($group['breakdown']) · {{ $group['breakdown']['access'] }} access · {{ $group['breakdown']['committee'] }} committee @endif</span>
+            @foreach($group['more'] ?? [] as $more)
+              <a class="btn btn-small btn-quiet" href="{{ $more['url'] }}">{{ $more['label'] }}</a>
+            @endforeach
           </x-slot:actions>
           <ul class="dashboard-queue search-results-list">
             @foreach($group['items'] as $item)

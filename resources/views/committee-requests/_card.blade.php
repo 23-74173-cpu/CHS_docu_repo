@@ -1,6 +1,12 @@
 @php
   $abbr = $committeeAbbr[$req->committee_key] ?? strtoupper($req->committee_key);
   $modalId = 'committee-request-'.$prefix.'-'.$req->id;
+  $showRoute = $prefix === 'admin' ? 'admin.committee-requests.show' : 'member.committee-requests.show';
+  $listQuery = collect(request()->query())->except(['page'])->all();
+  $showUrl = route($showRoute, $req);
+  if (!empty($listQuery)) {
+    $showUrl .= '?' . http_build_query($listQuery);
+  }
   $statusLabel = $req->isPending() ? $req->stageLabel() : ($req->completed_at ? 'Completed' : ucfirst($req->status));
   $requester = $req->creator?->name ?? $req->requester_name ?? 'Former member';
   $waitingOn = match ($req->workflow_stage) {
@@ -23,7 +29,7 @@
     </div>
   </header>
   <div class="request-row-main">
-    <h2 class="document-title cr-card-title" id="{{ $modalId }}-card-title">{{ $req->subject }}</h2>
+    <h2 class="document-title cr-card-title" id="{{ $modalId }}-card-title">@can('view', $req)<button type="button" class="cr-overview-trigger" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Quick overview for {{ $req->reference() }}">{{ $req->subject }}</button>@else{{ $req->subject }}@endcan</h2>
     <p class="request-card-kind">{{ ucfirst($req->kind) }} request · {{ $req->source === \App\Models\CommitteeRequest::SOURCE_IMPORTED ? 'Imported' : 'Internal submission' }}</p>
 
   <dl class="document-meta request-row-meta">
@@ -42,10 +48,13 @@
   <footer class="request-card-footer">
     <time class="request-card-note" datetime="{{ $req->updated_at->toIso8601String() }}">Updated {{ $req->updated_at->diffForHumans() }}</time>
     @can('view', $req)
-      <x-ui.button size="sm" class="request-card-detail" data-open-modal="{{ $modalId }}" aria-haspopup="dialog" aria-label="Open details for {{ $req->reference() }}">Open details<x-icon name="chevron-right" /></x-ui.button>
+      <a class="btn btn-small request-card-detail" href="{{ $showUrl }}" aria-label="View details for {{ $req->reference() }}">View details<x-icon name="chevron-right" /></a>
     @endcan
+    @if($manageOwnRequest ?? false)
+      @include('committee-requests._management-actions')
+    @endif
   </footer>
 </article>
 @if($renderDetails ?? true)
-  @include('committee-requests._details')
+  @include('committee-requests._overview')
 @endif

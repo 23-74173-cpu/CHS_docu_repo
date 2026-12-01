@@ -18,6 +18,16 @@ class FulfillmentUiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function uiSnapshotPath(string $name): string
+    {
+        $directory = (string) (getenv('UIM_UI_SNAPSHOT_DIR') ?: '/tmp/opencode');
+        if (($directory !== '/tmp/opencode' && ! str_starts_with($directory, '/tmp/opencode/')) || ! is_dir($directory)) {
+            throw new \LogicException('UIM_UI_SNAPSHOT_DIR must be an existing private /tmp/opencode directory.');
+        }
+
+        return $directory.'/uim-ui-'.$name.'.html';
+    }
+
     public function test_role_specific_fulfillment_pages_render_labels_and_nonnested_forms(): void
     {
         Storage::fake('documents');
@@ -76,9 +86,9 @@ class FulfillmentUiTest extends TestCase
             'member' => [$member, '/member/requests?q=Fictional', 'Upload draft for this request'],
             'admin' => [$admin, '/admin/requests?q=Fictional', 'Recover request'],
             'admin-search' => [$admin, '/admin/documents?q=Fictional', 'Upload document'],
-            'guest' => [$admin, route('guest-requests.index', ['q' => $guest->reference]), 'Recover guest review'],
-            'guest-review' => [$reviewer, route('guest-requests.index', ['q' => $guest->reference]), 'Review details'],
-            'guest-delivery' => [$deliveryApprover, route('guest-requests.index', ['q' => $guestDelivery->reference]), 'Review details'],
+            'guest' => [$admin, route('guest-requests.show', $guest), 'Recover guest review'],
+            'guest-review' => [$reviewer, route('guest-requests.show', $guest), 'Claim review'],
+            'guest-delivery' => [$deliveryApprover, route('guest-requests.show', $guestDelivery), 'Queue delivery'],
             'roster' => [$adviser, route('council-roster.index'), 'Council roster'],
             'executive' => [$executive, route('guest-requests.index'), 'Guest request oversight'],
             'cfim' => [$requester, '/member/requests?tab=outgoing', 'Fictional fulfillment UI request'],
@@ -118,7 +128,7 @@ class FulfillmentUiTest extends TestCase
             if (getenv('UIM_UI_SNAPSHOTS') === '1') {
                 $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $html);
                 $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*/', '$1synthetic-token', $html);
-                file_put_contents('/tmp/opencode/uim-ui-'.$name.'.html', $html);
+                file_put_contents($this->uiSnapshotPath($name), $html);
             }
         }
 
@@ -126,20 +136,20 @@ class FulfillmentUiTest extends TestCase
         if (getenv('UIM_UI_SNAPSHOTS') === '1') {
             $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $requestPage->getContent());
             $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*/', '$1synthetic-token', $html);
-            file_put_contents('/tmp/opencode/uim-ui-requests-member.html', $html);
+            file_put_contents($this->uiSnapshotPath('requests-member'), $html);
         }
 
-        $guestResponse = $this->actingAs($reviewer)->get(route('guest-requests.index', ['q' => $guest->reference]))->assertOk();
+        $guestResponse = $this->actingAs($reviewer)->get(route('guest-requests.show', $guest))->assertOk();
         if (getenv('UIM_UI_SNAPSHOTS') === '1') {
             $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $guestResponse->getContent());
             $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*/', '$1synthetic-token', $html);
-            file_put_contents('/tmp/opencode/uim-ui-guest-review.html', $html);
+            file_put_contents($this->uiSnapshotPath('guest-review'), $html);
         }
-        $guestDeliveryResponse = $this->actingAs($deliveryApprover)->get(route('guest-requests.index', ['q' => $guestDelivery->reference]))->assertOk();
+        $guestDeliveryResponse = $this->actingAs($deliveryApprover)->get(route('guest-requests.show', $guestDelivery))->assertOk();
         if (getenv('UIM_UI_SNAPSHOTS') === '1') {
             $html = preg_replace('/(name="_token"\s+value=")[^"]*/', '$1synthetic-token', $guestDeliveryResponse->getContent());
             $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*/', '$1synthetic-token', $html);
-            file_put_contents('/tmp/opencode/uim-ui-guest-delivery.html', $html);
+            file_put_contents($this->uiSnapshotPath('guest-delivery'), $html);
         }
 
         $this->assertFalse($executive->can('view', $guest));

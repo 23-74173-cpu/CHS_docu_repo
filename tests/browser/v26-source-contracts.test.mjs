@@ -65,12 +65,13 @@ test('member position filtering is in the navbar form, not a below-title quick-f
   assert.match(view, /<select[^>]*name="position"/);
 });
 
-test('administrator scope editing is behind an accessible details disclosure', () => {
+test('administrator scope editing uses the existing accessible modal and protected update form', () => {
   const view = source('resources/views/admin/administrators.blade.php');
-  assert.match(view, /<details class="admin-access-details"/);
-  assert.match(view, /<summary[^>]*>.*Details/s);
+  assert.match(view, /data-open-modal="adminScopeModal-/);
+  assert.match(view, /<x-modal id="adminScopeModal-/);
   assert.match(view, /route\('admin\.administrators\.scope\.update', \$administrator\)/);
   assert.match(view, /@method\('PUT'\)/);
+  assert.match(view, /<x-actor-password :required="false" \/>/);
 });
 
 test('notifications use content tabs and do not declare unrelated filters', () => {

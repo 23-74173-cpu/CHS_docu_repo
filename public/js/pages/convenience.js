@@ -81,6 +81,22 @@
     records.forEach((record, field) => { if (event.target.contains(field)) record.refresh(); });
   });
   document.addEventListener('click', async event => {
+    const topic = event.target.closest('[data-help-topic]');
+    if (topic) {
+      const center = topic.closest('[data-help-center]');
+      center?.querySelector('[data-help-directory]')?.setAttribute('hidden', '');
+      center?.querySelectorAll('[data-help-panel]').forEach(panel => { panel.hidden = panel.dataset.helpPanel !== topic.dataset.helpTopic; });
+      center?.querySelector(`[data-help-panel="${CSS.escape(topic.dataset.helpTopic)}"] [data-help-back]`)?.focus();
+      return;
+    }
+    const back = event.target.closest('[data-help-back]');
+    if (back) {
+      const center = back.closest('[data-help-center]');
+      center?.querySelector('[data-help-directory]')?.removeAttribute('hidden');
+      center?.querySelectorAll('[data-help-panel]').forEach(panel => { panel.hidden = true; });
+      center?.querySelector('[data-help-topic]')?.focus();
+      return;
+    }
     const copy = event.target.closest('[data-copy-text]');
     if (copy && !copy.disabled && !copying.has(copy)) {
       const status = copy.closest('[data-copy-control]')?.querySelector('[data-copy-status]');

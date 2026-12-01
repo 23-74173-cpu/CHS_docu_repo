@@ -63,6 +63,11 @@ try {
     if ($schemas !== [getenv("DB_DATABASE")]) {
         throw new RuntimeException("unexpected non-system schemas");
     }
+    require $ROOT."/scripts/qa/preflight-grants.php";
+    $grantRows = array_map("strval", $pdo->query("SHOW GRANTS FOR CURRENT_USER()")->fetchAll(PDO::FETCH_COLUMN));
+    if (! uimQaPreflightGrantsMatch($grantRows, getenv("DB_DATABASE"), getenv("UIM_QA_EXPECTED_CURRENT_USER"))) {
+        throw new RuntimeException("grant scope mismatch");
+    }
     echo "UIM QA preflight passed (secrets omitted).\n";
 } catch (Throwable $e) {
     fwrite(STDERR, "Refusing unexpected UIM QA identity: ".$e->getMessage()."\n");

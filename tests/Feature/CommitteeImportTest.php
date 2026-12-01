@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\CommitteeRequestDecisionMail;
 use App\Models\CommitteeImportReceipt;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
@@ -88,7 +87,7 @@ class CommitteeImportTest extends TestCase
             ->assertRedirect();
     }
 
-    public function test_final_decision_emails_the_imported_requester(): void
+    public function test_final_decision_does_not_email_an_unregistered_imported_requester(): void
     {
         Mail::fake();
         $reviewer = $this->workflowMember('cfim-reviewer@example.test', 'Project Head');
@@ -111,19 +110,10 @@ class CommitteeImportTest extends TestCase
 
         $this->assertSame(CommitteeRequest::STATUS_DECLINED, $request->fresh()->status);
 
-        Mail::assertQueued(CommitteeRequestDecisionMail::class, function (CommitteeRequestDecisionMail $mail) use ($request): bool {
-            return $mail->hasTo('fixture.requester@example.test')
-                && $mail->reference === $request->reference()
-                && $mail->status === CommitteeRequest::STATUS_DECLINED
-                && $mail->notes === 'Budget line missing from the request.';
-        });
-
-        $rendered = (new CommitteeRequestDecisionMail(CommitteeRequest::STATUS_DECLINED, $request->reference(), 'Budget line missing from the request.'))->render();
-        $this->assertStringContainsString($request->reference(), $rendered);
-        $this->assertStringContainsString('Budget line missing from the request.', $rendered);
+        Mail::assertNothingOutgoing();
     }
 
-    public function test_emergency_override_emails_the_imported_requester(): void
+    public function test_emergency_override_does_not_email_an_unregistered_imported_requester(): void
     {
         Mail::fake();
         $this->import($this->payload())->assertOk();
@@ -145,12 +135,7 @@ class CommitteeImportTest extends TestCase
         $this->assertSame('Emergency approval issued during the break period.', $overrideEvent->meta['reason']);
         $this->assertSame(0, $request->activities()->where('action', CommitteeRequestActivity::ACTION_STATUS_CHANGED)->count());
 
-        Mail::assertQueued(CommitteeRequestDecisionMail::class, function (CommitteeRequestDecisionMail $mail) use ($request): bool {
-            return $mail->hasTo('fixture.requester@example.test')
-                && $mail->reference === $request->reference()
-                && $mail->status === CommitteeRequest::STATUS_APPROVED
-                && $mail->notes === null;
-        });
+        Mail::assertNothingOutgoing();
     }
 
     public function test_internal_requests_do_not_send_a_decision_email(): void
@@ -266,8 +251,7 @@ class CommitteeImportTest extends TestCase
             ->assertOk()->assertJsonPath('duplicate', true)->assertJsonPath('status', 'approved');
         $this->assertSame('Simulated CBRRS financial request.', $request->refresh()->payload['description']);
         $this->assertSame($activityCount, $request->activities()->count());
-        Mail::assertQueued(CommitteeRequestDecisionMail::class, 1);
-        Mail::assertQueued(CommitteeRequestDecisionMail::class, fn (CommitteeRequestDecisionMail $mail): bool => $mail->hasTo('fixture.requester@example.test') && $mail->status === 'approved');
+        Mail::assertNothingOutgoing();
     }
 
     public function test_import_is_visible_to_authorized_admin_and_counted_separately_in_analytics(): void
@@ -275,7 +259,10 @@ class CommitteeImportTest extends TestCase
         $this->import($this->payload())->assertOk();
         CommitteeRequest::factory()->create(['committee_key' => 'cfim', 'source' => CommitteeRequest::SOURCE_INTERNAL]);
         $this->actingAs($this->adviser())->get(route('admin.committee-requests'))
-            ->assertOk()->assertSee('Imported submission')->assertSee('Fixture Requester');
+            ->assertOk()->assertSee('Imported')->assertSee('Fixture Requester')
+            ->assertSee('data-request-overview-modal', false);
+        $this->get(route('admin.committee-requests.show', CommitteeRequest::query()->where('source', CommitteeRequest::SOURCE_IMPORTED)->firstOrFail()))
+            ->assertOk()->assertSee('Imported submission')->assertSee('Google Forms import');
         $metrics = DashboardMetrics::analytics(now()->subDay(), now()->endOfDay(), 'cfim');
         $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_IMPORTED]);
         $this->assertSame(1, (int) $metrics['requestSourceDistribution'][CommitteeRequest::SOURCE_INTERNAL]);
@@ -293,7 +280,7 @@ class CommitteeImportTest extends TestCase
         $this->get(route('member.committee-requests.attachment', $request))->assertNotFound();
     }
 
-    public function test_imported_request_card_shows_requester_identity_and_details(): void
+    public function test_imported_request_card_links_to_full_requester_details(): void
     {
         $this->import($this->payload())->assertOk();
 
@@ -306,11 +293,13 @@ class CommitteeImportTest extends TestCase
             ->assertSee('data-committee-request-results', false)
             ->assertSee('Fixture Requester')
             ->assertSee('fixture.<wbr>requester@<wbr>example.<wbr>test', false)
-            ->assertSee('Imported submission')
-            ->assertSee('Request details')
-            ->assertSee('Simulated CBRRS financial request.')
-            ->assertSee('Google Forms import')
+            ->assertSee('Imported')
+            ->assertSee('data-request-overview-modal', false)
             ->assertDontSee('Former member');
+        $request = CommitteeRequest::query()->where('source', CommitteeRequest::SOURCE_IMPORTED)->firstOrFail();
+        $this->get(route('member.committee-requests.show', $request))->assertOk()
+            ->assertSee('Simulated CBRRS financial request.')
+            ->assertSee('Google Forms import')->assertSee('Submitted details');
     }
 
     public function test_attachments_store_privately_and_blocked_files_are_skipped(): void
@@ -334,7 +323,7 @@ class CommitteeImportTest extends TestCase
         $this->assertStringNotContainsString('content_base64', json_encode(CommitteeRequest::sole()->payload));
 
         $viewer = $this->workflowMember('attachment-viewer@example.test', 'Member');
-        $this->actingAs($viewer)->get(route('member.committee-requests'))->assertOk()
+        $this->actingAs($viewer)->get(route('member.committee-requests.show', CommitteeRequest::sole()))->assertOk()
             ->assertSee('Some supporting files could not be imported.');
     }
 }

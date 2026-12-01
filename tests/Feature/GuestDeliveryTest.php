@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
 
@@ -589,5 +590,26 @@ class GuestDeliveryTest extends TestCase
         $this->assertSame(1, $guest->activities()->where('action', 'receipt_link_expired')->count());
         $this->assertNull($guest->fresh()->fulfilled_at);
         Storage::disk('documents')->assertExists($doc->stored_path);
+    }
+
+    public function test_retired_legacy_delivery_refuses_new_grants_without_touching_existing_ones(): void
+    {
+        Queue::fake();
+        $officer = $this->officer('chear', 'approval', 'retired@example.test');
+        $doc = $this->approvedDocument('chear', $officer);
+        $guest = $this->eligibleRequest('chear', 'retired@example.test', $officer);
+
+        config(['guest_forms.legacy_delivery_enabled' => false]);
+
+        try {
+            app(GuestDeliveries::class)->queue($guest, $officer, $doc->id);
+            $this->fail('A retired delivery path accepted a new grant.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('delivery', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('guest_delivery_grants', 0);
+        $this->assertDatabaseCount('guest_delivery_attempts', 0);
+        Queue::assertNothingPushed();
     }
 }

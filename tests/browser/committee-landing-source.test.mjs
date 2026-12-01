@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -21,20 +21,22 @@ test('featured landing committees show the complete roster and request action wi
   assert.match(render, /internalRequestTarget\(c\.id\)/);
 });
 
-test('committee panels use overview/head, section header/request and responsive person-card regions', () => {
+test('committee panels use open editorial rosters with an alternating dark chapter', () => {
   for (const selector of [
     '.committee-panel>.wrap', '.committee-panel .committee-overview',
     '.committee-panel .comm-head-card', '.committee-roster-heading',
     '.committee-request-strip', '.committee-panel .comm-roster',
     '.committee-panel .member-card',
   ]) assert.ok(css.includes(selector), `Missing landing committee style: ${selector}`);
-  assert.match(css, /\.committee-panel \.comm-roster\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(max-width:900px\)\{[\s\S]*?\.committee-panel \.comm-roster\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(max-width:599px\)\{[\s\S]*?\.committee-panel \.comm-roster\{grid-template-columns:minmax\(0,1fr\)[^}]*\}/);
+  assert.match(css, /#mainPanels \.committee-panel \.comm-roster\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /#mainPanels \.committee-panel:nth-child\(2\)\{[^}]*background-color:#173f33/);
+  assert.match(css, /@media\(max-width:899px\)\{[\s\S]*?#mainPanels \.committee-panel \.comm-roster\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /@media\(max-width:639px\)\{[\s\S]*?#mainPanels \.committee-panel \.comm-roster\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /#mainPanels \.committee-panel \.member-card\{[\s\S]*?border:0;[\s\S]*?border-bottom:1px solid/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
 
-test('committee request band sits beside the overview and head before the member directory', () => {
+test('committee request action stays before the complete member directory in document order', () => {
   const view = read('resources/views/uim-alternative.blade.php');
   const start = view.indexOf('function renderCommitteeArticle(');
   const end = view.indexOf('\nfunction renderMainPanels()', start);
@@ -43,8 +45,8 @@ test('committee request band sits beside the overview and head before the member
   const roster = render.indexOf('<div class="committee-roster-heading">');
   const request = render.indexOf('<div class="committee-request-strip">');
 
-  assert.ok(top >= 0 && request > top && request < roster, 'the request panel occupies the second slot in the featured top composition');
-  assert.match(read('public/css/landing-reference.css'), /\.committee-top\{[^}]*grid-template-areas:"overview head" "request head"/);
+  assert.ok(top >= 0 && request > top && request < roster, 'the request action precedes the complete roster');
+  assert.match(read('public/css/landing-reference.css'), /#mainPanels \.committee-panel \.committee-top\{grid-template-columns:minmax\(0,1fr\) minmax\(250px,\.46fr\)/);
 });
 
 test('all displayed identities keep their existing contact and private-file presentation boundaries', () => {
@@ -57,12 +59,37 @@ test('all displayed identities keep their existing contact and private-file pres
   assert.doesNotMatch(render, /mailto:|stored_path|temporaryUrl|\.url\(/);
 });
 
-test('reference artwork uses layered waves, foliage and illustrated documents rather than the wireframe placeholder', () => {
+test('landing backgrounds use PixelFX grain, an accessible motion fallback, and local contours', () => {
   assert.doesNotMatch(render, /M20 68 140 20l120 48/);
-  for (const asset of ['committee-canvas.svg', 'committee-portrait-frame.svg', 'committee-request-art.svg']) {
-    assert.ok(css.includes(`/assets/${asset}`));
-    assert.match(read(`public/assets/${asset}`), /<svg/);
-  }
-  assert.match(css, /\.comm-head-card::before/);
-  assert.match(css, /\.committee-roster-rule::after/);
+  const hero = landing.slice(landing.indexOf('<section class="hero"'), landing.indexOf('<!-- About -->'));
+  assert.match(hero, /<div class="hero-pixel-atmosphere"/);
+  assert.match(hero, /chs-pixelfx-contours-static\.png/);
+  for (const frame of ['a', 'b', 'c', 'd']) assert.match(hero, new RegExp(`chs-pixelfx-contour-${frame}\\.png`));
+  assert.match(css, /\.hero::before\{[^}]*chs-topography\.svg/);
+  assert.match(css, /\.hero-pixel-atmosphere\{[^}]*opacity:\.28/);
+  const motionStart = css.indexOf('@media(prefers-reduced-motion:no-preference){');
+  const motionStyles = css.slice(motionStart, css.indexOf('@media(prefers-reduced-motion:reduce){', motionStart));
+  assert.match(motionStyles, /\.hero-pixel-frame--a\{animation:chs-dither-a 2\.4s/);
+  assert.match(motionStyles, /@keyframes chs-dither-[a-d][\s\S]*?opacity:/);
+  assert.doesNotMatch(motionStyles, /@keyframes chs-dither-[a-d]\{[^}]*\b(?:background|width|height|top|left):/);
+  assert.match(css, /\.hero-pixel-atmosphere\{opacity:\.13;mix-blend-mode:soft-light\}/);
+  assert.match(css, /\.hero-pixel-atmosphere \.hero-pixel-frame\{display:none;animation:none\}/);
+  assert.match(css, /\.hero-pixel-atmosphere \.hero-pixel-still\{display:block;opacity:\.24\}/);
+  assert.match(css, /#mainPanels \.committee-panel\{position:relative;background-color:#f5f1e8/);
+  assert.match(css, /#mainPanels \.committee-panel:nth-child\(2\)\{background-color:#173f33[^}]*linear-gradient/);
+  assert.match(css, /#mainPanels \.committee-panel:nth-child\(3\)\{background-color:#f4f2e9[^}]*linear-gradient/);
+  assert.match(css, /#mainPanels \.committee-panel::after\{content:""[^}]*height:96px/);
+  assert.match(css, /chs-pixelfx-grain-cfim\.png/);
+  assert.match(css, /chs-pixelfx-grain-forest\.png/);
+  assert.match(css, /chs-pixelfx-grain-leadership\.png/);
+  assert.doesNotMatch(css, /committee-(?:canvas|portrait-frame|request-art)\.svg|committee-art/);
+  for (const asset of [
+    'chs-topography.svg', 'chs-topography-attribution.txt', 'chs-pixelfx-attribution.txt',
+    'chs-pixelfx-contours-static.png', 'chs-pixelfx-contour-a.png', 'chs-pixelfx-contour-b.png',
+    'chs-pixelfx-contour-c.png', 'chs-pixelfx-contour-d.png',
+    'chs-pixelfx-grain-cfim.png', 'chs-pixelfx-grain-leadership.png', 'chs-pixelfx-grain-forest.png',
+  ]) assert.ok(existsSync(new URL(`../../public/assets/${asset}`, import.meta.url)), `Missing local background asset: ${asset}`);
+  assert.match(read('public/assets/chs-topography-attribution.txt'), /CC BY 4\.0/);
+  assert.match(read('public/assets/chs-topography-attribution.txt'), /Steve Schoger/);
+  assert.match(read('public/assets/chs-pixelfx-attribution.txt'), /PixelFX/);
 });

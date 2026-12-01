@@ -137,8 +137,11 @@ final readonly class SecurityAuditEventData
     private function validateResult(?array $before, ?array $after, ?array $details): void
     {
         if (! in_array($this->verification, ['passed', 'failed', 'unavailable', 'not_attempted', 'not_required'], true)
-            || ! in_array($this->verificationMethod, ['local_password', 'none'], true)
-            || (in_array($this->verification, ['passed', 'failed', 'unavailable'], true) && $this->verificationMethod !== 'local_password')
+            || ! in_array($this->verificationMethod, ['local_password', 'email_reset_token', 'none'], true)
+            || ($this->verificationMethod === 'email_reset_token' && $this->action !== SecurityAuditAction::CredentialPasswordReset)
+            || (in_array($this->verification, ['passed', 'failed', 'unavailable'], true)
+                && $this->verificationMethod !== 'local_password'
+                && ! ($this->action === SecurityAuditAction::CredentialPasswordReset && $this->verificationMethod === 'email_reset_token' && $this->verification === 'passed'))
             || (in_array($this->verification, ['not_attempted', 'not_required'], true) && $this->verificationMethod !== 'none')) {
             self::invalid();
         }
@@ -165,8 +168,11 @@ final readonly class SecurityAuditEventData
 
         if ($this->action->isMutation()) {
             if ($this->outcome === SecurityAuditOutcome::Success) {
+                $verified = $this->verification === 'passed'
+                    && ($this->verificationMethod === 'local_password'
+                        || ($this->action === SecurityAuditAction::CredentialPasswordReset && $this->verificationMethod === 'email_reset_token'));
                 if ($this->phase !== 'database_commit' || $this->reasonCode !== null || $this->resourceKey === null
-                    || $this->context->actorKind !== 'user' || $this->verification !== 'passed' || $this->verificationMethod !== 'local_password') {
+                    || $this->context->actorKind !== 'user' || ! $verified) {
                     self::invalid();
                 }
             } elseif ($this->phase !== 'observation' || ! in_array($this->reasonCode, ['conflict', 'mutation_failed', 'result_unknown', 'no_change', 'audit_unavailable', 'payload_invalid', 'validation_failed'], true)
@@ -219,7 +225,7 @@ final readonly class SecurityAuditEventData
             SecurityAuditAction::FolderGrantChanged => ['folder_id', 'subject_type', 'subject_key', 'can_view', 'can_manage', 'expires_at'],
             SecurityAuditAction::GuestDeliveryRevoked => ['revoked', 'receipt_invalidated'],
             SecurityAuditAction::IdentityEmailChanged => ['changed'],
-            SecurityAuditAction::CredentialPasswordChanged => ['changed', 'credential_kind'],
+            SecurityAuditAction::CredentialPasswordChanged, SecurityAuditAction::CredentialPasswordReset => ['changed', 'credential_kind'],
             SecurityAuditAction::ProfileMediaChanged => ['removed', 'replaced', 'cleanup_pending'],
             SecurityAuditAction::EffectCompleted, SecurityAuditAction::EffectFailed, SecurityAuditAction::EffectObserved => ['effect_code'],
             SecurityAuditAction::AuditRead => ['access_kind'],

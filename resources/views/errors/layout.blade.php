@@ -85,5 +85,17 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
     <a class="err-btn" href="{{ $primaryUrl }}" data-history-back>Go back</a>
   </div>
 </main>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+(function () {
+  var back = document.querySelector('[data-history-back]');
+  if (!back) return;
+  back.addEventListener('click', function (event) {
+    if (window.history.length > 1) {
+      event.preventDefault();
+      window.history.back();
+    }
+  });
+})();
+</script>
 </body>
 </html>

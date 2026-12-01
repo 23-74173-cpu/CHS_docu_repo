@@ -18,7 +18,7 @@ test('protected resource mutations lock and authorize before proof and effects',
 test('secret field is excluded from trimming and error flashing', () => {
   const source = read('bootstrap/app.php');
   assert.match(source, /trimStrings\(except: \[[^\]]*'actor_password'/);
-  assert.match(source, /dontFlash\(\['actor_password'\]/);
+  assert.match(source, /dontFlash\(\['actor_password', 'current_password', 'password', 'password_confirmation', 'token'\]\)/);
 });
 
 test('a rejected actor proof is announced and linked to its own field', () => {

@@ -1,5 +1,4 @@
-<section class="cr-section" aria-labelledby="{{ $modalId }}-files" data-request-viewer>
-  <div class="cr-section-heading"><h3 id="{{ $modalId }}-files">Supporting documents</h3><p>Preview one file at a time using the tabs below.</p></div>
+<section class="cr-section" aria-label="Supporting documents" data-request-viewer>
   @if(count($files))
     @if(collect($files)->contains('status', 'unavailable'))<p class="cr-file-warning">Some supporting files could not be imported. Request replacement files before making a decision.</p>@endif
     <div class="cr-file-tabs" role="tablist" aria-label="Supporting documents">

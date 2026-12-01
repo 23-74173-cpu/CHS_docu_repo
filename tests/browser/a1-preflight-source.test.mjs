@@ -234,7 +234,13 @@ test('historical A-1/A-2 snapshots stay pinned; current arming retains the revie
     assert.match(currentArming, /Qa3316BatchD::assertSourceDigest/);
     assert.match(currentArming, /Qa3316BatchDHeadCustody::assertApprovedHead/);
     assert.match(currentArming, /self::assertHeldLock\(self::descriptor\('UIM_QA_INSTANCE_LOCK_FD'\)/);
-    assert.doesNotMatch(currentFeature, /parent::createApplication|getenv|env\(/);
+    const createApplication = currentFeature.slice(
+        currentFeature.indexOf('public function createApplication()'),
+        currentFeature.indexOf('private function assertFunctionalAcceptanceRunner()'),
+    );
+    assert.match(createApplication, /\$functional = getenv\('UIM_QA_BATCHD_FUNCTIONAL'\)/);
+    assert.ok(createApplication.indexOf('$this->assertFunctionalAcceptanceRunner()') < createApplication.indexOf('parent::createApplication()'));
+    assert.match(createApplication, /return \\Qa3316BatchDArming::application\(\)/);
 });
 
 test('A1-05: interpreter startup failure is a standardized exit-2 refusal without body execution', () => {

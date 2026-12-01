@@ -174,6 +174,7 @@ final class ProtectedCommandScope
         };
         $this->audit->appendObservation($this->connection, $this->events->rejected(
             $this->context, $this->primary, $this->primary->resourceTypes()[0], $this->key, $reason, $this->passed,
+            CommitteeRegistry::keys(),
         ));
         $this->request->attributes->set('protected.failure_observed', true);
         $attempt = $this->request->attributes->get('protected.attempt');

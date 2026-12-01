@@ -79,6 +79,20 @@
         url.searchParams.set(key, name);
         if (remember === 'push') history.pushState({ tab: name }, '', url.toString());
         else history.replaceState(null, '', url.toString());
+        if (key === 'tab') {
+          // Date filters and preset links are separate from the tab bar; keep
+          // their submitted/served state aligned with the client-side tab.
+          document.querySelectorAll('input[name="tab"]').forEach(function (input) {
+            input.value = name;
+          });
+          document.querySelectorAll('a[data-tab-sync]').forEach(function (link) {
+            try {
+              var linkUrl = new URL(link.href, window.location.href);
+              linkUrl.searchParams.set('tab', name);
+              link.href = linkUrl.toString();
+            } catch (err) { /* ignore malformed links */ }
+          });
+        }
       } catch (err) { /* file:// or old engine */ }
     }
     reveal(selected);

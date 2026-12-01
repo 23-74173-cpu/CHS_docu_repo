@@ -12,7 +12,7 @@
       scroll-discovery
     >
       <p>Check Needs your action and open a record to see its current stage, responsible officer and deadline. Document requests and committee requests are separate workflows; approval does not record completion.</p>
-      <p>The <strong>Help center</strong> in navigation contains your role's quick-start guide, system glossary and printable officer handover checklist.</p>
+      <p>The <strong>Help center</strong> in your profile dropdown contains your role's quick-start guide, system glossary and printable officer handover checklist.</p>
     </x-ui.info-popover>
   </x-slot:titleAside>
 </x-page-header>
@@ -35,17 +35,19 @@
     <x-ui.stat-grid label="Committee at a glance">
       <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$ownedCount" label="Committee documents" icon="file" description="Documents owned by your active committee that your account can currently see." />
       <x-ui.stat-card :href="route('member.documents', ['tab' => 'shared'])" :value="$sharedCount" label="Shared with us" icon="share" description="Visible documents from other committees with an active share to your active committee." />
-      <x-ui.stat-card :href="route('member.documents', ['tab' => 'owned'])" :value="$myUploads" label="My uploads" icon="upload" description="Documents you uploaded to your active committee that remain visible to you." />
+      <x-ui.stat-card :value="$myUploads" label="My uploads" icon="upload" description="Documents you uploaded to your active committee that remain visible to you." />
     </x-ui.stat-grid>
   </div>
+
+  <div style="margin-top:1.5rem"></div>
 
   <x-ui.card kicker="Attention" title="Needs your action" subtitle="Current responsibilities across your committee's requests." id="pending-work">
     <x-slot:actions>
       <a class="muted" href="{{ route('member.committee-requests', ['status' => 'pending']) }}">View requests</a>
     </x-slot:actions>
     <x-ui.stat-grid label="Requests needing your attention">
-      <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" description="Pending committee requests assigned to you in your active committee." />
-      <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending'])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" description="Visible pending requests in your active committee whose deadline has passed." />
+      <x-ui.stat-card :href="route('member.committee-requests', ['status' => 'pending', 'assigned' => 'me'])" :value="$pendingAssignedCount" label="Assigned to me" icon="profile" tone="pending" description="Pending committee requests assigned to you in your active committee." />
+      <x-ui.stat-card :href="route('member.committee-requests', ['overdue' => 1])" :value="$overdueCount" label="Overdue requests" icon="alert" tone="danger" description="Visible pending requests in your active committee whose deadline has passed." />
     </x-ui.stat-grid>
     @if($attentionRequests->count())
       <ul class="dashboard-queue">
@@ -64,7 +66,7 @@
           $statusLabel = $req->isPending() ? $req->stageLabel() : ($req->completed_at ? 'Completed' : ucfirst($req->status));
           $prefix = 'member';
         @endphp
-        @include('committee-requests._details')
+        @include('committee-requests._overview')
       @endforeach
     @else
       <x-ui.empty-state icon="inbox" title="No requests need your attention right now." description="Requests assigned to you or your committee appear here." size="sm" />

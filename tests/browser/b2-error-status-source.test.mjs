@@ -29,7 +29,7 @@ test('committed-pending consumers use the explicit service outcome, not text inf
 test('B2 consumers opt in to recovery and every editable nonsecret field has a server allowlist entry', () => {
   const middleware = readFileSync(new URL('../../app/Http/Middleware/RestoreFormContext.php', import.meta.url), 'utf8');
   const allowed = new Set([...middleware.match(/FIELDS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(match => match[1]));
-  for (const path of ['documents/_detail-modal', 'documents/_folder-modals', 'documents/_upload-modal', 'requests/_detail-modal', 'committee-requests/_details', 'committee-requests/_actions', 'guest-requests/_details', 'member/profile']) {
+  for (const path of ['documents/_detail-modal', 'documents/_folder-modals', 'documents/_upload-modal', 'requests/_workspace-actions', 'committee-requests/_actions', 'guest-requests/_workspace-actions', 'member/profile']) {
     const view = readFileSync(new URL(`../../resources/views/${path}.blade.php`, import.meta.url), 'utf8');
     if (path !== 'committee-requests/_actions') assert.match(view, /data-form-recovery-scope/, path);
     for (const match of view.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"[^>]*>/g)) {

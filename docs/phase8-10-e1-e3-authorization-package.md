@@ -1,5 +1,15 @@
 # Phase 8.10 E1–E3 authorization package — Batch D
 
+## Current amendment status — 29 November 2026
+
+The E2 Case 01 recovery/retirement state is closed as recorded in
+`E2_HOSTINGER_TRANSITION_REPORT.md`. All 51 event contracts are now owner-approved at
+source; the current source fingerprint is
+`d415205190db2e78b70ce7c95a67e1769f925229fc9873da9f5186a9c13058d9`, pending independent
+review and owner acceptance. Batch D remains unarmed; no E1–E3 execution authorization exists.
+The 20 November status/fingerprints below are historical. The current consolidated request is
+in `phase8-10-e0-readiness.md` §6–§7.
+
 | | |
 |---|---|
 | Date | 18–19 November 2026 (PHT); E2 execution update 20 November |

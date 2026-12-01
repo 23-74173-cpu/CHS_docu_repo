@@ -44,10 +44,12 @@ final class MemberAccountChanges
         $photo = null;
         $photoProtected = false;
         $photoEvent = null;
+        $passwordEvent = null;
+        $passwordChanged = is_string($data['password'] ?? null) && $data['password'] !== '';
         $ordinal = 0;
         $commandFailure = null;
         try {
-            $connection->transaction(function () use ($connection, $request, $target, $data, $assignments, &$context, &$primary, &$passed, &$photo, &$photoProtected, &$photoEvent, &$ordinal, &$commandFailure): void {
+            $connection->transaction(function () use ($connection, $request, $target, $data, $assignments, $passwordChanged, &$context, &$primary, &$passed, &$photo, &$photoProtected, &$photoEvent, &$passwordEvent, &$ordinal, &$commandFailure): void {
                 try {
                     $actor = (new User)->setConnection($connection->getName())->newQuery()->lockForUpdate()->findOrFail($request->user()->getKey());
                     if (! $request->hasSession() || ! is_string($actor->active_session_id) || ! hash_equals($actor->active_session_id, $request->session()->getId())) {
@@ -63,7 +65,6 @@ final class MemberAccountChanges
                     ])->all();
                     $delta = MemberAssignmentDelta::compare($rows, $member->committee_key, $member->position, $assignments, CommitteeRegistry::keys());
                     $emailChanged = $data['email'] !== $member->email;
-                    $passwordChanged = is_string($data['password'] ?? null) && $data['password'] !== '';
                     if ($request->hasFile('photo') || $request->boolean('remove_photo')) {
                         $photo = new ProfilePhotoChange(Storage::disk('public'), $member->photo_path);
                         $photoProtected = $photo->requiresVerification();
@@ -76,10 +77,15 @@ final class MemberAccountChanges
                     }
                     $member->name = $data['name'];
                     $member->email = $data['email'];
+                    if ($emailChanged) {
+                        // The existing verification timestamp belongs to the old address.
+                        $member->email_verified_at = null;
+                    }
                     $member->committee_key = $assignments[0]['committee_key'] ?? null;
                     $member->position = $assignments[0]['position'] ?? null;
                     if ($passwordChanged) {
                         $member->password = $this->hasher->make($data['password']);
+                        AccountSession::markRevoked($member);
                     }
                     if ($photo !== null) {
                         $member->photo_path = $request->hasFile('photo') ? $photo->stage($request->file('photo')) : null;
@@ -101,7 +107,7 @@ final class MemberAccountChanges
                         $this->audit->appendRequiredSuccess($connection, $this->events->success($context, ++$ordinal, SecurityAuditAction::IdentityEmailChanged, 'user', (string) $member->id, null, ['changed' => true], []), $member);
                     }
                     if ($passwordChanged) {
-                        $this->audit->appendRequiredSuccess($connection, $this->events->success($context, ++$ordinal, SecurityAuditAction::CredentialPasswordChanged, 'user', (string) $member->id, null, ['changed' => true, 'credential_kind' => 'local'], []), $member);
+                        $passwordEvent = $this->audit->appendRequiredSuccess($connection, $this->events->success($context, ++$ordinal, SecurityAuditAction::CredentialPasswordChanged, 'user', (string) $member->id, null, ['changed' => true, 'credential_kind' => 'local'], []), $member);
                     }
                     if ($photoProtected) {
                         $photoEvent = $this->audit->appendRequiredSuccess($connection, $this->events->success(
@@ -154,8 +160,29 @@ final class MemberAccountChanges
         }
         // The DB transaction has returned successfully. No exception below may
         // trigger candidate rollback or suggest that committed member data was undone.
+        $effectsPending = false;
+        if ($passwordChanged) {
+            $revoked = false;
+            try {
+                AccountSession::forget($target);
+                $revoked = true;
+            } catch (Throwable) {
+                // The database revocation marker is authoritative even if cache cleanup fails.
+            }
+            if ($context !== null && $passwordEvent !== null) {
+                try {
+                    $this->audit->appendObservation($connection, $this->events->effect(
+                        $context, ++$ordinal, (string) $target->id, $passwordEvent, 'session_revocation', $revoked,
+                    ));
+                } catch (Throwable) {
+                    $effectsPending = true;
+                }
+            }
+            $effectsPending = $effectsPending || ! $revoked;
+        }
+
         if ($photo === null) {
-            return false;
+            return $effectsPending;
         }
         $completed = $photo->commit();
         if ($photoProtected && $photoEvent !== null && $context !== null) {
@@ -168,6 +195,6 @@ final class MemberAccountChanges
             }
         }
 
-        return ! $completed;
+        return $effectsPending || ! $completed;
     }
 }

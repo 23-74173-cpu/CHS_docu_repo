@@ -1,5 +1,30 @@
 # CHS SC · UIM Improvement Roadmap
 
+## Additive Phase 8.11 proposal — 29 November 2026
+
+**Subsequent owner-authorized continuation:** the 8.11 local implementation and focused
+database acceptance passed using native Laravel Notifications/Mail and the database
+queue. Production notifications remain disabled. Hostinger runtime validation and
+activation are deployment-dependent; see the
+[implementation record](EMAIL_NOTIFICATION_IMPLEMENTATION.md) and
+[consolidated plan](EMAIL_NOTIFICATION_ROADMAP.md). The audit-only entry below is
+preserved as the original authorization snapshot.
+
+**Phase 8.11 — Email Notification Integration and Validation** is added as a
+requested functional workstream; only **8.11.1 requirements/infrastructure audit**
+was authorized and documented. [Audit](EMAIL_NOTIFICATION_AUDIT.md),
+[event matrix](EMAIL_NOTIFICATION_MATRIX.md), and
+[8.11.1–8.11.10 proposed roadmap](EMAIL_NOTIFICATION_ROADMAP.md) define scope,
+dependencies, acceptance evidence and individual approval boundaries.
+8.11.2–8.11.10 are **NOT STARTED / NOT AUTHORIZED**. New operations require registered
+accounts/authentication; source still has legacy guest paths requiring separately
+approved retirement. No guest email integration is proposed.
+
+This addition does not restructure/close Phase 8.9/8.10, H0–H7 or prior findings.
+H5's named historical acceptance is preserved; H1 remains blocked per the 24 November
+capability report, H6/provider/manual/release gates remain open, and production stays
+**NO-GO**. The dated roadmap/history below is retained, not re-verified by this audit.
+
 ## Current roadmap — 20 November 2026
 
 **Hostinger Premium is final; production remains NO-GO.** The

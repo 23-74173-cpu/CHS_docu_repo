@@ -11,6 +11,8 @@ class CommitteeRequestActivity extends Model
 
     public const ACTION_DRAFT_CREATED = 'draft_created';
 
+    public const ACTION_DRAFT_UPDATED = 'draft_updated';
+
     public const ACTION_PROJECT_HEAD_SUBMITTED = 'project_head_submitted';
 
     public const ACTION_STATUS_CHANGED = 'status_changed';

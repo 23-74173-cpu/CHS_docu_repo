@@ -62,6 +62,14 @@ Policy source of truth:
   request association requires owning acting context or sensitive admin and
   independent visibility of the linked record; it never drives workflow
   transitions. Review completion and approval enforce actor separation.
+  `editDraft()` is creator-only (member or administrator), requires an internal
+  request still in `draft` with no assignee, reviewer, approval, decision or
+  completion, and a known submission-enabled committee whose configured kind
+  matches. The save is re-authorized under a row lock and writes only the original
+  fields plus a `draft_updated` activity; status and workflow stage are never
+  changed and attachments/consent/requester data are preserved. Cancellation stays
+  the only removal path (`forceDelete` remains denied); permanent draft deletion
+  needs an owner decision.
 - `UserPolicy`: self-profile updates, member administration, and authority admin.
 - `SiteContentPolicy`: CMS management by sensitive administrators only.
 

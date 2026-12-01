@@ -1,6 +1,5 @@
-// Render fictional authorized pages inside rollback transactions, then exercise
-// the real Blade/CSS/modal/page modules offline. No migration, seed, live login,
-// or production/local data writes; server authorization is covered by PHPUnit.
+// Render fictional authorized list/workspace pages with the owning Feature fixture,
+// then exercise overview navigation and private-file preview modules offline.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
@@ -37,6 +36,10 @@ try {
       const requests = [];
       let failPreview = false;
       const html = readFileSync(`${artifacts}/${role}.html`, 'utf8');
+      const listHtml = readFileSync(`${artifacts}/${role}-list.html`, 'utf8');
+      const requestId = html.match(/data-request-id="(\d+)"/)?.[1];
+      assert.ok(requestId, `${role}: rendered workspace exposes its request id`);
+      const prefix = role === 'admin' ? 'admin' : 'member';
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error' && !(failPreview && message.text().includes('404'))) errors.push(message.text()); });
       await page.context().route('**/*', async route => {
@@ -51,88 +54,74 @@ try {
           if (url.pathname.endsWith('/1')) return route.fulfill({ contentType: 'text/plain', body: 'Fixture text' });
           return route.fulfill({ contentType: 'image/png', body: png });
         }
-        if (url.pathname.endsWith('/committee-requests')) return route.fulfill({ contentType: 'text/html', body: html });
+        if (url.pathname === `/${prefix}/committee-requests`) return route.fulfill({ contentType: 'text/html', body: listHtml });
+        if (url.pathname === `/${prefix}/committee-requests/${requestId}`) return route.fulfill({ contentType: 'text/html', body: html });
         const file = path.resolve(repo, 'public', '.' + url.pathname);
         if (!file.startsWith(path.join(repo, 'public') + path.sep) || !existsSync(file)) return route.fulfill({ status: 200, body: '' });
         const type = file.endsWith('.js') ? 'application/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : file.endsWith('.woff2') ? 'font/woff2' : 'application/octet-stream';
         return route.fulfill({ contentType: type, body: readFileSync(file) });
       });
-      const prefix = role === 'admin' ? 'admin' : 'member';
       await page.goto(`http://localhost/${prefix}/committee-requests`, { waitUntil: 'networkidle' });
       await page.waitForFunction(() => !!window.UIMModal);
-      // Give ui.js dynamic imports an observable ready point.
-      await page.waitForFunction(() => document.documentElement.dataset.requestDetailsReady === 'true');
+      await page.waitForFunction(() => document.documentElement.dataset.requestOverviewReady === 'true');
       await page.evaluate(() => document.querySelector('[data-qa-root]')?.remove());
       check(await page.locator('.cr-card details').count() === 0, `${role}/${width}: cards never expand`);
       check(requests.length === 0, `${role}/${width}: hidden dialogs load no previews`);
-      const opener = page.locator('.cr-card-title').first();
+      const opener = page.locator('.cr-card-title button').first();
       await page.screenshot({ path: `${artifacts}/${role}-${width}-cards.png` });
       await opener.click();
-      const modal = page.locator('[data-request-details-modal].is-open');
-      await modal.waitFor();
-      await modal.locator('[data-file-content] iframe').waitFor();
+      const overview = page.locator('[data-request-overview-modal].is-open');
+      await overview.waitFor();
+      check(await overview.locator('form,[role="tablist"],iframe,[data-request-viewer]').count() === 0, `${role}/${width}: overview is read-only`);
+      check(requests.length === 0, `${role}/${width}: overview does not load private files`);
+      const overviewBox = await overview.locator('.uim-modal-panel').boundingBox();
+      check(overviewBox.width <= 600 && overviewBox.x >= 0 && overviewBox.x + overviewBox.width <= width + 1, `${role}/${width}: compact overview fits viewport`);
+      await overview.getByRole('link', { name: /View full details/ }).click();
+      await page.waitForURL(url => url.pathname === `/${prefix}/committee-requests/${requestId}`);
+      const workspace = page.locator('.cr-workspace');
+      await workspace.waitFor();
+      await page.waitForFunction(() => document.documentElement.dataset.requestDetailsReady === 'true');
+      const viewer = workspace.locator('[data-request-viewer]');
+      const fileTabs = viewer.locator('[data-request-file-tab]');
+      check(await fileTabs.count() === 4, `${role}/${width}: all supporting references are available on the workspace`);
+      await fileTabs.nth(0).click();
+      await viewer.locator('[data-file-content] iframe').waitFor();
       check(requests.length === 1, `${role}/${width}: only the selected file loads`);
-      check(await modal.getByRole('tab').count() === 4, `${role}/${width}: all supporting references have tabs`);
-      check(await modal.getByText('Fixture Project', { exact: true }).count() === 1, `${role}/${width}: mapped answers displayed`);
+      check(await workspace.getByText('Fixture Project', { exact: true }).count() === 1, `${role}/${width}: mapped answers displayed`);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${role}/${width}: no page overflow`);
-      const box = await modal.locator('.cr-modal-panel').boundingBox();
-      check(box.x >= 0 && box.x + box.width <= width + 1 && box.y >= 0 && box.y + box.height <= 901, `${role}/${width}: modal fits viewport`);
-      check(await modal.locator('[data-file-zoom], [data-file-open], [data-file-download]').count() === 0, `${role}/${width}: no zoom/open/download controls`);
-      const first = modal.getByRole('tab').first();
+      check(await page.locator('[data-request-overview-modal].is-open').count() === 0, `${role}/${width}: View details navigates without leaving overview open`);
+      check(await viewer.locator('[data-file-zoom], [data-file-open], [data-file-download]').count() === 0, `${role}/${width}: no unauthorized binary controls`);
+      const first = fileTabs.first();
       await first.focus();
       await page.keyboard.press('ArrowRight');
-      check(await modal.getByRole('tab').nth(1).getAttribute('aria-selected') === 'true', `${role}/${width}: keyboard tab selection`);
-      check((await modal.locator('[data-file-message]').textContent()).includes('Preview is not available'), `${role}/${width}: unsupported file fallback`);
-      await modal.getByRole('tab').nth(2).click();
-      await modal.locator('[data-file-content] img').waitFor();
+      check(await fileTabs.nth(1).getAttribute('aria-selected') === 'true', `${role}/${width}: keyboard file selection`);
+      check((await viewer.locator('[data-file-message]').textContent()).includes('Preview is not available'), `${role}/${width}: unsupported file fallback`);
+      await fileTabs.nth(2).click();
+      await viewer.locator('[data-file-content] img').waitFor();
       check(true, `${role}/${width}: image preview renders`);
-      await modal.getByRole('tab').nth(3).click();
-      check((await modal.locator('[data-file-message]').textContent()).includes('Supporting reference: file-c'), `${role}/${width}: missing attachment reference preserved`);
+      await fileTabs.nth(3).click();
+      check((await viewer.locator('[data-file-message]').textContent()).includes('Supporting reference: file-c'), `${role}/${width}: missing attachment reference preserved`);
       if (role === 'reviewer' || role === 'approver') {
-        const action = role === 'reviewer' ? modal.getByRole('button', { name: 'Claim and start review' }) : modal.getByRole('button', { name: 'Record final decision' });
-        if (role === 'approver') await modal.locator('select[name=status]').selectOption('approved');
+        const action = role === 'reviewer' ? workspace.getByRole('button', { name: 'Claim and start review' }) : workspace.getByRole('button', { name: 'Record final decision' });
+        if (role === 'approver') await workspace.locator('select[name=status]').selectOption('approved');
         await action.click();
         await page.locator('#uimConfirmModal.is-open').waitFor();
         await page.keyboard.press('Escape');
-        check(await modal.isVisible(), `${role}/${width}: cancel confirmation preserves request dialog`);
+        check(await workspace.isVisible(), `${role}/${width}: cancel confirmation leaves the full workspace available`);
       }
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(() => !document.body.classList.contains('uim-locked'));
-      check(await page.locator('[data-request-details-modal].is-open').count() === 0, `${role}/${width}: Escape closes request`);
-      check(await page.evaluate(() => !document.body.classList.contains('uim-locked') && !document.querySelector('.layout').inert), `${role}/${width}: no stale lock or inert background`);
-      check(await opener.evaluate(el => el === document.activeElement), `${role}/${width}: focus restored`);
-      for (let i = 0; i < 2; i++) {
-        await opener.click();
-        await modal.getByRole('button', { name: 'Close request details', exact: true }).click();
-      }
-      await opener.click();
-      await modal.locator('[data-file-content] iframe').waitFor();
-      check(await modal.getByRole('tab').first().getAttribute('aria-selected') === 'true', `${role}/${width}: reopening resets selected file`);
-      await modal.locator('.cr-modal-body').evaluate(el => { el.scrollTop = 0; });
+      await viewer.locator('[data-file-scroll]').evaluate(el => { el.scrollTop = 0; });
       await page.screenshot({ path: `${artifacts}/${role}-${width}.png` });
       if (role === 'reviewer') {
-        await modal.getByRole('button', { name: 'Claim and start review' }).click();
+        await workspace.getByRole('button', { name: 'Claim and start review' }).click();
         await page.locator('#uimConfirmModal.is-open').waitFor();
       }
-      // Replacing results while open must release the shared modal ownership.
-      await page.evaluate(html => {
-        const old = document.querySelector('[data-committee-request-results]');
-        const replacement = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-committee-request-results]');
-        old.replaceWith(replacement);
-        document.dispatchEvent(new CustomEvent('uim:results-updated', { detail: { region: replacement } }));
-      }, html);
-      check(await page.evaluate(() => !document.body.classList.contains('uim-locked') && !document.querySelector('.layout').inert), `${role}/${width}: async replacement clears overlay ownership`);
-      check(await page.locator('#uimConfirmModal.is-open').count() === 0, `${role}/${width}: no detached confirmation action survives replacement`);
-      await opener.click();
-      await page.locator('[data-request-details-modal].is-open [data-file-content] iframe').waitFor();
       // A missing server file must not show a blank viewer or stale previous file.
       failPreview = true;
-      await page.locator('[data-request-details-modal].is-open [data-request-file-tab]').nth(2).click();
+      await fileTabs.nth(2).click();
       await page.getByText('This file could not be loaded.', { exact: false }).waitFor();
-      check(await page.locator('[data-request-details-modal].is-open [data-file-content]').textContent() === '', `${role}/${width}: failed preview clears old file and offers recovery`);
+      check(await viewer.locator('[data-file-content]').textContent() === '', `${role}/${width}: failed preview clears old file and offers recovery`);
       failPreview = false;
-      await page.locator('[data-request-details-modal].is-open .uim-modal-backdrop').click({ position: { x: 1, y: 1 } });
-      check(await page.locator('[data-request-details-modal].is-open').count() === 0, `${role}/${width}: backdrop closes after replacement`);
+      check(await page.locator('#uimConfirmModal.is-open').count() === 0, `${role}/${width}: no modal owner remains on the workspace`);
       if (role !== 'admin') {
         await page.getByRole('button', { name: 'Start a request', exact: true }).click();
         const picker = page.locator('#committeePickerModal.is-open');

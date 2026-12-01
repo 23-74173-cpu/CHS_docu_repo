@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\OfferReceived;
 use App\Notifications\RequestDecided;
 use App\Notifications\RequestReceived;
+use App\Support\CommittedEffect;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Notification;
@@ -82,38 +83,53 @@ class DocumentRequests
     /** Offer one of the user's own committee documents to another committee. */
     public static function createOffer(User $user, Document $document, array $data): DocumentRequest
     {
-        $fromCommittee = CommitteeContext::current(request(), $user);
-        abort_unless($fromCommittee !== null && $document->committee_key === $fromCommittee, 403);
-        abort_if($document->restricted, 403, 'Restricted documents cannot be offered.');
-        abort_unless($document->isApproved(), 422, 'Only approved documents can be offered.');
-        abort_unless($user->can('offer', $document), 403);
+        $documentId = $document->getKey();
+        abort_unless($document->getConnection() === DB::connection(), 409);
 
-        $request = DocumentRequest::create([
-            'kind' => DocumentRequest::KIND_OFFER,
-            'type' => 'document_access',
-            'from_committee_key' => $fromCommittee,
-            'to_committee_key' => $data['to_committee_key'],
-            'created_by' => $user->id,
-            'subject' => $data['subject'] ?? $document->title,
-            'purpose' => $data['note'] ?? '',
-            'reference_no' => $data['reference_no'] ?? null,
-            'document_id' => $document->id,
-            'status' => DocumentRequest::STATUS_PENDING,
-        ]);
+        return DB::transaction(function () use ($user, $documentId, $data): DocumentRequest {
+            $user = $user->fresh();
+            abort_unless($user instanceof User, 403);
+            $document = Document::query()->lockForUpdate()->findOrFail($documentId);
+            $fromCommittee = CommitteeContext::current(request(), $user);
+            abort_unless($fromCommittee !== null && $document->committee_key === $fromCommittee, 403);
+            abort_if($document->restricted, 403, 'Restricted documents cannot be offered.');
+            abort_unless($document->isApproved(), 422, 'Only approved documents can be offered.');
+            abort_unless($user->can('offer', $document), 403);
 
-        DocumentActivity::create([
-            'document_id' => $document->id,
-            'user_id' => $user->id,
-            'action' => DocumentActivity::REQUESTED,
-            'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
-        ]);
+            $request = DocumentRequest::create([
+                'kind' => DocumentRequest::KIND_OFFER,
+                'type' => 'document_access',
+                'from_committee_key' => $fromCommittee,
+                'to_committee_key' => $data['to_committee_key'],
+                'created_by' => $user->id,
+                'subject' => $data['subject'] ?? $document->title,
+                'purpose' => $data['note'] ?? '',
+                'reference_no' => $data['reference_no'] ?? null,
+                'document_id' => $document->id,
+                'status' => DocumentRequest::STATUS_PENDING,
+            ]);
 
-        self::notifyCommittee(
-            $request->to_committee_key,
-            new OfferReceived($request->id, self::abbr($request->from_committee_key))
-        );
+            DocumentActivity::create([
+                'document_id' => $document->id,
+                'user_id' => $user->id,
+                'action' => DocumentActivity::REQUESTED,
+                'meta' => ['request_id' => $request->id, 'to' => $request->to_committee_key],
+            ]);
 
-        return $request;
+            $notification = new OfferReceived($request->id, self::abbr($request->from_committee_key));
+            // Persist the authorized recipient intents in the owning transaction
+            // so a deferred callback failure cannot leave a committed offer
+            // without durable mail intent. Delivery still waits for commit.
+            self::queueCommitteeEmails($request->to_committee_key, $notification);
+            CommittedEffect::defer(DB::connection(), fn () => self::notifyCommittee(
+                $request->to_committee_key,
+                $notification,
+                inApp: true,
+                email: false,
+            ));
+
+            return $request;
+        }, 1);
     }
 
     /**
@@ -597,21 +613,53 @@ class DocumentRequests
     }
 
     /** Notify every member account of a committee (admins excluded). */
-    public static function notifyCommittee(string $committeeKey, Notification $notification): void
+    public static function notifyCommittee(string $committeeKey, Notification $notification, bool $inApp = true, bool $email = true): void
     {
-        User::where('role', User::ROLE_MEMBER)
+        self::committeeMembers($committeeKey)->chunkById(100, function ($members) use ($notification, $inApp, $email): void {
+            foreach ($members as $member) {
+                if ($inApp) {
+                    $member->notify(clone $notification);
+                }
+                if ($email) {
+                    self::queueCommitteeEmail($member, $notification);
+                }
+            }
+        });
+    }
+
+    /** Persist only the recipient email intents (no in-app delivery). */
+    private static function queueCommitteeEmails(string $committeeKey, Notification $notification): void
+    {
+        self::committeeMembers($committeeKey)->chunkById(100, function ($members) use ($notification): void {
+            foreach ($members as $member) {
+                self::queueCommitteeEmail($member, $notification);
+            }
+        });
+    }
+
+    private static function committeeMembers(string $committeeKey)
+    {
+        return User::where('role', User::ROLE_MEMBER)
             ->where(function ($query) use ($committeeKey): void {
                 $query->whereHas('activeCommitteeAssignments', fn ($assignments) => $assignments->where('committee_key', $committeeKey))
                     ->orWhere(function ($legacy) use ($committeeKey): void {
                         $legacy->where('committee_key', $committeeKey)
                             ->whereDoesntHave('committeeAssignments');
                     });
-            })
-            ->chunkById(100, function ($members) use ($notification): void {
-                foreach ($members as $member) {
-                    $member->notify(clone $notification);
-                }
             });
+    }
+
+    private static function queueCommitteeEmail(User $member, Notification $notification): void
+    {
+        if ($notification instanceof RequestReceived) {
+            MemberEmails::queue($member, "document-request:{$notification->requestId}:received:{$member->id}",
+                'Document access request received', ['A document access request is awaiting your committee\'s review.'],
+                route('member.requests', ['tab' => 'incoming']), 'Review requests');
+        } elseif ($notification instanceof OfferReceived) {
+            MemberEmails::queue($member, "document-offer:{$notification->requestId}:received:{$member->id}",
+                'Document offer received', ['A document offer is awaiting your committee\'s review.'],
+                route('member.requests', ['tab' => 'offers']), 'Review offers');
+        }
     }
 
     /** Notify the row's creator, if their account still exists. */
@@ -620,6 +668,18 @@ class DocumentRequests
         $creator = $request->creator;
         if ($creator) {
             $creator->notify($notification);
+            if ($notification instanceof RequestDecided) {
+                $isOffer = $request->isOffer();
+                $approved = $notification->decision === 'approved';
+                $title = $isOffer
+                    ? ($approved ? 'Document offer accepted' : 'Document offer declined')
+                    : ($approved ? 'Document access request approved' : 'Document access request declined');
+                $description = $isOffer
+                    ? ($approved ? 'Your document offer was accepted.' : 'Your document offer was declined.')
+                    : ($approved ? 'Your document access request was approved.' : 'Your document access request was declined.');
+                MemberEmails::queue($creator, "document-request:{$request->id}:decision:{$notification->decision}",
+                    $title, [$description], route('member.requests.show', ['docRequest' => $request->id]), 'Open request');
+            }
         }
     }
 

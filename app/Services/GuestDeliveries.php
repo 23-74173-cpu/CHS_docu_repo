@@ -28,6 +28,8 @@ class GuestDeliveries
 
     public function queue(GuestRequest $request, User $actor, int $documentId, ?int $retryId = null): GuestDeliveryAttempt
     {
+        $this->assertLegacyDeliveryEnabled();
+
         return DB::transaction(function () use ($request, $actor, $documentId, $retryId): GuestDeliveryAttempt {
             $actor = $actor->fresh();
             $locked = GuestRequest::query()->lockForUpdate()->findOrFail($request->id);
@@ -69,6 +71,16 @@ class GuestDeliveries
         });
     }
 
+    /** Stop only new legacy grants; already-issued obligations still complete. */
+    private function assertLegacyDeliveryEnabled(): void
+    {
+        if (! config('guest_forms.legacy_delivery_enabled', true)) {
+            throw ValidationException::withMessages([
+                'delivery' => 'Guest delivery is retired. Use the authenticated member workflow.',
+            ]);
+        }
+    }
+
     /** A receipt token is never a download token, and never returned to portal users. */
     public function prepareAcknowledgement(GuestRequest $request, ?GuestDeliveryGrant $grant = null): string
     {
@@ -82,6 +94,8 @@ class GuestDeliveries
 
     public function inviteTrackingReceipt(GuestRequest $request, User $actor): void
     {
+        $this->assertLegacyDeliveryEnabled();
+
         DB::transaction(function () use ($request, $actor): void {
             $actor = $actor->fresh();
             $request = GuestRequest::query()->lockForUpdate()->findOrFail($request->id);

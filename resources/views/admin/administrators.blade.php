@@ -32,7 +32,7 @@
               <dd>{{ $administrator->isExecutiveAdmin() ? $administrator->administrativeTitle() : 'Not applicable' }}</dd>
             </div>
           </dl>
-          <button type="button" class="btn btn-outline admin-identity-action" data-open-modal="adminScopeModal-{{ $administrator->id }}" aria-haspopup="dialog" aria-label="Change scope for {{ $administrator->name }}">Change scope</button>
+          <div class="admin-identity-actions"><button type="button" class="btn btn-outline admin-identity-action" data-open-modal="adminScopeModal-{{ $administrator->id }}" aria-haspopup="dialog" aria-label="Change scope for {{ $administrator->name }}">Change scope</button><x-admin.account-recovery :account="$administrator" :modal="false" /></div>
         </article>
       @endforeach
     </div>
@@ -45,7 +45,7 @@
                <td data-label="Account"><strong>{{ $administrator->name }}</strong><span class="muted">{!! str_replace(['@', '.'], ['@<wbr>', '.<wbr>'], e($administrator->email)) !!}</span></td>
                <td data-label="Current scope"><span class="scope-badge scope-{{ $administrator->admin_role ?: 'legacy' }}">{{ $administrator->administrativeTitle() ?? 'Legacy administrator' }}</span></td>
                <td data-label="Executive position">{{ $administrator->isExecutiveAdmin() ? $administrator->administrativeTitle() : 'Not applicable' }}</td>
-               <td data-label="Change scope" class="admin-identities-actions-cell"><button type="button" class="btn btn-small btn-outline" data-open-modal="adminScopeModal-{{ $administrator->id }}" aria-haspopup="dialog" aria-label="Change scope for {{ $administrator->name }}">Change scope</button></td>
+                <td data-label="Change scope" class="admin-identities-actions-cell"><div class="admin-identity-actions"><button type="button" class="btn btn-small btn-outline" data-open-modal="adminScopeModal-{{ $administrator->id }}" aria-haspopup="dialog" aria-label="Change scope for {{ $administrator->name }}">Change scope</button>@if($administrator->email_verified_at === null)<button type="button" class="btn btn-small btn-outline" data-open-modal="accountRecoveryModal-{{ $administrator->id }}" aria-haspopup="dialog" aria-label="Assist password recovery for {{ $administrator->name }}">Assist recovery</button>@endif</div></td>
             </tr>
           @endforeach
         </tbody>
@@ -79,6 +79,7 @@
     </form>
     <x-slot:footer><button type="button" class="btn btn-quiet" data-close-modal>Cancel</button><button type="submit" class="btn btn-primary" form="admin-scope-form-{{ $administrator->id }}">Save scope</button></x-slot:footer>
   </x-modal>
+  <x-admin.account-recovery :account="$administrator" :button="false" />
 @endforeach
  </div>
 @endsection

@@ -14,7 +14,7 @@ require_once __DIR__.'/qa3316-batch-d-lifecycle.php';
  *     runner has exited, bound to the exact case, result, witness handoff, D-3 baseline
  *     receipt and optional owner-approved event contract. It records the witness identity and
  *     grants, open runner sessions, the case schema's tables and migrations, and per-row
- *     SHA-256 digests plus the action/outcome/phase of every audit-ledger row, read twice.
+ *     SHA-256 digests plus the action/outcome/phase/reason_code of every audit-ledger row, read twice.
  *     Only a `complete` document can support `ran` -> `witnessed`.
  *  2. probeRunner(): after the owner/admin has revoked the runner grant, one NEW connection
  *     authenticated as the runner account asks the server for its own effective privileges
@@ -34,7 +34,7 @@ require_once __DIR__.'/qa3316-batch-d-lifecycle.php';
  */
 final class Qa3316BatchDWitness
 {
-    public const EVIDENCE_FORMAT = 'uim-qa3316-batchd-witness-evidence-v2';
+    public const EVIDENCE_FORMAT = 'uim-qa3316-batchd-witness-evidence-v3';
 
     public const OBSERVATION_FORMAT = 'uim-qa3316-batchd-revocation-observation-v2';
 
@@ -229,7 +229,7 @@ final class Qa3316BatchDWitness
      *
      * @param  list<array{0: int, 1: string}>  $baselineRows  [id, row digest] in id order
      * @param  array<string, mixed>  $ledger
-     * @return array{pre_existing: int, generated: list<array{0: int, 1: string, 2: string, 3: string}>, findings: list<string>}
+     * @return array{pre_existing: int, generated: list<array{0: int, 1: string, 2: string, 3: string, 4: ?string}>, findings: list<string>}
      */
     public static function ledgerExtension(array $baselineRows, array $ledger): array
     {
@@ -258,9 +258,9 @@ final class Qa3316BatchDWitness
     }
 
     /**
-     * An event contract is optional and owner-approved: exact counts of (action, outcome)
-     * pairs the case must have recorded. `closed` forbids any other pair. It is bound to the
-     * case, attempt, schema and source digest; a contract for another case refuses.
+     * An event contract is optional and owner-approved: exact counts of action/outcome pairs,
+     * optionally narrowed to a reason code. A closed empty list explicitly means no event;
+     * `closed` forbids any unlisted event. Contracts bind to case, attempt, schema and source.
      *
      * @param  array<string, mixed>|null  $contract
      * @param  array<string, mixed>  $result
@@ -276,14 +276,22 @@ final class Qa3316BatchDWitness
         self::require(is_int($result['attempt']) && $result['attempt'] >= 0 && $result['attempt'] <= 9);
         self::require(is_string($contract['source_sha256']) && hash_equals($contract['source_sha256'], $result['source_sha256']));
         self::require(is_string($contract['approval_id']) && preg_match('/\A[a-zA-Z0-9_-]{8,80}\z/D', $contract['approval_id']) === 1);
-        self::require(is_bool($contract['closed']) && is_array($contract['events']) && array_is_list($contract['events']) && $contract['events'] !== []);
+        self::require(is_bool($contract['closed']) && is_array($contract['events']) && array_is_list($contract['events'])
+            && ($contract['events'] !== [] || $contract['closed'] === true));
         $seen = [];
         foreach ($contract['events'] as $event) {
-            self::require(is_array($event) && array_keys($event) === ['action', 'outcome', 'count']);
+            self::require(is_array($event) && in_array(array_keys($event), [
+                ['action', 'outcome', 'count'], ['action', 'outcome', 'count', 'reason_code'],
+            ], true));
             self::assertEventNames($event['action'], $event['outcome']);
             self::require(is_int($event['count']) && $event['count'] >= 0 && $event['count'] <= 1000);
-            self::require(! isset($seen[$event['action'].' '.$event['outcome']]));
-            $seen[$event['action'].' '.$event['outcome']] = true;
+            $reason = $event['reason_code'] ?? null;
+            if ($reason !== null) {
+                self::assertReasonCode($reason);
+            }
+            $selector = $event['action'].' '.$event['outcome'].' '.($reason ?? '*');
+            self::require(! isset($seen[$selector]));
+            $seen[$selector] = true;
         }
     }
 
@@ -713,7 +721,7 @@ final class Qa3316BatchDWitness
     }
 
     /**
-     * Per-row digests plus the categorical action/outcome/phase of each event; never actor,
+     * Per-row digests plus categorical action/outcome/phase/reason of each event; never actor,
      * resource or state values.
      *
      * @return array<string, mixed>
@@ -725,13 +733,13 @@ final class Qa3316BatchDWitness
         foreach ($columns as $column) {
             self::require(is_string($column) && preg_match('/\A[a-z][a-z0-9_]{0,63}\z/D', $column) === 1);
         }
-        self::require(count(array_intersect(['action', 'outcome', 'phase'], $columns)) === 3);
+        self::require(count(array_intersect(['action', 'outcome', 'phase', 'reason_code'], $columns)) === 4);
         $digests = [];
         $events = [];
-        foreach ($read('SELECT id, `action`, `outcome`, `phase`, SHA2(JSON_ARRAY(`'.implode('`, `', $columns).'`), 256) AS row_digest FROM `'.self::LEDGER_TABLE.'` ORDER BY id') as $row) {
+        foreach ($read('SELECT id, `action`, `outcome`, `phase`, `reason_code`, SHA2(JSON_ARRAY(`'.implode('`, `', $columns).'`), 256) AS row_digest FROM `'.self::LEDGER_TABLE.'` ORDER BY id') as $row) {
             $id = self::integer($row['id'] ?? null);
             $digests[] = [$id, $row['row_digest'] ?? null];
-            $events[] = [$id, $row['action'] ?? null, $row['outcome'] ?? null, $row['phase'] ?? null];
+            $events[] = [$id, $row['action'] ?? null, $row['outcome'] ?? null, $row['phase'] ?? null, $row['reason_code'] ?? null];
         }
         $ledger = ['count' => count($digests), 'max_id' => $digests === [] ? 0 : $digests[count($digests) - 1][0],
             'row_digests' => $digests, 'events' => $events, 'digest' => self::ledgerDigest($digests)];
@@ -750,9 +758,12 @@ final class Qa3316BatchDWitness
             self::require(is_array($row) && array_is_list($row) && count($row) === 2 && is_int($row[0]) && $row[0] > $previous);
             $previous = $row[0];
             $event = $ledger['events'][$index];
-            self::require(is_array($event) && array_is_list($event) && count($event) === 4 && $event[0] === $row[0]);
+            self::require(is_array($event) && array_is_list($event) && count($event) === 5 && $event[0] === $row[0]);
             self::assertEventNames($event[1], $event[2]);
             self::require(is_string($event[3]) && preg_match('/\A[a-z_]{1,24}\z/D', $event[3]) === 1);
+            if ($event[4] !== null) {
+                self::assertReasonCode($event[4]);
+            }
         }
         self::require($ledger['max_id'] === $previous);
         self::require(is_string($ledger['digest']) && hash_equals(self::ledgerDigest($ledger['row_digests']), $ledger['digest']));
@@ -764,31 +775,47 @@ final class Qa3316BatchDWitness
         self::require(in_array($outcome, ['success', 'denied', 'failure'], true));
     }
 
+    private static function assertReasonCode(mixed $reason): void
+    {
+        self::require(is_string($reason) && in_array($reason, [
+            'proof_invalid', 'proof_missing', 'local_proof_unavailable', 'policy_denied', 'throttled',
+            'validation_failed', 'unauthenticated', 'session_invalid', 'conflict', 'mutation_failed',
+            'result_unknown', 'no_change', 'audit_unavailable', 'payload_invalid', 'effect_failed', 'reconciled',
+        ], true));
+    }
+
     /**
      * @param  array<string, mixed>  $contract
-     * @param  list<array{0: int, 1: string, 2: string, 3: string}>  $generated
+     * @param  list<array{0: int, 1: string, 2: string, 3: string, 4: ?string}>  $generated
      * @return list<string>
      */
     private static function contractFindings(array $contract, array $generated): array
     {
-        $actual = [];
-        foreach ($generated as $event) {
-            $actual[$event[1].' '.$event[2]] = ($actual[$event[1].' '.$event[2]] ?? 0) + 1;
-        }
         $findings = [];
+        $matched = [];
         foreach ($contract['events'] as $expected) {
-            $pair = $expected['action'].' '.$expected['outcome'];
-            $count = $actual[$pair] ?? 0;
-            unset($actual[$pair]);
+            $count = 0;
+            foreach ($generated as $index => $event) {
+                if ($event[1] !== $expected['action'] || $event[2] !== $expected['outcome']
+                    || (isset($expected['reason_code']) && $event[4] !== $expected['reason_code'])) {
+                    continue;
+                }
+                $matched[$index] = true;
+                $count++;
+            }
+            $reason = isset($expected['reason_code']) ? ':'.$expected['reason_code'] : '';
             if ($count < $expected['count']) {
-                $findings[] = 'expected-event-missing:'.$expected['action'].':'.$expected['outcome'];
+                $findings[] = 'expected-event-missing:'.$expected['action'].':'.$expected['outcome'].$reason;
             } elseif ($count > $expected['count']) {
-                $findings[] = 'expected-event-count-exceeded:'.$expected['action'].':'.$expected['outcome'];
+                $findings[] = 'expected-event-count-exceeded:'.$expected['action'].':'.$expected['outcome'].$reason;
             }
         }
         if ($contract['closed']) {
-            foreach (array_keys($actual) as $pair) {
-                $findings[] = 'unexpected-event:'.str_replace(' ', ':', $pair);
+            foreach ($generated as $index => $event) {
+                if (! isset($matched[$index])) {
+                    $reason = $event[4] === null ? '' : ':'.$event[4];
+                    $findings[] = 'unexpected-event:'.$event[1].':'.$event[2].$reason;
+                }
             }
         }
 

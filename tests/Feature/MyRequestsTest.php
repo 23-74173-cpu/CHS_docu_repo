@@ -40,7 +40,7 @@ class MyRequestsTest extends TestCase
         ]);
     }
 
-    public function test_all_requests_contains_only_owned_visible_records_and_their_real_dialogs(): void
+    public function test_all_requests_contains_only_owned_visible_records_and_compact_overviews(): void
     {
         $member = $this->member();
         $other = $this->member();
@@ -56,6 +56,8 @@ class MyRequestsTest extends TestCase
             ->assertDontSee('Other member document')->assertDontSee('Other member committee')
             ->assertDontSee('Historical identity must not be linked')
             ->assertSee('id="reqModal-'.$document->id.'"', false)
+            ->assertSee('data-request-overview-modal', false)
+            ->assertSee(route('member.requests.show', $document), false)
             ->assertSee('id="committee-request-member-'.$committee->id.'"', false);
     }
 
@@ -131,7 +133,7 @@ class MyRequestsTest extends TestCase
         $response->assertSee('request-workspace-card', false)->assertSee('request-card-header', false)
             ->assertSee('request-card-footer', false)->assertSee('data-list-view-key="member-my-requests"', false)
             ->assertSee('data-list-view-button="cards"', false)->assertSee('data-list-view-button="table"', false)
-            ->assertSee('Synthetic request purpose')->assertSee('Open details')
+            ->assertSee('Synthetic request purpose')->assertSee('View details')
             ->assertSee(e($title), false)->assertDontSee('<script>unsafeTitle()</script>', false);
     }
 

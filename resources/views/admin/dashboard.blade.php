@@ -4,7 +4,27 @@
 
 @section('content')
 <div class="admin-dashboard admin-redesign ui-stack">
-<x-page-header plain title="Admin workspace" subtitle="An overview of your council's work and priorities" />
+<x-page-header plain title="Admin workspace" subtitle="An overview of your council's work and priorities">
+  <x-slot:titleAside>
+    <x-ui.info-popover label="About this dashboard" id="dashboard-workload-help" scroll-discovery>
+      @unless(auth()->user()->isExecutiveAdmin())
+        <p><strong>Council at a glance:</strong> Documents, member accounts and committees are current totals, not limited by workload dates.</p>
+      @endunless
+      @if(auth()->user()->isExecutiveAdmin())
+        <p><strong>Assigned to you:</strong> Current requests assigned to your account. <strong>Pending committee requests:</strong> Pending requests in your dashboard scope. Both are live counts, not limited by workload dates.</p>
+      @else
+        <p><strong>Unassigned requests:</strong> Pending requests without a reviewer. <strong>Pending committee requests:</strong> Current pending committee requests. Both are live counts, not limited by workload dates.</p>
+        @can('manageMembers', \App\Models\User::class)
+          <p><strong>Pending document access:</strong> Pending document requests and offers. <strong>Shares expiring soon:</strong> Grants expiring in the next seven days. These counts are not limited by workload dates.</p>
+        @endcan
+      @endif
+      <p><strong>Overdue requests:</strong> Overdue count reported by the dashboard. Workload date selection may affect this signal.</p>
+      <p><strong>Committee workload:</strong> Requests submitted in the selected period are counted by their current workflow stage. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests.</p>
+      <p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p>
+      <p><strong>Audit trail:</strong> Operational request and document activity in your existing access scope, six entries per page. This is not the security audit ledger. Workload dates do not filter this feed; use Previous and Next to browse older or newer entries.</p>
+    </x-ui.info-popover>
+  </x-slot:titleAside>
+</x-page-header>
 
 <details class="explorer-view-menu dashboard-workload-menu dashboard-workload-topbar-filter" data-topbar-control data-workload-menu>
   <summary class="explorer-toolbar-button filter-eye" aria-label="Workload filters" title="Workload filters" aria-expanded="false" aria-controls="workload-committee-menu">
@@ -31,9 +51,9 @@
 <div class="v26-dashboard-overview">
 <span class="section-kicker">Council at a glance</span>
 <x-ui.stat-grid label="Workspace totals">
-  <x-ui.stat-card :value="$documentCount" label="Documents" icon="documents" tone="blue" description="Current document total, not limited by workload dates." />
-  <x-ui.stat-card :value="$memberCount" label="Member accounts" icon="committees" description="Current member account total, not limited by workload dates." />
-  <x-ui.stat-card :value="$committeeCount" label="Committees" icon="grid" description="Committee total reported by the dashboard, not limited by workload dates." />
+  <x-ui.stat-card :show-info="false" :value="$documentCount" label="Documents" icon="documents" tone="blue" description="Current document total, not limited by workload dates." />
+  <x-ui.stat-card :show-info="false" :value="$memberCount" label="Member accounts" icon="committees" description="Current member account total, not limited by workload dates." />
+  <x-ui.stat-card :show-info="false" :value="$committeeCount" label="Committees" icon="grid" description="Committee total reported by the dashboard, not limited by workload dates." />
 </x-ui.stat-grid>
 </div>
 @endunless
@@ -55,24 +75,24 @@
 <x-ui.card kicker="Attention" title="Needs your action" subtitle="Prioritized work across requests and access" id="pending-work">
   <x-ui.stat-grid label="Needs your action">
     @if(auth()->user()->isExecutiveAdmin())
-      <x-ui.stat-card :href="route('admin.committee-requests')" :value="$assignedRequestCount" label="Assigned to you" icon="profile" tone="pending" description="Current requests assigned to your account. Live count, not limited by workload dates." />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests in your dashboard scope. Live count, not limited by workload dates." />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['assigned' => 'me'])" :value="$assignedRequestCount" label="Assigned to you" icon="profile" tone="pending" description="Current requests assigned to your account. Live count, not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests in your dashboard scope. Live count, not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
     @else
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$unassignedCommitteeRequestCount" label="Unassigned requests" icon="user-x" tone="pending" description="Current pending requests without a reviewer assignment. Not limited by workload dates." />
-      <x-ui.stat-card :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests. Not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['assigned' => 'none'])" :value="$unassignedCommitteeRequestCount" label="Unassigned requests" icon="user-x" tone="pending" description="Current pending requests without a reviewer assignment. Not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['status' => 'pending'])" :value="$pendingCommitteeRequestCount" label="Pending committee requests" icon="inbox" tone="pending" description="Current pending committee requests. Not limited by workload dates." />
       @can('manageMembers', \App\Models\User::class)
-      <x-ui.stat-card :href="route('admin.requests', ['status' => 'pending'])" :value="$pendingDocumentRequestCount" label="Pending document access" icon="lock" tone="pending" description="Current pending document requests and offers. Not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.requests', ['status' => 'pending'])" :value="$pendingDocumentRequestCount" label="Pending document access" icon="lock" tone="pending" description="Current pending document requests and offers. Not limited by workload dates." />
       @endcan
-      <x-ui.stat-card :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.committee-requests', ['overdue' => 1])" :value="$overdueRequests" label="Overdue requests" icon="alert" tone="danger" description="Overdue count reported by the dashboard. Workload date selection may affect this signal." />
       @can('manageMembers', \App\Models\User::class)
-      <x-ui.stat-card :href="route('admin.documents')" :value="$upcomingShareCount" label="Shares expiring soon" icon="timer" tone="pending" description="Share grants expiring in the next seven days. Not limited by workload dates." />
+      <x-ui.stat-card :show-info="false" :href="route('admin.documents', ['expiring' => 1])" :value="$upcomingShareCount" label="Shares expiring soon" icon="timer" tone="pending" description="Share grants expiring in the next seven days. Not limited by workload dates." />
       @endcan
     @endif
   </x-ui.stat-grid>
   @if(auth()->user()->isExecutiveAdmin())
     @if($assignedRequests->count())
-      <ul class="dashboard-queue admin-queue">@foreach($assignedRequests as $request)<li><div><strong>{{ $request->subject }}</strong><span class="muted">Assigned to you · {{ $request->updated_at->diffForHumans() }}</span></div><a class="muted" href="{{ route('admin.committee-requests') }}">Open</a></li>@endforeach</ul>
+      <ul class="dashboard-queue admin-queue">@foreach($assignedRequests as $request)<li><div><strong>{{ $request->subject }}</strong><span class="muted">Assigned to you · {{ $request->updated_at->diffForHumans() }}</span></div><a class="muted" href="{{ route('admin.committee-requests', ['assigned' => 'me']) }}">Open</a></li>@endforeach</ul>
     @else
       <x-ui.empty-state icon="inbox" title="No requests are assigned to you." description="Requests routed to you appear here." />
     @endif
@@ -150,12 +170,6 @@
 
 <div class="v26-dashboard-columns">
 <x-ui.card kicker="Operations" title="Committee workload" data-dashboard-workload data-workload-view="bars">
-  <x-slot:actions>
-    <x-ui.info-popover label="About committee workload" id="dashboard-workload-help" scroll-discovery>
-      <p>Requests by workflow stage. Requests submitted in the selected period are counted by their current state. Signals overlap and must not be summed. Open requests combines pending and approved-but-incomplete requests.</p>
-      <p>Selected period: {{ $dashboardFrom->format('M j, Y') }} through {{ $dashboardTo->format('M j, Y') }}. All committees in your dashboard scope are shown, including those with no open work. Use Dashboard filters to change the period.</p>
-    </x-ui.info-popover>
-  </x-slot:actions>
   <div class="dashboard-workload-summary" role="group" aria-label="Workload summary for the selected period">
     <div><strong>{{ number_format($allWorkloadRows->sum(fn (array $row): int => (int) $row['pending'] + (int) $row['awaiting_completion'])) }}</strong><span>Open requests</span></div>
     <div><strong>{{ number_format($activeWorkloadRows->count()) }}</strong><span>{{ \Illuminate\Support\Str::plural('Active committee', $activeWorkloadRows->count()) }}</span></div>
@@ -202,9 +216,15 @@
     <div class="dashboard-activity-pagination">{{ $activityPagination->links() }}</div>
   </x-ui.card>
   @if($showExpiringShares)
-    <x-ui.card title="Expiring share links">
+    <x-ui.card title="Expiring share links" class="dashboard-expiring-shares">
       <ul class="dashboard-queue">
-        @foreach($upcomingShares as $share)<li><div><strong>{{ $share->document?->title ?? 'Document' }}</strong><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>@endforeach
+        @foreach($upcomingShares as $share)
+          @php
+            $shareTitle = $share->document?->title;
+            $shareUrl = route('admin.documents', array_filter(['expiring' => 1, 'q' => $shareTitle]));
+          @endphp
+          <li><div><a href="{{ $shareUrl }}"><strong>{{ $shareTitle ?? 'Document' }}</strong></a><span class="muted">{{ $share->committee_key }}</span></div><time>{{ $share->expires_at->diffForHumans() }}</time></li>
+        @endforeach
       </ul>
     </x-ui.card>
   @endif

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Http\Requests\CommitteeRequest\StoreCommitteeRequest;
-use App\Mail\CommitteeRequestDecisionMail;
+use App\Http\Requests\CommitteeRequest\UpdateCommitteeRequestDraft;
 use App\Models\CommitteeRequest;
 use App\Models\CommitteeRequestActivity;
 use App\Models\CommitteeWorkflowAuthority;
@@ -11,6 +11,7 @@ use App\Models\DocumentRequest;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Notifications\CommitteeRequestUpdated;
+use App\Support\CommittedEffect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -18,12 +19,81 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class CommitteeRequests
 {
+    public static function draftRevision(CommitteeRequest $draft): string
+    {
+        $fields = array_intersect_key($draft->payload ?? [], array_flip(StoreCommitteeRequest::payloadFields($draft->kind)));
+
+        return hash('sha256', json_encode([
+            $draft->id, $draft->committee_key, $draft->kind, $draft->subject,
+            $draft->getRawOriginal('updated_at'), $fields,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Pure validated delta; attachment, consent and requester metadata are never rebuilt.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{subject: string, payload: array<string, mixed>, changed_fields: list<string>}
+     */
+    public static function draftChanges(CommitteeRequest $draft, array $input): array
+    {
+        if (! $draft->isEditableDraft()) {
+            throw new ConflictHttpException('This request is no longer an editable draft. Reload the request.');
+        }
+        $data = Validator::make($input, UpdateCommitteeRequestDraft::rulesFor($draft))->validate();
+        if (! hash_equals(self::draftRevision($draft), $data['draft_revision'])) {
+            throw new ConflictHttpException('This draft changed after you opened it. Reload before editing again.');
+        }
+        $payload = $draft->payload ?? [];
+        $changed = [];
+        foreach (StoreCommitteeRequest::payloadFields($draft->kind) as $key) {
+            $value = $data[$key] ?? null;
+            if (($payload[$key] ?? null) !== $value) {
+                $changed[] = $key;
+            }
+            $payload[$key] = $value;
+        }
+        $subject = self::subject($data);
+        if ($subject !== $draft->subject) {
+            $changed[] = 'subject';
+        }
+
+        return ['subject' => $subject, 'payload' => $payload, 'changed_fields' => $changed];
+    }
+
+    /** @param array<string, mixed> $input */
+    public static function updateDraft(CommitteeRequest $draft, User $actor, array $input): CommitteeRequest
+    {
+        return $draft->getConnection()->transaction(function () use ($draft, $actor, $input): CommitteeRequest {
+            $actor = (new User)->setConnection($draft->getConnectionName())->newQuery()
+                ->lockForUpdate()->findOrFail($actor->id);
+            $locked = $draft->newQuery()->lockForUpdate()->findOrFail($draft->id);
+            if (! $locked->isEditableDraft()) {
+                throw new ConflictHttpException('This request is no longer an editable draft. Reload the request.');
+            }
+            Gate::forUser($actor)->authorize('editDraft', $locked);
+            $changes = self::draftChanges($locked, $input);
+            if ($changes['changed_fields'] === []) {
+                return $locked;
+            }
+            $locked->update(['subject' => $changes['subject'], 'payload' => $changes['payload']]);
+            $locked->activities()->create([
+                'user_id' => $actor->id,
+                'action' => CommitteeRequestActivity::ACTION_DRAFT_UPDATED,
+                'meta' => ['changed_fields' => $changes['changed_fields'], 'workflow_stage' => CommitteeRequest::STAGE_DRAFT],
+            ]);
+
+            return $locked;
+        });
+    }
+
     public static function linkDocumentFulfillment(CommitteeRequest $request, User $actor, ?int $documentRequestId): void
     {
         DB::transaction(function () use ($request, $actor, $documentRequestId): void {
@@ -125,18 +195,7 @@ class CommitteeRequests
     /** @return array<string, mixed> */
     private static function payload(User $user, array $validated): array
     {
-        $keys = match ($validated['kind']) {
-            CommitteeRequest::KIND_FUNDS => ['org', 'request_type', 'amount', 'description'],
-            CommitteeRequest::KIND_ASSISTANCE => ['org', 'assistance_type', 'event_date', 'details'],
-            CommitteeRequest::KIND_TRACKING => [
-                'document_type',
-                'document_link',
-                'project_title',
-                'position_category',
-                'specified_position',
-                'finalization_status',
-            ],
-        };
+        $keys = StoreCommitteeRequest::payloadFields($validated['kind']);
 
         $payload = ['requesting_officer' => $user->name];
         foreach ($keys as $key) {
@@ -170,6 +229,12 @@ class CommitteeRequests
         if (! CommitteeWorkflowAuthorities::hasConfiguredAuthorities($committeeKey)) {
             throw ValidationException::withMessages([
                 'committee' => 'This committee is not accepting new submissions because its Project Head submitter and Facilitating Officer approver are not fully configured.',
+            ]);
+        }
+
+        if (! CommitteeWorkflowAuthorities::hasEligibleCommitteeMember($committeeKey)) {
+            throw ValidationException::withMessages([
+                'committee' => 'This committee is not accepting new submissions because it has no active Committee Member available to review them.',
             ]);
         }
     }
@@ -206,7 +271,7 @@ class CommitteeRequests
                 'workflow_stage' => CommitteeRequest::STAGE_COMMITTEE_REVIEW,
             ]);
 
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_PROJECT_HEAD_SUBMITTED,
@@ -223,6 +288,9 @@ class CommitteeRequests
                 'review_assigned',
                 'The assigned Committee Member review is next.',
             ));
+            self::emailMembers([$request->created_by, $reviewer->id], $actor,
+                "committee-request:{$request->id}:submitted:{$activity->id}", 'Committee request submitted',
+                'A committee request was submitted for review.', route('member.committee-requests.show', $request->id));
 
             return $request->fresh(['assignee']);
         }, attempts: 3);
@@ -244,7 +312,7 @@ class CommitteeRequests
                 'workflow_stage' => CommitteeRequest::STAGE_REVIEW,
             ]);
 
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_REVIEW_STARTED,
@@ -257,6 +325,9 @@ class CommitteeRequests
                 'review_started',
                 'A Project Head reviewer claimed this submission.',
             ));
+            self::emailMembers([$request->created_by, $request->assigned_to], $actor,
+                "committee-request:{$request->id}:review-started:{$activity->id}", 'Committee request review started',
+                'A reviewer started working on a committee request.', route('member.committee-requests.show', $request->id));
 
             return $request->fresh();
         }, attempts: 3);
@@ -302,7 +373,7 @@ class CommitteeRequests
                 'approval_assigned_at' => now(),
             ]);
 
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_REVIEW_COMPLETED,
@@ -321,6 +392,9 @@ class CommitteeRequests
                 'approval_assigned',
                 'Your submission is awaiting final approval.',
             ));
+            self::emailMembers([$request->created_by, $approver->id], $actor,
+                "committee-request:{$request->id}:review-completed:{$activity->id}", 'Committee request review completed',
+                'The review is complete and the request is awaiting a decision.', route('member.committee-requests.show', $request->id));
 
             return $request->fresh();
         }, attempts: 3);
@@ -348,7 +422,7 @@ class CommitteeRequests
                 'response_note' => $note,
             ]);
 
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_STATUS_CHANGED,
@@ -361,7 +435,11 @@ class CommitteeRequests
                 'decision',
                 ucfirst($status).'.',
             ));
-            self::notifyRequesterOfDecision($request, $status, $note);
+            self::emailMembers([$request->created_by, $request->assigned_to], $actor,
+                "committee-request:{$request->id}:{$status}:{$activity->id}",
+                $status === CommitteeRequest::STATUS_APPROVED ? 'Committee request approved' : 'Committee request rejected',
+                $status === CommitteeRequest::STATUS_APPROVED ? 'A committee request was approved.' : 'A committee request was rejected.',
+                route('member.committee-requests.show', $request->id));
 
             return $request->fresh();
         }, attempts: 3);
@@ -395,7 +473,7 @@ class CommitteeRequests
                 'approval_reassigned_by' => $actor->id,
                 'approval_reassignment_reason' => $reason,
             ]);
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_APPROVAL_REASSIGNED,
@@ -435,7 +513,7 @@ class CommitteeRequests
                 'decided_at' => now(),
                 'response_note' => $reason,
             ]);
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_APPROVAL_OVERRIDE,
@@ -452,7 +530,11 @@ class CommitteeRequests
                 'decision',
                 ucfirst($status).'.',
             ));
-            self::notifyRequesterOfDecision($request, $status, $reason);
+            self::emailMembers([$request->created_by, $request->assigned_to], $actor,
+                "committee-request:{$request->id}:override-{$status}:{$activity->id}",
+                $status === CommitteeRequest::STATUS_APPROVED ? 'Committee request approved' : 'Committee request rejected',
+                $status === CommitteeRequest::STATUS_APPROVED ? 'A committee request was approved.' : 'A committee request was rejected.',
+                route('member.committee-requests.show', $request->id));
 
             return $request->fresh();
         }, attempts: 3);
@@ -576,6 +658,8 @@ class CommitteeRequests
         return DB::transaction(function () use ($requestId, $actor, $assigneeId): CommitteeRequest {
             $request = CommitteeRequest::query()->lockForUpdate()->findOrFail($requestId);
             abort_unless($request->isOpenForWorkflow(), 409, 'This request is no longer open for workflow updates.');
+            abort_if($request->isInStage(CommitteeRequest::STAGE_APPROVAL), 409, 'A request awaiting final approval keeps its recorded reviewer; use the final-approver reassignment action instead.');
+            abort_if($request->isInStage(CommitteeRequest::STAGE_REVIEW) && $assigneeId === null, 422, 'A request under review must keep an assigned reviewer.');
 
             $assignee = null;
             if ($request->isInStage(CommitteeRequest::STAGE_COMMITTEE_REVIEW)) {
@@ -715,7 +799,7 @@ class CommitteeRequests
                 'completed_at' => now(),
                 'resolution_notes' => $resolutionNotes,
             ]);
-            CommitteeRequestActivity::create([
+            $activity = CommitteeRequestActivity::create([
                 'committee_request_id' => $request->id,
                 'user_id' => $actor->id,
                 'action' => CommitteeRequestActivity::ACTION_COMPLETED,
@@ -727,6 +811,9 @@ class CommitteeRequests
                 $request->subject,
                 'completed',
             ));
+            self::emailMembers([$request->created_by, $request->assigned_to], $actor,
+                "committee-request:{$request->id}:completed:{$activity->id}", 'Committee request completed',
+                'A committee request was marked complete.', route('member.committee-requests.show', $request->id));
 
             return $request->fresh(['assignee']);
         });
@@ -746,28 +833,18 @@ class CommitteeRequests
         self::notifyUsers($request, $actor, [$request->created_by, $request->assigned_to], $notification);
     }
 
-    private static function notifyRequesterOfDecision(CommitteeRequest $request, string $status, ?string $note = null): void
+    /** Email only the same explicit member participants selected for the workflow. */
+    private static function emailMembers(array $userIds, User $actor, string $event, string $title, string $description, string $url): void
     {
-        $email = $request->requester_email;
-
-        if ($email === null || trim($email) === '') {
-            return;
-        }
-
-        // Recipient-safe: reference, decision, and officer notes only.
-        DB::afterCommit(function () use ($email, $request, $status, $note): void {
-            Mail::to($email)->queue(new CommitteeRequestDecisionMail(
-                $status,
-                $request->reference(),
-                $status === CommitteeRequest::STATUS_DECLINED ? $note : null,
-            ));
-        });
+        User::query()->whereIn('id', collect($userIds)->filter()->unique()->reject(fn ($id): bool => (int) $id === (int) $actor->id))
+            ->where('role', User::ROLE_MEMBER)->get()
+            ->each(fn (User $member) => MemberEmails::queue($member, $event, $title, [$description], $url, 'Open request'));
     }
 
     /** @param array<int|string|null> $userIds */
     private static function notifyUsers(CommitteeRequest $request, User $actor, array $userIds, Notification $notification): void
     {
-        DB::afterCommit(function () use ($request, $actor, $userIds, $notification): void {
+        CommittedEffect::defer(DB::connection(), function () use ($request, $actor, $userIds, $notification): void {
             self::notifyUsersNow($request, $actor, $userIds, $notification);
         });
     }

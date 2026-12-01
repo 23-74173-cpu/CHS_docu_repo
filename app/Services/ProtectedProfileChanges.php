@@ -23,6 +23,7 @@ final class ProtectedProfileChanges
             $changed = $scope->actor->email !== $data['email'];
             if ($changed) {
                 $scope->protect(SecurityAuditAction::IdentityEmailChanged, (string) $scope->actor->id);
+                $scope->actor->email_verified_at = null;
             }
             $scope->actor->update($data);
             if ($changed) {
