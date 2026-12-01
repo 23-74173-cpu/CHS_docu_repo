@@ -26,6 +26,44 @@ Be direct, constructive and concise. The objective is a reliable system, not rea
 
 ## Project
 
+For email notifications, first read `docs/EMAIL_NOTIFICATION_IMPLEMENTATION.md`.
+Member email is native Laravel: `MemberEmails::queue()` writes a deduplicated intent
+row inside the owning transaction and `SendMemberEmail` delivers after commit on the
+existing `notifications` database queue. Email is disabled by default
+(`UIM_EMAIL_NOTIFICATIONS_ENABLED`). Approved workflow producers reuse existing
+recipient selection; keep in-app notifications database-only and do not add guest
+email, preference screens or provider services. Guards: `MemberEmailTest`,
+`member-email-source.test.mjs`. No migration/DB/mail acceptance exists; H0–H7 remain
+gated and production is NO-GO.
+
+Supported test entry points: `composer test` uses the guarded PHPUnit runner;
+`npm run test:browser` is offline/source-only; app-booting browser scripts use
+`scripts/qa/test-browser.sh` with one explicit selection and the existing prepared
+target. `scripts/test-disposable.sh` and standalone async-mail smoke commands are
+deprecated refusal stubs. Preserve all preflight/grant/lock/reset boundaries.
+
+Functional-completion batch (1 December 2026): all audited BROKEN/MISSING units now have
+connected source; matrix is 0 verified / 114 unverified / 2 partial / 0 broken / 0 missing
+/ 6 blocked / 2 N/A. No DB/HTTP/browser/worker/mail acceptance ran. Read
+`docs/FULL_FUNCTIONAL_COMPLETION_REPORT.md`, `docs/REMAINING_BLOCKERS.md` and
+`docs/IMPLEMENTATION_CHECKPOINT.md` before release work. New anonymous intake is closed
+by default; legacy delivery stays enabled for existing obligations pending the owner
+cutover decision.
+
+Final-acceptance continuation (1 December): current runtime/test source identity is
+`2da7de528f1f74bd53711e59a0197b6db4ac686d9572164719d3311c27592e26`; selected pure
+PHPUnit is 51/271, latest offline `npm run test:browser` is 667/667, after adding
+three QA-entrypoint source-contract tests and replacing the obsolete external
+H0-candidate fixture dependency with current QA-source guards,
+focused Pint/PHP/Blade syntax checks pass, and the external-output latest Vite build
+passes with the optional `fontaine` warning. Repository-wide Pint still has six
+unchanged baseline violations.
+No DB/Feature, authenticated browser/UAT, queue worker, SMTP, production or deploy run
+was performed. H0 remains 29 unresolved; the current QA launcher has no H0 candidate
+launch mode. See `docs/FINAL_RUNTIME_ACCEPTANCE_REPORT.md`,
+`docs/QA_AUTHORIZATION_REQUEST.md`, `docs/H0_FAILURE_TRIAGE.md` and
+`docs/RELEASE_READINESS_CHECKLIST.md`. These references grant no execution authority.
+
 Documentation navigation is in `docs/README.md`; root-document relocations are mapped
 in `docs/reports/repository-organization-2026-11-22.md`. Use those paths rather than
 recreating root reports. Before future moves, review script/test/CI/deployment path
@@ -40,6 +78,11 @@ independently inspected; owner-only post-recovery observations and conditional
 retirement acceptance must remain explicit. H0 integration/commit is authorized;
 H2–H7, live tests, disposal, push and deploy are not. Keep private evidence and
 generated assets outside the integration commit. Production remains NO-GO.
+For current release status, `docs/RELEASE_READINESS_CHECKLIST.md` is authoritative;
+the functional matrix is its feature-level appendix. The three proposed gates group
+the retained H0–H7 criteria without waiving any unresolved blocker. `OPERATIONS.md`
+and the Hostinger plan describe the target profile; VPS/Railway/container deployment
+documents are historical/alternative only.
 
 For website changes, consult the relevant installed OpenCode skill in
 `/home/joed/.config/opencode/skills/<skill>/SKILL.md` before implementation
@@ -57,6 +100,12 @@ B4 Batch A/B reusable source and partial C existing-handler integration now exis
 
 ## Safety — preserve these invariants
 
+For private-file cleanup, folder ZIPs or recovery diagnostics, read
+`docs/PHASE_2_CRITICAL_REMEDIATION_REPORT.md` and the Phase 2 section of
+`docs/agents/security-and-gotchas.md`. Both cleanup commands are report-only:
+apply fails before DB/storage access pending writer coordination. Pure/source
+regressions do not authorize destructive pruning or close DB/HTTP acceptance.
+
 H5 closeout (22 November): named automated acceptance CLOSED, U01–U18 18 PASS /
 0 FAIL; selected MariaDB batch 59 tests / 379 assertions PASS. Final evidence remains
 outside Git at `/tmp/opencode/h5-uat-contpijjatx0`; prior evidence/resources and
@@ -67,6 +116,82 @@ and `docs/h5-git-closeout.md` before release work. Conventional QA guards:
 `simple_mariadb_qa_test.py`, `h5_browser_uat_test.py`, `h5-form-csrf.test.mjs`,
 `h5-failure-isolation-source.test.mjs`, `h5-final-three-source.test.mjs`,
 `h5-u17-source.test.mjs`. No live rerun, disposal, push or deploy authorized.
+
+Conventional H5 preparation (22 November): `docs/h5-simple-mariadb-qa.md` proposes a
+separate disposable 3317 path using Laravel Migrator and three existing Feature files.
+Its scoped TestCase integration was owner-approved/applied for one attempt, which failed
+at the initial Laravel connection (QueryException 2002); PHPUnit never started. The new
+container is stopped and resources/evidence retained. No retry/restart/disposal without
+new approval. Existing H5 runners/MySQL/Batch D controls remain unchanged. Offline guard:
+`tests/Unit/simple_mariadb_qa_test.py`. No H5 runtime acceptance.
+Transport diagnosis subsequently confirmed missing effective host publication; direct
+container TCP greeted `13.0.2-MariaDB-ubu2604`. A source-only fix uses a conventional
+bridge and requires exact running loopback bindings plus host TCP before DB effects,
+enforced by the same focused guard. The documented old-resource replacement procedure
+still needs explicit approval; no silent removal/reuse or automatic retry is permitted.
+The approved replacement subsequently applied 54 migrations and ran 59 tests/378
+assertions with one MySQL-code assertion failure. That test now expects exact driver
+codes (3819/4025). The separately approved retained-only `rerun-simple-mariadb-qa.py`
+attempt passed 59 tests/379 assertions, 0 failures/errors/skips, including both exact
+4025 JSON rejection assertions. No migrations/recreation/disposal; container stopped,
+resources and evidence retained. This accepts only the selected MariaDB database batch,
+not full H5/role/browser/deployment acceptance. No further live operation is authorized.
+See the current H5 report and `/tmp/opencode/h5-simple-k3mlyssc/sanitized-acceptance.json`.
+Authenticated H5 UAT subsequently ran once: U01–U03 PASS, U04 FAIL on the harness's
+absent CSRF-meta locator, U05–U18 BLOCKED; 3 browser groups/59 completed assertions.
+Browser/app/container stopped; new browser account/11 fixtures/evidence retained at
+`/tmp/opencode/h5-uat-kf7jft8o`. No automatic retry or post-failure repair. See
+`docs/h5-authenticated-uat-results.md`; first-run account/intent collisions must not be
+cleared/bypassed. New approval is required for harness correction/retained continuation.
+
+Latest H5 final-three attempt (22 November) completed: U14/U15 PASS; U17's Cancel
+focus PASS but later mobile-filter locator timeout leaves the combined retained matrix
+17 PASS/1 FAIL. H5 remains OPEN. Browser/app/exact container stopped; evidence and
+resources retained at `/tmp/opencode/h5-uat-contpszd4k4m`. Read the latest H5 report
+before continuation work. The fixed final-three intent is consumed; preserve it.
+New correction/execution requires owner approval; no automatic retry. Exact-selection
+and diagnostic contracts are guarded by `h5-final-three-source.test.mjs` and
+`h5_browser_uat_test.py`; prior PASS objects/evidence must remain unchanged.
+U17-only correction is source-prepared, unexecuted: existing navbar toggle hook,
+two login actors, exact `--groups U17`, all 17 other PASS groups preserved and a
+separate one-shot intent. See the report before requesting fresh execution approval;
+`h5-u17-source.test.mjs` guards this preparation. The consumed intent stays untouched.
+
+Subsequent approved U17-only execution PASS (22 November): 24 group assertions,
+36 with setup, two actors; retained/current U01–U18 matrix 18 PASS. Named H5
+automated acceptance can close, not manual/device/engine or deployment acceptance.
+Browser/app/exact container stopped; all prior PASS evidence and resources retained.
+Latest evidence: `/tmp/opencode/h5-uat-contpijjatx0`; see the H5 report's final section.
+U17 intent is now consumed too; no further live operation or retry authorized.
+Production remains NO-GO. Earlier OPEN/preparation paragraphs above are historical.
+
+H5 MariaDB Part 2 is offline-only: `scripts/qa/h5-mariadb.py:rehearse()` accepts the
+fixed `OfflineAdapter`, never live drivers/callbacks. Its four-directory/lock/approval/
+ordered-journal/identity flow uses synthetic observations; reports never attest runtime
+success. Keep `main()` and both H5 wrappers operationally disabled, preserve Part 1
+authorization and MySQL/Batch D gates. Guards: `tests/Unit/h5_runtime_test.py`,
+`tests/Unit/h5_mariadb_test.py`, `tests/browser/h5-mariadb-wrapper-source.test.mjs`.
+See `docs/phase8-h5-mariadb-preflight.md`; independent trust/custody and live acceptance
+remain OPEN. This preparation is not Part 3 or permission to execute.
+
+H5 post-review correction: committed-journal success requires process-local
+file/directory-fsync acknowledgements bound to unchanged receipts; never reconstruct
+them from disk or allow restart/fork adoption. Unacknowledged commits block operations
+and finalization even if recovery-marker persistence fails. Durable recovery remains
+PARTIAL/OPEN, not solved by the local witness. Container attachment NetworkID must
+equal the observed network ID and retain prior-receipt binding. Regression owner:
+`tests/Unit/h5_post_review_test.py`; H5 execution remains NO-GO.
+
+H5 Stage A v2 contracts live in `scripts/qa/h5_trust_contracts.py`, guarded by
+`tests/Unit/h5_trust_test.py`. Assessments are synthetic and always deny execution
+authority; live authorization/direct invocation refuse. Preserve v1 and CLI refusal.
+For v2 source, provider or recovery work, read the Stage A section of
+`docs/phase8-h5-mariadb-preflight.md`; independent custody and durable recovery remain
+unimplemented. Synthetic intent/head bookkeeping is not runtime evidence or permission
+to register live providers, issue approvals or begin Stage B.
+Stage A completion guards retain the original deadline across consecutive clock
+checks, declare every recovery inspection's DB dependencies, and verify guarded
+pre/post-reservation custody snapshots/acknowledgements in `h5_trust_test.py`.
 
 Latest 6 November Batch C continuation supersedes the historical partial/mixed-photo
 block above: approved A1/P1/P2/R1/G5/I2/M1 operations now have source integration (22
@@ -80,26 +205,34 @@ uses non-null revoked markers and authoritative DB reads, not stale cache/legacy
 Allowlisted policy/validation denials omit targets/bodies; cloned requests share a
 duplicate receipt. No full pre-observer auth/CSRF coverage or DB/filesystem atomicity
 claim. A5/new direct-share/CMS/remapping/recovery remain separate/deferred decisions.
-Pure/source/offline results are not runtime acceptance; no QA/DB/runner permissions.
+Pure/source/offline results are not runtime acceptance. Only the separately approved narrow
+Batch D functional PHPUnit mode below is in scope; it does not authorize legacy Batch D or
+E1–E3 witness/custody execution.
 
 Bounded acceptance-preparation review fixed R-D1: post-commit connection inspection
-failure reports pending effects without cleanup/retry/rollback. Batch D Feature source
-at `tests/Feature/BatchDProtectedActionsTest.php` is prepared, unarmed and unexecuted
-(27 methods / 51 intended cases); createApplication() refuses before app boot. Never
-bypass it with flags/default suites or extend the fixed Batch A runner implicitly.
+failure reports pending effects without cleanup/retry/rollback. The legacy Batch D
+arming path remains disabled. Owner-approved functional acceptance for the same
+`tests/Feature/BatchDProtectedActionsTest.php` selection is available only through
+`scripts/qa/test-phpunit.sh`, which issues its test-specific marker after locks,
+identity preflight and disposable-schema reset. This narrower run is not full Batch D:
+it provides no per-case grant revocation, external witness/custody or
+`deployment_append_only` evidence. Never set the marker directly, bypass the runner,
+or extend the fixed Batch A runner.
 `batch-d-preparation-source.test.mjs` guards preparation by reading text only; the
 operator gates/target/commands/recovery are in
 `docs/phase8-b4-batch-d-operator-handoff.md`, which is not an approval. E0 offline
 preparation is consolidated in `docs/phase8-10-e0-readiness.md`: the 51-case manifest,
 grant/retry/witness contracts and unapplied arming patch were reviewed; Q-6/Q-9/Q-10/Q-12/
 Q-14/Q-15 are owner accepted (18 November) and the reviewed Q-9 instance-lock patch is
-applied. Final pre-arming fingerprint `6e8e702a…069d` is measured but still needs independent
-review/owner acceptance. The dry-run-first root helper is
+applied. A later owner-approved source amendment adds contracts for the 30 previously uncovered
+cases and allowlisted reason-code evidence; the measured source fingerprint is
+`d415205190db2e78b70ce7c95a67e1769f925229fc9873da9f5186a9c13058d9`. Independent review and
+owner acceptance of this fingerprint are pending. The dry-run-first root helper is
 `scripts/qa/prepare-batch-d-custody.sh`; it was not applied. Witness collection is prepared
 through `pdoQuery(PDO)` and `docs/phase8-10-batch-d-witness-window.md`, but `connect()`
 remains disabled. Durable preservation is prepared in
-`scripts/qa/preserve-batch-d-witness.sh`; event contracts cover only the 21 positive-event
-cases and the other 30 are **NOT VERIFIED** for completeness. The
+`scripts/qa/preserve-batch-d-witness.sh`; contracts are source-prepared for all cases, but
+runtime event completeness remains **NOT VERIFIED** and Batch D remains unarmed. The
 narrow `scripts/qa/fresh-qa-launch.sh`/`fresh-qa-launcher.py` entry has source-check
 mode only: `apply-baseline` unconditionally refuses because no external approval
 verifier/issuer exists. Valid-looking claims, env flags, self-computed digests and the
@@ -111,11 +244,56 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 - Document upload XHRs must not automatically replay after an uncertain outcome; HTTP 422 alone is not proof of no write and remains guarded. The offline `tests/browser/upload-no-replay.test.mjs` guards this behavior. This is not server-side idempotency or runtime acceptance.
 - Native form submission must retain the selected submitter's value; `tests/browser/b1-submit-runtime.mjs` exercises synthetic native form events offline. B1/B2 implementation evidence and remaining authenticated acceptance are in `docs/uim-remaining-work-progress.md`.
 - Documents use private `documents` storage and policy-checked streaming, never public URLs; only `approved` documents may be shared.
+- The browser harness has no legacy destructive path. `bootApp()` refuses before any
+  database work unless `UIM_UNIFIED_QA=1` (via `scripts/qa/test-browser.sh`) or the exact
+  authorized Phase 2 target is configured; both require an already-migrated target.
+  Destructive artisan commands accept only disposable `test_uim_*` schemas — `chs_uim`
+  and `chs_uim_test` are protected regardless of credentials, ports, usernames or reset
+  flags. Guard: `tests/browser/harness-safety-source.test.mjs`.
+  Unified QA resets are refused by the JavaScript helper too; only the existing,
+  separately authorized `prepare-browser-write.sh` lock/preflight path may reset.
+  Batch A1 browser preparation is in `docs/reports/batch-a1-qa-preparation.md`:
+  the focused `--a1-workspace-only` selection requires browser-write preparation
+  and new execution approval; `request-workspace-navigation.test.mjs` guards scope.
+  Bounded no-op reconciliation is separately source-prepared in the same report:
+  `prepare-browser-write.sh --a1-noop-migration` uses an exclusive lock and a
+  source-pinned, exact pending migration; default shared preparation stays intact.
+  `a1-noop-migration-source.test.mjs` guards no-reset/no-seed/no-fallback contracts.
+  No live invocation is authorized by this source preparation or its env flags.
 - Migrations are additive; never edit an applied migration. Never weaken/delete tests, policies, validation, throttles, or security checks. Authorization is enforced by policies / `@can`; sidebar visibility is not authorization.
 - Do not use `git reset --hard`, `git checkout --`, or destructive cleanup. Preserve existing worktree changes. Do not add dependencies or top-level directories without approval.
 - Unknown or missing committee keys fail closed. If a request conflicts with policy, migration, test, or security invariants, stop and ask.
 
 ## Conventions
+
+- The 23 November shared modal redesign supersedes older decorative/member-size
+  contracts below: no corner-art backgrounds; shared white 16px-radius panels,
+  compact type and 440/600/840px tiers. See `docs/agents/frontend.md` and
+  `docs/reports/shared-modal-option-a-redesign.md`. Preserve runtime hooks, proof,
+  high-risk Cancel focus/order, logout order and mobile sheet ownership.
+
+- Committee Request Option A workspace contracts and the offline guard are in
+  `docs/agents/frontend.md`; see `docs/reports/committee-request-option-a-parity.md`
+  for visual verification limits. Sidebar `_actions` presentation remains opt-in.
+  Both portals register the related-request
+  `fulfillment` route (same policy, no new permission) and the draft `edit`/`draft.update`
+  routes.
+
+- Committee, Document Request/Offer and committee-scoped Guest Request cards use the
+  presentation-only `x-request.overview`; “View full details” links to an existing or
+  policy-scoped show page. Keep each family’s visibility scope and action gates separate.
+  Executive Guest Request oversight stays identity-free and read-only; public intake,
+  signed receipt and delivery capability routes are not authenticated detail workspaces.
+  `request-overview.js` delegates card clicks to `UIMModal` and ignores nested controls.
+  Source/offline guard: `tests/browser/request-sections-unified-source.test.mjs`.
+  Rendered/authenticated acceptance remains unverified.
+
+- Committee Request `_management-actions` exposes creator
+  `editDraft` (dedicated edit page, locked and revision-checked save, `draft_updated`
+  activity) and existing `cancel` withdrawal only. No delete route, soft-delete or
+  retention change exists; permanent draft deletion needs an owner decision. Guards:
+  `tests/Unit/CommitteeRequestDraftTest.php`, `request-management-source.test.mjs`,
+  `request-overview-offline.mjs`. Do not infer runtime acceptance from source guards.
 
 - Expanded H4 A/B assistance and convenience contracts are in `docs/agents/frontend.md`
   and `docs/H4-BATCH-AB-DISPOSITION.md`: one shared help dialog; opt-in nonpersistent
@@ -207,7 +385,7 @@ new direct-admin share creation remain unresolved policy extensions. No live acc
 - The public landing reference skin is isolated in `public/css/landing-reference.css`, loaded by `uim-alternative.blade.php`. Keep published identities and existing contact/request owners; featured committee panels show their complete roster and request links directly. See `docs/agents/frontend.md`; rendered visual acceptance remains pending.
 - The approved authenticated workspace layer is `public/css/workspace-reference.css`, loaded after portal/Document styles and before modal-reference. It provides cream/forest surfaces and unboxed desktop headers across sections, mobile stacked dashboard totals, responsive attention tiles and a viewport-fixed council-mark fallback on `.layout > .main::before` in both portal/Files shells. Since 10 November it also owns the minimal navbar filter panel (`.topbar-contextual>.ui-filter-card`): one eyebrow line (FILTERS · count · borderless close via `display:contents` heading in a 3-column grid), flat hairline 40px controls (44px below 768px), sort as another field, text Reset and one filled Apply; the dashboard workload popover is not in scope and the `filter-toggle.js` hooks are unchanged. No new data lookups or scroll handlers. Preserve Documents V2 geometry/handlers, opaque content cards, modal ownership and the 1024px navigation boundary. Guards: `workspace-reference-source.test.mjs` and zero-network `workspace-reference-offline.mjs`; these do not change Phase 8.9 status or establish live acceptance. See `docs/agents/frontend.md`.
 - Documents grid cards (11 November) are refined in `workspace-reference.css` over the untouched V2 geometry: folder icon tile + name + `scope · count`, `docs-card--shared` (gold tile) and `docs-card--demo` (dashed; the DEMO / UNVERIFIED scope must wrap, never truncate) set in `folder-card.blade.php` from `isShared()`/`CommitteeRegistry::isDemo()`, kind-tinted file tiles, status pinned to the foot, single column below 640px and 52px right padding for the 44px actions control. `x-ui.metric-chart` routes `columns` with ≤3 items to its horizontal list branch. Guards: `documents-cards-offline.mjs`, `mobile-analytics-filter-sheet.mjs`.
-- Mobile system modals use `public/css/mobile-bottom-sheets.css` below 640px: fixed 90dvh-capped sheets, 44×28px grab-to-dismiss controls with 38×4px visible grips, fixed headers/tab strips, active-panel scrolling, sticky actions, compact confirmations and visual-viewport keyboard fitting. Handle taps/drags use the shared focus and dirty-form close path; verify with zero-network `tests/browser/mobile-bottom-sheets.mjs`. The same breakpoint makes the portal result toolbar (`document-list-head`) one wrapping flex line with `align-items:center`: `document-list-tools` is `display:contents`, the count keeps natural width (`flex:1 1 auto`), the icon-only `list-view-toggle` is `order:0` and the other tools (sort, primary action) `order:1`, so they follow the toggle and wrap beneath it. Do not use `align-items:baseline` here: icon-only buttons synthesise their baseline from the icon's bottom edge and sat 4px low. The test's toggle fixture must stay icon-only like `x-ui.list-view-toggle`. Below 640px the navbar filter panel (`.topbar-contextual>.ui-filter-card`) is the same sheet: `filter-toggle.js` clears its popover inline geometry and toggles `html.uim-filter-sheet-open` (body scroll lock); the backdrop is the card's `::before`, the grip the panel's `::before`, header cells and Reset/Apply are sticky, Escape/backdrop/close keep form values. Sheet rules out-specify base, so `[data-collapsed]` and `[hidden]` are re-declared there. The portal shell does not mount `<x-quick-actions>`; only member Requests and Committee Requests mount it page-scoped for their gated create actions (11 November), with the `html.qa-on` lane reserved in `workspace-reference.css` and the dial hidden under filter/help sheets (`quick-actions-dial.mjs`). Members/Roster put primary actions in the page header via `x-page-header`'s `titleAside` slot; request-type help is an `x-ui.info-popover` beside the title (bottom sheet below 640px). Lint compiled views (`php -l`) after Blade edits; `blade-inline-slot-source.test.mjs` forbids a directive and `<x-slot>` on one line. `workspace-reference.css` also groups the analytics period strip and sizes column charts to their data below 768px. Guard: `tests/browser/mobile-analytics-filter-sheet.mjs` (settle a frame after `setViewportSize`; Chromium applies media-dependent styles late). Rendered authenticated-portal acceptance remains separate.
+- Mobile system modals use `public/css/mobile-bottom-sheets.css` below 640px: fixed 90dvh-capped sheets, 44×28px grab-to-dismiss controls with 38×4px visible grips, fixed headers/tab strips, active-panel scrolling, sticky actions, compact confirmations and visual-viewport keyboard fitting. Handle taps/drags use the shared focus and dirty-form close path; verify with zero-network `tests/browser/mobile-bottom-sheets.mjs`. The same breakpoint makes the portal result toolbar (`document-list-head`) one wrapping flex line with `align-items:center`: `document-list-tools` is `display:contents`, the count keeps natural width (`flex:1 1 auto`), the icon-only `list-view-toggle` is `order:0` and the other tools (sort, primary action) `order:1`, so they follow the toggle and wrap beneath it. Request/member list pages instead place Grid/List after the search field with `:controls="<list key>"` (`data-list-view-control`), resolved by `list-view.js`; keep that binding and do not duplicate the toggle into the head. Do not use `align-items:baseline` here: icon-only buttons synthesise their baseline from the icon's bottom edge and sat 4px low. The test's toggle fixture must stay icon-only like `x-ui.list-view-toggle`. Below 640px the navbar filter panel (`.topbar-contextual>.ui-filter-card`) is the same sheet: `filter-toggle.js` clears its popover inline geometry and toggles `html.uim-filter-sheet-open` (body scroll lock); the backdrop is the card's `::before`, the grip the panel's `::before`, header cells and Reset/Apply are sticky, Escape/backdrop/close keep form values. Sheet rules out-specify base, so `[data-collapsed]` and `[hidden]` are re-declared there. The portal shell does not mount `<x-quick-actions>`; only member Requests and Committee Requests mount it page-scoped for their gated create actions (11 November), with the `html.qa-on` lane reserved in `workspace-reference.css` and the dial hidden under filter/help sheets (`quick-actions-dial.mjs`). Members/Roster put primary actions in the page header via `x-page-header`'s `titleAside` slot; request-type help is an `x-ui.info-popover` beside the title (bottom sheet below 640px). Lint compiled views (`php -l`) after Blade edits; `blade-inline-slot-source.test.mjs` forbids a directive and `<x-slot>` on one line. `workspace-reference.css` also groups the analytics period strip and sizes column charts to their data below 768px. Guard: `tests/browser/mobile-analytics-filter-sheet.mjs` (settle a frame after `setViewportSize`; Chromium applies media-dependent styles late). Rendered authenticated-portal acceptance remains separate.
 - Shared tokens are in `public/css/ui.css` and `layouts/base.blade.php`; portal-only `public/css/v26.css` loads after the legacy inline rules and is filemtime-versioned. It is excluded from Documents. Reuse `x-page-header`, `x-ui.card`, `x-ui.filter-card`, `x-ui.stat-grid`, `x-ui.stat-card`, `x-ui.info-popover`, `x-ui.status-badge`, `x-ui.empty-state`, `x-modal`, `x-avatar`, and `x-app-shell`. The user explicitly approved V26 connected responsive KPI grids and visible mobile icons, superseding the earlier one-row contract. Keep an info explanation per metric; render chart/card explanations inline below section titles, without section-header buttons. `v26-visual-parity.mjs` and `metrics-popovers.mjs` enforce the new layout.
 - The selected-three reference supersedes portal headers with Editorial Stack (`x-page-header`, configurable crumbs/icon and optional inline info), login with Institutional, and logout only with Focused. Page titles have no info button; explicit page guidance appears inline below the subtitle. Metric and card-level chart explanations retain their existing info controls. Subsequent client corrections require neutral charcoal modal backdrops, white autofilled login fields and test-user buttons only in local/testing with `demo.shortcuts === true` (never production). `public/css/selected-reworks.css` loads last except for Documents V2; `uim-confirm.js` retains native CSRF form submission and owns focus/ESC. Documents keeps its header/workspace. `selected-reworks-source.test.mjs` and opt-in `selected-reworks.mjs` enforce this; see `docs/selected-three-reworks-report.md` for verification limits.
 - The latest supplied login image supersedes only the old Institutional skin:
@@ -287,12 +465,24 @@ Update this guide and relevant `docs/agents/` references when routes, roles, pol
 
 ## graphify
 
-The existing code-only graph is at `graphify-analysis/graphify-out/graph.json`; scope and limitations are in `graphify-analysis/ANALYSIS.md`. There is no root-level graph. Use the installed CLI's explicit output/path options rather than creating another graph directory.
+The current code-only graph is at `graphify-analysis/graphify-out/2026-11-11/graph.json`; scope and limitations are in `graphify-analysis/ANALYSIS.md`. There is no root-level graph. Use the installed CLI's explicit output/path options rather than creating another graph directory.
+
+Before invoking any graphify query, verify that `graphify-analysis/graphify-out/2026-11-11/graph.json` exists. If it does not exist, skip Graphify entirely and use `rg`, `find`, or direct source inspection instead. Do not regenerate the graph automatically; regenerate only when explicitly requested and necessary. Do not search repeatedly for the same missing graph file within a session.
 
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
 Rules:
-- For codebase questions, first run `graphify query "<question>" --graph graphify-analysis/graphify-out/graph.json`; include this rule in any approved exploration delegation. Use the same `--graph` path with `path` and `explain`. Inspect source for missing/dynamic relationships: Blade component-tag edges and CSS behavior are not fully modeled.
-- Dirty graph outputs are expected; they do not justify skipping queries. Skip only for stale/incorrect graph diagnosis or explicit user instruction. Read the generated report only for broad review or when scoped queries are insufficient.
-- Refresh code with `GRAPHIFY_OUT="$PWD/graphify-analysis/graphify-out" graphify update .` when authorized; preserve `.graphifyignore` and `.graphify_build.json` exclusions. If the community sidecar is stale, the supported synchronization is the same output override plus `graphify cluster-only . --graph graphify-analysis/graphify-out/graph.json --no-label` (no LLM). Explicit task restrictions against regeneration take precedence.
+- For codebase questions, only run `graphify query "<question>" --graph graphify-analysis/graphify-out/2026-11-11/graph.json` after confirming the graph file exists; include this rule in any approved exploration delegation. Use the same `--graph` path with `path` and `explain`. Inspect source for missing/dynamic relationships: Blade component-tag edges and CSS behavior are not fully modeled.
+- Do not refresh or regenerate the graph unless explicitly requested. When authorized, run `GRAPHIFY_OUT="$PWD/graphify-analysis/graphify-out" graphify update .` then `GRAPHIFY_OUT="$PWD/graphify-analysis/graphify-out" graphify cluster-only . --graph graphify-analysis/graphify-out/2026-11-11/graph.json --no-label`. Preserve `.graphifyignore` and `.graphify_build.json` exclusions. Explicit task restrictions against regeneration take precedence.
 - Generated graph files may be rewritten whole. Preserve manual `graphify-analysis/ANALYSIS.md` commentary and unrelated artifacts; inspect/backup existing outputs before refresh. The installed OpenCode plugin currently detects only a root-level graph, so follow these explicit paths even if its reminder is absent.
+
+## Graphify Usage
+
+- Graphify is optional, not mandatory for every task.
+- Never assume a fixed graph.json location.
+- Resolve the configured Graphify output path and confirm the file exists before querying.
+- If the graph is absent or stale, use direct source inspection (`rg`, `find`, etc.).
+- Do not regenerate Graphify automatically or repeatedly retry a missing graph.
+- Run Graphify only when dependency analysis materially improves the task.
+- Prefer targeted source inspection for small fixes and documentation changes.
+- Keep Graphify output concise to avoid unnecessary token consumption.

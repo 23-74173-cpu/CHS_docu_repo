@@ -158,6 +158,23 @@ const patched = () => {
     return { directory, before };
 };
 
+// The historical shared-runner contract still owns the default path. The new
+// bounded A1 branch has its own exclusive acquisition/verification and exec exit;
+// it must not be mistaken for a conversion of that default path.
+const ordinaryRunnerSource = (text, name) => {
+    if (name !== 'prepare-browser-write.sh') return text;
+    const start = text.indexOf('# Bounded A1 reconciliation');
+    const end = text.indexOf('# Optional synthetic UAT seeding');
+    assert.ok(start >= 0 && end > start);
+    const bounded = text.slice(start, end);
+    assert.match(bounded, /"\$\{1:-\}" == --a1-noop-migration/);
+    assert.match(bounded, /qa-instance-lock\.py" acquire exclusive "\$DB_PORT"/);
+    assert.match(bounded, /qa-instance-lock\.py" verify exclusive "\$DB_PORT"/);
+    assert.match(bounded, /exec php "\$ROOT\/scripts\/qa\/a1-noop-migration\.php"/);
+    assert.doesNotMatch(bounded, /acquire shared|verify shared|migrate:fresh|db:seed/);
+    return text.slice(0, start) + text.slice(end);
+};
+
 test('the runner patch only adds lines: every existing runner check is preserved in order', () => {
     const { directory, before: originals } = patched();
     try {
@@ -172,7 +189,7 @@ test('the runner patch only adds lines: every existing runner check is preserved
         }
         // Ordinary runners take the lock shared, after their existing guards and before preflight / any database step.
         for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh']) {
-            const text = readFileSync(`${directory}/scripts/qa/${name}`, 'utf8');
+            const text = ordinaryRunnerSource(readFileSync(`${directory}/scripts/qa/${name}`, 'utf8'), name);
             const lock = text.indexOf('qa-instance-lock.py" acquire shared "$DB_PORT" -- /bin/bash "$ROOT/scripts/qa/' + name + '"');
             assert.ok(lock > 0, name);
             assert.ok(text.indexOf('qa-instance-lock.py" verify shared "$DB_PORT"') > lock, name);
@@ -207,12 +224,12 @@ test('patched runners refuse on contention before preflight, and existing guards
     const window = await hold('exclusive', '65532');
     try {
         const browser = { ...cleenv(), UIM_QA_ROLE: 'browser', UIM_QA_ALLOW_BROWSER_RESET: '1', UIM_UNIFIED_QA: '1', BROWSER_DB_HOST: '127.0.0.1', BROWSER_DB_PORT: '65532', BROWSER_DB_DATABASE: 'test_uim_lock_probe', DB_HOST: '127.0.0.1', DB_PORT: '65532', DB_DATABASE: 'test_uim_lock_probe' };
-        const contended = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`], { env: browser, encoding: 'utf8' });
+        const contended = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`, 'tests/browser/uat-roles.mjs'], { env: browser, encoding: 'utf8' });
         assert.equal(contended.status, 2);
         assert.match(contended.stderr, /instance-wide QA lock is held by another run/);
         assert.doesNotMatch(contended.stderr, /Refusing UIM QA operation: (?!the instance-wide)/);
         // An existing guard still refuses first, without touching the lock.
-        const unguarded = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`], { env: { ...browser, UIM_UNIFIED_QA: '' }, encoding: 'utf8' });
+        const unguarded = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`, 'tests/browser/uat-roles.mjs'], { env: { ...browser, UIM_UNIFIED_QA: '' }, encoding: 'utf8' });
         assert.equal(unguarded.status, 2);
         assert.match(unguarded.stderr, /UIM_UNIFIED_QA=1 is required/);
         const phpunit = { ...cleenv(), UIM_QA_ROLE: 'phpunit', UIM_QA_ALLOW_MIGRATIONS: '1', UIM_QA_ALLOW_TESTS: '1', UIM_QA_PHPUNIT_DB: 'test_uim_lock_probe', DB_DATABASE: 'test_uim_lock_probe', UIM_QA_PHPUNIT_USERNAME: 'probe', DB_USERNAME: 'probe', UIM_TEST_DISPOSABLE_DB: 'test_uim_lock_probe', UIM_QA_PORT: '65532', UIM_QA_EXPECTED_PORT: '65532', DB_PORT: '65532', DB_CONNECTION: 'mysql', DB_HOST: '127.0.0.1' };
@@ -233,7 +250,7 @@ test('without contention a patched runner holds the lock shared and continues to
     try {
         // preflight.sh refuses on its first environment check (no DB_CONNECTION), before any PHP or MySQL.
         const env = { ...cleenv(), UIM_QA_ROLE: 'browser', UIM_QA_ALLOW_BROWSER_RESET: '1', UIM_UNIFIED_QA: '1', BROWSER_DB_HOST: '127.0.0.1', BROWSER_DB_PORT: '65532', BROWSER_DB_DATABASE: 'test_uim_lock_probe', DB_HOST: '127.0.0.1', DB_PORT: '65532', DB_DATABASE: 'test_uim_lock_probe' };
-        const result = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`], { env, encoding: 'utf8' });
+        const result = spawnSync('/bin/bash', [`${directory}/scripts/qa/test-browser.sh`, 'tests/browser/uat-roles.mjs'], { env, encoding: 'utf8' });
         assert.equal(result.status, 2);
         assert.match(result.stderr, /Refusing UIM QA operation: DB_CONNECTION must be mysql/);
         assert.doesNotMatch(result.stderr, /instance-wide QA lock/);
@@ -242,9 +259,9 @@ test('without contention a patched runner holds the lock shared and continues to
     }
 });
 
-test('the reviewed Q-9 lock patch is applied to every intended runner and nowhere else', () => {
+test('the reviewed Q-9 shared lock patch remains on default paths; bounded A1 is exclusively isolated', () => {
     for (const name of ['test-phpunit.sh', 'test-browser.sh', 'prepare-browser-write.sh', 'prepare-browser-persistent.sh']) {
-        const text = readFileSync(`${root}scripts/qa/${name}`, 'utf8');
+        const text = ordinaryRunnerSource(readFileSync(`${root}scripts/qa/${name}`, 'utf8'), name);
         assert.match(text, /qa-instance-lock\.py" acquire shared "\$DB_PORT"/, name);
         assert.match(text, /qa-instance-lock\.py" verify shared "\$DB_PORT"/, name);
         assert.doesNotMatch(text, /acquire exclusive/, name);
@@ -262,7 +279,9 @@ test('the reviewed Q-9 lock patch is applied to every intended runner and nowher
     assert.doesNotMatch(tool_, /os\.(unlink|remove|truncate|ftruncate|rename|replace)\(|flock\(fd, fcntl\.LOCK_UN\)|shutil/);
     assert.equal(tool_.split('fcntl.LOCK_UN').length, 2);
     assert.match(tool_, /fcntl\.flock\(probe, fcntl\.LOCK_UN\)/);
-    // Every applied section is exactly the reviewed patch delta and can be reversed cleanly.
+    // The reviewed Q-9 patch is historical. Current runners may add later
+    // fail-closed selection checks in the same hunk, so assert its lock-only
+    // additions remain present instead of requiring the old patch to apply in reverse.
     const lockPatch = readFileSync(patch, 'utf8');
     for (const [start, end] of [
         ['diff -ruN a/scripts/qa/prepare-browser-persistent.sh', 'diff -ruN a/scripts/qa/prepare-browser-write.sh'],
@@ -273,13 +292,14 @@ test('the reviewed Q-9 lock patch is applied to every intended runner and nowher
         ['diff -ruN a/scripts/qa/provision.sh', null],
     ]) {
         const section = lockPatch.slice(lockPatch.indexOf(start), end === null ? undefined : lockPatch.indexOf(end));
-        const temporary = mkdtempSync(`${tmpdir()}/uim-qa-lock-reverse-`);
-        try {
-            writeFileSync(`${temporary}/section.patch`, section);
-            assert.equal(execFileSync('/usr/bin/git', ['-C', root, 'apply', '--reverse', '--check', `${temporary}/section.patch`], { env: cleanEnvironment, encoding: 'utf8' }), '', start);
-        } finally {
-            rmSync(temporary, { recursive: true, force: true });
-        }
+        const file = start.match(/^diff -ruN a\/(\S+)/)?.[1];
+        assert.ok(file, start);
+        const current = readFileSync(`${root}${file}`, 'utf8');
+        const lines = section.split('\n');
+        const added = lines.filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1));
+        const removed = lines.filter((line) => line.startsWith('-') && !line.startsWith('---'));
+        assert.equal(removed.length, 0, `${file}: the reviewed patch remains additions-only`);
+        for (const line of added) assert.ok(current.includes(line), `${file}: reviewed lock addition missing: ${line}`);
     }
 });
 

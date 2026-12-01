@@ -15,7 +15,8 @@ return [
     |
     */
 
-    // Local defaults stay dependency-free; production should set redis.
+    // Hostinger's single-node profile uses file cache; Redis is an optional
+    // scale-out override. Scheduler mutexes use the dedicated database store below.
     'default' => env('CACHE_STORE', 'file'),
 
     /*

@@ -7,6 +7,9 @@ use App\Models\CouncilContact;
 use App\Services\ContactDirectory;
 use App\Services\UimContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -52,6 +55,45 @@ class ContactTest extends TestCase
                 && $mail->hasReplyTo('student@example.com')
                 && $mail->subjectLine === 'Question about the council';
         });
+    }
+
+    public function test_contact_mail_is_processed_by_the_database_worker_with_array_transport(): void
+    {
+        config([
+            'mail.default' => 'array',
+            'queue.default' => 'database',
+        ]);
+        $recipient = CouncilContact::where('key', 'pepino')->firstOrFail();
+
+        $this->postJson('/contact', [
+            'recipient_id' => $recipient->id,
+            'name' => 'A Student',
+            'email' => 'student@example.com',
+            'subject' => 'Worker delivery check',
+            'message' => 'This synthetic message must go through the database queue.',
+        ])->assertOk();
+
+        $this->assertSame(1, DB::table('jobs')->where('queue', 'default')->count());
+        $exitCode = Artisan::call('queue:work', [
+            'connection' => 'database',
+            '--queue' => 'default',
+            '--once' => true,
+            '--stop-when-empty' => true,
+            '--tries' => 1,
+            '--timeout' => 60,
+            '--no-interaction' => true,
+        ]);
+
+        $this->assertSame(0, $exitCode, Artisan::output());
+        $transport = app('mail.manager')->mailer()->getSymfonyTransport();
+        $this->assertInstanceOf(ArrayTransport::class, $transport);
+        $this->assertCount(1, $transport->messages());
+        $message = $transport->messages()->first()->getOriginalMessage();
+        $this->assertSame($recipient->email, $message->getTo()[0]->getAddress());
+        $this->assertSame('student@example.com', $message->getReplyTo()[0]->getAddress());
+        $this->assertSame('Worker delivery check', $message->getSubject());
+        $this->assertSame(0, DB::table('jobs')->where('queue', 'default')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
     }
 
     public function test_unverified_recipient_is_not_contactable(): void

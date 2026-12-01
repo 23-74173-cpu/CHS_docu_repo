@@ -1,5 +1,11 @@
 # CHS SC · UIM — Deployment
 
+> **Historical VPS/container/Railway reference, not the current target.**
+> Hostinger Premium is the selected profile; use
+> [HOSTINGER_IMPLEMENTATION_PLAN.md](HOSTINGER_IMPLEMENTATION_PLAN.md) and
+> [OPERATIONS.md](OPERATIONS.md). This document is retained for historical or
+> alternative deployments and does not authorize provisioning or release.
+>
 > Verified against commit `4bc2913` (2026-10-17). **Documentation only.** No
 > server was provisioned, no dependency installed, no environment changed.
 >
@@ -13,12 +19,10 @@
 
 ## 1. Purpose
 
-This is the deployment reference for the **recommended** hosting model for a
-small student council, plus the prerequisites that must hold before any
-release. It describes a single-VPS layout in detail because that is the
-simplest cost-effective architecture that meets the observed need (see the
-audit's load-balancer assessment). Railway remains a supported alternative and
-is documented separately.
+This older deployment reference describes the single-VPS and Railway alternatives
+that were considered before Hostinger Premium was selected. Its sizing and service
+examples are not a current deployment recommendation. See the Hostinger plan for
+the active profile and unresolved acceptance gates.
 
 ## 2. Topology options
 
@@ -28,10 +32,11 @@ is documented separately.
 | B | **Single VPS, optimized** | Option A plus OPcache tuning, Redis (or tuned DB) for cache/session/queue, tuned PHP-FPM/MySQL, external uptime monitoring. | Growth in traffic on the same box, or DB-cache contention. |
 | C | **Multiple app servers + load balancer** | N app replicas behind an LB, external managed DB, shared cache/session/queue, **shared object storage** for private documents. | Only when measured load or availability needs require it (§9). |
 
-Option A and the optional Option B tuning are the recommendation. Option C is
-documented so the decision is explicit and reversible, not as a default.
+Options A–C describe historical VPS and scale-out alternatives only. They are not
+the current Hostinger Premium recommendation; use `OPERATIONS.md` for the launch
+profile and `HOSTINGER_IMPLEMENTATION_PLAN.md` for its acceptance gates.
 
-## 3. Recommended single-VPS reference configuration
+## 3. Historical single-VPS reference configuration
 
 Baseline sizing (acceptable for a council of hundreds of accounts with low
 concurrency; see the audit for why load is naturally low):
@@ -163,9 +168,10 @@ Restart=always
 `withoutOverlapping()`, but a second concurrent scheduler is still a
 correctness hazard for reminders and other tasks (see the audit's findings).
 
-## 4. Configuration reconciliation: database vs Redis
+## 4. Historical container configuration: database vs Redis
 
-**Decision: use the database drivers.** `.env.example`,
+For this historical container profile, **decision: use the database drivers**.
+This does not describe the Hostinger cache profile. `.env.example`,
 `deploy/railway.env.example`, this guide, [OPERATIONS.md](OPERATIONS.md), and
 [RAILWAY_DEPLOYMENT.md](RAILWAY_DEPLOYMENT.md) now all use **database**
 sessions, cache, and queue ("Redis is not required") as the default launch
@@ -200,10 +206,11 @@ prerequisite.
   web worker. It is intentionally not implemented while `DOCUMENTS_DISK=local`;
   keep the authorization step ahead of any such redirect when it is added.
 
-## 6. Environment variables
+## 6. Historical environment variables
 
-Set in the environment (or `shared/.env`), never in Git. Use
-`deploy/railway.env.example` as the checklist. Minimum:
+Set in the environment (or `shared/.env`), never in Git. For this historical
+Railway example only, see `deploy/railway.env.example`; it is not the Hostinger
+configuration checklist. Use `OPERATIONS.md` for the current Hostinger profile.
 
 ```dotenv
 APP_ENV=production
@@ -214,8 +221,10 @@ LOG_CHANNEL=stack
 LOG_STACK=single
 LOG_LEVEL=warning        # use debug only as a diagnostic
 
-DB_CONNECTION=mysql
+DB_CONNECTION=mariadb       # Hostinger target; mysql only for a genuine MySQL 8 host
 DB_HOST=... DB_PORT=3306 DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=...
+SECURITY_AUDIT_ORIGIN_UUID=<fixed UUID, generated once; required in production>
+TRUSTED_PROXIES=<platform edge IPs/CIDRs; required in production, never "*">
 
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
@@ -232,6 +241,56 @@ GOOGLE_ALLOWED_DOMAINS=g.batstate-u.edu.ph
 DOCUMENTS_MAX_KB=20480
 DOCUMENTS_SHARE_EXPIRY_DAYS=7
 ```
+
+### Email notifications and Hostinger cron (prepared, disabled)
+
+Set these values in the **staging** private environment, using the SMTP host,
+scheme and port shown by the Hostinger mailbox. Enter secrets in hPanel only,
+never in Git or shell commands:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=<smtp-for-STARTTLS-or-smtps-for-TLS>
+MAIL_HOST=<Hostinger-mailbox-SMTP-host>
+MAIL_PORT=<Hostinger-mailbox-port>
+MAIL_USERNAME=<mailbox-address>
+MAIL_PASSWORD=<private-mailbox-password>
+MAIL_FROM_ADDRESS=<mailbox-address>
+MAIL_FROM_NAME="CHS SC UIM"
+QUEUE_CONNECTION=database
+DB_QUEUE_RETRY_AFTER=180
+UIM_EMAIL_NOTIFICATIONS_ENABLED=false
+```
+
+Keep the flag false until staging delivery is explicitly authorized. Production
+must remain false until staging validation and a separate activation approval.
+
+In hPanel, schedule each existing script once per minute. Replace the two path
+placeholders with the deployed release root and its PHP CLI executable:
+
+```sh
+LARAVEL_ROOT=/absolute/release/path PHP_EXECUTABLE=/absolute/php/path /absolute/release/path/scripts/hostinger/cron-scheduler.sh
+LARAVEL_ROOT=/absolute/release/path PHP_EXECUTABLE=/absolute/php/path QUEUE_CONNECTION=database QUEUE_NAME=notifications,default /absolute/release/path/scripts/hostinger/cron-queue-worker.sh --once --timeout 120
+```
+
+Runtime checks still required in staging: SMTP acceptance, database queue
+processing, cron cadence, and availability of `timeout`/`flock`. This preparation
+does not enable production notifications or satisfy H1/H6 deployment acceptance.
+
+**Production boot guard.** When `APP_ENV=production`,
+`App\Providers\ProductionConfigurationGuard` refuses to boot if
+`DB_CONNECTION` is not `mariadb` (the Hostinger target), `SECURITY_AUDIT_ORIGIN_UUID`
+is missing/malformed, `APP_DEBUG` is true, `SESSION_SECURE_COOKIE` resolves false,
+or `TRUSTED_PROXIES` is unset/blank/`*`. The guard reads `config()` values so a
+cached configuration stays authoritative. PHP must be at least **8.4.1**
+(locked Symfony floor); `composer.json` declares `^8.4.1` and pins
+`config.platform.php` to `8.5.0` for the Hostinger runtime.
+
+**Cached-config recovery.** The guard reads the cached configuration, so an
+unsafe cached `bootstrap/cache/config.php` makes every artisan boot fail before
+`config:clear` can run. Correct the environment first, then remove that single
+generated file and rebuild the cache; never edit the cached file by hand in
+production.
 
 **Preserve `APP_KEY`.** Guest-delivery jobs are `ShouldBeEncrypted`; rotating
 the key makes those payloads unreadable. Never run `key:generate` in
@@ -270,7 +329,7 @@ separately.
 | Database | connections, slow query log, cache/jobs table size | investigate sustained saturation |
 | Certificate | TLS expiry | renew via certbot |
 
-## 10. Release checklist
+## 10. Historical VPS/Railway release checklist
 
 1. Back up the database and documents.
 2. Build the release (`composer install --no-dev`, `npm ci && npm run build`).

@@ -18,7 +18,8 @@ return [
     |
     */
 
-    // Local defaults stay dependency-free; production should set redis.
+    // Hostinger's single-node profile uses database sessions; Redis is optional
+    // only when measured scale-out needs justify another service.
     'driver' => env('SESSION_DRIVER', 'file'),
 
     /*

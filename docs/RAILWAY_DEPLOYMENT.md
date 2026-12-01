@@ -1,5 +1,10 @@
 # CHS SC · UIM Railway Deployment
 
+> **Historical/alternative deployment reference, not the selected target.**
+> Hostinger Premium is authoritative for the current plan; see
+> `HOSTINGER_IMPLEMENTATION_PLAN.md`, `OPERATIONS.md`, and the release checklist.
+> This guide and `deploy/railway.env.example` do not authorize Railway use.
+
 This guide creates a new Railway project without modifying the previous
 project, database, or volumes. The application uses Laravel 13, PHP 8.5,
 MySQL, FrankenPHP, Vite, and database-backed sessions/cache/queues. Redis is

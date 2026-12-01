@@ -5,6 +5,149 @@ Read [AGENTS.md](../../AGENTS.md) first.
 
 ## QA workflows
 
+### Supported test entry points
+
+- `composer test` delegates the Unit and Feature suites (excluding the separately
+  gated `batch-d-prepared` group) to `scripts/qa/test-phpunit.sh`. The runner
+  requires the explicit disposable target, grant/identity preflight and locks;
+  absent approval settings refuse before migration or tests.
+- `npm run test:browser` runs offline/source/synthetic `*.test.mjs` checks only;
+  it does not boot the app or touch a database.
+- App-booting browser suites run one at a time through
+  `scripts/qa/test-browser.sh tests/browser/<suite>.mjs` after the existing
+  browser-write preparation and preflight. The runner refuses an empty selection.
+- `scripts/test-disposable.sh`, `scripts/smoke/async-mail.sh`, and direct browser
+  scripts are deprecated. Do not use raw `php artisan test` or direct
+  `node tests/browser/*.mjs` for DB-backed acceptance.
+
+### Email notifications (8.11)
+
+See [the implementation record](../EMAIL_NOTIFICATION_IMPLEMENTATION.md). Offline only:
+`php vendor/bin/phpunit --no-configuration --do-not-cache-result --bootstrap vendor/autoload.php tests/Unit/MemberEmailTest.php`;
+text-only guard: `node --test tests/browser/member-email-source.test.mjs`.
+No migration, database-backed test, queue worker, scheduler or SMTP invocation is
+authorized by these references; that needs a separate exact-target approval.
+
+### QA database grant preflight
+
+`scripts/qa/preflight.sh` now verifies, before a PHPUnit runner can migrate/reset,
+that `SHOW GRANTS FOR CURRENT_USER()` contains exactly global `USAGE` and
+`ALL PRIVILEGES` on the exact disposable schema; extra/global/schema-mismatched
+grants refuse. This complements the TestCase connection guard and does not make
+any run authorized. Offline guards: `QaPreflightGrantContractTest.php` and
+`qa-preflight-grants.test.mjs`. The current grant state of retained QA resources
+remains unverified until a fresh authorized preflight.
+
+The current `scripts/qa/qa3316-batch-d-functional.py` intentionally has no H0
+candidate launch mode. H0 triage must use the separately approved offline
+sanitizer process in `docs/H0_FAILURE_TRIAGE.md`, never a candidate rerun or
+reverification. Changes to the PHPUnit preflight invalidate old source-pinned
+Batch D launcher approvals.
+
+### Batch D functional acceptance (narrow owner-approved scope)
+
+Run only this exact file through the locked PHPUnit runner; it resets only the
+disposable `test_uim_qa3316_phpunit` schema and uses array mail. The runner sets its
+functional marker only after preflight/locks/reset; do not set it yourself. This is
+51-case application-functional acceptance, **not** legacy Batch D witness, grant-
+revocation, custody or append-only acceptance.
+
+```bash
+(
+  set -a; . "$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111/credentials.env"; set +a
+  export UIM_QA_ROLE=phpunit UIM_QA_PORT="$DB_PORT"
+  export UIM_QA_EXPECTED_CURRENT_USER="${UIM_QA_PHPUNIT_USERNAME}@%"
+  export DB_DATABASE="$UIM_QA_PHPUNIT_DB" DB_USERNAME="$UIM_QA_PHPUNIT_USERNAME" DB_PASSWORD="$UIM_QA_PHPUNIT_PASSWORD"
+  export UIM_TEST_DISPOSABLE_DB="$DB_DATABASE"
+  export APP_KEY="base64:$(openssl rand -base64 32)"
+  export MAIL_MAILER=array UIM_EMAIL_NOTIFICATIONS_ENABLED=false
+  UIM_QA_ALLOW_MIGRATIONS=1 UIM_QA_ALLOW_TESTS=1 \
+    scripts/qa/test-phpunit.sh tests/Feature/BatchDProtectedActionsTest.php
+)
+```
+
+For owner-controlled execution without sourcing credentials in the caller shell, the
+owner must first review the launcher and its pinned runner/preflight sources, then run
+this one-time interactive approval in a trusted terminal:
+
+```bash
+/usr/bin/python3 -I scripts/qa/qa3316-batch-d-functional.py approve
+```
+
+After a launcher-source update, the recorded approval is stale. Review the new source,
+remove only that old approval record, then repeat the interactive approval:
+
+```bash
+/usr/bin/rm -- "$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111/batch-d-functional.approved"
+/usr/bin/python3 -I scripts/qa/qa3316-batch-d-functional.py approve
+```
+
+It records a source-pinned approval beside the private handoff and does not open the
+credentials file. After approval, the launcher internally verifies the exact Docker
+container/loopback binding, consumes the private handoff, and delegates to the same
+locked runner. `context` performs preflight plus the no-reset environment diagnostic;
+`session` resets only the disposable PHPUnit schema and runs the fixed two-test
+authenticated/revoked-session selection; `functional` resets it and runs the exact
+51-case file. Output redacts every handoff value. Do not use a mode before the owner
+approval prompt succeeds.
+
+```bash
+/usr/bin/python3 -I scripts/qa/qa3316-batch-d-functional.py context
+/usr/bin/python3 -I scripts/qa/qa3316-batch-d-functional.py session
+/usr/bin/python3 -I scripts/qa/qa3316-batch-d-functional.py functional
+```
+
+### Non-admin Playwright remediation rerun (prepared, not authorized)
+
+The current source fixes are verified offline only. Do not run the commands below
+until the owner provides fresh authorization naming the exact disposable
+`test_uim_*` browser-write target, its server UUID/account, the private handoff,
+fixture preparation, and the selected non-admin suites. Never substitute
+`chs_uim`, `chs_uim_test`, the persistent browser schema, or an unverified target.
+
+1. Prepare the exact disposable browser-write target through the existing guarded
+   path (this is the only path permitted to migrate/reset/seed that target):
+
+   ```sh
+   scripts/qa/prepare-browser-write.sh
+   ```
+
+   For UAT fixture reconciliation, the owner must separately authorize the
+   `UIM_QA_ALLOW_BROWSER_WRITE_SEED=1` path and its exact disposable target. The
+   seeder reconciles only deterministic UAT rows; it does not authorize a general
+   reset or cleanup.
+
+2. Render fulfillment HTML snapshots with the existing approved Feature-test
+   infrastructure into a private `/tmp/opencode/...` directory, then run the
+   zero-network browser renderer against that same directory:
+
+   ```sh
+   mkdir -m 700 /tmp/opencode/uim-ui-<owner-run>
+   UIM_UI_SNAPSHOT_DIR=/tmp/opencode/uim-ui-<owner-run> \
+   UIM_UI_SNAPSHOTS=1 scripts/qa/test-phpunit.sh tests/Feature/FulfillmentUiTest.php
+   UIM_UI_SNAPSHOT_DIR=/tmp/opencode/uim-ui-<owner-run> \
+   UIM_UI_ARTIFACT_DIR=/tmp/opencode/uim-ui-artifacts-<owner-run> \
+   node tests/browser/fulfillment-ui.mjs
+   ```
+
+   The Feature command requires the owner-approved disposable PHPUnit target and
+   its runner flags; the browser script never creates, repairs, migrates or resets
+   snapshots. The repository's `node_modules/playwright` is used; no `/tmp` package
+   or alternate Playwright installation is valid.
+
+3. Only after the exact browser-write authorization and fixture preflight, run the
+   non-admin state-changing suites through the guarded runner, one selected suite
+   at a time, preserving logs/evidence and stopping on the first unexpected result:
+
+   ```sh
+   scripts/qa/test-browser.sh tests/browser/committee-requests.mjs --a1-workspace-only
+   ```
+
+   `uat-roles.mjs` currently combines member and admin accounts and therefore is
+   not an exact non-admin selection; do not run its combined script under this
+   scope. Read-only/source/offline checks do not need live authorization. Admin
+   workflows are excluded from this remediation scope.
+
 H5 closeout (22 November): named automated U01–U18 acceptance CLOSED, 18 PASS /
 0 FAIL; MariaDB batch 59 tests / 379 assertions PASS. Final U17 evidence remains
 outside Git at `/tmp/opencode/h5-uat-contpijjatx0`; all consumed intents/resources
@@ -13,6 +156,80 @@ are retained. Source checks are offline only (`simple_mariadb_qa_test.py`,
 source guards). H6 requires separate approval; manual/provider/deployment acceptance
 remains open. See `h5-authenticated-uat-results.md` and `h5-git-closeout.md`.
 The older preparation/OPEN records below are historical; no new live run is authorized.
+
+Conventional H5 alternative: see [`h5-simple-mariadb-qa.md`](../h5-simple-mariadb-qa.md).
+The scoped TestCase patch was approved/applied; the single authorized attempt failed
+at the initial Laravel connection (QueryException 2002), before migrations/PHPUnit.
+New container stopped; resources/evidence retained. No further live operation without
+new approval. Offline:
+`python3 -B -m unittest discover -s tests/Unit -p simple_mariadb_qa_test.py -v`.
+Do not dispatch old H5 runners or broaden MySQL/Batch D selections.
+Latest source-only transport fix removes the simplified runner's `--internal` network
+flag and gates database effects on actual running loopback publication and host TCP.
+Retained old resources must not be silently removed/reused. The linked report contains
+the exact proposed ownership checks/removal procedure and pending one-attempt approval.
+Subsequent approved replacement: 54 migrations PASS, 59 tests/378 assertions with one
+CHECK-code assertion failure. Exact 3819/4025 correction is now source-prepared.
+The report's **current** retained-only rerun supersedes its historical replacement
+procedure: new approval must include synthetic PHPUnit-password rotation and scoped
+fixture truncation; no migration, resource recreation/disposal or automatic execution.
+Latest separately approved retained rerun PASS: 59 tests/379 assertions, 0 failures,
+errors or skips; both JSON cases rejected with exact MariaDB 4025. Container stopped;
+resources/evidence retained. No further operation authorized. The current H5 report
+records the accepted three-file database scope and separate remaining H5/UAT gaps.
+Authenticated H5 entry is separate (`h5-browser-uat.py` / `h5-browser-app.php`, native
+`h5-authenticated-uat.mjs`; focused offline guard `h5_browser_uat_test.py`). Its one
+approved attempt stopped at U04's harness CSRF-meta timeout after U01–U03 PASS.
+Do not rerun it, clear its intent/account collision, repair-and-replay, or dispatch the
+MySQL browser bootstrap. See `h5-authenticated-uat-results.md` for the retained state,
+blocked groups and new approval boundary. Existing MariaDB acceptance is unchanged.
+
+Latest (22 November): one separately approved exact U14/U15/U17 attempt is finished;
+U14/U15 PASS, U17 partial (Cancel focus PASS, later stale mobile-filter locator timeout).
+Combined retained U01–U18 matrix is 17 PASS/1 FAIL; H5 cannot close. Browser/app/container
+stopped and resources/evidence retained at `/tmp/opencode/h5-uat-contpszd4k4m`.
+Before any H5 continuation work, read the latest section of
+[`h5-authenticated-uat-results.md`](../h5-authenticated-uat-results.md).
+`--groups U14,U15,U17` preserves unselected PASS objects; the fixed create-only
+final-three intent is consumed. Source guards: `h5-final-three-source.test.mjs` and
+`h5_browser_uat_test.py`. New approval is required for correction/execution; preserve
+the intent and all evidence. Historical `GET` step labels do not identify locator timeouts.
+U17-only source preparation now uses the navbar's existing `[data-filter-toggle]`
+hook and accepts exact `--groups U17` with all 17 other groups already PASS. It
+authenticates only Admin/CFIM Project Head, preserves prior results and uses a
+separate create-only intent; source guards include `h5-u17-source.test.mjs`.
+This path has not executed and requires fresh approval; see the H5 report's
+source-only correction section for the prepared command and setup scope.
+Subsequent approved U17-only attempt PASS: 24 group assertions / 36 with setup,
+one group/two actors. Retained/current U01–U18 matrix is 18 PASS; named automated
+H5 acceptance can close, not manual/device/engine/deployment acceptance. See the
+report's final verification section and `/tmp/opencode/h5-uat-contpijjatx0` evidence.
+Browser/app/exact container stopped; prior evidence/resources retained unchanged.
+The U17 intent is consumed; no further execution is authorized. Production stays NO-GO.
+
+H5 MariaDB (22 November, Part 2): only the fixed synthetic `rehearse()` coordinator
+is integrated. `main()` refuses all non-status commands; H5 preboot refusal and
+MySQL/Batch D paths stay unchanged. Focused offline checks only:
+`python3 -B -m unittest discover -s tests/Unit -p 'h5_*test.py' -q` and
+`node --test tests/browser/h5-mariadb-wrapper-source.test.mjs` (no browser; disabled
+wrapper subprocesses only). The coordinator visits private fixture paths, locks,
+consumes test approvals, checks identities/grants and journals simulated steps;
+it cannot execute Docker/SQL/PHPUnit. Do not substitute live observations, credentials
+or private handoffs into fixtures, adopt their receipts as runtime evidence, or enable
+an adapter. Trust/custody remains unresolved; see
+[`phase8-h5-mariadb-preflight.md`](../phase8-h5-mariadb-preflight.md).
+
+H5 post-review journals deliberately refuse disk-only terminal receipts: a successful
+same-process file+directory-fsync acknowledgement is required. Restart/fork adoption
+is disabled; there is no recovery-clear/replay path. Durable recovery remains OPEN.
+`h5_post_review_test.py` adds deterministic journal-fault and attachment-NetworkID
+regressions to the focused Python command above; no live adapter is authorized.
+
+H5 Stage A adds `h5_trust_test.py` to that same focused selection. Its standalone
+`h5_trust_contracts.py` module models v2 signatures, default-denied providers and
+synthetic state/observation boundaries; every result denies execution authority.
+It supplies no live issuer, durable independent store or provider installation path.
+See the Stage A section of the H5 preparation document before v2/Stage B work.
 
 Latest Option B transport contract: native Docker MySQL/X ports remain unbound;
 the fixed UID-1000 `uim-option-b-3315.service` host relay owns the only
@@ -204,14 +421,12 @@ PHP tests:
   include. This dispatch is not an evidence collector or execution authorization.
   Source-v5 was accepted for A-6 and A-7; A-7's post-run digest was separately approved.
 
-- `phpunit.xml` declares `tests/Unit` and `tests/Feature` suites.
-- Feature tests use MySQL `chs_uim_test` unless a browser helper creates its
-  own environment.
-- Start with `php artisan test --compact tests/Feature/<RelevantTest>.php`.
-- If schema resets are prohibited, use `UIM_TEST_EXISTING_SCHEMA=1` against an
-  already provisioned, empty `chs_uim_test` schema. `tests/TestCase.php` skips
-  RefreshDatabase migrations and rejects migration/wipe commands in this mode;
-  tests still use rollback transactions. Do not use DatabaseMigrations suites.
+- `phpunit.xml` declares `tests/Unit` and `tests/Feature`. `composer test` runs
+  both through the locked/preflighted disposable-target runner and excludes only
+  the separately armed `batch-d-prepared` Batch D class.
+- Pure Unit selections with no app boot/PDO may use the documented
+  `--no-configuration --bootstrap vendor/autoload.php` command. Do not use raw
+  `php artisan test` or `UIM_TEST_EXISTING_SCHEMA=1` as a shortcut.
 - Authorization changes should include the policy, route boundary, and UAT
   fixture tests; `UatAuthorizationTest` is the role/scope matrix.
 - `DocumentWorkflowTest` covers the approval workflow and sharing guards;
@@ -236,28 +451,52 @@ Browser tests:
   exists: member Documents GETs can provision a missing root. Evidence defaults
   to `/tmp/opencode/documents-live-style-*`. See the Documents shared-style audit.
 
-- `tests/browser/README.md` describes the loopback harness; the shared
-  `bootApp()` targets MySQL `chs_uim_test` with a *destructive* `migrate:fresh`.
-  Run it only against an **isolated** MySQL (the MySQL 8.0 container, overriding
-  `BROWSER_DB_HOST`/`BROWSER_DB_PORT`/`BROWSER_DB_USERNAME`/`BROWSER_DB_PASSWORD`),
-  never the shared `chs_uim_test` used by the PHP suite. It does not use `.env`.
+- `tests/browser/README.md` describes the loopback harness. `bootApp()` has no
+  legacy destructive path: it refuses unless `UIM_UNIFIED_QA=1` (guarded by
+  `scripts/qa/test-browser.sh`) or the explicitly authorized Phase 2 target is
+  exact, and it only serves an already-migrated target. Destructive artisan
+  commands accept only a disposable `test_uim_*` schema; `chs_uim` and
+  `chs_uim_test` stay protected regardless of credentials, ports or reset flags.
+  It does not use `.env`.
+  The JavaScript helper also refuses Unified QA resets with manually supplied
+  flags; resets belong only to the separately authorized
+  `scripts/qa/prepare-browser-write.sh` lock/preflight path. Offline regression:
+  `node --test tests/browser/harness-safety-source.test.mjs`.
+  Batch A1's proposed focused selection is
+  `scripts/qa/test-browser.sh tests/browser/committee-requests.mjs --a1-workspace-only`
+  on a separately approved `browser-write` target, never the persistent browser
+  schema. It retains workflow writes and excludes the broader member-provisioning
+  check; this is not an execution approval. Preparation/fixture blockers are in
+  `docs/reports/batch-a1-qa-preparation.md`; the pure mocked navigation/source guard
+  is `tests/browser/request-workspace-navigation.test.mjs`.
+  A1 no-op migration reconciliation has a separate, source-prepared
+  `prepare-browser-write.sh --a1-noop-migration` mode: exclusive instance lock,
+  fixed target and source-pinned single migration, no reset/seeding or general
+  migration fallback. The default preparation path remains shared. No live
+  execution is authorized by these notes. Offline guards:
+  `a1-noop-migration-source.test.mjs`, `browser-write-seed-source.test.mjs`,
+  `qa-instance-lock.test.mjs`; details/limits are in the A1 preparation report.
 - Host requirements are Node 18+ and Chromium (Playwright); `Dockerfile.browser`
   adds PHP 8.5, GD, MySQL, Node 25, and Chromium.
-- Use `npm run test:browser`, `npm run test:responsive`, or an individual
-  `node tests/browser/<name>.mjs`. Run `php artisan up` if maintenance is left on.
+- `npm run test:browser` runs the offline/source/synthetic `*.test.mjs` checks;
+  it never boots the app. For an app-booting script use the existing guarded
+  entry point with one explicit selection:
+  `scripts/qa/test-browser.sh tests/browser/<suite>.mjs`.
+- The `npm run test:browser:full`, `test:browser:folders`, and `test:responsive`
+  raw app-boot aliases are retired. `test-browser.sh` refuses empty selections.
+  Run `php artisan up` if maintenance is left on.
 - Do not run the stock browser scripts when destructive migrations are
   prohibited. For Google Forms public navigation,
   `node tests/browser/google-forms-local-smoke.mjs` starts a read-only local
   HTTP smoke server, without migrations, seeds, or real Google submissions.
 - `node tests/browser/all-committee-workflow.mjs` exercises all ten committees
-  end-to-end and checks 320/390/768/1440 px plus admin readiness. Like the other
-  bootApp scripts it **wipes** the guarded test database; reseed UAT afterward
-  with `php scripts/uat.php seed`.
-- `npm run test:browser:folders` (or `node tests/browser/folder-dms.mjs`) covers
-  folder creation, breadcrumbs, upload-to-folder, document movement, shared
-  grants, cross-committee invisibility, scroll-preserving folder history,
-  admin All-documents filtering, and 320/390/768/1440 px. It also wipes the
-  guarded test database; reseed UAT afterward.
+  end-to-end and checks 320/390/768/1440 px plus admin readiness. Through the
+  guarded runner it requires an already-prepared disposable target; the harness
+  never resets a schema. Prepare fixtures only through the authorized runner.
+- The live folder coverage remains `tests/browser/folder-dms.mjs`; run it through
+  `scripts/qa/test-browser.sh tests/browser/folder-dms.mjs` against the prepared
+  disposable target. It covers folder creation, breadcrumbs, uploads, movement,
+  grants, cross-committee invisibility, history, admin filters and responsive sizes.
 - `tests/browser/accessibility-responsive.mjs` audits representative public,
   member, and admin pages at 360/768/1440 px, accessible names, image `alt`,
   keyboard focus visibility, and `prefers-reduced-motion`; see
@@ -270,17 +509,18 @@ Browser tests:
   one-row KPI grids, info/help bounds, chart tables, and dropdown exclusion at
   390/768/899/900/901/1024/1440 px for the demo roles.
 
-Smoke scripts (non-destructive; refuse production):
+Offline storage smoke (does not connect to an application database):
 
 ```sh
 bash scripts/smoke/documents-storage.sh          # cross-process documents disk
 DOCUMENTS_DISK=s3 bash scripts/smoke/documents-storage.sh
-bash scripts/smoke/async-mail.sh                 # enqueue -> real queue:work -> assert
 ```
 
-`scripts/smoke/async-mail.sh` and `scripts/test-disposable.sh` create and drop an
-allowlisted `test_uim_*` schema; they never touch `chs_uim` or `chs_uim_test`.
-For real SMTP, worker, race, and concurrent-user verification, follow
+The old standalone `async-mail.sh` and `test-disposable.sh` scripts now refuse
+before database/mail effects. Contact mailable queueing and the database worker
+are covered by `ContactTest` and `MemberEmailWorkflowTest` through `composer test`.
+Those Feature cases still need protected runtime acceptance. For real SMTP, worker,
+race, and concurrent-user verification, follow
 [STAGING_VERIFICATION_RUNBOOK.md](../STAGING_VERIFICATION_RUNBOOK.md) (no
 authorized staging target exists in this repository, so those remain NOT
 VERIFIED).
@@ -312,12 +552,8 @@ Daily verification:
 
 ```sh
 composer test
-php artisan test --compact
 vendor/bin/pint --dirty --format agent
-npm run build
-php artisan route:list --except-vendor
-php artisan config:show app.name
-composer show --direct
+npm run test:browser       # offline/source/synthetic checks only
 ```
 
 Development/browser:
@@ -325,8 +561,7 @@ Development/browser:
 ```sh
 composer run dev
 npm run dev
-npm run test:browser
-npm run test:responsive
+scripts/qa/test-browser.sh tests/browser/<one-live-suite>.mjs
 docker build -f Dockerfile.browser --tag docu-repo-browser .
 docker run --rm docu-repo-browser
 ```

@@ -34,12 +34,16 @@ jobs:
       DB_USERNAME: chs_test
       DB_PASSWORD: chs_test
       UIM_TEST_DISPOSABLE_DB: test_uim_ci
-      UIM_UNIFIED_QA: '1'
+      APP_ENV: testing
       UIM_QA_ROLE: phpunit
       UIM_QA_ALLOW_TESTS: '1'
       UIM_QA_ALLOW_MIGRATIONS: '1'
       UIM_QA_ALLOW_DEMO_FIXTURES: '1'
       UIM_QA_PHPUNIT_DB: test_uim_ci
+      UIM_QA_PHPUNIT_USERNAME: chs_test
+      UIM_QA_PORT: 3306
+      UIM_QA_EXPECTED_PORT: 3306
+      UIM_QA_EXPECTED_CURRENT_USER: chs_test@%
       UIM_QA_ALLOW_UAT_FIXTURES: '1'
       UIM_ALLOW_DEMO_COMMITTEES: 'true'
       APP_DEBUG: 'false'
@@ -67,7 +71,7 @@ jobs:
         # Formatting-only gate; the same command is safe to run locally.
         run: vendor/bin/pint --test
 
-      - name: Inspect CI MySQL grants
+      - name: Record ephemeral CI MySQL identity
         run: |
           php -r '
             $pdo = new PDO(
@@ -76,27 +80,22 @@ jobs:
                 getenv("DB_PASSWORD"),
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
             );
-            echo "Database: ", $pdo->query("SELECT DATABASE()")->fetchColumn(), PHP_EOL;
-            echo "Account: ", $pdo->query("SELECT CURRENT_USER()")->fetchColumn(), PHP_EOL;
-            foreach ($pdo->query("SHOW GRANTS FOR CURRENT_USER()") as $row) {
-                echo $row[0], PHP_EOL;
+            [$version, $uuid, $account] = $pdo->query("SELECT VERSION(), @@server_uuid, CURRENT_USER()")
+                ->fetch(PDO::FETCH_NUM);
+            if ($account !== getenv("UIM_QA_EXPECTED_CURRENT_USER")) {
+                fwrite(STDERR, "Unexpected ephemeral CI MySQL account.\n");
+                exit(2);
             }
+            file_put_contents(getenv("GITHUB_ENV"), "UIM_QA_MYSQL_VERSION={$version}\nUIM_QA_SERVER_UUID={$uuid}\n", FILE_APPEND | LOCK_EX);
           '
 
       - name: Run test suite
         shell: bash
         run: |
           set -euo pipefail
-          export UIM_QA_UAT_STORAGE_PATH="$(mktemp -d /tmp/uim-qa-uat.XXXXXXXXXX)"
-          trap 'rm -rf -- "$UIM_QA_UAT_STORAGE_PATH"' EXIT
-          chmod 700 "$UIM_QA_UAT_STORAGE_PATH"
-          mkdir -p "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
-          chmod 700 "$UIM_QA_UAT_STORAGE_PATH/app" "$UIM_QA_UAT_STORAGE_PATH/app/private" "$UIM_QA_UAT_STORAGE_PATH/app/private/documents"
-
           export DEMO_PASSWORD="$(openssl rand -hex 24)"
           export UAT_PASSWORD="$(openssl rand -hex 24)"
-
-          php artisan test
+          composer test
 
   static-analysis:
     runs-on: ubuntu-latest
@@ -118,31 +117,8 @@ jobs:
       - name: Run Larastan
         run: composer analyse
 
-  browser-smoke:
+  browser-offline:
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_DATABASE: chs_uim_test
-          MYSQL_USER: chs_test
-          MYSQL_PASSWORD: chs_test
-          MYSQL_ROOT_PASSWORD: root
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uchs_test -pchs_test"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
-    env:
-      BROWSER_DB_HOST: 127.0.0.1
-      BROWSER_DB_PORT: 3306
-      BROWSER_DB_DATABASE: chs_uim_test
-      BROWSER_DB_USERNAME: chs_test
-      BROWSER_DB_PASSWORD: chs_test
 
     steps:
       - uses: actions/checkout@v4
@@ -168,8 +144,8 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Run guarded browser smoke suite
-        run: npm run test:browser:smoke
+      - name: Run offline browser/source suite
+        run: npm run test:browser
 
   docker:
     runs-on: ubuntu-latest
