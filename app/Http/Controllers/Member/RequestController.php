@@ -75,6 +75,7 @@ class RequestController extends Controller
         }
 
         $requests = $query->orderBy(...$this->sortOrder($request))->paginate(10)->withQueryString();
+        DocumentRequests::loadHistory($requests);
 
         return view('member.requests', [
             'requests' => $requests,
