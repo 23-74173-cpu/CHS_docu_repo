@@ -41,6 +41,13 @@ Supported test entry points: `composer test` uses the guarded PHPUnit runner;
 `scripts/qa/test-browser.sh` with one explicit selection and the existing prepared
 target. `scripts/test-disposable.sh` and standalone async-mail smoke commands are
 deprecated refusal stubs. Preserve all preflight/grant/lock/reset boundaries.
+The Phase 10A focused PHPUnit runner is `scripts/qa/run-phase-10a-focused.sh`
+with the owner-approved source identity as its sole argument; a vendored source
+inventory checker verifies the exact current identity before the runner consumes
+the private handoff or dispatches the fixed 20-file selection after read-only
+preflight. The approved identity is not stored in the repository or runner.
+Implementation checks do not authorize a run. Handoff parsing and child allowlists
+remain fixed; unconsumed handoff fields do not enter either child environment.
 
 Functional-completion batch (1 December 2026): all audited BROKEN/MISSING units now have
 connected source; matrix is 0 verified / 114 unverified / 2 partial / 0 broken / 0 missing
@@ -50,17 +57,21 @@ connected source; matrix is 0 verified / 114 unverified / 2 partial / 0 broken /
 by default; legacy delivery stays enabled for existing obligations pending the owner
 cutover decision.
 
-Final-acceptance continuation (1 December): current runtime/test source identity is
-`2da7de528f1f74bd53711e59a0197b6db4ac686d9572164719d3311c27592e26`; selected pure
-PHPUnit is 51/271, latest offline `npm run test:browser` is 667/667, after adding
-three QA-entrypoint source-contract tests and replacing the obsolete external
-H0-candidate fixture dependency with current QA-source guards,
-focused Pint/PHP/Blade syntax checks pass, and the external-output latest Vite build
-passes with the optional `fontaine` warning. Repository-wide Pint still has six
-unchanged baseline violations.
+Current source (2 December): HEAD `1ca896a25db9331a47e040f4fb1e330db2c66cf4` on
+`main`/`origin/main`; the current implementation runtime/test/CI identity is
+recorded in `docs/QA_AUTHORIZATION_REQUEST.md`. The Phase 10A runner requires the
+owner-approved source identity as its first command-line argument; no approved
+identity is stored in the repository or runner. Prior execution approvals do not
+authorize the current source. The 1 December continuation results were recorded on
+the prior identity
+`2da7de528f1f74bd53711e59a0197b6db4ac686d9572164719d3311c27592e26`: selected pure
+PHPUnit 51/271, offline `npm run test:browser` 667/667, focused Pint/PHP/Blade
+syntax checks and the external-output Vite build passed with the optional
+`fontaine` warning. Those counts have **not** been rerun on the current source.
+Repository-wide Pint still has six unchanged baseline violations.
 No DB/Feature, authenticated browser/UAT, queue worker, SMTP, production or deploy run
-was performed. H0 remains 29 unresolved; the current QA launcher has no H0 candidate
-launch mode. See `docs/FINAL_RUNTIME_ACCEPTANCE_REPORT.md`,
+was performed. H0 remains 29 unresolved and unattributed; the current QA launcher has
+no H0 candidate launch mode. See `docs/FINAL_RUNTIME_ACCEPTANCE_REPORT.md`,
 `docs/QA_AUTHORIZATION_REQUEST.md`, `docs/H0_FAILURE_TRIAGE.md` and
 `docs/RELEASE_READINESS_CHECKLIST.md`. These references grant no execution authority.
 

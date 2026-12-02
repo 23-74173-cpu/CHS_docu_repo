@@ -90,6 +90,87 @@ after its exact schema/account/UUID preflight succeeds.
   Fixture-dependent tests use a mode-700 temporary UAT storage directory
   created by the runner and removed on exit; seeders also require the exact
   disposable target and runner authorization flags.
+
+### Phase 10A focused PHPUnit runner
+
+`scripts/qa/run-phase-10a-focused.sh` is the only entry point for the bounded
+Phase 10A selection. The owner supplies the exact approved 64-character source
+identity as its first argument; it rejects missing, malformed, or mismatched
+identities and prints both hashes on a mismatch. The approved identity is not
+stored in the runner or repository. `scripts/qa/phase10a-source-identity.py`
+vendors the source-inventory algorithm and inclusion rules: sorted
+path/kind/status/content-hash records for first-party runtime, tests, config,
+assets and workflows, excluding documentation, environment files, private
+storage, dependencies and generated output. The current source identity is
+recorded in [`QA_AUTHORIZATION_REQUEST.md`](./QA_AUTHORIZATION_REQUEST.md), but
+recording it is not approval; the owner must explicitly approve that exact value
+and pass it on the command line. Prior execution approvals do not transfer.
+
+The runner starts in a clean environment and consumes only the documented
+`$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111/credentials.env` handoff.
+Phase 10A reads only its documented fields and ignores everything else in the
+shared handoff. The handoff can include browser-write overlay fields or the
+optional UAT credentials written by other QA workflows; those fields are
+unrelated to this focused PHPUnit run. The parser accepts ordinary `KEY=VALUE`
+lines without sourcing the file, extracts only the required fields below, and
+rejects malformed or missing consumed fields. It does not impose pair or
+overlay completeness requirements on ignored fields.
+
+The runner reads only these 14 handoff fields: `APP_ENV`, `DB_CONNECTION`,
+`DB_HOST`, `DB_PORT`, `UIM_QA_EXPECTED_PORT`, `UIM_QA_CONTAINER`,
+`UIM_QA_VOLUME`, `UIM_QA_NETWORK`, `UIM_QA_IMAGE`, `UIM_QA_SERVER_UUID`,
+`UIM_QA_MYSQL_VERSION`, `UIM_QA_PHPUNIT_DB`, `UIM_QA_PHPUNIT_USERNAME`, and
+`UIM_QA_PHPUNIT_PASSWORD`. It ignores every other field in the shared handoff,
+including `UAT_PASSWORD`, `UIM_QA_SEED_PASSWORD`, `BROWSER_DB_*`, and
+`UIM_QA_BROWSER_WRITE_*`; none of those values are sourced into the runner or
+passed to children. A duplicate consumed field is accepted only when its value
+is identical to its earlier value; a conflicting duplicate fails with a
+field-name-only diagnostic. Duplicates of ignored fields are ignored.
+
+The runner constructs explicit `env -i` environments for the canonical
+preflight and guarded PHPUnit runner. Preflight receives only its fixed
+database identity, schema, role, grant-check, URL-override, and cache-path
+inputs. The PHPUnit runner receives that fixed set plus the generated app key
+and its explicit migration/test, mail, synchronous queue, and notification
+settings. `QUEUE_CONNECTION=sync` matches `phpunit.xml`; tests that exercise the
+database queue configure it explicitly.
+Nothing else from the parent shell or shared credential handoff is inherited.
+The existing target, container, loopback, identity, schema, grants, and
+disposable-database checks remain enforced. The private handoff's ownership
+and mode checks remain (700/600); the file is parsed without sourcing. Errors
+may name a missing or invalid consumed field but never disclose its value.
+
+Before any database access it verifies the source manifest, the exact 20 test
+files, and the expected local Docker container and dedicated network. It then
+runs the canonical read-only `scripts/qa/preflight.sh`; any source, credential,
+container, port, identity, schema, connection, or grant mismatch stops execution.
+Only after preflight passes does it invoke
+`scripts/qa/test-phpunit.sh` with the fixed 20-file list in
+[`QA_AUTHORIZATION_REQUEST.md`](./QA_AUTHORIZATION_REQUEST.md), causing that
+existing guarded runner's one authorized reset of
+`test_uim_qa3316_phpunit`. It does not retry or continue to other test families.
+The attempts for `478259a7…`, `69a1bf50…`, and `24b04162…` stopped before
+preflight or database work. The parser and explicit child environments were
+validated using synthetic fixtures and static checks only; this did not access
+the real handoff, inspect Docker, run preflight, connect to MySQL, migrate/reset,
+or execute PHPUnit. Another Phase 10A attempt requires fresh owner approval for
+the corrected identity. Browser/UAT workflows retain their separate credential
+requirements; Phase 10A ignores those fields.
+
+The focused PHPUnit invocation captures complete combined stdout/stderr,
+including assertion diagnostics and response-body output, in
+`$HOME/.local/share/uim-qa/uim-mysql-qa-3316-20261111/phase10a-focused-phpunit.log`.
+It also writes a JUnit report at the same private directory's
+`phase10a-focused-phpunit.junit.xml` for per-file outcomes. Both files are
+created exclusively with mode 600; an existing file prevents execution.
+Credential-bearing `DB_USERNAME`, `DB_PASSWORD`, and the generated `APP_KEY` are
+redacted from both outputs. Only the log path, not PHPUnit output, is printed to
+the terminal.
+
+This path does not authorize broad PHPUnit, browser testing, Batch D, H0
+sanitization, live mail/queue/recovery testing, Hostinger, deployment, or
+production operations.
+
 - [`scripts/qa/test-browser.sh`](../scripts/qa/test-browser.sh) requires the
   browser or browser-write role and explicit reset authorization, then
   delegates to the existing browser command. Persistent browser runs never
