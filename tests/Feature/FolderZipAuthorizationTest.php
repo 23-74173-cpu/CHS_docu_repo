@@ -9,6 +9,7 @@ use App\Models\Folder;
 use App\Models\FolderGrant;
 use App\Models\User;
 use App\Models\UserCommitteeAssignment;
+use App\Services\DocumentVersions;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
 use Illuminate\Support\Facades\Storage;
@@ -283,9 +284,22 @@ final class FolderZipAuthorizationTest extends TestCase
             $admin,
         );
         $restrictedDocument->update(['restricted' => true]);
+        $restrictedViewAllowed = $restrictedExecutive->can('view', $restrictedDocument);
+        $restrictedLatestApproved = DocumentVersions::latestApproved($restrictedDocument) !== null;
+        $restrictedShareCount = $restrictedDocument->shares()
+            ->active()
+            ->where('recipient_user_id', $restrictedExecutive->id)
+            ->count();
+        $restrictedFlag = (bool) $restrictedDocument->restricted;
         self::assertTrue(
             $restrictedExecutive->can('download', $restrictedDocument),
-            'The existing authorization result for an approved restricted share must be preserved.'
+            sprintf(
+                'Restricted executive-share behavior should remain unchanged. view_allowed=%d latest_approved_non_null=%d active_direct_share_count=%d restricted=%d',
+                (int) $restrictedViewAllowed,
+                (int) $restrictedLatestApproved,
+                $restrictedShareCount,
+                (int) $restrictedFlag,
+            )
         );
 
         $unsharedExecutive = User::factory()->create([
