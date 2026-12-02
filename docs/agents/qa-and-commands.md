@@ -16,6 +16,21 @@ Read [AGENTS.md](../../AGENTS.md) first.
 - App-booting browser suites run one at a time through
   `scripts/qa/test-browser.sh tests/browser/<suite>.mjs` after the existing
   browser-write preparation and preflight. The runner refuses an empty selection.
+- Phase 10A's fixed 20-file PHPUnit selection has the dedicated
+  `scripts/qa/run-phase-10a-focused.sh` entry point. It accepts no arguments,
+  verifies the approved 1,058-entry baseline plus the pinned runner and regression
+  guard, validates the 20 required database/QA fields plus only the optional
+  `UAT_PASSWORD`/`UIM_QA_SEED_PASSWORD` pair without printing values, unsets that
+  out-of-scope pair before any child process, verifies the exact local QA
+  container and target, and runs read-only preflight before dispatching the fixed selection to
+  `scripts/qa/test-phpunit.sh`. The current identity is
+  documented in [`QA_AUTHORIZATION_REQUEST.md`](../QA_AUTHORIZATION_REQUEST.md);
+  the prior `69a1bf50…` execution approval no longer applies.
+  Fresh owner review/authorization is required; this note and offline checks do not
+  authorize a live run. See
+  [`QA_AUTHORIZATION_REQUEST.md`](../QA_AUTHORIZATION_REQUEST.md).
+  No broad PHPUnit, browser, Batch D, H0, mail/queue, deployment or production
+  operation is included.
 - `scripts/test-disposable.sh`, `scripts/smoke/async-mail.sh`, and direct browser
   scripts are deprecated. Do not use raw `php artisan test` or direct
   `node tests/browser/*.mjs` for DB-backed acceptance.
