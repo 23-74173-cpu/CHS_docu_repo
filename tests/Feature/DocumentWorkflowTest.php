@@ -143,7 +143,7 @@ class DocumentWorkflowTest extends TestCase
         $this->actingAs($reviewer)->get('/member/documents?tab=pending_review')
             ->assertOk()
             ->assertSee('Current stage: Committee Member review', false)
-            ->assertSee('Assigned Committee Member reviewer: '.$reviewer->name, false)
+            ->assertSee('Assigned Committee Member reviewer: '.e($reviewer->name), false)
             ->assertSee('Forward for FO approval', false);
 
         $this->transitionAs($reviewer, $doc, 'pending_approval')->assertRedirect();

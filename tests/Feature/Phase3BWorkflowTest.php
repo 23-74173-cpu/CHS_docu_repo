@@ -67,7 +67,7 @@ class Phase3BWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Committee Member review', false)
             ->assertSee('Committee Member reviewer', false)
-            ->assertSee($reviewer->name, false)
+            ->assertSee(e($reviewer->name), false)
             ->assertSee('Complete review', false);
 
         $this->actingAs($projectHead)
