@@ -277,12 +277,17 @@ final class FolderZipAuthorizationTest extends TestCase
             'role' => User::ROLE_ADMIN,
             'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
         ]);
-        [$restrictedDocument] = $this->versionedDocument(
+        [$restrictedDocument, $restrictedApprovedVersion] = $this->versionedDocument(
             $folder,
             $owner,
             $restrictedExecutive,
             $admin,
         );
+        $restrictedApprovedVersion->update([
+            'approved_at' => now(),
+            'approved_by' => $admin->id,
+        ]);
+        $restrictedDocument->refresh();
         $restrictedDocument->update(['restricted' => true]);
         $restrictedViewAllowed = $restrictedExecutive->can('view', $restrictedDocument);
         $restrictedLatestApproved = DocumentVersions::latestApproved($restrictedDocument) !== null;
