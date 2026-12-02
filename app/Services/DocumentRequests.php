@@ -590,7 +590,10 @@ class DocumentRequests
     public static function loadHistory(LengthAwarePaginator $requests): void
     {
         $ids = $requests->flatMap(fn ($request) => $request->delivered_document_ids ?? [])->unique()->values()->all();
-        $documents = Document::whereIn('id', $ids)->with(['shares' => fn ($query) => $query->active()])->get()->keyBy('id');
+        $documents = Document::whereIn('id', $ids)
+            ->with(['shares' => fn ($query) => $query->active()->with('version')])
+            ->get()
+            ->keyBy('id');
         $history = DocumentActivity::whereIn('meta->request_id', $requests->pluck('id')->all())
             ->whereIn('action', ['request_comment', 'request_recovered', 'delivery_blocked', 'receipt_confirmed'])
             ->with('user')->oldest('id')->get()->groupBy(fn ($event) => $event->meta['request_id']);
