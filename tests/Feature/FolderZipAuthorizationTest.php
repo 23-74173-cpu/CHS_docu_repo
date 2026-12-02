@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
@@ -81,18 +80,9 @@ final class FolderZipAuthorizationTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private function downloadEntries(string $route, Folder $folder, bool $includeFailureDetails = false): array
+    private function downloadEntries(string $route, Folder $folder): array
     {
-        $response = $this->get(route($route, $folder));
-        if ($includeFailureDetails) {
-            $message = $response->json('message');
-            if (! is_string($message)) {
-                $message = substr(trim(strip_tags($response->getContent())), 0, 500);
-            }
-            $response->assertOk(sprintf('Folder ZIP download returned HTTP %d: %s', $response->getStatusCode(), $message));
-        } else {
-            $response->assertOk();
-        }
+        $response = $this->get(route($route, $folder))->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
         $archive = new ZipArchive;
         try {
@@ -169,44 +159,149 @@ final class FolderZipAuthorizationTest extends TestCase
         $folder = $this->sharedFolder($executive, $admin);
         [$document, $first, $second] = $this->versionedDocument($folder, $owner, $executive, $admin);
         $this->signInBound($executive);
-        try {
-            $executiveEntries = $this->downloadEntries('admin.folders.download', $folder, true);
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException) {
-            $share = $document->shares()
-                ->active()
-                ->where('recipient_user_id', $executive->id)
-                ->first();
-            $pinnedVersion = $share?->version;
-            $diagnostics = sprintf(
-                'folder_visible=%d candidate_documents=%d active_direct_shares=%d policy_download_allowed=%d pinned_version_matches=%d pinned_version_approved=%d pinned_storage_exists=%d',
-                (int) FolderAccess::canView($executive, $folder),
-                Document::visibleTo($executive)->where('folder_id', $folder->id)->count(),
-                $document->shares()->active()->where('recipient_user_id', $executive->id)->count(),
-                (int) Gate::forUser($executive)->allows('download', $document),
-                (int) ($pinnedVersion !== null && (int) $pinnedVersion->document_id === (int) $document->id),
-                (int) ($pinnedVersion?->isApproved() ?? false),
-                (int) ($pinnedVersion?->stored_path !== null
-                    && Storage::disk('documents')->exists($pinnedVersion->stored_path))
-            );
-            self::fail('Executive folder ZIP request failed: '.$diagnostics);
-        }
-
-        self::assertSame(
-            [$first->original_name => Storage::disk('documents')->get($first->stored_path)],
-            $executiveEntries
-        );
+        $individual = $this->get(route('admin.documents.download', $document))->assertOk()->streamedContent();
+        self::assertSame(Storage::disk('documents')->get($first->stored_path), $individual);
+        self::assertSame([$first->original_name => $individual],
+            $this->downloadEntries('admin.folders.download', $folder));
 
         $this->signInBound($admin);
         self::assertSame([$second->original_name => Storage::disk('documents')->get($second->stored_path)],
-            $this->downloadEntries('admin.folders.download', $folder, true));
+            $this->downloadEntries('admin.folders.download', $folder));
 
         $root = FolderAccess::committeeRoot('cfim');
         $document->update(['folder_id' => $root->id]);
         $this->signInBound($owner);
         self::assertSame([$second->original_name => Storage::disk('documents')->get($second->stored_path)],
-            $this->downloadEntries('member.folders.download', $root, true));
+            $this->downloadEntries('member.folders.download', $root));
         $this->signInBound($executive);
         $this->get(route('admin.folders.download', $root))->assertNotFound();
+    }
+
+    public function test_executive_download_denies_invalid_or_missing_pinned_shares(): void
+    {
+        Storage::fake('documents');
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'admin_role' => null]);
+        $owner = $this->member('cfim');
+        FolderProvisioner::ensureAll();
+        $folder = FolderAccess::committeeRoot('cfim');
+
+        $expiredExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$expiredDocument, , , $expiredShare] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $expiredExecutive,
+            $admin,
+        );
+        $expiredShare->update(['expires_at' => now()->subSecond()]);
+        self::assertFalse(
+            $expiredExecutive->can('download', $expiredDocument),
+            'Expired direct shares must not authorize downloads.'
+        );
+
+        $revokedExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$revokedDocument, , , $revokedShare] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $revokedExecutive,
+            $admin,
+        );
+        $revokedShare->delete();
+        self::assertFalse(
+            $revokedExecutive->can('download', $revokedDocument),
+            'Revoked direct shares must not authorize downloads.'
+        );
+
+        $unapprovedExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$unapprovedDocument, , $unapprovedVersion, $unapprovedShare] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $unapprovedExecutive,
+            $admin,
+        );
+        $unapprovedShare->update(['document_version_id' => $unapprovedVersion->id]);
+        self::assertFalse(
+            $unapprovedExecutive->can('download', $unapprovedDocument),
+            'An unapproved pinned version must not authorize downloads.'
+        );
+
+        $foreignPinExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$foreignPinDocument, , , $foreignPinShare] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $foreignPinExecutive,
+            $admin,
+        );
+        [, $foreignVersion] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $foreignPinExecutive,
+            $admin,
+        );
+        $foreignPinShare->update(['document_version_id' => $foreignVersion->id]);
+        self::assertFalse(
+            $foreignPinExecutive->can('download', $foreignPinDocument),
+            'A pinned version from another document must not authorize downloads.'
+        );
+
+        $unpinnedExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$unpinnedDocument, $approvedVersion, , $unpinnedShare] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $unpinnedExecutive,
+            $admin,
+        );
+        $approvedVersion->update(['approved_at' => null, 'approved_by' => null]);
+        $unpinnedShare->update(['document_version_id' => null]);
+        self::assertFalse(
+            $unpinnedExecutive->can('download', $unpinnedDocument),
+            'An unpinned share on a draft document without an approved version must not authorize downloads.'
+        );
+
+        $restrictedExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$restrictedDocument] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $restrictedExecutive,
+            $admin,
+        );
+        $restrictedDocument->update(['restricted' => true]);
+        self::assertTrue(
+            $restrictedExecutive->can('download', $restrictedDocument),
+            'The existing authorization result for an approved restricted share must be preserved.'
+        );
+
+        $unsharedExecutive = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
+        ]);
+        [$unsharedDocument] = $this->versionedDocument(
+            $folder,
+            $owner,
+            $expiredExecutive,
+            $admin,
+        );
+        self::assertFalse(
+            $unsharedExecutive->can('download', $unsharedDocument),
+            'An actor without a direct share must not download the document.'
+        );
     }
 
     public function test_cads_folder_access_does_not_inherit_a_chear_document_share(): void

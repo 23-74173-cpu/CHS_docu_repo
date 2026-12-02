@@ -62,8 +62,19 @@ class DocumentPolicy
             return true;
         }
 
-        if ($user->isExecutiveAdmin() && $document->shares()->active()->where('recipient_user_id', $user->id)->exists()) {
-            return DocumentVersions::latestApproved($document) !== null;
+        if ($user->isExecutiveAdmin()) {
+            $share = $document->shares()
+                ->active()
+                ->where('recipient_user_id', $user->id)
+                ->first();
+
+            if ($share !== null) {
+                if ($share->document_version_id !== null && ! $document->restricted) {
+                    return DocumentVersions::approvedVersionForShare($document, $share)?->isApproved() === true;
+                }
+
+                return DocumentVersions::latestApproved($document) !== null;
+            }
         }
 
         if ($user->isMember() && $user->belongsToCommittee($document->committee_key)) {
