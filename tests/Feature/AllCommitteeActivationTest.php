@@ -152,7 +152,7 @@ class AllCommitteeActivationTest extends TestCase
         $this->actingAs($submitter)
             ->get(route('member.committee-requests'))
             ->assertOk()
-            ->assertSee($request->subject, false)
+            ->assertSee(e($request->subject), false)
             ->assertSee('Approved', false);
 
         $this->assertSame(0, $outsider->notifications()->count());

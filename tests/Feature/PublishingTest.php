@@ -609,7 +609,7 @@ class PublishingTest extends TestCase
             ->assertSee('admin/committees', false)
             ->assertSee('data-confirm-message="The following sections will go live together: Council and hero, Committees."', false)
             ->assertSee('Last published', false)
-            ->assertSee($admin->name, false)
+            ->assertSee(e($admin->name), false)
             ->assertSee('Publish', false);
 
         SiteContent::query()->each(fn (SiteContent $content) => $content->update(['draft' => $content->published]));

@@ -152,7 +152,7 @@ class FolderDmsTest extends TestCase
             $this->actingAs($member)
                 ->get('/member/documents?folder='.$root->id)
                 ->assertOk()
-                ->assertSee($root->name, false);
+                ->assertSee(e($root->name), false);
         }
     }
 
