@@ -63,7 +63,15 @@ try {
     if ($schemas !== [getenv("DB_DATABASE")]) {
         throw new RuntimeException("unexpected non-system schemas");
     }
-    require $ROOT."/scripts/qa/preflight-grants.php";
+    $root = getenv("ROOT");
+    if (! is_string($root) || $root === "" || ! is_dir($root)) {
+        throw new RuntimeException("QA repository root is unavailable");
+    }
+    $helper = $root."/scripts/qa/preflight-grants.php";
+    if (! is_file($helper)) {
+        throw new RuntimeException("QA grant helper is unavailable");
+    }
+    require $helper;
     $grantRows = array_map("strval", $pdo->query("SHOW GRANTS FOR CURRENT_USER()")->fetchAll(PDO::FETCH_COLUMN));
     if (! uimQaPreflightGrantsMatch($grantRows, getenv("DB_DATABASE"), getenv("UIM_QA_EXPECTED_CURRENT_USER"))) {
         throw new RuntimeException("grant scope mismatch");
