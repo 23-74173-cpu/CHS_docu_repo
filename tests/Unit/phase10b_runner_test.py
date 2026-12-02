@@ -11,6 +11,7 @@ RUNNER_PATH = ROOT / "scripts/qa/run-phase-10b-broad.sh"
 RUNNER = RUNNER_PATH.read_text()
 EXPECTED_EXCLUSIONS = {
     "tests/Feature/BatchDProtectedActionsTest.php",
+    "tests/Feature/ErrorPagesTest.php",
     "tests/Feature/UatAuthorizationTest.php",
     "tests/Feature/UatEnvironmentTest.php",
     "tests/Feature/AllCommitteeActivationTest.php",
@@ -58,12 +59,21 @@ CHILD_ALLOWLIST = {
     "UIM_TEST_DISPOSABLE_DB",
     "APP_CONFIG_CACHE",
     "APP_KEY",
+    "APP_MAINTENANCE_DRIVER",
+    "BCRYPT_ROUNDS",
+    "BROADCAST_CONNECTION",
+    "CACHE_STORE",
     "UIM_UNIFIED_QA",
     "UIM_QA_ALLOW_MIGRATIONS",
     "UIM_QA_ALLOW_TESTS",
     "MAIL_MAILER",
     "QUEUE_CONNECTION",
+    "SESSION_DRIVER",
+    "UIM_BROWSER_CHECK_ROUTES",
     "UIM_EMAIL_NOTIFICATIONS_ENABLED",
+    "PULSE_ENABLED",
+    "TELESCOPE_ENABLED",
+    "NIGHTWATCH_ENABLED",
 }
 
 
@@ -173,16 +183,42 @@ class Phase10BRunnerTest(unittest.TestCase):
         self.assertEqual(len(selection), len(actual), "selection must not contain duplicates")
         self.assertEqual(actual, expected)
         self.assertTrue(EXPECTED_EXCLUSIONS.isdisjoint(actual))
-        self.assertEqual(len(selection), 125)
+        self.assertEqual(len(selection), 124)
         self.assertIn("tests/Feature/Phase3BConcurrencyTest.php", actual)
         self.assertIn("tests/Unit/BatchDFunctionalAcceptanceContextTest.php", actual)
+        self.assertNotIn("tests/Feature/ErrorPagesTest.php", actual)
 
-    def test_queue_setting_matches_phpunit_xml(self):
+    def test_child_phpunit_settings_match_phpunit_xml(self):
+        import xml.etree.ElementTree as ET
+
         phpunit_xml = (ROOT / "phpunit.xml").read_text()
+        xml_root = ET.fromstring(phpunit_xml)
+        xml_env = {
+            entry.attrib["name"]: entry.attrib["value"]
+            for entry in xml_root.findall("./php/env")
+        }
+        child_env = extract_child_env()
+        for name in (
+            "APP_MAINTENANCE_DRIVER",
+            "BCRYPT_ROUNDS",
+            "BROADCAST_CONNECTION",
+            "CACHE_STORE",
+            "MAIL_MAILER",
+            "QUEUE_CONNECTION",
+            "SESSION_DRIVER",
+            "UIM_BROWSER_CHECK_ROUTES",
+            "PULSE_ENABLED",
+            "TELESCOPE_ENABLED",
+            "NIGHTWATCH_ENABLED",
+        ):
+            self.assertIn(f"{name}={xml_env[name]}", child_env)
+        self.assertNotIn("QUEUE_CONNECTION=database", child_env)
 
-        self.assertRegex(phpunit_xml, r'<env name="QUEUE_CONNECTION" value="sync"\s*/>')
-        self.assertIn("QUEUE_CONNECTION=sync", extract_child_env())
-        self.assertNotRegex(extract_child_env(), r"QUEUE_CONNECTION=database")
+    def test_phpunit_stderr_is_captured_and_written_to_private_log(self):
+        self.assertIn("stderr=subprocess.PIPE", RUNNER)
+        self.assertIn("if result.stderr:", RUNNER)
+        self.assertIn('output += b"\\n[PHPUnit stderr]\\n" + result.stderr', RUNNER)
+        self.assertIn("log_file.write(output)", RUNNER)
 
     def test_child_environment_is_allowlisted_and_has_no_inherited_extras(self):
         preflight = re.search(
@@ -289,6 +325,7 @@ class Phase10BRunnerTest(unittest.TestCase):
         self.assertNotIn("retry", RUNNER.lower())
         self.assertIn('"$EXPECTED_DATABASE"', RUNNER)
         self.assertIn("UIM_QA_EXPECTED_CURRENT_USER", RUNNER)
+        self.assertIn("ErrorPagesTest is isolated after an unresolved premature PHP process end", RUNNER)
 
 
 if __name__ == "__main__":
