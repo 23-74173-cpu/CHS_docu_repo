@@ -10,6 +10,32 @@ fail() {
     exit 2
 }
 
+readonly MIN_AVAILABLE_MB_DEFAULT=3072
+readonly MIN_AVAILABLE_MB_MAX=6144
+MIN_AVAILABLE_MB="${UIM_QA_PHASE10B_MIN_AVAILABLE_MB:-$MIN_AVAILABLE_MB_DEFAULT}"
+[[ "$MIN_AVAILABLE_MB" =~ ^[0-9]{4}$ ]] \
+    && (( 10#$MIN_AVAILABLE_MB >= MIN_AVAILABLE_MB_DEFAULT && 10#$MIN_AVAILABLE_MB <= MIN_AVAILABLE_MB_MAX )) \
+    || fail "minimum available memory must be between $MIN_AVAILABLE_MB_DEFAULT and $MIN_AVAILABLE_MB_MAX MiB"
+
+check_available_memory() {
+    local available_kb available_mb
+    available_kb="$(awk '
+        $1 == "MemAvailable:" {
+            count++
+            if (NF != 3 || $2 !~ /^[0-9]+$/ || $3 != "kB") exit 2
+            value = $2
+        }
+        END {
+            if (count != 1) exit 2
+            print value
+        }
+    ' /proc/meminfo 2>/dev/null)" || fail 'cannot read a valid MemAvailable value from /proc/meminfo'
+    [[ "$available_kb" =~ ^[0-9]+$ ]] || fail 'MemAvailable reading is malformed'
+    available_mb=$((available_kb / 1024))
+    (( available_mb >= MIN_AVAILABLE_MB )) \
+        || fail "available memory is below the required ${MIN_AVAILABLE_MB} MiB"
+}
+
 readonly RUNNER_RELATIVE='scripts/qa/run-phase-10b-broad.sh'
 readonly SECRET_DIRECTORY_SUFFIX='.local/share/uim-qa/uim-mysql-qa-3316-20261111'
 readonly EXPECTED_CONTAINER='uim-mysql-qa-3316-20261111'
@@ -17,6 +43,7 @@ readonly EXPECTED_PORT='3316'
 readonly EXPECTED_DATABASE='test_uim_qa3316_phpunit'
 readonly EXPECTED_USERNAME='uim_qa_phpunit'
 readonly EXPECTED_VERSION='8.0.45'
+readonly CHUNK_SIZE=25
 
 readonly -a HANDOFF_FIELDS=(
     APP_ENV
@@ -37,6 +64,8 @@ readonly -a HANDOFF_FIELDS=(
 
 # ErrorPagesTest remains excluded after a premature PHP process end despite both
 # expected 500s being handled and logged; the cause is unresolved from retained evidence.
+# Phase7PerformanceEvidenceTest creates 5,000 rows and captures three full export bodies;
+# host memory exhaustion makes it unsuitable for the broad run.
 readonly -a TEST_FILES=(
     tests/Feature/AdminAnalyticsTest.php
     tests/Feature/AdministratorSafeguardsTest.php
@@ -85,7 +114,6 @@ readonly -a TEST_FILES=(
     tests/Feature/Phase3BConcurrencyTest.php
     tests/Feature/Phase3BWorkflowTest.php
     tests/Feature/Phase7ClosureSecurityTest.php
-    tests/Feature/Phase7PerformanceEvidenceTest.php
     tests/Feature/Phase8WorkspaceUiTest.php
     tests/Feature/PhaseFiveSearchTasksTest.php
     tests/Feature/PhaseFourVersioningTest.php
@@ -164,9 +192,19 @@ readonly -a TEST_FILES=(
     tests/Unit/UimContentTest.php
 )
 
-[[ $# -eq 1 ]] || fail 'one approved source identity argument is required'
+readonly -a ISOLATED_TEST_FILES=(
+    tests/Feature/ErrorPagesTest.php
+    tests/Feature/Phase7PerformanceEvidenceTest.php
+)
+
+[[ $# -eq 1 || ( $# -eq 3 && "$2" == --single ) ]] || fail 'provide one approved source identity and optionally --single with an explicitly isolated test file'
 readonly APPROVED_SOURCE_IDENTITY="$1"
 [[ "$APPROVED_SOURCE_IDENTITY" =~ ^[a-fA-F0-9]{64}$ ]] || fail 'approved source identity must be 64 hexadecimal characters'
+SINGLE_TEST_FILE=''
+if [[ $# -eq 3 ]]; then
+    SINGLE_TEST_FILE="$3"
+    [[ " ${ISOLATED_TEST_FILES[*]} " == *" $SINGLE_TEST_FILE "* ]] || fail 'single-file mode accepts only the explicitly excluded Phase 10B files'
+fi
 [[ -n "${HOME:-}" && "$HOME" == "$(realpath -e -- "$HOME" 2>/dev/null)" ]] || fail 'HOME must be an existing canonical directory'
 
 SCRIPT_PATH="$(realpath -e -- "${BASH_SOURCE[0]}" 2>/dev/null)" || fail 'runner path is unavailable'
@@ -179,13 +217,24 @@ if [[ -z "${UIM_PHASE10B_CLEAN_ENV:-}" ]]; then
         HOME="$HOME" \
         LANG=C \
         UIM_PHASE10B_CLEAN_ENV=1 \
-        /bin/bash -p "$SCRIPT_PATH" "$APPROVED_SOURCE_IDENTITY"
+        "UIM_QA_PHASE10B_MIN_AVAILABLE_MB=$MIN_AVAILABLE_MB" \
+        /bin/bash -p "$SCRIPT_PATH" "$@"
 fi
 [[ "${UIM_PHASE10B_CLEAN_ENV}" == 1 ]] || fail 'internal environment marker is invalid'
 unset UIM_PHASE10B_CLEAN_ENV
 readonly SCRIPT_PATH ROOT APPROVED_SOURCE_IDENTITY
 readonly RUN_HOME="$HOME"
+readonly MIN_AVAILABLE_MB
 readonly -f fail
+if [[ -n "$SINGLE_TEST_FILE" ]]; then
+    SELECTED_TEST_FILES=("$SINGLE_TEST_FILE")
+    RUN_PREFIX="phase10b-broad-single-$(basename -- "$SINGLE_TEST_FILE" .php)"
+else
+    SELECTED_TEST_FILES=("${TEST_FILES[@]}")
+    RUN_PREFIX='phase10b-broad'
+fi
+readonly -a SELECTED_TEST_FILES
+readonly RUN_PREFIX
 
 readonly SOURCE_IDENTITY_TOOL="$ROOT/scripts/qa/phase10a-source-identity.py"
 [[ -f "$SOURCE_IDENTITY_TOOL" && ! -L "$SOURCE_IDENTITY_TOOL" ]] || fail 'source identity tool is unavailable or unsafe'
@@ -194,18 +243,20 @@ runner_hash_before="${runner_hash_before%% *}"
 identity_tool_hash_before="$(/usr/bin/sha256sum -- "$SOURCE_IDENTITY_TOOL" 2>/dev/null)" || fail 'cannot verify source identity tool'
 identity_tool_hash_before="${identity_tool_hash_before%% *}"
 /usr/bin/python3 -I "$SOURCE_IDENTITY_TOOL" verify "$ROOT" "$APPROVED_SOURCE_IDENTITY" || exit 2
+check_available_memory
 runner_hash_after="$(/usr/bin/sha256sum -- "$SCRIPT_PATH" 2>/dev/null)" || fail 'cannot reverify runner file'
 identity_tool_hash_after="$(/usr/bin/sha256sum -- "$SOURCE_IDENTITY_TOOL" 2>/dev/null)" || fail 'cannot reverify source identity tool'
 [[ "${runner_hash_after%% *}" == "$runner_hash_before" ]] || fail 'runner changed during source verification'
 [[ "${identity_tool_hash_after%% *}" == "$identity_tool_hash_before" ]] || fail 'source identity tool changed during source verification'
 
-for relative in "${TEST_FILES[@]}"; do
+for relative in "${SELECTED_TEST_FILES[@]}"; do
     test_path="$ROOT/$relative"
     [[ -f "$test_path" && ! -L "$test_path" ]] || fail 'a pinned PHPUnit test file is missing or unsafe'
     [[ "$(realpath -e -- "$test_path" 2>/dev/null)" == "$test_path" ]] || fail 'a pinned PHPUnit test path is non-canonical'
 done
 [[ " ${TEST_FILES[*]} " != *'tests/Feature/BatchDProtectedActionsTest.php'* ]] || fail 'Batch D selection is prohibited'
 [[ " ${TEST_FILES[*]} " != *'tests/Feature/ErrorPagesTest.php'* ]] || fail 'ErrorPagesTest is isolated after an unresolved premature PHP process end'
+[[ " ${TEST_FILES[*]} " != *'tests/Feature/Phase7PerformanceEvidenceTest.php'* ]] || fail 'Phase7PerformanceEvidenceTest is isolated because it creates 5000 rows and captures large exports under host memory pressure'
 [[ " ${TEST_FILES[*]} " != *'tests/Feature/UatAuthorizationTest.php'* ]] || fail 'UAT fixture selection is prohibited'
 [[ " ${TEST_FILES[*]} " != *'tests/Feature/UatEnvironmentTest.php'* ]] || fail 'UAT environment selection is prohibited'
 [[ " ${TEST_FILES[*]} " != *'tests/Feature/AllCommitteeActivationTest.php'* ]] || fail 'demo committee fixture selection is prohibited'
@@ -220,10 +271,14 @@ readonly SECRET_DIRECTORY="$RUN_HOME/$SECRET_DIRECTORY_SUFFIX"
 [[ "$(stat -c '%a:%u' -- "$SECRET_DIRECTORY" 2>/dev/null)" == "700:$(id -u)" ]] || fail 'private QA directory ownership or mode is invalid'
 [[ ! -e "$SECRET_DIRECTORY/credentials.env.pending" && ! -L "$SECRET_DIRECTORY/credentials.env.pending" ]] || fail 'pending private credential handoff exists'
 [[ ! -e "$SECRET_DIRECTORY/provision.sql" && ! -L "$SECRET_DIRECTORY/provision.sql" ]] || fail 'pending QA provisioning SQL exists'
-readonly PHPUNIT_LOG="$SECRET_DIRECTORY/phase10b-broad-phpunit.log"
-readonly PHPUNIT_JUNIT="$SECRET_DIRECTORY/phase10b-broad-phpunit.junit.xml"
-[[ ! -e "$PHPUNIT_LOG" && ! -L "$PHPUNIT_LOG" ]] || fail 'private Phase 10B PHPUnit log already exists'
-[[ ! -e "$PHPUNIT_JUNIT" && ! -L "$PHPUNIT_JUNIT" ]] || fail 'private Phase 10B PHPUnit report already exists'
+readonly CHUNK_COUNT=$(( (${#SELECTED_TEST_FILES[@]} + CHUNK_SIZE - 1) / CHUNK_SIZE ))
+for ((chunk_number = 1; chunk_number <= CHUNK_COUNT; chunk_number++)); do
+    printf -v chunk_label '%02d' "$chunk_number"
+    for extension in log junit.xml junit.xml.pending; do
+        output_path="$SECRET_DIRECTORY/$RUN_PREFIX-chunk$chunk_label.$extension"
+        [[ ! -e "$output_path" && ! -L "$output_path" ]] || fail 'a private Phase 10B chunk output already exists'
+    done
+done
 
 readonly HANDOFF="$SECRET_DIRECTORY/credentials.env"
 [[ -f "$HANDOFF" && ! -L "$HANDOFF" ]] || fail 'private credential handoff is missing or unsafe'
@@ -377,7 +432,6 @@ readonly -a PREFLIGHT_ENV=(
     "DB_PORT=$EXPECTED_PORT"
     "DB_DATABASE=$EXPECTED_DATABASE"
     "DB_USERNAME=$EXPECTED_USERNAME"
-    "DB_PASSWORD=$phpunit_password"
     UIM_QA_ROLE=phpunit
     "UIM_QA_PORT=$EXPECTED_PORT"
     "UIM_QA_EXPECTED_PORT=$EXPECTED_PORT"
@@ -393,16 +447,101 @@ readonly -a PREFLIGHT_ENV=(
     DB_SOCKET=
 )
 
-/usr/bin/env -i "${PREFLIGHT_ENV[@]}" "$ROOT/scripts/qa/preflight.sh"
+readonly CHILD_LAUNCHER='
+import os
+import sys
+
+try:
+    mode = sys.argv[1]
+    separator = sys.argv.index("--", 2)
+    entries = sys.argv[2:separator]
+    command = sys.argv[separator + 1:]
+except (IndexError, ValueError):
+    raise SystemExit(2)
+
+allowed = {
+    "PATH", "APP_ENV", "DB_CONNECTION", "DB_HOST", "DB_PORT", "DB_DATABASE",
+    "DB_USERNAME", "DATABASE_URL", "DB_URL", "DB_SOCKET", "UIM_QA_ROLE",
+    "UIM_QA_PORT", "UIM_QA_EXPECTED_PORT", "UIM_QA_PHPUNIT_DB",
+    "UIM_QA_PHPUNIT_USERNAME", "UIM_QA_EXPECTED_CURRENT_USER",
+    "UIM_QA_SERVER_UUID", "UIM_QA_MYSQL_VERSION", "UIM_TEST_DISPOSABLE_DB",
+    "APP_CONFIG_CACHE", "UIM_UNIFIED_QA", "UIM_QA_ALLOW_MIGRATIONS",
+    "UIM_QA_ALLOW_TESTS", "UIM_QA_PHASE10B_CHUNKED",
+    "UIM_QA_EXPECTED_SOURCE_IDENTITY", "UIM_QA_PHASE10B_MIN_AVAILABLE_MB",
+    "HOME", "UIM_QA_PHASE10B_OUTPUT_DIR", "UIM_QA_PHASE10B_PREFIX",
+    "UIM_QA_PHASE10B_CHUNK_SIZE", "APP_MAINTENANCE_DRIVER", "BCRYPT_ROUNDS",
+    "BROADCAST_CONNECTION", "CACHE_STORE", "MAIL_MAILER", "QUEUE_CONNECTION",
+    "SESSION_DRIVER", "UIM_BROWSER_CHECK_ROUTES",
+    "UIM_EMAIL_NOTIFICATIONS_ENABLED", "PULSE_ENABLED", "TELESCOPE_ENABLED",
+    "NIGHTWATCH_ENABLED",
+}
+
+environment = {}
+for entry in entries:
+    key, separator, value = entry.partition("=")
+    if not separator or key not in allowed or key in {"DB_PASSWORD", "APP_KEY"}:
+        raise SystemExit(2)
+    if key in environment:
+        raise SystemExit(2)
+    environment[key] = value
+
+password = os.environ.get("DB_PASSWORD")
+if not password or mode not in {"preflight", "phpunit"} or not command:
+    raise SystemExit(2)
+environment["DB_PASSWORD"] = password
+if mode == "phpunit":
+    app_key = os.environ.get("APP_KEY")
+    if not app_key or "HOME" not in environment:
+        raise SystemExit(2)
+    environment["APP_KEY"] = app_key
+elif "APP_KEY" in os.environ:
+    raise SystemExit(2)
+
+os.execve(command[0], command, environment)
+'
+
+run_isolated() {
+    local mode="$1"
+    shift
+    local -a child_environment=()
+    while [[ $# -gt 0 && "$1" != -- ]]; do
+        child_environment+=("$1")
+        shift
+    done
+    [[ $# -gt 0 ]] || fail 'isolated child command separator is missing'
+    shift
+    [[ $# -gt 0 ]] || fail 'isolated child command is missing'
+
+    if [[ "$mode" == phpunit ]]; then
+        DB_PASSWORD="$phpunit_password" APP_KEY="$app_key" \
+            /usr/bin/python3 -I -c "$CHILD_LAUNCHER" "$mode" \
+            "${child_environment[@]}" -- "$@"
+    elif [[ "$mode" == preflight ]]; then
+        DB_PASSWORD="$phpunit_password" \
+            /usr/bin/python3 -I -c "$CHILD_LAUNCHER" "$mode" \
+            "${child_environment[@]}" -- "$@"
+    else
+        fail 'isolated child mode is invalid'
+    fi
+}
+
+check_available_memory
+run_isolated preflight "${PREFLIGHT_ENV[@]}" -- "$ROOT/scripts/qa/preflight.sh"
 
 command -v openssl >/dev/null 2>&1 || fail 'OpenSSL is required to create the temporary test key'
 app_key="base64:$(/usr/bin/openssl rand -base64 32)" || fail 'temporary test key generation failed'
 readonly -a PHPUNIT_ENV=(
     "${PREFLIGHT_ENV[@]}"
-    "APP_KEY=$app_key"
     UIM_UNIFIED_QA=1
     UIM_QA_ALLOW_MIGRATIONS=1
     UIM_QA_ALLOW_TESTS=1
+    UIM_QA_PHASE10B_CHUNKED=1
+    "UIM_QA_EXPECTED_SOURCE_IDENTITY=$APPROVED_SOURCE_IDENTITY"
+    "UIM_QA_PHASE10B_MIN_AVAILABLE_MB=$MIN_AVAILABLE_MB"
+    "HOME=$RUN_HOME"
+    "UIM_QA_PHASE10B_OUTPUT_DIR=$SECRET_DIRECTORY"
+    "UIM_QA_PHASE10B_PREFIX=$RUN_PREFIX"
+    "UIM_QA_PHASE10B_CHUNK_SIZE=$CHUNK_SIZE"
     APP_MAINTENANCE_DRIVER=file
     BCRYPT_ROUNDS=4
     BROADCAST_CONNECTION=null
@@ -439,92 +578,11 @@ raise SystemExit(0 if required <= fields else 2)
     fail 'Phase 10B child environment does not match offline PHPUnit settings'
 fi
 
-if /usr/bin/env -i "${PHPUNIT_ENV[@]}" /usr/bin/python3 -I - \
-    "$PHPUNIT_LOG" "$PHPUNIT_JUNIT" "$ROOT/scripts/qa/test-phpunit.sh" \
-    "${TEST_FILES[@]}" <<'PY'
-import os
-import stat
-import subprocess
-import sys
-
-log_path, junit_path, runner, *test_files = sys.argv[1:]
-flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-try:
-    log_fd = os.open(log_path, flags, 0o600)
-    os.fchmod(log_fd, 0o600)
-    junit_fd = os.open(junit_path, flags, 0o600)
-    os.fchmod(junit_fd, 0o600)
-    os.close(junit_fd)
-except OSError:
-    print("Refusing Phase 10B QA: cannot create private PHPUnit diagnostics", file=sys.stderr)
-    raise SystemExit(2)
-
-try:
-    result = subprocess.run(
-        [runner, "--log-junit", junit_path, *test_files],
-        env=os.environ.copy(),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
-    )
-    secrets = [
-        value.encode()
-        for value in (
-            os.environ.get("DB_PASSWORD", ""),
-            os.environ.get("DB_USERNAME", ""),
-            os.environ.get("APP_KEY", ""),
-        )
-        if value
-    ]
-    output = result.stdout
-    if result.stderr:
-        output += b"\n[PHPUnit stderr]\n" + result.stderr
-    for secret in secrets:
-        output = output.replace(secret, b"[REDACTED]")
-    with os.fdopen(log_fd, "wb") as log_file:
-        log_file.write(output)
-        log_file.flush()
-        os.fsync(log_file.fileno())
-
-    try:
-        report_fd = os.open(junit_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-        if not stat.S_ISREG(os.fstat(report_fd).st_mode):
-            os.close(report_fd)
-            raise OSError("private PHPUnit report is not a regular file")
-        with os.fdopen(report_fd, "rb") as report_file:
-            report = report_file.read()
-        for secret in secrets:
-            report = report.replace(secret, b"[REDACTED]")
-        report_fd = os.open(
-            junit_path,
-            os.O_WRONLY | os.O_TRUNC | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0),
-        )
-        if not stat.S_ISREG(os.fstat(report_fd).st_mode):
-            os.close(report_fd)
-            raise OSError("private PHPUnit report is not a regular file")
-        os.fchmod(report_fd, 0o600)
-        with os.fdopen(report_fd, "wb") as report_file:
-            report_file.write(report)
-            report_file.flush()
-            os.fsync(report_file.fileno())
-    except OSError:
-        print("Refusing Phase 10B QA: cannot secure private PHPUnit report", file=sys.stderr)
-        raise SystemExit(2)
-except OSError:
-    try:
-        with os.fdopen(log_fd, "wb") as log_file:
-            log_file.write(b"PHPUnit process could not be captured.\n")
-    except OSError:
-        pass
-    print("Refusing Phase 10B QA: PHPUnit diagnostics capture failed", file=sys.stderr)
-    raise SystemExit(2)
-
-raise SystemExit(result.returncode)
-PY
-then
+check_available_memory
+if run_isolated phpunit "${PHPUNIT_ENV[@]}" -- "$ROOT/scripts/qa/test-phpunit.sh" "${SELECTED_TEST_FILES[@]}"; then
     phpunit_status=0
 else
     phpunit_status=$?
 fi
-printf 'PHPUnit output log: %s\n' "$PHPUNIT_LOG"
+printf 'Phase 10B chunk logs and JUnit reports: %s/%s-chunkNN.{log,junit.xml}\n' "$SECRET_DIRECTORY" "$RUN_PREFIX"
 (( phpunit_status == 0 )) || exit "$phpunit_status"
