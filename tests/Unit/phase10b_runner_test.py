@@ -1,3 +1,5 @@
+import importlib.util
+import io
 import os
 import re
 import subprocess
@@ -12,6 +14,7 @@ RUNNER = RUNNER_PATH.read_text()
 EXPECTED_EXCLUSIONS = {
     "tests/Feature/BatchDProtectedActionsTest.php",
     "tests/Feature/ErrorPagesTest.php",
+    "tests/Feature/Phase7PerformanceEvidenceTest.php",
     "tests/Feature/UatAuthorizationTest.php",
     "tests/Feature/UatEnvironmentTest.php",
     "tests/Feature/AllCommitteeActivationTest.php",
@@ -59,6 +62,13 @@ CHILD_ALLOWLIST = {
     "UIM_TEST_DISPOSABLE_DB",
     "APP_CONFIG_CACHE",
     "APP_KEY",
+    "UIM_QA_PHASE10B_CHUNKED",
+    "UIM_QA_EXPECTED_SOURCE_IDENTITY",
+    "UIM_QA_PHASE10B_MIN_AVAILABLE_MB",
+    "HOME",
+    "UIM_QA_PHASE10B_OUTPUT_DIR",
+    "UIM_QA_PHASE10B_PREFIX",
+    "UIM_QA_PHASE10B_CHUNK_SIZE",
     "APP_MAINTENANCE_DRIVER",
     "BCRYPT_ROUNDS",
     "BROADCAST_CONNECTION",
@@ -99,6 +109,17 @@ def extract_child_env():
     match = re.search(r"readonly -a PHPUNIT_ENV=\(\n(.*?)\n\)\n", RUNNER, re.DOTALL)
     if match is None:
         raise AssertionError("explicit PHPUnit environment not found")
+    return match.group(1)
+
+
+def extract_child_launcher():
+    match = re.search(
+        r"readonly CHILD_LAUNCHER='\n(.*?)\n'\n\nrun_isolated\(\)",
+        RUNNER,
+        re.DOTALL,
+    )
+    if match is None:
+        raise AssertionError("isolated child launcher not found")
     return match.group(1)
 
 
@@ -156,7 +177,7 @@ class Phase10BRunnerTest(unittest.TestCase):
         malformed = self.run_runner("not-a-sha256")
 
         self.assertEqual(missing.returncode, 2)
-        self.assertIn("one approved source identity argument is required", missing.stderr)
+        self.assertIn("one approved source identity", missing.stderr)
         self.assertEqual(malformed.returncode, 2)
         self.assertIn("64 hexadecimal characters", malformed.stderr)
         self.assertNotIn("credentials.env", missing.stdout + missing.stderr)
@@ -183,10 +204,99 @@ class Phase10BRunnerTest(unittest.TestCase):
         self.assertEqual(len(selection), len(actual), "selection must not contain duplicates")
         self.assertEqual(actual, expected)
         self.assertTrue(EXPECTED_EXCLUSIONS.isdisjoint(actual))
-        self.assertEqual(len(selection), 124)
+        self.assertEqual(len(selection), 123)
         self.assertIn("tests/Feature/Phase3BConcurrencyTest.php", actual)
         self.assertIn("tests/Unit/BatchDFunctionalAcceptanceContextTest.php", actual)
         self.assertNotIn("tests/Feature/ErrorPagesTest.php", actual)
+        self.assertNotIn("tests/Feature/Phase7PerformanceEvidenceTest.php", actual)
+
+    def test_isolated_mode_only_accepts_the_two_explicitly_excluded_files(self):
+        match = re.search(
+            r"readonly -a ISOLATED_TEST_FILES=\(\n(.*?)\n\)\n", RUNNER, re.DOTALL
+        )
+        self.assertIsNotNone(match)
+        isolated = set(
+            re.findall(r"^\s+(tests/[A-Za-z0-9_./-]+\.php)\s*$", match.group(1), re.MULTILINE)
+        )
+        self.assertEqual(
+            isolated,
+            {
+                "tests/Feature/ErrorPagesTest.php",
+                "tests/Feature/Phase7PerformanceEvidenceTest.php",
+            },
+        )
+        self.assertIn('"$2" == --single', RUNNER)
+
+    def test_performance_test_exclusion_is_reasoned_and_single_run_is_documented(self):
+        self.assertIn(
+            "Phase7PerformanceEvidenceTest is isolated because it creates 5000 rows",
+            RUNNER,
+        )
+        self.assertIn(
+            "unresolved premature PHP process end",
+            RUNNER,
+        )
+        blockers = (ROOT / "docs/REMAINING_BLOCKERS.md").read_text()
+        self.assertIn("host memory pressure", blockers)
+        self.assertIn("191 MB free", blockers)
+        self.assertIn(
+            "--single tests/Feature/Phase7PerformanceEvidenceTest.php",
+            blockers,
+        )
+        self.assertIn("--single tests/Feature/ErrorPagesTest.php", blockers)
+
+    def test_memory_gate_is_bounded_and_fails_closed_before_reset_and_each_chunk(self):
+        helper = (ROOT / "scripts/qa/phase10b-run-chunks.py").read_text()
+        wrapper = (ROOT / "scripts/qa/test-phpunit.sh").read_text()
+        self.assertIn("MIN_AVAILABLE_MB_DEFAULT=3072", RUNNER)
+        self.assertIn("MIN_AVAILABLE_MB_MAX=6144", RUNNER)
+        self.assertIn("MemAvailable:", RUNNER)
+        self.assertIn("phase10b_check_memory", wrapper)
+        self.assertLess(
+            wrapper.index("phase10b_check_memory\nphp artisan migrate:fresh"),
+            wrapper.index("php artisan migrate:fresh"),
+        )
+        self.assertIn("check_available_memory()", helper)
+        self.assertIn("check_available_memory()\n", helper)
+        self.assertIn("check_available_memory()\n        log_fd", helper)
+
+    def test_source_identity_is_rechecked_before_preflight_reset_and_chunks(self):
+        wrapper = (ROOT / "scripts/qa/test-phpunit.sh").read_text()
+        helper = (ROOT / "scripts/qa/phase10b-run-chunks.py").read_text()
+        self.assertIn('"$UIM_QA_EXPECTED_SOURCE_IDENTITY"', wrapper)
+        self.assertLess(
+            wrapper.index("phase10b_verify_source\nphase10b_check_memory\n\"$ROOT/scripts/qa/preflight.sh\""),
+            wrapper.index('"$ROOT/scripts/qa/preflight.sh"'),
+        )
+        self.assertLess(
+            wrapper.index("phase10b_verify_source\nphase10b_check_memory\nphp artisan migrate:fresh"),
+            wrapper.index("php artisan migrate:fresh"),
+        )
+        self.assertIn('"UIM_QA_EXPECTED_SOURCE_IDENTITY=$APPROVED_SOURCE_IDENTITY"', RUNNER)
+        self.assertIn("verify_source_identity(root)", helper)
+
+    def test_chunking_is_pinned_to_25_files_and_each_chunk_runs_with_testdox(self):
+        helper_path = ROOT / "scripts/qa/phase10b-run-chunks.py"
+        helper = helper_path.read_text()
+        self.assertIn("readonly CHUNK_SIZE=25", RUNNER)
+        self.assertIn("chunk_size != CHUNK_SIZE", helper)
+        self.assertIn("canonical_files[index:index + CHUNK_SIZE]", helper)
+        self.assertIn('"--testdox"', helper)
+        self.assertIn('"--log-junit"', helper)
+        self.assertIn("if status != 0 or crashed or outcome != \"PASSED\":", helper)
+        self.assertIn("overall_status = 1", helper)
+        self.assertIn("verify_wrapper_context(root)", helper)
+        self.assertIn("pass_fds=(instance_lock_descriptor,)", helper)
+        self.assertIn("LOCK_EX | fcntl.LOCK_NB", helper)
+        self.assertIn("for number, (files, (log_path, junit_path, pending_junit_path))", helper)
+        self.assertIn("verify_source_identity(root)", helper)
+        result_handling = helper[helper.index('print(f"Phase 10B chunk'):helper.index("return overall_status")]
+        self.assertNotIn("break", result_handling)
+        self.assertIn("phase10b-run-chunks.py", (ROOT / "scripts/qa/test-phpunit.sh").read_text())
+
+        selection = extract_test_files()
+        chunks = [selection[index:index + 25] for index in range(0, len(selection), 25)]
+        self.assertEqual([len(chunk) for chunk in chunks], [25, 25, 25, 25, 23])
 
     def test_child_phpunit_settings_match_phpunit_xml(self):
         import xml.etree.ElementTree as ET
@@ -215,10 +325,17 @@ class Phase10BRunnerTest(unittest.TestCase):
         self.assertNotIn("QUEUE_CONNECTION=database", child_env)
 
     def test_phpunit_stderr_is_captured_and_written_to_private_log(self):
-        self.assertIn("stderr=subprocess.PIPE", RUNNER)
-        self.assertIn("if result.stderr:", RUNNER)
-        self.assertIn('output += b"\\n[PHPUnit stderr]\\n" + result.stderr', RUNNER)
-        self.assertIn("log_file.write(output)", RUNNER)
+        helper = (ROOT / "scripts/qa/phase10b-run-chunks.py").read_text()
+        self.assertIn("stderr=subprocess.STDOUT", helper)
+        self.assertIn("contains_bytes(", helper)
+        self.assertIn("stream_redacted(process.stdout, log_handle, secrets)", helper)
+        self.assertIn("redact_file(pending_junit_path, secrets)", helper)
+        self.assertIn("Premature end of PHP process", helper)
+        self.assertIn('outcome = "CRASHED"', helper)
+        self.assertIn("junit_is_complete(pending_junit_path)", helper)
+        self.assertIn("publish_no_replace(pending_junit_path, junit_path)", helper)
+        self.assertNotIn("write_missing_junit", helper)
+        self.assertIn("junit.xml.pending", RUNNER)
 
     def test_child_environment_is_allowlisted_and_has_no_inherited_extras(self):
         preflight = re.search(
@@ -233,15 +350,15 @@ class Phase10BRunnerTest(unittest.TestCase):
         )
         names.update(
             {
-                "APP_KEY",
                 "UIM_UNIFIED_QA",
                 "UIM_QA_ALLOW_MIGRATIONS",
                 "UIM_QA_ALLOW_TESTS",
             }
         )
-
-        self.assertEqual(names, CHILD_ALLOWLIST)
-        self.assertIn('/usr/bin/env -i "${PHPUNIT_ENV[@]}"', RUNNER)
+        self.assertEqual(names | {"DB_PASSWORD", "APP_KEY"}, CHILD_ALLOWLIST)
+        self.assertIn("os.execve(command[0], command, environment)", RUNNER)
+        self.assertIn('DB_PASSWORD="$phpunit_password" APP_KEY="$app_key"', RUNNER)
+        self.assertNotRegex(RUNNER, r'"(?:DB_PASSWORD|APP_KEY)=[^"]*"')
 
         injected = {
             "UAT_PASSWORD": "uat-no-print-sentinel",
@@ -258,9 +375,13 @@ class Phase10BRunnerTest(unittest.TestCase):
                 "EXPECTED_USERNAME=uim_qa_phpunit",
                 "UIM_QA_SERVER_UUID=ce0ac410-ddaf-11f1-b0a3-d6b545af897c",
                 "EXPECTED_VERSION=8.0.45",
-                "phpunit_password=synthetic-password-value",
+                "SECRET_DIRECTORY=/tmp/synthetic-qa",
+                "RUN_PREFIX=phase10b-broad",
+                "CHUNK_SIZE=25",
+                "APPROVED_SOURCE_IDENTITY=" + "a" * 64,
+                "MIN_AVAILABLE_MB=3072",
+                "RUN_HOME=/synthetic/home",
                 "APP_CONFIG_CACHE=/tmp/synthetic-cache",
-                "app_key=synthetic-app-key",
                 re.search(r"readonly -a PREFLIGHT_ENV=\(\n.*?\n\)\n", RUNNER, re.DOTALL).group(0),
                 f"readonly -a PHPUNIT_ENV=(\n{extract_child_env()}\n)",
                 '/usr/bin/env -i "${PHPUNIT_ENV[@]}" /usr/bin/env | /usr/bin/cut -d= -f1',
@@ -276,11 +397,81 @@ class Phase10BRunnerTest(unittest.TestCase):
         child_names = set(result.stdout.splitlines())
 
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(child_names, CHILD_ALLOWLIST)
+        self.assertEqual(child_names, CHILD_ALLOWLIST - {"DB_PASSWORD", "APP_KEY"})
         for value in injected.values():
             self.assertNotIn(value, result.stdout + result.stderr)
-        self.assertNotIn("synthetic-password-value", result.stdout + result.stderr)
-        self.assertNotIn("synthetic-app-key", result.stdout + result.stderr)
+        self.assertNotIn("synthetic-password-sentinel", result.stdout + result.stderr)
+        self.assertNotIn("synthetic-app-key-sentinel", result.stdout + result.stderr)
+
+    def test_secure_launcher_passes_home_and_secrets_only_through_environment(self):
+        launcher = extract_child_launcher()
+        secret_password = "synthetic-password-sentinel"
+        secret_key = "synthetic-app-key-sentinel"
+        entries = [
+            "PATH=/usr/bin:/bin",
+            "APP_ENV=testing",
+            "HOME=/synthetic/home",
+            "UIM_QA_EXPECTED_SOURCE_IDENTITY=" + "a" * 64,
+            "UIM_QA_PHASE10B_MIN_AVAILABLE_MB=3072",
+        ]
+        child_code = (
+            "import os; "
+            "print('credential-present' if os.environ.get('DB_PASSWORD') else 'credential-missing'); "
+            "print('key=' + str(bool(os.environ.get('APP_KEY')))); "
+            "print('home=' + os.environ.get('HOME', '')); "
+            "print('leak=' + str('UNRELATED_PARENT' in os.environ))"
+        )
+        arguments = [
+            "/usr/bin/python3",
+            "-I",
+            "-c",
+            launcher,
+            "phpunit",
+            *entries,
+            "--",
+            "/usr/bin/python3",
+            "-I",
+            "-c",
+            child_code,
+        ]
+        result = subprocess.run(
+            arguments,
+            text=True,
+            capture_output=True,
+            check=False,
+            env={
+                "PATH": "/usr/bin:/bin",
+                "DB_PASSWORD": secret_password,
+                "APP_KEY": secret_key,
+                "UNRELATED_PARENT": "should-not-cross",
+            },
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["credential-present", "key=True", "home=/synthetic/home", "leak=False"],
+        )
+        self.assertFalse(any(secret_password in argument for argument in result.args))
+        self.assertFalse(any(secret_key in argument for argument in result.args))
+
+    def test_stream_redaction_catches_secrets_split_across_chunks(self):
+        helper_path = ROOT / "scripts/qa/phase10b-run-chunks.py"
+        spec = importlib.util.spec_from_file_location("phase10b_chunk_helper", helper_path)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+
+        password = b"synthetic-password-sentinel"
+        key = b"synthetic-app-key-sentinel"
+        source = b"x" * 65530 + password + b" middle " + key + b" tail"
+        with tempfile.TemporaryFile() as destination:
+            helper.stream_redacted(io.BytesIO(source), destination, (password, key))
+            destination.seek(0)
+            captured = destination.read()
+
+        self.assertNotIn(password, captured)
+        self.assertNotIn(key, captured)
+        self.assertIn(b"[REDACTED]", captured)
+        self.assertIn(b"tail", captured)
 
     def test_unknown_handoff_fields_are_ignored_and_never_emitted(self):
         values = fixture_fields()
@@ -318,14 +509,22 @@ class Phase10BRunnerTest(unittest.TestCase):
 
     def test_runner_has_single_fixed_reset_owner_and_separate_private_outputs(self):
         self.assertEqual(RUNNER.count('"$ROOT/scripts/qa/test-phpunit.sh"'), 1)
-        self.assertIn("phase10b-broad-phpunit.log", RUNNER)
-        self.assertIn("phase10b-broad-phpunit.junit.xml", RUNNER)
-        self.assertIn('[[ ! -e "$PHPUNIT_LOG" && ! -L "$PHPUNIT_LOG" ]]', RUNNER)
-        self.assertIn('[[ ! -e "$PHPUNIT_JUNIT" && ! -L "$PHPUNIT_JUNIT" ]]', RUNNER)
+        self.assertIn("$RUN_PREFIX-chunk$chunk_label.$extension", RUNNER)
+        self.assertIn("%s-chunkNN.{log,junit.xml}", RUNNER)
+        self.assertIn("migrate:fresh", (ROOT / "scripts/qa/test-phpunit.sh").read_text())
+        self.assertIn("UIM_QA_PHASE10B_CHUNKED=1", RUNNER)
+        self.assertIn("phase10b-run-chunks.py", (ROOT / "scripts/qa/test-phpunit.sh").read_text())
         self.assertNotIn("retry", RUNNER.lower())
         self.assertIn('"$EXPECTED_DATABASE"', RUNNER)
         self.assertIn("UIM_QA_EXPECTED_CURRENT_USER", RUNNER)
         self.assertIn("ErrorPagesTest is isolated after an unresolved premature PHP process end", RUNNER)
+        self.assertIn("Phase7PerformanceEvidenceTest is isolated because it creates 5000 rows", RUNNER)
+
+    def test_schema_inventory_is_explicitly_account_scoped_in_documentation(self):
+        blockers = (ROOT / "docs/REMAINING_BLOCKERS.md").read_text()
+        self.assertIn("scoped to the authenticated PHPUnit account", blockers)
+        self.assertIn("only visible non-system schema", blockers)
+        self.assertIn("subject to MySQL's privilege-filtered schema visibility", blockers)
 
 
 if __name__ == "__main__":

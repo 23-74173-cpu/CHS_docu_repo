@@ -14,6 +14,21 @@ fail() { printf 'Refusing UIM PHPUnit operation: %s\n' "$1" >&2; exit 2; }
 [[ -n "${UIM_QA_PHPUNIT_USERNAME:-}" && "${DB_USERNAME:-}" == "$UIM_QA_PHPUNIT_USERNAME" ]] || fail 'DB_USERNAME must match the approved PHPUnit account'
 [[ "${UIM_TEST_DISPOSABLE_DB:-}" == "$UIM_QA_PHPUNIT_DB" ]] || fail 'UIM_TEST_DISPOSABLE_DB must match the approved PHPUnit schema'
 [[ "${UIM_QA_PORT:-}" == "${UIM_QA_EXPECTED_PORT:-}" && "${DB_PORT:-}" == "${UIM_QA_EXPECTED_PORT:-}" ]] || fail 'database port does not match the provisioned QA port'
+if [[ "${UIM_QA_PHASE10B_CHUNKED:-}" == 1 ]]; then
+    expected_output_directory="${HOME:?}/.local/share/uim-qa/uim-mysql-qa-3316-20261111"
+    [[ "$DB_DATABASE" == test_uim_qa3316_phpunit && "$DB_PORT" == 3316 ]] || fail 'Phase 10B chunk mode requires the exact PHPUnit target'
+    [[ "${UIM_QA_PHASE10B_CHUNK_SIZE:-}" == 25 ]] || fail 'Phase 10B chunk size must be 25'
+    [[ "${UIM_QA_EXPECTED_SOURCE_IDENTITY:-}" =~ ^[a-fA-F0-9]{64}$ ]] || fail 'Phase 10B requires the approved source identity'
+    [[ "${UIM_QA_PHASE10B_MIN_AVAILABLE_MB:-}" =~ ^[0-9]{4}$ ]] \
+        && (( 10#$UIM_QA_PHASE10B_MIN_AVAILABLE_MB >= 3072 && 10#$UIM_QA_PHASE10B_MIN_AVAILABLE_MB <= 6144 )) \
+        || fail 'Phase 10B memory threshold must be between 3072 and 6144 MiB'
+    [[ "${UIM_QA_PHASE10B_OUTPUT_DIR:-}" == "$expected_output_directory" \
+        && "$UIM_QA_PHASE10B_OUTPUT_DIR" == "$(realpath -e -- "$UIM_QA_PHASE10B_OUTPUT_DIR" 2>/dev/null)" ]] || fail 'Phase 10B output directory is not the exact canonical private QA directory'
+    [[ "$(stat -c '%a:%u' -- "$UIM_QA_PHASE10B_OUTPUT_DIR" 2>/dev/null)" == "700:$(id -u)" ]] || fail 'Phase 10B output directory ownership or mode is invalid'
+    [[ "${UIM_QA_PHASE10B_PREFIX:-}" =~ ^phase10b-broad(-single-[A-Za-z0-9]+)?$ ]] || fail 'Phase 10B output prefix is invalid'
+elif [[ -n "${UIM_QA_PHASE10B_CHUNK_SIZE:-}${UIM_QA_PHASE10B_OUTPUT_DIR:-}${UIM_QA_PHASE10B_PREFIX:-}" ]]; then
+    fail 'Phase 10B chunk settings require UIM_QA_PHASE10B_CHUNKED=1'
+fi
 export APP_CONFIG_CACHE="${APP_CONFIG_CACHE:-$ROOT/storage/qa/phpunit-config.php}"
 [[ ! -e "$APP_CONFIG_CACHE" ]] || fail 'cached Laravel configuration exists'
 
@@ -40,6 +55,35 @@ cd "$ROOT"
 fail() { printf 'Refusing UIM PHPUnit operation: %s\n' "$1" >&2; exit 2; }
 flock --exclusive --nonblock "$UIM_QA_LOCK_FD" || fail 'QA schema is locked or lock acquisition failed'
 
+phase10b_verify_source() {
+    [[ "${UIM_QA_PHASE10B_CHUNKED:-}" == 1 ]] || return 0
+    /usr/bin/python3 -I "$ROOT/scripts/qa/phase10a-source-identity.py" \
+        verify "$ROOT" "$UIM_QA_EXPECTED_SOURCE_IDENTITY" \
+        || fail 'Phase 10B source identity changed at the protected wrapper boundary'
+}
+
+phase10b_check_memory() {
+    [[ "${UIM_QA_PHASE10B_CHUNKED:-}" == 1 ]] || return 0
+    local available_kb available_mb
+    available_kb="$(awk '
+        $1 == "MemAvailable:" {
+            count++
+            if (NF != 3 || $2 !~ /^[0-9]+$/ || $3 != "kB") exit 2
+            value = $2
+        }
+        END {
+            if (count != 1) exit 2
+            print value
+        }
+    ' /proc/meminfo 2>/dev/null)" || fail 'cannot read a valid MemAvailable value from /proc/meminfo'
+    [[ "$available_kb" =~ ^[0-9]+$ ]] || fail 'MemAvailable reading is malformed'
+    available_mb=$((available_kb / 1024))
+    (( available_mb >= UIM_QA_PHASE10B_MIN_AVAILABLE_MB )) \
+        || fail "available memory is below the required ${UIM_QA_PHASE10B_MIN_AVAILABLE_MB} MiB"
+}
+
+phase10b_verify_source
+phase10b_check_memory
 "$ROOT/scripts/qa/preflight.sh"
 
 if [[ "${UIM_QA_BATCHD_CONTEXT_DIAGNOSTIC:-}" == 1 ]]; then
@@ -71,8 +115,27 @@ done
 export LARAVEL_STORAGE_PATH="$UIM_QA_UAT_STORAGE_PATH"
 export VIEW_COMPILED_PATH="$UIM_QA_UAT_STORAGE_PATH/framework/views"
 
+phase10b_verify_source
+phase10b_check_memory
 php artisan migrate:fresh --force --no-interaction
+phase10b_verify_source
+phase10b_check_memory
 php artisan tinker --execute='App\Services\FolderProvisioner::ensureAll();' >/dev/null
+
+if [[ "${UIM_QA_PHASE10B_CHUNKED:-}" == 1 ]]; then
+    phase10b_verify_source
+    phase10b_check_memory
+    if /usr/bin/python3 -I "$ROOT/scripts/qa/phase10b-run-chunks.py" \
+        "$UIM_QA_PHASE10B_OUTPUT_DIR" \
+        "$UIM_QA_PHASE10B_PREFIX" \
+        "$UIM_QA_PHASE10B_CHUNK_SIZE" \
+        "$@"; then
+        exit 0
+    else
+        phase10b_status=$?
+        exit "$phase10b_status"
+    fi
+fi
 
 if [[ $# -eq 0 ]]; then
     set -- tests/Feature
