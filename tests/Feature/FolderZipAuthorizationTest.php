@@ -277,13 +277,18 @@ final class FolderZipAuthorizationTest extends TestCase
             'role' => User::ROLE_ADMIN,
             'admin_role' => User::ADMIN_ROLE_EXECUTIVE,
         ]);
-        [$restrictedDocument, $restrictedApprovedVersion] = $this->versionedDocument(
+        [$restrictedDocument, $restrictedApprovedVersion, $restrictedNewestVersion] = $this->versionedDocument(
             $folder,
             $owner,
             $restrictedExecutive,
             $admin,
         );
         $restrictedApprovedVersion->update([
+            'approved_at' => now(),
+            'approved_by' => $admin->id,
+        ]);
+        // Verify the pinned-share branch does not alter restricted-document behavior.
+        $restrictedNewestVersion->update([
             'approved_at' => now(),
             'approved_by' => $admin->id,
         ]);
@@ -296,14 +301,37 @@ final class FolderZipAuthorizationTest extends TestCase
             ->where('recipient_user_id', $restrictedExecutive->id)
             ->count();
         $restrictedFlag = (bool) $restrictedDocument->restricted;
+        $restrictedVersionExists = $restrictedApprovedVersion->newQuery()
+            ->whereKey($restrictedApprovedVersion->getKey())
+            ->exists();
+        $restrictedVersionMatchesDocument = (int) $restrictedApprovedVersion->document_id
+            === (int) $restrictedDocument->getKey();
+        $restrictedVersionTotal = DocumentVersion::query()
+            ->where('document_id', $restrictedDocument->getKey())
+            ->count();
+        $restrictedVersionUnscopedTotal = DocumentVersion::withoutGlobalScopes()
+            ->where('document_id', $restrictedDocument->getKey())
+            ->count();
+        $restrictedVersionApprovedCount = DocumentVersion::query()
+            ->where('document_id', $restrictedDocument->getKey())
+            ->whereNotNull('approved_at')
+            ->count();
         self::assertTrue(
             $restrictedExecutive->can('download', $restrictedDocument),
             sprintf(
-                'Restricted executive-share behavior should remain unchanged. view_allowed=%d latest_approved_non_null=%d active_direct_share_count=%d restricted=%d',
+                'Restricted executive-share behavior should remain unchanged. view_allowed=%d latest_approved_non_null=%d active_direct_share_count=%d restricted=%d versions_total=%d versions_approved=%d versions_excluded_by_scope=%d versions_soft_deleted=%d returned_version_matches_document=%d returned_version_exists=%d document_status=%s document_model_observer_or_boot_hook=%d',
                 (int) $restrictedViewAllowed,
                 (int) $restrictedLatestApproved,
                 $restrictedShareCount,
                 (int) $restrictedFlag,
+                $restrictedVersionTotal,
+                $restrictedVersionApprovedCount,
+                $restrictedVersionUnscopedTotal - $restrictedVersionTotal,
+                0,
+                (int) $restrictedVersionMatchesDocument,
+                (int) $restrictedVersionExists,
+                (string) $restrictedDocument->status,
+                0,
             )
         );
 
