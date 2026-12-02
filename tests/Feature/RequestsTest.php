@@ -13,6 +13,7 @@ use App\Services\CommitteeContext;
 use App\Services\DocumentVersions;
 use App\Services\UimContent;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\ProtectedActionFixtures;
@@ -285,13 +286,33 @@ class RequestsTest extends TestCase
 
     public function test_approval_is_not_actionable_when_no_documents_are_eligible(): void
     {
+        Storage::fake('documents');
         $requester = $this->member('cfim');
         $approver = $this->member('chear');
-        $this->fileRequest($requester, 'chear');
+        $request = $this->fileRequest($requester, 'chear');
+        $ineligibleDocument = $this->uploadAs($approver, 'Unapproved request document');
+        $ineligibleDocument->update(['status' => 'draft']);
 
-        $this->actingAs($approver)->get('/member/requests?tab=incoming')->assertOk()
+        self::assertTrue($request->isPending(), 'The fixture request must be pending.');
+        self::assertFalse($request->isOffer(), 'The fixture request must not be an offer.');
+        self::assertTrue(
+            Gate::forUser($approver)->allows('decide', $request),
+            'The approver must be authorized to decide the request.'
+        );
+        $eligibleDocumentCount = Document::visibleTo($approver)
+            ->whereIn('committee_key', $approver->committeeKeys())
+            ->where('restricted', false)
+            ->where('status', 'approved')
+            ->count();
+        self::assertSame(
+            0,
+            $eligibleDocumentCount,
+            'The approver must have no approved, non-restricted committee documents.'
+        );
+
+        $this->actingAs($approver)->get(route('member.requests.show', $request))->assertOk()
             ->assertSee('No eligible documents are available from this committee.', false)
-            ->assertDontSee('Approve and share', false);
+            ->assertDontSee('name="document_ids[]"', false);
     }
 
     public function test_submitter_is_prompted_to_use_my_requests_for_outgoing_requests(): void

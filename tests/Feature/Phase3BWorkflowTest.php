@@ -63,12 +63,12 @@ class Phase3BWorkflowTest extends TestCase
                 'review_note' => 'Unassigned reviewers cannot review this request.',
             ])
             ->assertForbidden();
-        $this->actingAs($reviewer)->get(route('member.committee-requests'))
+        $this->actingAs($reviewer)->get(route('member.committee-requests.show', $request))
             ->assertOk()
             ->assertSee('Committee Member review', false)
             ->assertSee('Committee Member reviewer', false)
             ->assertSee($reviewer->name, false)
-            ->assertSee('Complete Committee Member review', false);
+            ->assertSee('Complete review', false);
 
         $this->actingAs($projectHead)
             ->post(route('member.committee-requests.review.complete', $request), [
@@ -405,7 +405,7 @@ class Phase3BWorkflowTest extends TestCase
             'assigned_to' => $ordinary->id,
         ]);
 
-        $response->assertUnprocessable();
+        $response->assertForbidden();
         $this->assertNull($request->refresh()->assigned_to);
     }
 
@@ -485,13 +485,13 @@ class Phase3BWorkflowTest extends TestCase
 
     private function routedRequest(User $submitter, User $reviewer, User $approver, string $committee): CommitteeRequest
     {
+        $committeeMember = $this->member('routed-cm-'.Str::uuid().'@g.batstate-u.edu.ph', $committee, 'Member');
         $this->actingAs($submitter)
             ->post(route('member.committee-requests.store', $committee), $this->submissionData($committee))
             ->assertRedirect();
         $request = CommitteeRequest::query()->latest('id')->firstOrFail();
         // Approved flow: the configured Project Head submits to an assigned Committee Member,
         // who completes the review and hands the request to the Facilitating Officer.
-        $committeeMember = $this->member('routed-cm-'.$request->id.'@g.batstate-u.edu.ph', $committee, 'Member');
         $this->actingAs($reviewer)->post(route('member.committee-requests.submit', $request), [
             'assigned_reviewer_id' => $committeeMember->id,
         ])->assertRedirect()->assertSessionHasNoErrors();

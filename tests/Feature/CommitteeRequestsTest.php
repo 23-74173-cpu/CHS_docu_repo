@@ -88,12 +88,12 @@ class CommitteeRequestsTest extends TestCase
             'workflow_stage' => CommitteeRequest::STAGE_SUBMITTED,
         ]);
 
-        $this->actingAs($member)->get('/member/committee-requests')
+        $this->actingAs($member)->get(route('member.committee-requests.show', $request))
             ->assertOk()
             ->assertSee($request->reference(), false)
-            ->assertSee('>Submitted<', false)
-            ->assertSee('What happens next', false)
-            ->assertSee('Project Head review', false);
+            ->assertSee('Submitted', false)
+            ->assertSee('PH Review', false)
+            ->assertSee('Follow the recorded workflow and review the assigned officers below.', false);
 
     }
 
@@ -212,6 +212,7 @@ class CommitteeRequestsTest extends TestCase
         Storage::fake('documents');
         $admin = $this->admin();
         $this->configureAuthorities('cfim');
+        $this->assign($this->member('cfim', '-submission-reviewer'), 'cfim');
 
         $this->actingAs($admin)->post(route('member.committee-requests.store', 'cfim'), [
             'submission_key' => '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a3',
@@ -233,6 +234,7 @@ class CommitteeRequestsTest extends TestCase
         Storage::fake('documents');
         $member = $this->member('cfim');
         $this->configureAuthorities('cfim');
+        $this->assign($this->member('cfim', '-submission-reviewer'), 'cfim');
         $submissionKey = '8f3e4b2a-6750-49dc-9d7a-5d8af9e4d0a1';
         $data = [
             'submission_key' => $submissionKey,
@@ -270,6 +272,7 @@ class CommitteeRequestsTest extends TestCase
     {
         $submitter = $this->member('cfim');
         $cadsMember = $this->member('cads', '-member');
+        $this->assign($cadsMember, 'cads');
         $secretariat = $this->member('cads', '-secretariat', 'Secretary General / Facilitating Officer');
         $this->configureAuthorities('cads');
 
@@ -392,7 +395,7 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
             'assigned_to' => $firstAssignee->id,
-        ])->assertUnprocessable();
+        ])->assertForbidden();
 
         $this->assertNull($request->refresh()->assigned_to);
     }
@@ -410,6 +413,15 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($this->member('cads', '-reviewer'))
             ->put(route('member.committee-requests.assignment.update', $request), ['assigned_to' => $notAssigned->id])
+            ->assertForbidden();
+
+        $adviser = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'admin_role' => User::ADMIN_ROLE_ADVISER,
+        ]);
+        $request->update(['workflow_stage' => CommitteeRequest::STAGE_COMMITTEE_REVIEW]);
+        $this->actingAs($adviser)
+            ->put(route('admin.committee-requests.assignment.update', $request), ['assigned_to' => $notAssigned->id])
             ->assertUnprocessable();
 
         $this->assertNull($request->refresh()->assigned_to);
@@ -427,7 +439,7 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($reviewer)->put(route('member.committee-requests.assignment.update', $request), [
             'assigned_to' => $multiCommittee->id,
-        ])->assertUnprocessable();
+        ])->assertForbidden();
 
         $this->assertNull($request->refresh()->assigned_to);
     }
@@ -441,7 +453,7 @@ class CommitteeRequestsTest extends TestCase
 
         $this->actingAs($this->admin())->put(route('admin.committee-requests.assignment.update', $request), [
             'assigned_to' => $assignee->id,
-        ])->assertUnprocessable();
+        ])->assertForbidden();
 
         $this->assertNull($request->refresh()->assigned_to);
     }

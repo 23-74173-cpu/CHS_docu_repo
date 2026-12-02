@@ -180,11 +180,11 @@ class DocumentFulfillmentTest extends TestCase
         $this->actingAs($requester)->post(route('member.requests.store'), ['to_committee_key' => 'chear',
             'subject' => 'Integrated preparation request', 'purpose' => 'Integration evidence'])->assertRedirect()->assertSessionHasNoErrors();
         $req = DocumentRequest::where('subject', 'Integrated preparation request')->firstOrFail();
-        $this->actingAs($owner)->get(route('member.requests', ['tab' => 'incoming', 'q' => 'Integrated']))
+        $this->actingAs($owner)->get(route('member.requests.show', $req))
             ->assertOk()
             ->assertSee('Prepare a new document for this request', false)
             ->assertSee('Upload draft for this request', false)
-            ->assertSee('full document approval workflow', false);
+            ->assertSee('separate document approval workflow', false);
         $projectHead = $this->member('chear');
         $reviewer = $this->member('chear');
         $approver = $this->member('chear');
@@ -251,7 +251,9 @@ class DocumentFulfillmentTest extends TestCase
         $req = $this->requestFor($requester);
         $url = '/member/requests/'.$req->id.'/comments';
         $this->actingAs($requester)->post($url, ['body' => 'Please clarify the period.'])->assertRedirect();
-        $this->get('/member/requests?tab=outgoing')->assertOk()->assertSee('Please clarify the period.');
+        $this->actingAs($requester)->get(route('member.requests.show', $req))
+            ->assertOk()
+            ->assertSee('Please clarify the period.');
         $this->actingAs($this->member('cads'))->post($url, ['body' => 'No access'])->assertNotFound();
         $executive = User::factory()->create(['role' => 'admin', 'admin_role' => 'executive']);
         $this->actingAs($executive)->post('/admin/requests/'.$req->id.'/recover', ['reason' => 'No write'])->assertForbidden();

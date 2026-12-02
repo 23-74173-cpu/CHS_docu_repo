@@ -6,6 +6,8 @@ use App\Mail\ContactMessage;
 use App\Models\CouncilContact;
 use App\Services\ContactDirectory;
 use App\Services\UimContent;
+use Database\Seeders\CouncilContactSeeder;
+use Database\Seeders\SiteContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
@@ -16,6 +18,14 @@ use Tests\TestCase;
 class ContactTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(SiteContentSeeder::class);
+        $this->seed(CouncilContactSeeder::class);
+    }
 
     public function test_public_payload_contains_recipient_ids_but_not_private_addresses(): void
     {

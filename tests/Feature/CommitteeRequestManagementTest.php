@@ -72,7 +72,7 @@ class CommitteeRequestManagementTest extends TestCase
         $draft = $this->draft($owner);
 
         $this->actingAs($owner)
-            ->put(route('member.committee-requests.draft.update', $draft), $this->validDraftInput($draft, [
+            ->put(route('member.committee-requests.draft.update', $draft), $this->validDraftInput($draft->fresh(), [
                 'org' => 'Updated organization',
                 'request_type' => 'Supporting documents',
                 'description' => 'Updated purpose',
@@ -111,7 +111,7 @@ class CommitteeRequestManagementTest extends TestCase
             ->assertSee('Admin navigation sections')->assertSee('Admin')
             ->assertSee(route('admin.committee-requests.draft.update', $adminDraft), false);
 
-        $this->put(route('admin.committee-requests.draft.update', $adminDraft), $this->validDraftInput($adminDraft, [
+        $this->put(route('admin.committee-requests.draft.update', $adminDraft), $this->validDraftInput($adminDraft->fresh(), [
             'description' => 'Admin-owned draft updated',
         ]))->assertRedirect(route('admin.committee-requests.show', $adminDraft));
         $this->assertSame('Admin-owned draft updated', $adminDraft->fresh()->payload['description']);
@@ -183,8 +183,8 @@ class CommitteeRequestManagementTest extends TestCase
     {
         $owner = $this->member();
         $draft = $this->draft($owner);
-        $staleInput = $this->validDraftInput($draft, ['description' => 'Stale competing value']);
-        $winningInput = $this->validDraftInput($draft, ['description' => 'Winning revision']);
+        $staleInput = $this->validDraftInput($draft->fresh(), ['description' => 'Stale competing value']);
+        $winningInput = $this->validDraftInput($draft->fresh(), ['description' => 'Winning revision']);
 
         $this->actingAs($owner)->put(route('member.committee-requests.draft.update', $draft), $winningInput)
             ->assertRedirect(route('member.committee-requests.show', $draft));
@@ -200,7 +200,7 @@ class CommitteeRequestManagementTest extends TestCase
     {
         $owner = $this->member();
         $draft = $this->draft($owner);
-        $changed = $this->validDraftInput($draft, ['description' => 'Changed purpose']);
+        $changed = $this->validDraftInput($draft->fresh(), ['description' => 'Changed purpose']);
 
         $this->actingAs($owner)->put(route('member.committee-requests.draft.update', $draft), $changed)->assertRedirect();
         $activity = $draft->activities()->where('action', CommitteeRequestActivity::ACTION_DRAFT_UPDATED)->sole();
