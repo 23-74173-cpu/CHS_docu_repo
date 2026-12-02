@@ -10,6 +10,7 @@ use App\Models\UserCommitteeAssignment;
 use App\Notifications\MemberEmailNotification;
 use App\Notifications\OfferReceived;
 use App\Notifications\RequestReceived;
+use App\Services\CommitteeContext;
 use App\Services\DocumentRequests;
 use App\Services\MemberEmails;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -134,7 +135,7 @@ class MemberEmailWorkflowTest extends TestCase
         $recipient = $this->member('chear');
         MemberEmails::queue($recipient, 'worker:changed-address:1', 'Old address notice', ['Private body.']);
         $intent = DB::table('notification_emails')->where('user_id', $recipient->id)->firstOrFail();
-        $recipient->update(['email' => 'changed@example.test', 'email_verified_at' => null]);
+        $recipient->forceFill(['email' => 'changed@example.test', 'email_verified_at' => null])->save();
 
         $this->runNotificationWorker();
 
@@ -169,9 +170,23 @@ class MemberEmailWorkflowTest extends TestCase
         MemberEmails::queue($recipient, 'worker:transport-failure:1', 'Pending after failure', ['Synthetic body.']);
         $intent = DB::table('notification_emails')->where('user_id', $recipient->id)->firstOrFail();
 
-        $this->runNotificationWorker(1);
+        $this->runNotificationWorker();
 
         $this->assertNull(DB::table('notification_emails')->where('id', $intent->id)->value('sent_at'));
+        $firstAttempt = DB::table('jobs')->where('queue', 'notifications')->first();
+        $this->assertNotNull($firstAttempt);
+        $this->assertSame(1, (int) $firstAttempt->attempts);
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+
+        $this->travel(61)->seconds();
+        $this->runNotificationWorker();
+        $secondAttempt = DB::table('jobs')->where('queue', 'notifications')->first();
+        $this->assertNotNull($secondAttempt);
+        $this->assertSame(2, (int) $secondAttempt->attempts);
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+
+        $this->travel(301)->seconds();
+        $this->runNotificationWorker();
         $this->assertSame(0, DB::table('jobs')->where('queue', 'notifications')->count());
         $this->assertSame(1, DB::table('failed_jobs')->count());
     }
@@ -273,6 +288,9 @@ class MemberEmailWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($offerer);
+        $request = request();
+        $request->setLaravelSession(app('session.store'));
+        $request->session()->put(CommitteeContext::SESSION_KEY, 'cfim');
         $offer = DocumentRequests::createOffer($offerer, $document, [
             'to_committee_key' => 'chear',
             'subject' => 'Synthetic offer',
@@ -348,6 +366,9 @@ class MemberEmailWorkflowTest extends TestCase
 
         try {
             DB::transaction(function () use ($offerer, $document): void {
+                $request = request();
+                $request->setLaravelSession(app('session.store'));
+                $request->session()->put(CommitteeContext::SESSION_KEY, 'cfim');
                 DocumentRequests::createOffer($offerer, $document, [
                     'to_committee_key' => 'chear',
                     'subject' => 'Synthetic offer',

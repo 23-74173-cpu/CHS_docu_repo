@@ -116,6 +116,7 @@ class GuestDeliveryTest extends TestCase
 
     public function test_signed_import_through_review_delivery_download_and_receipt_for_all_guest_modes(): void
     {
+        config(['guest_forms.accept_new_intake' => true]);
         Queue::fake();
         Mail::fake();
         Notification::fake();
@@ -202,7 +203,7 @@ class GuestDeliveryTest extends TestCase
             ]);
         }
 
-        $this->actingAs($officer)->get(route('guest-requests.index'))
+        $this->actingAs($officer)->get(route('guest-requests.show', $request))
             ->assertOk()
             ->assertSee('Oct 16, 2026 11:45 PM PHT')
             ->assertSee('Oct 17, 2026 12:05 AM PHT')
@@ -216,7 +217,7 @@ class GuestDeliveryTest extends TestCase
         $officer = $this->officer('cfim', 'approval', 'fo@example.test');
         $doc = $this->approvedDocument('cfim', $officer);
         $guest = $this->eligibleRequest('cfim', 'requester@example.test', $officer);
-        $this->actingAs($officer)->get(route('guest-requests.index', ['q' => $guest->reference]))
+        $this->actingAs($officer)->get(route('guest-requests.show', $guest))
             ->assertOk()
             ->assertSee('Fulfillment and delivery', false)
             ->assertSee('Approved committee document', false)

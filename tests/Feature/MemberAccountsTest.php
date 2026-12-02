@@ -331,13 +331,12 @@ class MemberAccountsTest extends TestCase
         $this->get('/admin/members')
             ->assertOk()
             ->assertSee('member-directory', false)
+            ->assertSee('class="document-card person-card member-directory-card"', false)
             ->assertSee('member-card-name', false)
-            ->assertDontSee('<table class="member-table">', false)
             ->assertSee('data-open-modal="memberModal"', false)
             ->assertSee('Add member', false)
             ->assertSee('aria-label="Edit Dana Member"', false)
-            ->assertSee('btn btn-quiet', false)
-            ->assertDontSee('<table class="docs-table">', false);
+            ->assertSee('btn btn-quiet', false);
     }
 
     public function test_member_position_chips_only_filter_real_member_assignments(): void

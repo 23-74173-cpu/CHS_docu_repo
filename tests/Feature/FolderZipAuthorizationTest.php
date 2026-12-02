@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\UserCommitteeAssignment;
 use App\Services\FolderAccess;
 use App\Services\FolderProvisioner;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\ProtectedActionFixtures;
 use Tests\TestCase;
@@ -80,9 +81,18 @@ final class FolderZipAuthorizationTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private function downloadEntries(string $route, Folder $folder): array
+    private function downloadEntries(string $route, Folder $folder, bool $includeFailureDetails = false): array
     {
-        $response = $this->get(route($route, $folder))->assertOk();
+        $response = $this->get(route($route, $folder));
+        if ($includeFailureDetails) {
+            $message = $response->json('message');
+            if (! is_string($message)) {
+                $message = substr(trim(strip_tags($response->getContent())), 0, 500);
+            }
+            $response->assertOk(sprintf('Folder ZIP download returned HTTP %d: %s', $response->getStatusCode(), $message));
+        } else {
+            $response->assertOk();
+        }
         $path = $response->baseResponse->getFile()->getPathname();
         $archive = new ZipArchive;
         try {
@@ -159,18 +169,42 @@ final class FolderZipAuthorizationTest extends TestCase
         $folder = $this->sharedFolder($executive, $admin);
         [$document, $first, $second] = $this->versionedDocument($folder, $owner, $executive, $admin);
         $this->signInBound($executive);
-        self::assertSame([$first->original_name => Storage::disk('documents')->get($first->stored_path)],
-            $this->downloadEntries('admin.folders.download', $folder));
+        try {
+            $executiveEntries = $this->downloadEntries('admin.folders.download', $folder, true);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException) {
+            $share = $document->shares()
+                ->active()
+                ->where('recipient_user_id', $executive->id)
+                ->first();
+            $pinnedVersion = $share?->version;
+            $diagnostics = sprintf(
+                'folder_visible=%d candidate_documents=%d active_direct_shares=%d policy_download_allowed=%d pinned_version_matches=%d pinned_version_approved=%d pinned_storage_exists=%d',
+                (int) FolderAccess::canView($executive, $folder),
+                Document::visibleTo($executive)->where('folder_id', $folder->id)->count(),
+                $document->shares()->active()->where('recipient_user_id', $executive->id)->count(),
+                (int) Gate::forUser($executive)->allows('download', $document),
+                (int) ($pinnedVersion !== null && (int) $pinnedVersion->document_id === (int) $document->id),
+                (int) ($pinnedVersion?->isApproved() ?? false),
+                (int) ($pinnedVersion?->stored_path !== null
+                    && Storage::disk('documents')->exists($pinnedVersion->stored_path))
+            );
+            self::fail('Executive folder ZIP request failed: '.$diagnostics);
+        }
+
+        self::assertSame(
+            [$first->original_name => Storage::disk('documents')->get($first->stored_path)],
+            $executiveEntries
+        );
 
         $this->signInBound($admin);
         self::assertSame([$second->original_name => Storage::disk('documents')->get($second->stored_path)],
-            $this->downloadEntries('admin.folders.download', $folder));
+            $this->downloadEntries('admin.folders.download', $folder, true));
 
         $root = FolderAccess::committeeRoot('cfim');
         $document->update(['folder_id' => $root->id]);
         $this->signInBound($owner);
         self::assertSame([$second->original_name => Storage::disk('documents')->get($second->stored_path)],
-            $this->downloadEntries('member.folders.download', $root));
+            $this->downloadEntries('member.folders.download', $root, true));
         $this->signInBound($executive);
         $this->get(route('admin.folders.download', $root))->assertNotFound();
     }

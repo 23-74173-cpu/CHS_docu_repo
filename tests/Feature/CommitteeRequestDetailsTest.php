@@ -112,7 +112,7 @@ class CommitteeRequestDetailsTest extends TestCase
             ->assertSee('Fixture Requester')->assertSee('View details')
             ->assertDontSee('role="tablist"', false)->assertDontSee('data-request-file-tab', false)
             ->assertDontSee('Resolution.pdf')->assertDontSee('committee-requests/fixture', false);
-        $this->assertSame(1, substr_count($response->getContent(), 'data-request-overview-modal'));
+        $this->assertSame(1, substr_count($response->getContent(), 'data-request-overview-modal="data-request-overview-modal"'));
 
         $workspace = $this->get(route('member.committee-requests.show', $submission));
         $workspace->assertOk()->assertSee('cr-workspace', false)
