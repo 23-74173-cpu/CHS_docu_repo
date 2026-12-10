@@ -143,11 +143,11 @@
     </div>
     <div class="field request-create-subject">
       <label for="nr-subject">Subject</label>
-      <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" placeholder="Q3 budget figures" />
+      <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" data-character-count placeholder="Q3 budget figures" />
     </div>
     <div class="field request-create-purpose">
       <label for="nr-purpose">Purpose</label>
-      <textarea id="nr-purpose" name="purpose" required maxlength="2000" placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
+      <textarea id="nr-purpose" name="purpose" required maxlength="2000" data-character-count placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
     </div>
     <div class="uim-modal-foot request-create-footer">
       <button type="button" class="btn btn-quiet" data-close-modal>Cancel</button>

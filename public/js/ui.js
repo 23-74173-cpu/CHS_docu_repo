@@ -247,6 +247,7 @@
     if (!record || !e.detail || e.detail.attempt !== record.attempt) return;
     record.controls.forEach(function (state) {
       state.element.disabled = state.disabled;
+      if (state.labelTarget && state.labelText !== null) state.labelTarget.textContent = state.labelText;
       if (state.busy === null) state.element.removeAttribute('aria-busy');
       else state.element.setAttribute('aria-busy', state.busy);
       state.element.classList.toggle('is-loading', state.loading);
@@ -268,12 +269,15 @@
     var controls = [];
     Array.prototype.forEach.call(form.elements, function (btn) {
       if (!btn.matches || !btn.matches('button[type="submit"], button:not([type]), input[type="submit"], input[type="image"]') || btn.disabled) return;
-      controls.push({ element: btn, disabled: btn.disabled, busy: btn.getAttribute('aria-busy'), loading: btn.classList.contains('is-loading') });
+      var labelTarget = btn.querySelector('[data-submit-label]');
+      var pendingLabel = btn.getAttribute('data-pending-label');
+      controls.push({ element: btn, disabled: btn.disabled, busy: btn.getAttribute('aria-busy'), loading: btn.classList.contains('is-loading'), labelTarget: labelTarget, labelText: labelTarget && pendingLabel ? labelTarget.textContent : null });
       // Native form serialization happens after submit listeners finish; disabling
       // the selected successful control here silently removes its name/value.
       if (btn !== e.submitter) btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       btn.classList.add('is-loading');
+      if (btn === e.submitter && labelTarget && pendingLabel) labelTarget.textContent = pendingLabel;
     });
     submitControls.set(form, { attempt: attempt, controls: controls });
   }, true);

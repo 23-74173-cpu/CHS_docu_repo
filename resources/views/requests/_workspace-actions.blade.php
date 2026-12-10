@@ -39,7 +39,7 @@
           @csrf
           <input type="hidden" name="fulfillment_request_id" value="{{ $req->id }}" />
           <div class="fulfillment-callout"><strong>Prepare a new document for this request</strong><p>Upload it here while the request is pending. It will start as a draft and must pass the separate document approval workflow before access is shared.</p></div>
-          <div class="field"><label for="prep-title-{{ $req->id }}">Document title</label><input id="prep-title-{{ $req->id }}" type="text" name="title" required maxlength="160" /></div>
+          <div class="field"><label for="prep-title-{{ $req->id }}">Document title</label><input id="prep-title-{{ $req->id }}" type="text" name="title" required maxlength="160" data-character-count /></div>
           <div class="field"><label for="prep-file-{{ $req->id }}">Document file</label><input id="prep-file-{{ $req->id }}" type="file" name="file" required /></div>
           <button class="btn btn-primary" type="submit">Upload draft for this request</button>
         </form>
@@ -57,7 +57,7 @@
             @endforeach
           </div>
           @error('document_ids')<p class="field-error" role="alert">{{ $message }}</p>@enderror
-          <div class="field"><label for="approve-note-{{ $req->id }}">Response note (optional)</label><input id="approve-note-{{ $req->id }}" type="text" name="response_note" value="{{ $restoreDecision ? old('response_note') : '' }}" maxlength="2000" /></div>
+          <div class="field"><label for="approve-note-{{ $req->id }}">Response note (optional)</label><input id="approve-note-{{ $req->id }}" type="text" name="response_note" value="{{ $restoreDecision ? old('response_note') : '' }}" maxlength="2000" data-character-count /></div>
           <input type="hidden" name="request_id" value="{{ $req->id }}" />
           <input type="hidden" name="decision" value="approve" />
           <button class="btn btn-primary" type="submit">Approve and share</button>
@@ -73,7 +73,7 @@
       <h3 id="offer-decision-{{ $req->id }}">Accept offer</h3>
       <form method="POST" action="{{ route($prefix.'.requests.decide', $req) }}" class="document-sharing-form" data-confirm data-confirm-title="Accept offer?" data-confirm-message="The document is shared with your committee." data-confirm-action="Accept offer" data-confirm-variant="default">
         @csrf
-        <div class="field"><label for="offer-note-{{ $req->id }}">Response note (optional)</label><input id="offer-note-{{ $req->id }}" type="text" name="response_note" maxlength="2000" /></div>
+        <div class="field"><label for="offer-note-{{ $req->id }}">Response note (optional)</label><input id="offer-note-{{ $req->id }}" type="text" name="response_note" maxlength="2000" data-character-count /></div>
         <input type="hidden" name="decision" value="accept" />
         <button class="btn btn-primary" type="submit">Accept offer</button>
       </form>
@@ -85,7 +85,7 @@
       <h3 id="decline-request-{{ $req->id }}">Decline</h3>
       <form method="POST" action="{{ route($prefix.'.requests.decide', $req) }}" class="document-sharing-form" data-confirm data-confirm-title="Decline?" data-confirm-message="The other side sees “Declined” and your reason — nothing else." data-confirm-action="Decline" data-confirm-variant="danger">
         @csrf
-        <div class="field"><label for="decline-note-{{ $req->id }}">Reason (required)</label><input id="decline-note-{{ $req->id }}" type="text" name="response_note" value="{{ $restoreRequest && old('decision') === 'decline' ? old('response_note') : '' }}" required minlength="3" maxlength="2000" /></div>
+        <div class="field"><label for="decline-note-{{ $req->id }}">Reason (required)</label><input id="decline-note-{{ $req->id }}" type="text" name="response_note" value="{{ $restoreRequest && old('decision') === 'decline' ? old('response_note') : '' }}" required minlength="3" maxlength="2000" data-character-count /></div>
         @error('response_note')<p class="field-error" role="alert">{{ $message }}</p>@enderror
         <input type="hidden" name="request_id" value="{{ $req->id }}" />
         <input type="hidden" name="decision" value="decline" />
@@ -114,7 +114,7 @@
     <form method="POST" action="{{ route('member.requests.comments', $req) }}" class="request-workspace-panel document-sharing-form">
       @csrf
       <h3>Clarification</h3>
-      <div class="field"><label for="request-comment-{{ $req->id }}">Add a clarification</label><textarea id="request-comment-{{ $req->id }}" name="body" required minlength="3" maxlength="2000"></textarea></div>
+      <div class="field"><label for="request-comment-{{ $req->id }}">Add a clarification</label><textarea id="request-comment-{{ $req->id }}" name="body" required minlength="3" maxlength="2000" data-character-count></textarea></div>
       <button class="btn btn-outline" type="submit">Add clarification</button>
     </form>
   @endif
@@ -123,7 +123,7 @@
     <form method="POST" action="{{ route('admin.requests.recover', $req) }}" class="request-workspace-panel document-sharing-form" data-confirm data-confirm-title="Recover request?" data-confirm-message="Reopen this request with an audit reason. No document approval is bypassed." data-confirm-action="Recover request">
       @csrf
       <h3>Administrative recovery</h3>
-      <div class="field"><label for="recover-{{ $req->id }}">Recovery reason</label><textarea id="recover-{{ $req->id }}" name="reason" required minlength="3" maxlength="2000"></textarea></div>
+      <div class="field"><label for="recover-{{ $req->id }}">Recovery reason</label><textarea id="recover-{{ $req->id }}" name="reason" required minlength="3" maxlength="2000" data-character-count></textarea></div>
       <button class="btn btn-outline" type="submit">Recover request</button>
     </form>
   @endif

@@ -23,6 +23,7 @@
     data-confirm-variant="default">
     @csrf
     <p class="field-hint">All fields are required unless marked optional. Upload once; if the outcome is uncertain, check Documents before trying again.</p>
+    <p class="field-hint"><strong>What happens next:</strong> an authorized Project Head submits the document and selects its Committee Member reviewer. The assigned reviewer reviews it, then the Facilitating Officer makes the decision. Uploading does not approve the document or grant access.</p>
     @if(!empty($copyFrom ?? null))
       <input type="hidden" name="copy_from" value="{{ $copyFrom->id }}" />
       <p class="muted" style="margin-bottom:1rem">New draft based on rejected “{{ $copyFrom->title }}”. Upload fresh file bytes — approval is never carried to the changed file.</p>

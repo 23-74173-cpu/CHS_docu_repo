@@ -301,12 +301,12 @@
       <form method="POST" action="{{ route($prefix.'.committee-requests.comments.store', $req) }}" class="cr-a-comment-form">
         @csrf <input type="hidden" name="kind" value="comment" />
         <label for="{{ $modalId }}-comment-body">Add a comment</label>
-        <textarea id="{{ $modalId }}-comment-body" name="body" rows="3" maxlength="5000" required placeholder="Write a comment or update..."></textarea>
+        <textarea id="{{ $modalId }}-comment-body" name="body" rows="3" maxlength="5000" data-character-count required placeholder="Write a comment or update..."></textarea>
         <div class="form-actions">
           @can('requestClarification', $req)
            <button class="btn btn-outline" type="button" onclick="document.getElementById('{{ $modalId }}-clarification')?.focus();">Request clarification</button>
           @endcan
-          <button class="btn btn-primary" type="submit">Post comment</button>
+          <button class="btn btn-primary" type="submit" data-pending-label="Posting comment…"><span data-submit-label>Post comment</span></button>
         </div>
       </form>
     </section>

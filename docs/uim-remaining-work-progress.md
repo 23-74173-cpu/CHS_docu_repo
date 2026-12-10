@@ -1,5 +1,126 @@
 # UIM remaining-work consolidated progress
 
+## January 2027 usability continuation — 10 December 2026
+
+- **RN-10 implemented:** the document upload dialog now explains the next workflow
+  stages and makes clear that upload alone neither approves the document nor grants
+  access. This helps new members understand what to expect while preserving the
+  Project Head → assigned Committee Member → Facilitating Officer workflow.
+- **File changed:** `resources/views/documents/_upload-modal.blade.php`.
+- **Verification:** H4 source guard 5/5; synthetic offline upload-selection fixture
+  passed with zero network requests; vendor-only Blade compile/`TOKEN_PARSE` passed;
+  targeted `git diff --check` passed. Authenticated rendering and workflow behavior
+  remain NOT VERIFIED. No database, app-booting browser, or live operation was run.
+
+### H4 C1 — Character counters in member request dialogs
+
+- **H4 C1 implemented:** member document-request creation dialogs now show character
+  counts for every length-limited text field. This helps members stay within limits
+  while writing a request; the existing native limits and server validation remain
+  authoritative.
+- **Files changed:** `resources/views/member/requests.blade.php` and
+  `resources/views/member/my-requests.blade.php`.
+- **Verification:** offline convenience fixture passed across 320/390/768/1440px,
+  including counter/reset, reduced motion, accessibility scan and lifecycle checks,
+  with zero network requests. Request-workspace source fixture passed at six widths
+  (320–1280px). Source integration check confirmed all six capped request fields opt
+  into counters. Vendor-only Blade parse passed for both views; targeted
+  `git diff --check` passed. Authenticated rendering remains NOT VERIFIED; no database,
+  app-booting browser, or live operation was run.
+
+### H4 C2 — Committee Request discussion comment counters
+
+- **H4 C2 implemented:** the 5,000-character discussion comment field now shows a
+  character count in both member and admin Committee Request views. This helps people
+  see remaining space while writing a comment; native length limits and server-side
+  validation remain unchanged.
+- **Files changed:** `resources/views/member/committee-requests/show.blade.php` and
+  `resources/views/admin/committee-requests/show.blade.php`.
+- **Helper initialization:** both views render the field directly in the page. The
+  shared `ui.js` detects `[data-character-count]`, loads `convenience.js` once, and
+  initializes the shared helper; no view-specific initialization was added.
+- **Verification:** the existing convenience browser fixture passed typing/counter,
+  reset, lifecycle, reduced-motion and axe checks at 320/390/768/1440px, with zero
+  network requests. Committee Request source guard passed 17/17. A focused source
+  assertion confirmed both fields retain `maxlength="5000"`, opt into the counter,
+  and match the shared loader. Vendor-only Blade parse passed for both views and
+  targeted `git diff --check` passed. Authenticated rendering remains NOT VERIFIED;
+  no database, app-booting browser, or live operation was run.
+
+### H4 C3 — counters on document-request action fields
+
+- **H4 C3 implemented:** capped title, response-note, clarification and recovery-reason
+  fields in the shared document-request action partial now show character counts.
+  This helps request participants understand the available writing space; native
+  limits and server-side validation are unchanged.
+- **File changed:** `resources/views/requests/_workspace-actions.blade.php`.
+- **Helper initialization:** the existing shared `ui.js` loader detects the field
+  opt-ins and initializes `convenience.js`; no page-specific boot logic was added.
+- **Verification:** the offline convenience browser fixture passed typing/counter,
+  reset, reduced-motion, axe and lifecycle checks at 320/390/768/1440px, with zero
+  network requests. A focused source assertion confirmed all six capped fields retain
+  their existing limits and opt into the helper. Vendor-only Blade parse and targeted
+  `git diff --check` passed. The first assertion draft mishandled `>` inside Blade's
+  `$req->id`; the corrected line-based check passed. Authenticated rendering remains
+  NOT VERIFIED; no database, app-booting browser, or live operation was run.
+
+### H4 loading feedback — direct Committee Request comments and clarifications
+
+- **Confirmed gap:** direct comment/clarification forms already received the shared
+  loading spinner, `aria-busy`, and duplicate-submit guard, but their button wording
+  stayed unchanged while pending. This gave users no action-specific text feedback.
+- **Implemented:** selected comment and clarification submit buttons now switch to
+  “Posting comment…” or “Sending clarification…” while submitting. The shared handler
+  restores the original label only when the form owner emits its existing
+  `uim:submit-safe-to-retry` event. Confirmation-owned actions and form submission
+  semantics are unchanged.
+- **Files changed:** `public/js/ui.js`,
+  `resources/views/committee-requests/_actions.blade.php`,
+  `resources/views/member/committee-requests/show.blade.php`,
+  `resources/views/admin/committee-requests/show.blade.php`, and
+  `tests/browser/b1-submit-runtime.mjs`.
+- **Verification:** offline B1 submit fixture passed, including pending label,
+  duplicate blocking, submitter value/CSRF preservation, native validation and label
+  restoration on owner-declared safe retry (zero network requests). Focused source
+  contract passed; `node --check public/js/ui.js`, vendor-only Blade parsing for the
+  three modified views, and targeted `git diff --check` passed.
+- **Limitations:** authenticated rendering, actual server-response timing and live
+  comment/clarification behavior remain NOT VERIFIED. No database, app-booting browser,
+  or live operation was run.
+
+### H4 D4 — Council Shared folder grant expiry clarity
+
+- **Confirmed gap:** authorized administrators could see a folder grant's raw expiry
+  date, but the listing omitted the time zone and whether the grant was expired or how
+  soon it would expire. This made date interpretation less clear for people managing
+  Council Shared access.
+- **Implemented:** the admin-only Council Shared grant list now reuses the existing
+  `x-ui.expiry` component. It presents the stored expiry in PHT with relative
+  expired/expiry wording, and identifies grants with no expiry date. Grant scopes,
+  access rules, and stored values are unchanged.
+- **File changed:** `resources/views/documents/_folder-browser.blade.php`.
+- **Verification:** existing pure expiry-component test passed, including PHT
+  formatting, relative expired/expiry wording, no-expiry handling, and preservation
+  of the source timezone. Vendor-only Blade compile/`TOKEN_PARSE` and targeted
+  `git diff --check` passed. Authenticated rendering and live grant behavior remain
+  NOT VERIFIED; no database or app-booting browser was used.
+
+### H4 — Safe folder access-denial guidance
+
+- **Confirmed gap:** folder browsing intentionally returns a concealed 404 when the
+  folder is missing or the current user cannot view it. The shared 404 copy said only
+  that the page or file may have moved or been deleted, which did not explain the
+  access-restricted case or give users a reasonable next step.
+- **Implemented:** the generic 404 explanation now says the item may be unavailable
+  to the current account and advises users who believe they should have access to
+  contact an administrator. It does not confirm that a private folder exists, reveal
+  its name, or identify a failed permission. The existing role-aware portal link and
+  404 status are unchanged.
+- **File changed:** `bootstrap/app.php`.
+- **Verification:** B2 error-status source guard passed; `php -l bootstrap/app.php`
+  and targeted `git diff --check` passed. Authenticated rendering and live folder
+  access behavior remain NOT VERIFIED; no database or app-booting browser was used.
+
 ## E2 closure and Hostinger transition preparation — 20 November 2026
 
 See [one consolidated report](E2_HOSTINGER_TRANSITION_REPORT.md) for the exact proposed

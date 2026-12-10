@@ -129,23 +129,23 @@
     </div>
     <div class="field request-create-description" data-request-other hidden>
       <label for="nr-requested-item">Requested item description</label>
-      <input id="nr-requested-item" type="text" name="requested_item" value="{{ old('requested_item') }}" maxlength="160" placeholder="Describe the document or form" />
+      <input id="nr-requested-item" type="text" name="requested_item" value="{{ old('requested_item') }}" maxlength="160" data-character-count placeholder="Describe the document or form" />
       @error('requested_item')<p class="muted" role="alert" style="color:var(--danger)">{{ $message }}</p>@enderror
     </div>
     <div class="field request-create-subject">
       <label for="nr-subject">Subject</label>
-      <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" placeholder="Q3 budget figures" />
+      <input id="nr-subject" type="text" name="subject" value="{{ old('subject') }}" required maxlength="160" data-character-count placeholder="Q3 budget figures" />
     </div>
     <div class="field request-create-document"><label for="nr-known-document">Specific known document (optional)</label><select id="nr-known-document" name="requested_document_id"><option value="">Describe the request without choosing a document</option>
     @foreach($knownDocuments as $known)<option value="{{ $known->id }}">{{ strtoupper($known->committee_key) }} · {{ $known->title }}</option>@endforeach
     </select><p class="muted">Only approved, non-restricted documents already accessible to your acting committee are listed. Match the target committee, or use free text for unknown documents.</p></div>
     <div class="field request-create-purpose">
       <label for="nr-purpose">Purpose</label>
-      <textarea id="nr-purpose" name="purpose" required maxlength="2000" placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
+      <textarea id="nr-purpose" name="purpose" required maxlength="2000" data-character-count placeholder="Why do you need access?">{{ old('purpose') }}</textarea>
     </div>
     <div class="field request-create-reference">
       <label for="nr-ref">Reference number (optional)</label>
-      <input id="nr-ref" type="text" name="reference_no" value="{{ old('reference_no') }}" maxlength="60" />
+      <input id="nr-ref" type="text" name="reference_no" value="{{ old('reference_no') }}" maxlength="60" data-character-count />
     </div>
     <div class="field request-create-due"><label for="nr-due">Requested by date (optional, PHT)</label><input id="nr-due" type="date" name="due_at" value="{{ old('due_at') }}" /></div>
     <div class="uim-modal-foot request-create-footer">

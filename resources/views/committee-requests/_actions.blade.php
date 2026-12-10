@@ -102,7 +102,7 @@
         @csrf <input type="hidden" name="kind" value="clarification" />
         <label for="{{ $modalId }}-clarification">Request clarification</label>
         <textarea id="{{ $modalId }}-clarification" name="body" rows="3" maxlength="5000" required placeholder="Describe the information needed"></textarea>
-        <button class="btn btn-outline" type="submit">Request clarification</button>
+        <button class="btn btn-outline" type="submit" data-pending-label="Sending clarification…"><span data-submit-label>Request clarification</span></button>
       </form>
     @endif
     @can('reassignApproval', $req)
@@ -156,7 +156,7 @@
         @csrf <input type="hidden" name="kind" value="comment" />
         <label for="{{ $modalId }}-comment">Comment</label>
         <textarea id="{{ $modalId }}-comment" name="body" rows="3" maxlength="5000" required placeholder="Add a relevant update"></textarea>
-        <button class="btn btn-outline" type="submit">Post comment</button>
+        <button class="btn btn-outline" type="submit" data-pending-label="Posting comment…"><span data-submit-label>Post comment</span></button>
       </form>
     </section>
   @endcan

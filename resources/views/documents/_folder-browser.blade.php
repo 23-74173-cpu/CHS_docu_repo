@@ -303,7 +303,7 @@
               <div class="folder-grant-row">
                 <div>
                   <strong>{{ $grant->user?->name ?? ($committeeAbbr[$grant->committee_key] ?? strtoupper((string) $grant->committee_key)) }}</strong>
-                  <span class="muted">{{ $grant->user ? 'User grant' : 'Committee grant' }} · {{ $grant->can_manage ? 'Can manage' : 'Can view' }}{{ $grant->expires_at ? ' · Expires '.$grant->expires_at->format('M j, Y') : '' }}</span>
+                  <span class="muted">{{ $grant->user ? 'User grant' : 'Committee grant' }} · {{ $grant->can_manage ? 'Can manage' : 'Can view' }} · <x-ui.expiry :value="$grant->expires_at" /></span>
                 </div>
                 <form method="POST" action="{{ route($prefix.'.folders.grants.destroy', [$currentFolder, $grant]) }}"
                   data-confirm
